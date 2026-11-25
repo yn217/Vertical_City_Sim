@@ -5,6 +5,17 @@
 ## コンセプト
 一本のビルの中に一つの都市を作る。建設→集客→混雑・経営課題→改善→成長を繰り返す。エレベーターの輸送能力、施設間の相互作用、人物の生活感を中核とする。
 
+## 拡張詳細仕様 v0.3
+- [拡張施設70種・パラメータ](docs/FACILITY_EXPANSION_SPEC.md) / [JSON](data/spec/expansion_facilities_v03.json)
+- [ホテル経営](docs/HOTEL_OPERATION_SPEC.md)
+- [高層交通](docs/HIGH_RISE_TRANSPORT_SPEC.md)
+- [物流・スタッフ](docs/LOGISTICS_STAFF_SPEC.md)
+- [設備・保守・災害](docs/INFRASTRUCTURE_RESILIENCE_SPEC.md)
+- [研究・成長・難易度](docs/RESEARCH_PROGRESSION_SPEC.md)
+- [イベント・音響](docs/EVENT_AUDIO_PRESENTATION_SPEC.md)
+- [拡張QA・リリース](docs/EXTENDED_QA_RELEASE_SPEC.md)
+- [モックアップ管理](mockups/README.md)
+
 ## 詳細仕様 v0.2
 [詳細仕様インデックス（v0.1との整合ルール）](docs/SPEC_INDEX.md)
 - [建築実装](docs/BUILDING_IMPLEMENTATION.md)
@@ -28,7 +39,7 @@
 - [開発ロードマップ・受入テスト](docs/ROADMAP.md)
 
 ## 状態
-仕様 v0.2。実装・アセット・モックアップ・実測性能は未作成。価格・容量・需要は初期調整値であり、プレイテストで変更する。詳細仕様が明示的に修正した項目は v0.2 を優先する。
+仕様 v0.3。ゲーム本体・正式アセット・実測性能は未作成。モックアップ候補は別途生成済み、画像のGitHub登録・正式承認は未完了。価格・容量・需要は初期調整値であり、プレイテストで変更する。仕様優先順は明記された v0.3→v0.2→v0.1。
 
 ## 開発方針
 Windows PC / Godot 4系 / 2D。日本語を初期言語とし、UI文言は外部化する。既存作品の画像・音声・名称・画面を流用せず、独自の素材とUIを制作する。
