@@ -1,5 +1,5 @@
 # Codex 実装バックログ v0.4
-25件。stable ID は VC-xx。GitHub issue番号は登録後に対応表を更新。依存が未完了なら着手不可、独立アセット作業のみ並行可。P4のMVP受入前にP5を実装しない。仕様の未確定値を勝手に確定せず、変更理由とテストを記録。
+25件。stable ID は VC-xx。GitHub issue番号は下表に登録済み。依存が未完了なら着手不可、独立アセット作業のみ並行可。P4のMVP受入前にP5を実装しない。仕様の未確定値を勝手に確定せず、変更理由とテストを記録。
 |ID|段階|作業|依存|完了条件|
 |---|---|---|---|---|
 |VC-01|P0|Godot基盤・データ検証|なし|Godot起動、12+2定義ロード、schema/意味検査、ヘッドレス起動|
@@ -32,3 +32,32 @@
 - 1Issue=検証可能な変更範囲。該当仕様と試験IDをPRに記載。実装・ローカル試験・再現手順・結果・未解決事項を報告。UI変更は同条件スクリーンショット。
 - 未実行試験をPASSにしない。仕様矛盾は修正案を記録し、画風/キャラ/価格大変更等は承認待ち。仮素材は完成扱いしない。依存不足はblockedとし別の作業可能なIssueを選択。
 - GitHub Actionsは自動導入せず、ローカル再現可能なテストを整備。mainへの直接実装やforce push禁止。Issueは検証とレビューが完了してから閉じる。
+
+## GitHub Issue対応
+|作業ID|Issue|
+|---|---|
+|VC-01|[#1](https://github.com/yn217/Vertical_City_Sim/issues/1)|
+|VC-02|[#2](https://github.com/yn217/Vertical_City_Sim/issues/2)|
+|VC-03|[#3](https://github.com/yn217/Vertical_City_Sim/issues/3)|
+|VC-04|[#4](https://github.com/yn217/Vertical_City_Sim/issues/4)|
+|VC-05|[#5](https://github.com/yn217/Vertical_City_Sim/issues/5)|
+|VC-06|[#6](https://github.com/yn217/Vertical_City_Sim/issues/6)|
+|VC-07|[#7](https://github.com/yn217/Vertical_City_Sim/issues/7)|
+|VC-08|[#8](https://github.com/yn217/Vertical_City_Sim/issues/8)|
+|VC-09|[#9](https://github.com/yn217/Vertical_City_Sim/issues/9)|
+|VC-10|[#10](https://github.com/yn217/Vertical_City_Sim/issues/10)|
+|VC-11|[#11](https://github.com/yn217/Vertical_City_Sim/issues/11)|
+|VC-12|[#12](https://github.com/yn217/Vertical_City_Sim/issues/12)|
+|VC-13|[#13](https://github.com/yn217/Vertical_City_Sim/issues/13)|
+|VC-14|[#14](https://github.com/yn217/Vertical_City_Sim/issues/14)|
+|VC-15|[#15](https://github.com/yn217/Vertical_City_Sim/issues/15)|
+|VC-16|[#16](https://github.com/yn217/Vertical_City_Sim/issues/16)|
+|VC-17|[#17](https://github.com/yn217/Vertical_City_Sim/issues/17)|
+|VC-18|[#18](https://github.com/yn217/Vertical_City_Sim/issues/18)|
+|VC-19|[#19](https://github.com/yn217/Vertical_City_Sim/issues/19)|
+|VC-20|[#20](https://github.com/yn217/Vertical_City_Sim/issues/20)|
+|VC-21|[#21](https://github.com/yn217/Vertical_City_Sim/issues/21)|
+|VC-22|[#22](https://github.com/yn217/Vertical_City_Sim/issues/22)|
+|VC-23|[#23](https://github.com/yn217/Vertical_City_Sim/issues/23)|
+|VC-24|[#24](https://github.com/yn217/Vertical_City_Sim/issues/24)|
+|VC-25|[#25](https://github.com/yn217/Vertical_City_Sim/issues/25)|
