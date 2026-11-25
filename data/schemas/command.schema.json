@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "command",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "submittedTickMs": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "expectedRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "kind": {
+      "enum": [
+        "BuildFloor",
+        "PlaceFacility",
+        "BuildStairs",
+        "BuildElevator",
+        "SetStops",
+        "SetRent",
+        "RemoveFacility",
+        "SetSpeed",
+        "Pause"
+      ]
+    },
+    "payload": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "id",
+    "submittedTickMs",
+    "expectedRevision",
+    "kind",
+    "payload"
+  ],
+  "additionalProperties": false
+}

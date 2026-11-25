@@ -1,0 +1,340 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "VC-01",
+      "phase": "P0",
+      "title": "Godot基盤・データ検証",
+      "dependencies": [],
+      "specs": [
+        "docs/TECHNICAL_SPEC.md",
+        "docs/RUNTIME_DATA_SPEC.md"
+      ],
+      "acceptance": "Godot起動、12+2定義ロード、schema/意味検査、ヘッドレス起動"
+    },
+    {
+      "id": "VC-02",
+      "phase": "P0",
+      "title": "時計・WorldState・CommandBus",
+      "dependencies": [
+        "VC-01"
+      ],
+      "specs": [
+        "docs/IMPLEMENTATION_CONTRACT.md",
+        "docs/TECHNICAL_SPEC.md"
+      ],
+      "acceptance": "整数ms、停止/倍速、固定シード、DET-01"
+    },
+    {
+      "id": "VC-03",
+      "phase": "P1",
+      "title": "建築グリッド・工事・撤去",
+      "dependencies": [
+        "VC-02"
+      ],
+      "specs": [
+        "docs/BUILDING_IMPLEMENTATION.md"
+      ],
+      "acceptance": "BLD-01〜07、資金/支持/重複/孤立の検査"
+    },
+    {
+      "id": "VC-04",
+      "phase": "P1",
+      "title": "カメラ・建設操作UI",
+      "dependencies": [
+        "VC-03"
+      ],
+      "specs": [
+        "docs/SCREEN_FLOW_SPEC.md",
+        "docs/UI_DESIGN_SYSTEM.md"
+      ],
+      "acceptance": "パン/ズーム/配置/取消、UI-01〜03"
+    },
+    {
+      "id": "VC-05",
+      "phase": "P2",
+      "title": "交通グラフ・階段・経路",
+      "dependencies": [
+        "VC-03"
+      ],
+      "specs": [
+        "docs/TRANSPORT_IMPLEMENTATION.md"
+      ],
+      "acceptance": "地下移動、到達性、経路キャッシュ、TRN-01"
+    },
+    {
+      "id": "VC-06",
+      "phase": "P2",
+      "title": "一般EV・独立複数台",
+      "dependencies": [
+        "VC-05"
+      ],
+      "specs": [
+        "docs/AGENT_TRANSPORT_SPEC.md",
+        "docs/TRANSPORT_IMPLEMENTATION.md"
+      ],
+      "acceptance": "LOOK、FIFO、加減速、TRN-02〜10"
+    },
+    {
+      "id": "VC-07",
+      "phase": "P2",
+      "title": "人物・行動・交通分析",
+      "dependencies": [
+        "VC-05",
+        "VC-06"
+      ],
+      "specs": [
+        "docs/AGENT_TRANSPORT_SPEC.md",
+        "docs/ECONOMY_BALANCE_SPEC.md"
+      ],
+      "acceptance": "朝昼夕、人数保存、AGT-01/02、P95表示"
+    },
+    {
+      "id": "VC-08",
+      "phase": "P3",
+      "title": "経営・需要・契約・台帳",
+      "dependencies": [
+        "VC-07"
+      ],
+      "specs": [
+        "docs/ECONOMY_BALANCE_SPEC.md"
+      ],
+      "acceptance": "ECO-01〜05、固定シード30日収支"
+    },
+    {
+      "id": "VC-09",
+      "phase": "P3",
+      "title": "電力・水・満足度・ランク",
+      "dependencies": [
+        "VC-08"
+      ],
+      "specs": [
+        "docs/ECONOMY_UTILITY_SPEC.md"
+      ],
+      "acceptance": "UTL-01/02、初期ランク2到達"
+    },
+    {
+      "id": "VC-10",
+      "phase": "P4",
+      "title": "セーブ・ロード・復元",
+      "dependencies": [
+        "VC-07",
+        "VC-08",
+        "VC-09"
+      ],
+      "specs": [
+        "docs/TECHNICAL_SPEC.md",
+        "docs/IMPLEMENTATION_CONTRACT.md"
+      ],
+      "acceptance": "SAV-01〜03、同一状態ハッシュ"
+    },
+    {
+      "id": "VC-11",
+      "phase": "P4",
+      "title": "UI共通部品・全MVP画面",
+      "dependencies": [
+        "VC-04",
+        "VC-08",
+        "VC-09",
+        "VC-10"
+      ],
+      "specs": [
+        "docs/UI_DESIGN_SYSTEM.md"
+      ],
+      "acceptance": "タイトル/設定/交通/経営/設備/保存、解像度試験"
+    },
+    {
+      "id": "VC-12",
+      "phase": "P4",
+      "title": "代表施設・人物アセット品質ゲート",
+      "dependencies": [
+        "VC-01"
+      ],
+      "specs": [
+        "docs/FACILITY_ASSET_LAYOUT_SPEC.md",
+        "docs/CHARACTER_ANIMATION_SPEC.md"
+      ],
+      "acceptance": "代表5施設+床/EV/人物、3×3検査、画風承認"
+    },
+    {
+      "id": "VC-13",
+      "phase": "P4",
+      "title": "MVP全施設・人物描画",
+      "dependencies": [
+        "VC-12",
+        "VC-07",
+        "VC-04"
+      ],
+      "specs": [
+        "docs/FACILITY_ASSET_LAYOUT_SPEC.md",
+        "docs/CHARACTER_ANIMATION_SPEC.md"
+      ],
+      "acceptance": "14種、足元・床・昼夜・LOD、ART-01/02"
+    },
+    {
+      "id": "VC-14",
+      "phase": "P4",
+      "title": "チュートリアル・MVP統合",
+      "dependencies": [
+        "VC-10",
+        "VC-11",
+        "VC-13"
+      ],
+      "specs": [
+        "docs/SCENARIO_DETAIL_SPEC.md",
+        "docs/ROADMAP.md"
+      ],
+      "acceptance": "T01〜09、PLAY-01、25F/1k、7日連続試験"
+    },
+    {
+      "id": "VC-15",
+      "phase": "P5",
+      "title": "拡張施設データ・共通テンプレート",
+      "dependencies": [
+        "VC-14"
+      ],
+      "specs": [
+        "docs/FACILITY_EXPANSION_SPEC.md",
+        "docs/RUNTIME_DATA_SPEC.md"
+      ],
+      "acceptance": "70定義の段階変換・パラメータ試験"
+    },
+    {
+      "id": "VC-16",
+      "phase": "P5",
+      "title": "ホテル経営・清掃",
+      "dependencies": [
+        "VC-15"
+      ],
+      "specs": [
+        "docs/HOTEL_OPERATION_SPEC.md"
+      ],
+      "acceptance": "HOT-01〜07、7日宿泊経営"
+    },
+    {
+      "id": "VC-17",
+      "phase": "P5",
+      "title": "高速/急行EV・乗換・外部交通",
+      "dependencies": [
+        "VC-15"
+      ],
+      "specs": [
+        "docs/HIGH_RISE_TRANSPORT_SPEC.md"
+      ],
+      "acceptance": "HRT-01/02/07/08/09/10、60F"
+    },
+    {
+      "id": "VC-18",
+      "phase": "P5",
+      "title": "群管理・予約・ダブルデッキ",
+      "dependencies": [
+        "VC-17"
+      ],
+      "specs": [
+        "docs/HIGH_RISE_TRANSPORT_SPEC.md"
+      ],
+      "acceptance": "HRT-03〜06、同一需要トレース比較"
+    },
+    {
+      "id": "VC-19",
+      "phase": "P5",
+      "title": "物流・スタッフ・在庫会計",
+      "dependencies": [
+        "VC-15",
+        "VC-17"
+      ],
+      "specs": [
+        "docs/LOGISTICS_STAFF_SPEC.md"
+      ],
+      "acceptance": "LOG-01〜08、貨物ルートと数量保存"
+    },
+    {
+      "id": "VC-20",
+      "phase": "P5",
+      "title": "設備保守・災害・復旧",
+      "dependencies": [
+        "VC-15",
+        "VC-17"
+      ],
+      "specs": [
+        "docs/INFRASTRUCTURE_RESILIENCE_SPEC.md"
+      ],
+      "acceptance": "INF-01〜09、事故と復旧"
+    },
+    {
+      "id": "VC-21",
+      "phase": "P5",
+      "title": "研究・難易度・成長",
+      "dependencies": [
+        "VC-16",
+        "VC-18",
+        "VC-19",
+        "VC-20"
+      ],
+      "specs": [
+        "docs/RESEARCH_PROGRESSION_SPEC.md"
+      ],
+      "acceptance": "RES-01〜07、解放DAG"
+    },
+    {
+      "id": "VC-22",
+      "phase": "P5",
+      "title": "キャンペーン・マップ",
+      "dependencies": [
+        "VC-21"
+      ],
+      "specs": [
+        "docs/CAMPAIGN_MAP_SPEC.md"
+      ],
+      "acceptance": "MAP-01〜07、全章の達成可能性"
+    },
+    {
+      "id": "VC-23",
+      "phase": "P5",
+      "title": "イベント・キャラ・音響",
+      "dependencies": [
+        "VC-16",
+        "VC-20",
+        "VC-21"
+      ],
+      "specs": [
+        "docs/EVENT_AUDIO_PRESENTATION_SPEC.md",
+        "docs/CHARACTER_ANIMATION_SPEC.md"
+      ],
+      "acceptance": "EVT/AUD試験、素材権利"
+    },
+    {
+      "id": "VC-24",
+      "phase": "P5",
+      "title": "拡張アセット・全画面品質",
+      "dependencies": [
+        "VC-12",
+        "VC-15",
+        "VC-16",
+        "VC-18",
+        "VC-19",
+        "VC-20",
+        "VC-21",
+        "VC-22",
+        "VC-23"
+      ],
+      "specs": [
+        "docs/FACILITY_ASSET_LAYOUT_SPEC.md",
+        "docs/UI_DESIGN_SYSTEM.md"
+      ],
+      "acceptance": "70拡張素材、全22画面、比較画像"
+    },
+    {
+      "id": "VC-25",
+      "phase": "P6",
+      "title": "統合性能・配布品質",
+      "dependencies": [
+        "VC-24"
+      ],
+      "specs": [
+        "docs/EXTENDED_QA_RELEASE_SPEC.md"
+      ],
+      "acceptance": "INT-01〜10、200F/30k、配布起動、未達を明示"
+    }
+  ]
+}

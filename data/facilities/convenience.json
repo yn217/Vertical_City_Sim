@@ -1,0 +1,44 @@
+{
+  "id": "convenience",
+  "category": "retail",
+  "lifecycleKind": "direct",
+  "widthCells": 4,
+  "heightFloors": 1,
+  "entrances": [
+    {
+      "xOffsetCells": 0.5,
+      "floorOffset": 0
+    }
+  ],
+  "buildCostYen": 4000000,
+  "buildDurationMs": 7200000,
+  "fixedCostYenPerDay": 40000,
+  "contractCapacity": 0,
+  "visitorCapacity": 12,
+  "openingIntervals": [
+    {
+      "startMinute": 420,
+      "endMinute": 1380,
+      "weekdays": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    }
+  ],
+  "baseRentYenPerDay": 0,
+  "ticketPriceYen": 700,
+  "serviceDurationMs": 240000,
+  "variableCostRate": 0.65,
+  "powerKw": 15,
+  "waterUnitsPerDay": 2,
+  "noiseEmission": 35,
+  "noiseTolerance": 65,
+  "unlockRank": 1,
+  "assetId": "convenience",
+  "demandProfile": "shop"
+}

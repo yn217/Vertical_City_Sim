@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "fixture",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scenarioId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "submittedTickMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "kind": {
+            "enum": [
+              "BuildFloor",
+              "PlaceFacility",
+              "BuildStairs",
+              "BuildElevator",
+              "SetStops",
+              "SetRent",
+              "RemoveFacility",
+              "SetSpeed",
+              "Pause"
+            ]
+          },
+          "payload": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "submittedTickMs",
+          "expectedRevision",
+          "kind",
+          "payload"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "assertions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "testId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "atMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "operator": {
+            "enum": [
+              "eq",
+              "lte",
+              "gte",
+              "exists",
+              "unchanged"
+            ]
+          },
+          "expected": {}
+        },
+        "required": [
+          "testId",
+          "atMs",
+          "path",
+          "operator",
+          "expected"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "id",
+    "scenarioId",
+    "seed",
+    "commands",
+    "assertions"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,44 @@
+{
+  "id": "restroom",
+  "category": "public",
+  "lifecycleKind": "public",
+  "widthCells": 2,
+  "heightFloors": 1,
+  "entrances": [
+    {
+      "xOffsetCells": 0.5,
+      "floorOffset": 0
+    }
+  ],
+  "buildCostYen": 800000,
+  "buildDurationMs": 1800000,
+  "fixedCostYenPerDay": 10000,
+  "contractCapacity": 0,
+  "visitorCapacity": 8,
+  "openingIntervals": [
+    {
+      "startMinute": 0,
+      "endMinute": 1440,
+      "weekdays": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    }
+  ],
+  "baseRentYenPerDay": 0,
+  "ticketPriceYen": 0,
+  "serviceDurationMs": 180000,
+  "variableCostRate": 0,
+  "powerKw": 2,
+  "waterUnitsPerDay": 5,
+  "noiseEmission": 10,
+  "noiseTolerance": 70,
+  "unlockRank": 1,
+  "assetId": "restroom",
+  "demandProfile": "service"
+}

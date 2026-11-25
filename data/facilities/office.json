@@ -1,0 +1,42 @@
+{
+  "id": "office",
+  "category": "office",
+  "lifecycleKind": "lease",
+  "widthCells": 6,
+  "heightFloors": 1,
+  "entrances": [
+    {
+      "xOffsetCells": 0.5,
+      "floorOffset": 0
+    }
+  ],
+  "buildCostYen": 6000000,
+  "buildDurationMs": 10800000,
+  "fixedCostYenPerDay": 30000,
+  "contractCapacity": 24,
+  "visitorCapacity": 24,
+  "openingIntervals": [
+    {
+      "startMinute": 480,
+      "endMinute": 1140,
+      "weekdays": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    }
+  ],
+  "baseRentYenPerDay": 150000,
+  "ticketPriceYen": 0,
+  "serviceDurationMs": 0,
+  "variableCostRate": 0,
+  "powerKw": 20,
+  "waterUnitsPerDay": 2,
+  "noiseEmission": 20,
+  "noiseTolerance": 45,
+  "unlockRank": 1,
+  "assetId": "office",
+  "demandProfile": "office"
+}

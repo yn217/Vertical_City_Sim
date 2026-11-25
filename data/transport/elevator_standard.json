@@ -1,0 +1,16 @@
+{
+  "id": "elevator_standard",
+  "kind": "elevator",
+  "widthCells": 2,
+  "capacity": 12,
+  "speedMps": 2.5,
+  "accelerationMps2": 1,
+  "baseCostYen": 3500000,
+  "perFloorCostYen": 200000,
+  "baseBuildDurationMs": 3600000,
+  "perFloorBuildDurationMs": 600000,
+  "fixedCostYenPerDay": 20000,
+  "maxStops": 25,
+  "powerKw": 10,
+  "unlockRank": 1
+}

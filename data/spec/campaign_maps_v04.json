@@ -1,0 +1,356 @@
+{
+  "schemaVersion": 1,
+  "maps": [
+    {
+      "id": "tutorial",
+      "name": "初めてのビル",
+      "width": 64,
+      "basementLimit": 3,
+      "initialFloors": 1,
+      "initialCashYen": 100000000,
+      "initialRank": 1,
+      "regionDemand": 80,
+      "modifiers": {
+        "office": 1,
+        "shop": 1,
+        "tourism": 1,
+        "buildCost": 1
+      },
+      "startDay": 1,
+      "deadlineDays": null,
+      "initialFloorSpan": {
+        "floor": 1,
+        "xStart": 24,
+        "length": 16
+      },
+      "maxAboveGround": 25,
+      "goals": [
+        "T01-T09"
+      ],
+      "prerequisites": [],
+      "seed": 20261290,
+      "mode": "tutorial",
+      "initialUtilities": {
+        "powerKw": 50,
+        "waterUnitsPerDay": 20
+      },
+      "initialFacilities": [],
+      "startMinute": 360
+    },
+    {
+      "id": "tokyo",
+      "name": "都心オフィス街",
+      "width": 96,
+      "basementLimit": 20,
+      "initialFloors": 1,
+      "initialCashYen": 150000000,
+      "initialRank": 1,
+      "regionDemand": 95,
+      "modifiers": {
+        "office": 1.3,
+        "shop": 0.9,
+        "tourism": 0.7,
+        "buildCost": 1.15
+      },
+      "startDay": 1,
+      "deadlineDays": 74,
+      "initialFloorSpan": {
+        "floor": 1,
+        "xStart": 40,
+        "length": 16
+      },
+      "maxAboveGround": 200,
+      "goals": [
+        "population:1500",
+        "profitDays:3",
+        "satisfaction:75"
+      ],
+      "prerequisites": [
+        "tutorial"
+      ],
+      "seed": 20261372,
+      "mode": "campaign",
+      "initialUtilities": {
+        "powerKw": 50,
+        "waterUnitsPerDay": 20
+      },
+      "initialFacilities": [],
+      "startMinute": 360
+    },
+    {
+      "id": "osaka",
+      "name": "商業都市",
+      "width": 96,
+      "basementLimit": 15,
+      "initialFloors": 1,
+      "initialCashYen": 160000000,
+      "initialRank": 1,
+      "regionDemand": 90,
+      "modifiers": {
+        "office": 1,
+        "shop": 1.4,
+        "tourism": 0.8,
+        "buildCost": 1.1
+      },
+      "startDay": 1,
+      "deadlineDays": 78,
+      "initialFloorSpan": {
+        "floor": 1,
+        "xStart": 40,
+        "length": 16
+      },
+      "maxAboveGround": 200,
+      "goals": [
+        "commercialFacilities:20",
+        "profitDays:5",
+        "trafficP95Max:100"
+      ],
+      "prerequisites": [
+        "tokyo"
+      ],
+      "seed": 20261382,
+      "mode": "campaign",
+      "initialUtilities": {
+        "powerKw": 50,
+        "waterUnitsPerDay": 20
+      },
+      "initialFacilities": [],
+      "startMinute": 360
+    },
+    {
+      "id": "kobe",
+      "name": "港湾観光地区",
+      "width": 96,
+      "basementLimit": 15,
+      "initialFloors": 1,
+      "initialCashYen": 180000000,
+      "initialRank": 1,
+      "regionDemand": 80,
+      "modifiers": {
+        "office": 0.85,
+        "shop": 1.1,
+        "tourism": 1.5,
+        "buildCost": 1.05
+      },
+      "startDay": 1,
+      "deadlineDays": 110,
+      "initialFloorSpan": {
+        "floor": 1,
+        "xStart": 40,
+        "length": 16
+      },
+      "maxAboveGround": 200,
+      "goals": [
+        "hotelRooms:20",
+        "hotelOccupancyMin:70",
+        "satisfaction:80"
+      ],
+      "prerequisites": [
+        "osaka"
+      ],
+      "seed": 20261402,
+      "mode": "campaign",
+      "initialUtilities": {
+        "powerKw": 50,
+        "waterUnitsPerDay": 20
+      },
+      "initialFacilities": [],
+      "startMinute": 360
+    },
+    {
+      "id": "kyoto",
+      "name": "景観観光地区",
+      "width": 80,
+      "basementLimit": 8,
+      "initialFloors": 1,
+      "initialCashYen": 120000000,
+      "initialRank": 1,
+      "regionDemand": 75,
+      "modifiers": {
+        "office": 0.7,
+        "shop": 1.1,
+        "tourism": 1.4,
+        "buildCost": 1.05
+      },
+      "startDay": 1,
+      "deadlineDays": 81,
+      "initialFloorSpan": {
+        "floor": 1,
+        "xStart": 32,
+        "length": 16
+      },
+      "maxAboveGround": 25,
+      "goals": [
+        "floorsMax:25",
+        "profitDays:5",
+        "satisfaction:85"
+      ],
+      "prerequisites": [
+        "kobe"
+      ],
+      "seed": 20261326,
+      "mode": "campaign",
+      "initialUtilities": {
+        "powerKw": 50,
+        "waterUnitsPerDay": 20
+      },
+      "initialFacilities": [],
+      "startMinute": 360
+    },
+    {
+      "id": "regional",
+      "name": "地方都市",
+      "width": 80,
+      "basementLimit": 10,
+      "initialFloors": 1,
+      "initialCashYen": 90000000,
+      "initialRank": 1,
+      "regionDemand": 60,
+      "modifiers": {
+        "office": 0.65,
+        "shop": 0.7,
+        "tourism": 0.6,
+        "buildCost": 0.75
+      },
+      "startDay": 1,
+      "deadlineDays": 75,
+      "initialFloorSpan": {
+        "floor": 1,
+        "xStart": 32,
+        "length": 16
+      },
+      "maxAboveGround": 200,
+      "goals": [
+        "population:300",
+        "profitDays:7",
+        "cashMin:0"
+      ],
+      "prerequisites": [
+        "kyoto"
+      ],
+      "seed": 20261296,
+      "mode": "campaign",
+      "initialUtilities": {
+        "powerKw": 50,
+        "waterUnitsPerDay": 20
+      },
+      "initialFacilities": [],
+      "startMinute": 360
+    },
+    {
+      "id": "airport",
+      "name": "空港周辺",
+      "width": 112,
+      "basementLimit": 20,
+      "initialFloors": 1,
+      "initialCashYen": 220000000,
+      "initialRank": 1,
+      "regionDemand": 85,
+      "modifiers": {
+        "office": 0.85,
+        "shop": 1.1,
+        "tourism": 1.5,
+        "buildCost": 1.1
+      },
+      "startDay": 1,
+      "deadlineDays": 115,
+      "initialFloorSpan": {
+        "floor": 1,
+        "xStart": 48,
+        "length": 16
+      },
+      "maxAboveGround": 200,
+      "goals": [
+        "hotelRooms:30",
+        "logisticsCompletionMin:90",
+        "trafficP95Max:120"
+      ],
+      "prerequisites": [
+        "regional"
+      ],
+      "seed": 20261458,
+      "mode": "campaign",
+      "initialUtilities": {
+        "powerKw": 50,
+        "waterUnitsPerDay": 20
+      },
+      "initialFacilities": [],
+      "startMinute": 360
+    },
+    {
+      "id": "future",
+      "name": "未来都市",
+      "width": 256,
+      "basementLimit": 20,
+      "initialFloors": 1,
+      "initialCashYen": 500000000,
+      "initialRank": 2,
+      "regionDemand": 95,
+      "modifiers": {
+        "office": 1.25,
+        "shop": 1.25,
+        "tourism": 1.25,
+        "buildCost": 1.25
+      },
+      "startDay": 1,
+      "deadlineDays": 210,
+      "initialFloorSpan": {
+        "floor": 1,
+        "xStart": 120,
+        "length": 16
+      },
+      "maxAboveGround": 200,
+      "goals": [
+        "floors:200",
+        "population:20000",
+        "masterComplete:1"
+      ],
+      "prerequisites": [
+        "airport"
+      ],
+      "seed": 20261882,
+      "mode": "campaign",
+      "initialUtilities": {
+        "powerKw": 50,
+        "waterUnitsPerDay": 20
+      },
+      "initialFacilities": [],
+      "startMinute": 360
+    },
+    {
+      "id": "sandbox",
+      "name": "フリーランド",
+      "width": 256,
+      "basementLimit": 20,
+      "initialFloors": 1,
+      "initialCashYen": 1000000000,
+      "initialRank": 6,
+      "regionDemand": 80,
+      "modifiers": {
+        "office": 1,
+        "shop": 1,
+        "tourism": 1,
+        "buildCost": 1
+      },
+      "startDay": 1,
+      "deadlineDays": null,
+      "initialFloorSpan": {
+        "floor": 1,
+        "xStart": 120,
+        "length": 16
+      },
+      "maxAboveGround": 200,
+      "goals": [],
+      "prerequisites": [],
+      "seed": 20262382,
+      "mode": "sandbox",
+      "initialUtilities": {
+        "powerKw": 50,
+        "waterUnitsPerDay": 20
+      },
+      "initialFacilities": [],
+      "startMinute": 360
+    }
+  ],
+  "status": "proposed_unbalanced"
+}

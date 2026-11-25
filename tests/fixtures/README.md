@@ -1,0 +1,2 @@
+# テスト入力仕様
+4件の初期フィクスチャは実行コードではなく期待値。BLDは実行時コマンド、ECO/TRNはunit harnessで入力（カフェ103取引、EV 1F→2F）を構築する。atMsは開始からの相対経過、submittedTickMsも相対。assertions.pathはテストハーネスの公開観測値、任意コード評価は禁止。無床は FLOOR_UNFINISHED に統一。xEndは排他的。試験を実行するランナーは未実装。

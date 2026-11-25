@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "facility",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "category": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "lifecycleKind": {
+      "enum": [
+        "lease",
+        "direct",
+        "public",
+        "utility",
+        "hotel",
+        "parking"
+      ]
+    },
+    "widthCells": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 256
+    },
+    "heightFloors": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+    },
+    "entrances": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "xOffsetCells": {
+            "type": "number",
+            "minimum": 0
+          },
+          "floorOffset": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "xOffsetCells",
+          "floorOffset"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "buildCostYen": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "buildDurationMs": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "fixedCostYenPerDay": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "contractCapacity": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "visitorCapacity": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "openingIntervals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "startMinute": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1439
+          },
+          "endMinute": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1440
+          },
+          "weekdays": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6
+            }
+          }
+        },
+        "required": [
+          "startMinute",
+          "endMinute",
+          "weekdays"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "baseRentYenPerDay": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "ticketPriceYen": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "serviceDurationMs": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "variableCostRate": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "powerKw": {
+      "type": "number",
+      "minimum": 0
+    },
+    "waterUnitsPerDay": {
+      "type": "number",
+      "minimum": 0
+    },
+    "noiseEmission": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "noiseTolerance": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "unlockRank": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6
+    },
+    "assetId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "demandProfile": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    }
+  },
+  "required": [
+    "id",
+    "category",
+    "lifecycleKind",
+    "widthCells",
+    "heightFloors",
+    "entrances",
+    "buildCostYen",
+    "buildDurationMs",
+    "fixedCostYenPerDay",
+    "contractCapacity",
+    "visitorCapacity",
+    "openingIntervals",
+    "baseRentYenPerDay",
+    "ticketPriceYen",
+    "serviceDurationMs",
+    "variableCostRate",
+    "powerKw",
+    "waterUnitsPerDay",
+    "noiseEmission",
+    "noiseTolerance",
+    "unlockRank",
+    "assetId",
+    "demandProfile"
+  ],
+  "additionalProperties": false
+}

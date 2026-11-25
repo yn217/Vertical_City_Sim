@@ -1,0 +1,16 @@
+{
+  "id": "stairs",
+  "kind": "stairs",
+  "widthCells": 1,
+  "capacity": 6,
+  "speedMps": 0.3333333333333333,
+  "accelerationMps2": 0,
+  "baseCostYen": 300000,
+  "perFloorCostYen": 0,
+  "baseBuildDurationMs": 1800000,
+  "perFloorBuildDurationMs": 0,
+  "fixedCostYenPerDay": 0,
+  "maxStops": 2,
+  "powerKw": 0,
+  "unlockRank": 1
+}

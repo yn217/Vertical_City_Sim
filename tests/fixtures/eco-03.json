@@ -1,0 +1,15 @@
+{
+  "id": "ECO-03",
+  "scenarioId": "freeplay_normal",
+  "seed": 20261126,
+  "commands": [],
+  "assertions": [
+    {
+      "testId": "ECO-03",
+      "atMs": 86400000,
+      "path": "unit.cafe103Visits.profitYen",
+      "operator": "eq",
+      "expected": 255
+    }
+  ]
+}

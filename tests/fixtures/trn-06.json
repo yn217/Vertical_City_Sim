@@ -1,0 +1,15 @@
+{
+  "id": "TRN-06",
+  "scenarioId": "freeplay_normal",
+  "seed": 20261126,
+  "commands": [],
+  "assertions": [
+    {
+      "testId": "TRN-06",
+      "atMs": 0,
+      "path": "unit.standardEV.travelMs_1F_2F",
+      "operator": "eq",
+      "expected": 4000
+    }
+  ]
+}

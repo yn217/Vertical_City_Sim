@@ -1,0 +1,30 @@
+{
+  "id": "freeplay_normal",
+  "mode": "freeplay",
+  "seed": 20261126,
+  "width": 64,
+  "aboveGroundLimit": 200,
+  "basementLimit": 20,
+  "initialRank": 1,
+  "initialCashYen": 100000000,
+  "startMinute": 360,
+  "initialFloorSpans": [
+    {
+      "floor": 1,
+      "xStart": 24,
+      "length": 16
+    }
+  ],
+  "entry": {
+    "floor": 1,
+    "xCell": 32
+  },
+  "basePowerKw": 50,
+  "baseWaterUnitsPerDay": 20,
+  "flags": {
+    "unlimitedCash": false,
+    "allUnlocked": false,
+    "disasters": false,
+    "logistics": false
+  }
+}

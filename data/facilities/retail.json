@@ -1,0 +1,44 @@
+{
+  "id": "retail",
+  "category": "retail",
+  "lifecycleKind": "lease",
+  "widthCells": 6,
+  "heightFloors": 1,
+  "entrances": [
+    {
+      "xOffsetCells": 0.5,
+      "floorOffset": 0
+    }
+  ],
+  "buildCostYen": 5500000,
+  "buildDurationMs": 10800000,
+  "fixedCostYenPerDay": 50000,
+  "contractCapacity": 0,
+  "visitorCapacity": 24,
+  "openingIntervals": [
+    {
+      "startMinute": 600,
+      "endMinute": 1260,
+      "weekdays": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    }
+  ],
+  "baseRentYenPerDay": 160000,
+  "ticketPriceYen": 1500,
+  "serviceDurationMs": 900000,
+  "variableCostRate": 0,
+  "powerKw": 15,
+  "waterUnitsPerDay": 2,
+  "noiseEmission": 25,
+  "noiseTolerance": 55,
+  "unlockRank": 2,
+  "assetId": "retail",
+  "demandProfile": "shop"
+}

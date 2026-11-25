@@ -1,0 +1,34 @@
+{
+  "id": "BLD-06",
+  "scenarioId": "freeplay_normal",
+  "seed": 20261126,
+  "commands": [
+    {
+      "id": 1,
+      "submittedTickMs": 0,
+      "expectedRevision": 999,
+      "kind": "BuildFloor",
+      "payload": {
+        "floor": 2,
+        "xStart": 24,
+        "xEnd": 30
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "testId": "BLD-06",
+      "atMs": 0,
+      "path": "lastCommand.reasonCode",
+      "operator": "eq",
+      "expected": "STALE_REVISION"
+    },
+    {
+      "testId": "BLD-06",
+      "atMs": 0,
+      "path": "world.revision",
+      "operator": "eq",
+      "expected": 0
+    }
+  ]
+}

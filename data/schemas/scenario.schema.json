@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "scenario",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "mode": {
+      "enum": [
+        "freeplay",
+        "tutorial",
+        "sandbox",
+        "campaign",
+        "test"
+      ]
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "width": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 256
+    },
+    "aboveGroundLimit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "basementLimit": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20
+    },
+    "initialRank": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6
+    },
+    "initialCashYen": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "startMinute": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1439
+    },
+    "initialFloorSpans": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "floor": {
+            "type": "integer",
+            "minimum": -20,
+            "maximum": 200,
+            "not": {
+              "const": 0
+            }
+          },
+          "xStart": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "length": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 256
+          }
+        },
+        "required": [
+          "floor",
+          "xStart",
+          "length"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "entry": {
+      "type": "object",
+      "properties": {
+        "floor": {
+          "type": "integer",
+          "minimum": -20,
+          "maximum": 200,
+          "not": {
+            "const": 0
+          }
+        },
+        "xCell": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "floor",
+        "xCell"
+      ],
+      "additionalProperties": false
+    },
+    "basePowerKw": {
+      "type": "number",
+      "minimum": 0
+    },
+    "baseWaterUnitsPerDay": {
+      "type": "number",
+      "minimum": 0
+    },
+    "flags": {
+      "type": "object",
+      "properties": {
+        "unlimitedCash": {
+          "type": "boolean"
+        },
+        "allUnlocked": {
+          "type": "boolean"
+        },
+        "disasters": {
+          "type": "boolean"
+        },
+        "logistics": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "unlimitedCash",
+        "allUnlocked",
+        "disasters",
+        "logistics"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "id",
+    "mode",
+    "seed",
+    "width",
+    "aboveGroundLimit",
+    "basementLimit",
+    "initialRank",
+    "initialCashYen",
+    "startMinute",
+    "initialFloorSpans",
+    "entry",
+    "basePowerKw",
+    "baseWaterUnitsPerDay",
+    "flags"
+  ],
+  "additionalProperties": false
+}

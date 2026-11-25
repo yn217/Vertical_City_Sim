@@ -1,0 +1,34 @@
+{
+  "id": "BLD-01",
+  "scenarioId": "freeplay_normal",
+  "seed": 20261126,
+  "commands": [
+    {
+      "id": 1,
+      "submittedTickMs": 0,
+      "expectedRevision": 0,
+      "kind": "PlaceFacility",
+      "payload": {
+        "definitionId": "office",
+        "x": 24,
+        "floor": 2
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "testId": "BLD-01",
+      "atMs": 0,
+      "path": "lastCommand.reasonCode",
+      "operator": "eq",
+      "expected": "FLOOR_UNFINISHED"
+    },
+    {
+      "testId": "BLD-01",
+      "atMs": 0,
+      "path": "world.cashYen",
+      "operator": "eq",
+      "expected": 100000000
+    }
+  ]
+}

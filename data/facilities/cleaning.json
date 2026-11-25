@@ -1,0 +1,44 @@
+{
+  "id": "cleaning",
+  "category": "service",
+  "lifecycleKind": "utility",
+  "widthCells": 2,
+  "heightFloors": 1,
+  "entrances": [
+    {
+      "xOffsetCells": 0.5,
+      "floorOffset": 0
+    }
+  ],
+  "buildCostYen": 1000000,
+  "buildDurationMs": 3600000,
+  "fixedCostYenPerDay": 20000,
+  "contractCapacity": 0,
+  "visitorCapacity": 4,
+  "openingIntervals": [
+    {
+      "startMinute": 0,
+      "endMinute": 1440,
+      "weekdays": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    }
+  ],
+  "baseRentYenPerDay": 0,
+  "ticketPriceYen": 0,
+  "serviceDurationMs": 0,
+  "variableCostRate": 0,
+  "powerKw": 3,
+  "waterUnitsPerDay": 2,
+  "noiseEmission": 40,
+  "noiseTolerance": 80,
+  "unlockRank": 1,
+  "assetId": "cleaning",
+  "demandProfile": "service"
+}
