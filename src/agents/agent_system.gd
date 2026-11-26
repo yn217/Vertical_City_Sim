@@ -11,6 +11,8 @@ const STRESS_RECOVERY_PER_MIN: float = 0.5
 var sim
 ## Walking/stair queue/stair people updated every base step (rebuilt from states on load).
 var active: Dictionary = {}
+var active_ids_in_order: Array[int] = []
+var active_order_dirty: bool = true
 
 
 func _init(simulation) -> void:
@@ -22,6 +24,28 @@ func rebuild_indexes() -> void:
 	for person in sim.persons.values():
 		if str(person.state) in ["Walking", "StairQueue", "Stairs"]:
 			active[int(person.id)] = true
+	active_order_dirty = true
+
+
+func _set_active(person_id: int, value: bool) -> void:
+	if value:
+		if active.has(person_id):
+			return
+		active[person_id] = true
+		active_order_dirty = true
+	elif active.has(person_id):
+		active.erase(person_id)
+		active_order_dirty = true
+
+
+func _active_ids_sorted() -> Array[int]:
+	if active_order_dirty:
+		active_ids_in_order.clear()
+		for person_id in active:
+			active_ids_in_order.append(int(person_id))
+		active_ids_in_order.sort()
+		active_order_dirty = false
+	return active_ids_in_order
 
 
 func _minute_ms(minute: int) -> int:
@@ -58,7 +82,7 @@ func spawn(kind: String, extra: Dictionary = {}) -> Dictionary:
 func delete_person(person: Dictionary) -> void:
 	var id := int(person.id)
 	_finish_trip_record(person, "cancelled")
-	active.erase(id)
+	_set_active(id, false)
 	_leave_stair_queue(person)
 	sim.transport.release_reservation(person)
 	if not str(person.get("queueKey", "")).is_empty():
@@ -434,7 +458,7 @@ func replan_users_of_transport(transport_id: int, include_waiting: bool = true) 
 func _route_failed(person: Dictionary, reason: String) -> void:
 	_finish_trip_record(person, "failed")
 	sim.stats["routeFailures"] = int(sim.stats.get("routeFailures", 0)) + 1
-	active.erase(int(person.id))
+	_set_active(int(person.id), false)
 	if str(person.kind) == "challenge":
 		_set_challenge_participant_state(person, "failed")
 	var at_entrance_floor := int(person.floor) == int(sim.entrance.floor) and absf(float(person.x) - float(sim.entrance.x)) < 0.01
@@ -456,7 +480,7 @@ func _next_leg(person: Dictionary) -> void:
 		_record_trip_exposure(person, elapsed_ms)
 	person["legIndex"] = int(person.legIndex) + 1
 	if int(person.legIndex) >= person.legs.size():
-		active.erase(int(person.id))
+		_set_active(int(person.id), false)
 		_finish_trip_record(person, "completed")
 		_arrive(person)
 		return
@@ -465,7 +489,7 @@ func _next_leg(person: Dictionary) -> void:
 	match str(leg.type):
 		"walk":
 			person["state"] = "Walking"
-			active[int(person.id)] = true
+			_set_active(int(person.id), true)
 		"stair":
 			if not sim.stairs.has(int(leg.ref)):
 				replan(person)
@@ -477,13 +501,13 @@ func _next_leg(person: Dictionary) -> void:
 				stair.queue.append(int(person.id))
 			person["state"] = "StairQueue"
 			person["legRef"] = int(leg.ref)
-			active[int(person.id)] = true
+			_set_active(int(person.id), true)
 		"ev":
 			var shaft: Dictionary = sim.shafts.get(int(leg.ref), {})
 			if shaft.is_empty() or str(shaft.lifecycle) != "Operating" or not shaft.stops.has(int(leg.from)) or not shaft.stops.has(int(leg.to)):
 				replan(person)
 				return
-			active.erase(int(person.id))
+			_set_active(int(person.id), false)
 			person["legRef"] = int(leg.ref)
 			sim.transport.join_queue(person, int(leg.ref), int(leg.from), int(leg.to))
 
@@ -491,8 +515,10 @@ func _next_leg(person: Dictionary) -> void:
 func advance_walkers(dt_ms: int) -> void:
 	if active.is_empty():
 		return
-	var ids: Array = active.keys()
-	ids.sort()
+	# Membership changes are infrequent compared with movement steps. Keep the
+	# deterministic person-ID order cached instead of sorting the same walkers
+	# again on every simulated second.
+	var ids := _active_ids_sorted()
 	var step: float = sim.transport.WALK_CELLS_PER_SEC * float(dt_ms) / 1000.0
 	for id in ids:
 		if not sim.persons.has(id) or not active.has(id):

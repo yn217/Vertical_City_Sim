@@ -505,7 +505,9 @@ func test_utl_02() -> void:
 
 
 func test_perf_01() -> void:
-	var sim = new_sim({"sandbox": true, "floorLimits": {"minimum": -3, "maximum": 25}})
+	# The default freeplay scenario already allows B3..25F. floorLimits is a
+	# scenario field, not an allowed runtime override.
+	var sim = new_sim({"sandbox": true})
 	ok(sim, "BuildFloor", {"floor": 1, "xStart": 0, "xEnd": 23})
 	ok(sim, "BuildFloor", {"floor": 1, "xStart": 40, "xEnd": 63})
 	for f in range(2, 26):
@@ -521,12 +523,17 @@ func test_perf_01() -> void:
 			if offices.size() < 42:
 				offices.append(ok(sim, "PlaceFacility", {"definitionId": "office", "x": x, "floor": f}).affectedIds[0])
 	finish_construction(sim)
+	# Start the 25F/1,000-person load at a repeatable morning boundary instead
+	# of simulating the preceding 25.5 idle hours on every benchmark run.
+	sim.time_ms = sim.DAY_MS + 450 * 60_000
 	for id in offices:
 		sim.economy.start_contract(sim.facilities[id])
-	run_until(sim, func() -> bool: return sim.day_number() == 2 and sim.minute_of_day() >= 450, 200_000)
 	var started := Time.get_ticks_usec()
 	sim.advance_seconds(2 * 3600)
 	var usec := float(Time.get_ticks_usec() - started) / 7200.0
 	var inside: int = sim.people_in_building()
+	var static_memory_mib := float(Performance.get_monitor(Performance.MEMORY_STATIC)) / (1024.0 * 1024.0)
 	var info: Dictionary = sim.transport.shaft_stats(sim.shafts.keys()[0])
-	check("PERF-01", sim.persons.size() >= 1000 and sim.validate_invariants().is_empty(), "people=%d inside=%d avg step=%.0fus (8x needs <=2083us) EV1 p95=%.0fs" % [sim.persons.size(), inside, usec, info.p95Sec])
+	var valid_world: bool = sim.persons.size() >= 1000 and inside >= 1000 and sim.validate_invariants().is_empty()
+	check("PERF-01-STATE", valid_world, "people=%d inside=%d" % [sim.persons.size(), inside])
+	check("PERF-01-8X", usec <= 2083.0, "avg step=%.0fus (8x target <=2083us); EV1 p95=%.0fs; static memory=%.1fMiB; FPS=headless" % [usec, info.p95Sec, static_memory_mib])
