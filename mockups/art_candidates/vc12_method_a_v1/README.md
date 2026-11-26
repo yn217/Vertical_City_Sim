@@ -43,3 +43,5 @@ OpenAIの2026-01-01発効Terms of Useは、法令の許す範囲で利用者がO
 `build_structure_candidates.py` は固定構造をSVG図形で作り、レビュー用PNGと `structure/structure_manifest.json` を出力する。床モジュール128×16px、階段128×320px、EVモジュール256×160px、かご64×104pxを個別レイヤーとしている。階段の上/下アンカーは(96,144)/(32,304)、EV入口アンカーは(128,144)。
 
 `structure/three_floor_integration_review.png` は既存の管理スタッフ全身画像を足元アンカー位置の参考として置いた3階プレビューである。歩行素材ではなく、既存素材と構造の画風整合性も未承認。階段・EVの動作、3×3接続、縮小時の可読性、昼夜/閉店差分、権利確認は未完了。いずれも候補であり、runtime manifestや `assets/facilities` には登録しない。
+
+`build_grid_review.py` は3室連結を3階分並べた `grid_review/same_mixed_three_floor_3x3.png` を生成する。1階は同一lobbyの3連結、2階はlobby/office/apartment、3階はconvenience/cafe/officeで、部屋はカタログ寸法のまま隣接境界柱を5px重ねる。共有柱816pxと床線をピクセル検査し、プレビューを目視した。これは境界の構造レビュー用で、施設入口から論理ノードへの到達検査、25/50/100%視認、画風承認を含むART-05合格証拠ではない。
