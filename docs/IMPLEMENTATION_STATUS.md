@@ -102,3 +102,5 @@ ART_ASSEMBLY_SPECは前景家具を含む描画順を求めるが、配置する
 候補画像は正規runtimeに登録していない。背景/家具の正式分離、ART-08前景マスク、夜/閉店表示、ゲーム内描画、画風承認、配布権利確認は未完了であり、ART-01/VC-12の受入証拠とはしない。確認は候補生成スクリプト再実行、Python `py_compile`、PNG寸法/alphaの読取、比較画像の目視、`git diff --check`に限定した。Godot全体試験は実施していない。
 
 同スクリプトに候補家具alphaのcrop/placement投影検査を追加した。オフィス/アパート/コンビニ/カフェの4候補すべてで、入口予約帯x=0〜95、ドア枠 `(45,108,38,36)`、床領域y>=144との交差は0px。`data/facilities/*.json` から導出した `widthCells×128` / `heightFloors×160` とpreview寸法が4件一致し、入口anchor `(64,144)` も4件一致する。これはオフラインalpha投影による候補cropの静的検査で、Godot描画・人物経路・遮蔽を確認していない。
+
+5施設の実寸previewを横並び比較する `flat_facility_candidates_contact_sheet.png` とmanifestを生成した。生成器 `build_contact_sheet.py` は各施設previewの画像寸法を正規施設定義から再計算して照合する。各個別比較画像は1px表示へ修正し、不要な空白帯を除去した。

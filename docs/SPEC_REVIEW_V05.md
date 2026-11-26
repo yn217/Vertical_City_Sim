@@ -75,3 +75,5 @@ EV構造候補GIFも `data/transport/elevator_standard.json` の速度/加速度
 この比較は画風候補の提示であり、正式画風の承認・権利受入・ART-01/08・VC-12の完了を示さない。runtime画像や正規寸法値としては使用していない。ゲーム画面描画、前景遮蔽、夜/閉店差分、3×3接続、権利確認は未完了。
 
 候補cropへsource alphaを投影し、入口予約帯x=0〜95、ドア枠 `(45,108,38,36)`、床y>=144の占有を施設別manifestへ記録する静的検査を追加。4候補で各交差0px。正規施設JSONから計算した寸法と入口anchor `(64,144)` も4/4一致した。これは配置ガイド上の静的ピクセル確認に限り、実ランタイム描画/遮蔽のART-04/08受入には数えない。
+
+5施設を各runtime定義寸法のまま左右比較するcontact sheetとmanifestを生成した。`build_contact_sheet.py` が5施設のcurrent/candidate寸法をruntime JSONと照合し、各行を実表示pxで配置する。画風の人手承認は未実施。

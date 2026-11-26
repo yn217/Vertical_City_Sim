@@ -161,8 +161,7 @@ def render_candidate(room_id: str) -> dict:
     with Image.open(png_path) as candidate, Image.open(ROOT / f"{room_id}_method_a.png") as original:
         if candidate.size != TARGETS[room_id]:
             raise ValueError(f"unexpected preview size: {candidate.size}")
-        scale = 2
-        panel = Image.new("RGB", (width * scale, height * scale + 34), "#f4f1ea")
+        panel = Image.new("RGB", (width * 2, height + 34), "#f4f1ea")
         draw = ImageDraw.Draw(panel)
         font = ImageFont.load_default()
         draw.text((8, 9), "current method A", fill="#263238", font=font)
