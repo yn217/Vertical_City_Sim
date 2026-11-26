@@ -77,6 +77,13 @@
         "foregroundHasTransparentPixels": true
       },
       "outputs": {
+        "lobby_background_for_character.png": {
+          "sha256": "6a56b15cfe78d1286ada0f25d3942ab03fb0eb231768b4eda7afa19d02959819",
+          "sizePx": [
+            512,
+            160
+          ]
+        },
         "lobby_walker_without_foreground.png": {
           "sha256": "4a2328a04843e52632eed4890a46ca4356d2da5e1434662d289fe35f9f04df50",
           "sizePx": [
@@ -177,6 +184,13 @@
         "foregroundHasTransparentPixels": true
       },
       "outputs": {
+        "office_background_for_character.png": {
+          "sha256": "246454992690b3924e921cdc16a1d964d8b1dc92f7a424ac926820878a4936ed",
+          "sizePx": [
+            768,
+            160
+          ]
+        },
         "office_walker_without_foreground.png": {
           "sha256": "784a28de1f6e26e122d133dc75c4a8591bbdb4bdc54598f67e8d346ca526de72",
           "sizePx": [
@@ -277,6 +291,13 @@
         "foregroundHasTransparentPixels": true
       },
       "outputs": {
+        "apartment_background_for_character.png": {
+          "sha256": "00aea3a4b72051f9bd9ffe2e0d82d14fcb9b6734137ef3daee2f27e2414f53ab",
+          "sizePx": [
+            640,
+            160
+          ]
+        },
         "apartment_walker_without_foreground.png": {
           "sha256": "3a33c8751f899ccf59c5077d3977b3d958a22110e6ccd08052f30df01ceae8f4",
           "sizePx": [
@@ -377,6 +398,13 @@
         "foregroundHasTransparentPixels": true
       },
       "outputs": {
+        "convenience_background_for_character.png": {
+          "sha256": "e5fc919e6c674b0b3290f65764c450e000bd86db760c5231241166d9ccdbcc52",
+          "sizePx": [
+            512,
+            160
+          ]
+        },
         "convenience_walker_without_foreground.png": {
           "sha256": "b0e4de40f766a66ce284213f5d1ec3be115566e70b75a6810c958c3a76226a93",
           "sizePx": [
@@ -477,6 +505,13 @@
         "foregroundHasTransparentPixels": true
       },
       "outputs": {
+        "cafe_background_for_character.png": {
+          "sha256": "49265aed223871b17fd902ad9cdee7f5b479229d29bf17414cdef67b3c17612a",
+          "sizePx": [
+            640,
+            160
+          ]
+        },
         "cafe_walker_without_foreground.png": {
           "sha256": "24e204cfcd790509114ca8d80b5da7146e2f4ab7c03245cfe8d938931e8a9b20",
           "sizePx": [

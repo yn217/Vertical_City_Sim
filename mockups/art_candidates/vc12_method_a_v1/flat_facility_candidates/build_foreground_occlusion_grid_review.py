@@ -145,8 +145,10 @@ def build_room(room_id: str, config: dict) -> dict:
 
     without_path = OUTPUT / f"{room_id}_walker_without_foreground.png"
     with_path = OUTPUT / f"{room_id}_walker_with_foreground.png"
+    background_path = OUTPUT / f"{room_id}_background_for_character.png"
     foreground_path = OUTPUT / f"{room_id}_foreground_candidate.png"
     person_path = OUTPUT / f"{room_id}_character_layer.png"
+    back_composite.save(background_path, optimize=True)
     without_fg.save(without_path, optimize=True)
     with_fg.save(with_path, optimize=True)
     foreground.save(foreground_path, optimize=True)
@@ -174,7 +176,7 @@ def build_room(room_id: str, config: dict) -> dict:
         },
         "outputs": {
             path.name: {"sha256": sha256(path), "sizePx": list(Image.open(path).size)}
-            for path in (without_path, with_path, foreground_path, person_path)
+            for path in (background_path, without_path, with_path, foreground_path, person_path)
         },
         "limitations": [
             "Foreground split line and furniture assignment are review candidates, not approved masks or data-spec changes.",

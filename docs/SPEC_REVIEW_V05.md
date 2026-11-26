@@ -101,3 +101,5 @@ Godot 4.7.2の通常ウィンドウでタイトルから新規ゲームを開始
 施設画風方針に沿う5施設候補を使い、ロビーのソファ、オフィスの机、アパートのソファ、コンビニのレジカウンター、カフェカウンターについて、家具の上部を背景側、下部帯を前景側へ分ける静的レビューを追加した。再生成スクリプトは `mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/build_foreground_occlusion_grid_review.py`、比較シートと施設別出力/検査manifestは同階層の `foreground_occlusion_review/` に保存する。
 
 各施設で候補fgがキャラクターalphaと交差し、入口予約帯x=0..95および床y>=144への交差は0px。5施設の出力を生成して目視した。これは水平分割線で作った候補で、意味的な家具マスク、座り姿勢、runtime描画、データ定義を検証/変更していない。候補の家具割当てと切断線は未承認であり、`furnitureZones` の全bg指定との仕様不整合も残るため、ART-08/VC-12受入には数えない。
+
+この候補をGodot 4.7.2の非headless 2Dレンダラーでも、背景→人物→前景の別TextureRectとして描画した（`tools/capture_vc12_foreground_occlusion_godot.gd`）。5施設の寸法をランタイム定義から照合し、1920×1080の左右比較captureとSHA-256 manifestを生成、目視した。headless実行は`frame_post_draw`待ちで完了しなかったため、そのcaptureプロセスを終了して実レンダラーcaptureへ切り替えた。この確認も静的候補の描画順だけであり、Sim人物やruntimeアセットの遮蔽受入ではない。
