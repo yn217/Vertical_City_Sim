@@ -1,0 +1,103 @@
+{
+  "command": {
+    "id": 1,
+    "submittedTickMs": 0,
+    "expectedRevision": 0,
+    "kind": "BuildFloor",
+    "payload": {
+      "floor": 2,
+      "xStart": 24,
+      "xEnd": 40
+    }
+  },
+  "research": {
+    "schemaVersion": 1,
+    "definitionId": "highspeed",
+    "unlockRank": 3,
+    "prerequisites": [],
+    "costYen": 5000000,
+    "durationMs": 86400000,
+    "unlocks": [
+      "elevator_highspeed"
+    ],
+    "nameKey": "research.highspeed.name",
+    "descriptionKey": "research.highspeed.description"
+  },
+  "event": {
+    "schemaVersion": 1,
+    "id": "grand_opening",
+    "trigger": "state_transition",
+    "eligibility": {
+      "facilityType": "hotel"
+    },
+    "probability": 1,
+    "weight": 1,
+    "cooldownMs": 0,
+    "durationMs": 604800000,
+    "oncePer": "target",
+    "effects": [
+      {
+        "stat": "hotelDemand",
+        "targetType": "facility",
+        "targetId": "",
+        "multiplier": 1.4,
+        "durationMs": 604800000,
+        "exclusiveGroup": "hotel_opening"
+      }
+    ],
+    "choices": [],
+    "notificationKey": "event.grand_opening",
+    "cgId": null
+  },
+  "goal": {
+    "id": "tokyo_population",
+    "metric": "population",
+    "operator": "gte",
+    "target": 1500,
+    "windowDays": 0,
+    "minSamples": 0,
+    "consecutiveDays": 1
+  },
+  "manifest": {
+    "schemaVersion": 1,
+    "id": "office",
+    "widthCells": 6,
+    "heightFloors": 1,
+    "pixelWidth": 768,
+    "pixelHeight": 160,
+    "floorAnchors": [
+      144
+    ],
+    "entrances": [
+      {
+        "xPx": 64,
+        "floorTopIndex": 0
+      }
+    ],
+    "layers": [
+      {
+        "id": "bg",
+        "path": "office_bg.png",
+        "pixelWidth": 768,
+        "pixelHeight": 160,
+        "anchorPx": [
+          0,
+          0
+        ]
+      }
+    ],
+    "version": 1,
+    "source": "placeholder_example",
+    "license": "UNVERIFIED",
+    "approval": "candidate",
+    "workflow": null,
+    "processingNotes": "Example only, not actual asset."
+  },
+  "expansion": {
+    "schemaVersion": 1,
+    "finance": {
+      "loans": [],
+      "rescueUsed": false
+    }
+  }
+}

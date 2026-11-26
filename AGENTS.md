@@ -1,2 +1,5 @@
 # Vertical City Sim — Codex instructions
-最初に README.md、docs/SPEC_INDEX.md、docs/IMPLEMENTATION_BACKLOG.md を読む。仕様は明示された v0.4→v0.3→v0.2→v0.1。P0-P4を優先し、依存未完了のIssueを実装しない。アセットの仮値や生成モックアップの誤数値を正規値にしない。正規実行データは data/facilities, data/transport, data/scenarios。data/spec は設計候補。変更前にgit status、独立ブランチ、ローカルテスト、PR、Issue更新。既存成果を破壊せず、勝手にmainへマージしない。試験未実施は明記。UIはスクショ比較、アセットは寸法/足位置/入口/権利検査。GitHub Actionsを無断導入しない。未確定事項は仕様レビューに戻す。
+最初に README.md、docs/SPEC_INDEX.md、docs/IMPLEMENTATION_BACKLOG.md を読む。仕様は明示された v0.6→v0.5→v0.4→v0.3→v0.2→v0.1。P0-P4を優先し、依存未完了のIssueを実装しない。アセットの仮値や生成モックアップの誤数値を正規値にしない。正規実行データは data/facilities, data/transport, data/scenarios。data/spec は設計候補。変更前にgit status、独立ブランチ、ローカルテスト、PR、Issue更新。既存成果を破壊せず、勝手にmainへマージしない。試験未実施は明記。UIはスクショ比較、アセットは寸法/足位置/入口/権利検査。GitHub Actionsを無断導入しない。未確定事項は仕様レビューに戻す。
+追加: docs/SPEC_REVIEW_V05.md を読み、既存実装に対する仕様差分と追加受入をIssue単位で検証。未完了の受入を完了扱いしない。
+
+追加: docs/SPEC_REVIEW_V06.md / DATA_CONTRACT_V06.md。data/spec/contracts_v06は設計候補、runtimeと同期するIssueでのみ採用。拡張機能のためにMVPを無断拡大しない。

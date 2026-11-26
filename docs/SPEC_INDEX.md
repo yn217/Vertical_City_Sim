@@ -1,12 +1,11 @@
-# 詳細仕様 v0.4（2026-11-26）
-v0.4は制作・実装仕様。競合する場合は明記された v0.4→v0.3→v0.2→v0.1 の順に優先する。MVPの範囲は維持する。既存仕様は基本方針として保持する。本書は要求の基準であり、実装状況と未確認の受入項目は [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) に記録する。
+# 詳細仕様 v0.6（2026-11-26）
+v0.6は統計・特殊施設・データ契約追補。競合する場合は明記された v0.6→v0.5→v0.4→v0.3→v0.2→v0.1 の順に優先する。MVPの範囲は維持する。既存仕様は基本方針として保持。実装・実測は未実施。
 ## 実装詳細
 - [建築・コマンド・接続](BUILDING_IMPLEMENTATION.md)
 - [施設カタログとパラメータ](FACILITY_CATALOG.md)
 - [交通制御・経路選択](TRANSPORT_IMPLEMENTATION.md)
 - [需要・契約・収益の計算](ECONOMY_BALANCE_SPEC.md)
 - [画面・操作・情報設計](SCREEN_FLOW_SPEC.md)
-- [画面UI・設定](UI_SPEC.md)
 - [アセット制作・検査](ASSET_PRODUCTION_SPEC.md)
 - [シナリオ・チュートリアル](SCENARIO_DETAIL_SPEC.md)
 - [データ・API・テスト契約](IMPLEMENTATION_CONTRACT.md)
@@ -25,7 +24,6 @@ v0.4は制作・実装仕様。競合する場合は明記された v0.4→v0.3�
 |画面・アセット|正面断面・平行投影。寸法確定、画風はモックアップ承認待ち。|
 |ロードと時間|保存時の速度設定は保持するが、ロード直後は停止。再開で保存速度に戻る。|
 ## 優先順位
-言語設定は [UI仕様](UI_SPEC.md) に従い、日本語を初期値として日本語/英語を切り替える。未訳文言は原文を表示する。
 P0～P4でMVPを完成させ、交通の面白さを検証してから施設数を拡張。初期パラメータのバランスはプレイテストで確定。200階/30,000人の性能は目標であって保証ではない。
 
 ## v0.3 拡張詳細
@@ -49,3 +47,22 @@ P0～P4でMVPを完成させ、交通の面白さを検証してから施設数�
 - [実装バックログ](IMPLEMENTATION_BACKLOG.md)
 
 入口座標は整数占有セルと区別し、小数セルを許容。アセット配置は設計座標、正式画像検査は未実施。MVP実行用データは12施設+2交通。価格やUIトークン等は暫定。設計用データの自動ロードは禁止。
+
+## v0.5 不足補完
+- [SPEC_REVIEW_V05.md](SPEC_REVIEW_V05.md)
+- [BUILDING_LIFECYCLE_EDGE_SPEC.md](BUILDING_LIFECYCLE_EDGE_SPEC.md)
+- [PLAY_BALANCE_AND_TENANT_SPEC.md](PLAY_BALANCE_AND_TENANT_SPEC.md)
+- [SAVE_RECOVERY_SPEC.md](SAVE_RECOVERY_SPEC.md)
+- [UX_ACCEPTANCE_SPEC.md](UX_ACCEPTANCE_SPEC.md)
+- [ART_ASSEMBLY_SPEC.md](ART_ASSEMBLY_SPEC.md)
+- [VERIFICATION_EVIDENCE_SPEC.md](VERIFICATION_EVIDENCE_SPEC.md)
+MVPの床即時建設、契約・日次按分、複数セーブ、操作境界、固定構造合成、試験証拠を明確化。既存のMVP機能範囲を維持し、PR #26と関連Issueで差分を検証する。
+
+## v0.6 追補
+- [SIMULATION_METRICS_AND_PROGRESS_SPEC.md](SIMULATION_METRICS_AND_PROGRESS_SPEC.md)
+- [FINANCE_AND_LONG_TERM_ECONOMY_SPEC.md](FINANCE_AND_LONG_TERM_ECONOMY_SPEC.md)
+- [SPECIAL_FACILITY_OPERATION_SPEC.md](SPECIAL_FACILITY_OPERATION_SPEC.md)
+- [CAMPAIGN_ACCEPTANCE_AND_SCORING_SPEC.md](CAMPAIGN_ACCEPTANCE_AND_SCORING_SPEC.md)
+- [DATA_CONTRACT_V06.md](DATA_CONTRACT_V06.md)
+- [SPEC_REVIEW_V06.md](SPEC_REVIEW_V06.md)
+設計スキーマは data/spec/contracts_v06 に置き、実行時自動読込を禁止。金融はP5、MVP範囲は維持。実装中PRとの整合と正式受入は関連Issueで実施。
