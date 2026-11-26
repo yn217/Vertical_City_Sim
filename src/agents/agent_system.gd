@@ -456,21 +456,58 @@ func replan_users_of_transport(transport_id: int, include_waiting: bool = true) 
 
 
 func _route_failed(person: Dictionary, reason: String) -> void:
+	# AGENT_TRANSPORT_SPEC: no route -> record reason -> leave if possible -> otherwise Stranded + notify + rescue.
 	_finish_trip_record(person, "failed")
 	sim.stats["routeFailures"] = int(sim.stats.get("routeFailures", 0)) + 1
+	var reasons: Dictionary = sim.stats.get("routeFailureReasons", {})
+	reasons[reason] = int(reasons.get(reason, 0)) + 1
+	sim.stats["routeFailureReasons"] = reasons
+	person["lastRouteFailure"] = reason
 	_set_active(int(person.id), false)
 	if str(person.kind) == "challenge":
 		_set_challenge_participant_state(person, "failed")
 	var at_entrance_floor := int(person.floor) == int(sim.entrance.floor) and absf(float(person.x) - float(sim.entrance.x)) < 0.01
-	if str(person.purpose) == "exit" or at_entrance_floor:
+	if at_entrance_floor:
 		if str(person.kind) in ["visitor", "challenge"] or bool(person.evicted):
 			delete_person(person)
 		else:
 			person["state"] = "Outside"
 			person["restSinceMs"] = sim.time_ms
 		return
+	if str(person.purpose) != "exit" and _exit_route_available(person):
+		go_exit(person)
+		return
 	person["state"] = "Stranded"
+	person["strandedSinceMs"] = sim.time_ms
 	sim.notify("serious", "PERSON_STRANDED", "利用者が退出経路を失いました（%s）。接続を復旧してください。" % reason, {"floor": int(person.floor)})
+
+
+func _exit_route_available(person: Dictionary) -> bool:
+	var route: Dictionary = sim.transport.find_route(int(person.floor), float(person.x), int(sim.entrance.floor), float(sim.entrance.x))
+	return bool(route.get("ok", false))
+
+
+## Rescue pass: stranded people leave as soon as an exit route exists again. Checks the route
+## first so an unchanged disconnection does not re-notify or record extra failed trips.
+func retry_stranded() -> int:
+	var ids: Array = []
+	for person in sim.persons.values():
+		if str(person.state) == "Stranded":
+			ids.append(int(person.id))
+	if ids.is_empty():
+		return 0
+	ids.sort()
+	var rescued := 0
+	for id in ids:
+		var person: Dictionary = sim.persons[id]
+		if not _exit_route_available(person):
+			continue
+		person.erase("strandedSinceMs")
+		go_exit(person)
+		rescued += 1
+	if rescued > 0:
+		sim.stats["strandedRescued"] = int(sim.stats.get("strandedRescued", 0)) + rescued
+	return rescued
 
 
 func _next_leg(person: Dictionary) -> void:
@@ -640,7 +677,9 @@ func _rest_at(person: Dictionary, facility_id: int) -> void:
 func _leave_rest(person: Dictionary) -> void:
 	var minutes := float(sim.time_ms - int(person.get("restSinceMs", sim.time_ms))) / 60_000.0
 	var recovery_rate := STRESS_RECOVERY_PER_MIN
-	var resting_facility_id := int(person.get("targetFacility", 0))
+	# Utility shortages only stop recovery while resting inside the short facility. An Outside person's
+	# targetFacility is already the next destination (set before go()), which must not gate the night off-site.
+	var resting_facility_id := 0 if str(person.state) == "Outside" else int(person.get("targetFacility", 0))
 	if sim.facilities.has(resting_facility_id) and float(sim.facilities[resting_facility_id].get("utilityRate", 1.0)) < 0.999:
 		recovery_rate = 0.0
 	person["stress"] = clampf(float(person.stress) - recovery_rate * minutes, 0.0, 100.0)

@@ -37,6 +37,7 @@ const COMMAND_PAYLOAD_FIELDS := {
 }
 const FACILITY_NAMES := {"apartment": "一般住宅", "cafe": "カフェ", "cleaning": "清掃室", "convenience": "コンビニ", "lobby": "ロビー", "office": "一般オフィス", "power": "電力設備", "restaurant": "レストラン", "restroom": "トイレ", "retail": "一般店舗", "security": "警備室", "water": "給水設備"}
 const DAY_MS: int = 86_400_000
+const STRANDED_RETRY_MS: int = 60_000
 const STEP_MS: int = 1_000
 const FIVE_MIN_MS: int = 300_000
 const TEN_MIN_MS: int = 600_000
@@ -1018,6 +1019,8 @@ func step_second() -> void:
 	_process_events()
 	agents.advance_walkers(STEP_MS)
 	agents.advance_waiters()
+	if time_ms % STRANDED_RETRY_MS == 0:
+		agents.retry_stranded()
 	_update_notification_resolution()
 
 

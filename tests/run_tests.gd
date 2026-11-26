@@ -331,7 +331,8 @@ func test_eco_04() -> void:
 
 
 func test_eco_05() -> void:
-	var sim = new_sim({"initialRank": 2})
+	var sim = new_sim()
+	sim.rank = 2  # retail unlocks at rank 2; the scenario no longer accepts an initialRank override
 	var retail: Dictionary = sim.facilities[int(ok(sim, "PlaceFacility", {"definitionId": "retail", "x": 24, "floor": 1}).affectedIds[0])]
 	finish_construction(sim)
 	sim.economy.start_contract(retail)
