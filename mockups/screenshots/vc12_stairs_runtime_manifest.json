@@ -1,0 +1,36 @@
+{
+	"captureSizePx": [
+		772,
+		618
+	],
+	"captureTool": "tools/capture_vc12_stairs_runtime.gd",
+	"limitations": [
+		"One live Sim traveler, one upward stair trip, and the normal-zoom code-rendered placeholder path only.",
+		"No candidate art was loaded. Downward movement, far-zoom LOD, occlusion, formal asset approval, and full ART-06/VC-12 acceptance remain unverified."
+	],
+	"output": "res://mockups/screenshots/vc12_stairs_runtime_world.png",
+	"outputSha256": "28babfde41a8f529407edf60fc8804c69fff2c0a7e756f087b19aef23a6a1d58",
+	"renderCheck": {
+		"expectedProgress": 0.0833333333333334,
+		"fromFloorLineY": 575.8125,
+		"interpolatedFeetLineY": 573.3125,
+		"legXMatchesStairEntry": true,
+		"toFloorLineY": 545.8125
+	},
+	"renderer": "Godot 4.7.2-stable (official) main game UI / Compatibility renderer",
+	"schemaVersion": 1,
+	"simulation": {
+		"fromFloor": 1,
+		"legX": 30.5,
+		"personId": 1,
+		"personX": 30.5,
+		"remainingMs": 11000,
+		"seed": 431827,
+		"stairCellX": 30,
+		"stairId": 1,
+		"state": "Stairs",
+		"toFloor": 2,
+		"travelMs": 12000
+	},
+	"status": "runtime_renderer_stair_progress_review"
+}
