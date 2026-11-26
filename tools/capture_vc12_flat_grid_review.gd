@@ -4,6 +4,8 @@ extends SceneTree
 
 const OUTPUT_PATH := "res://mockups/screenshots/vc12_flat_candidate_grid_godot_1920x1080.png"
 const MANIFEST_PATH := "res://mockups/screenshots/vc12_flat_candidate_grid_godot_1920x1080_manifest.json"
+const OUTPUT_LOBBY_V2_PATH := "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/grid_3x3_godot_1920x1080.png"
+const MANIFEST_LOBBY_V2_PATH := "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/grid_3x3_godot_manifest.json"
 const REFERENCE_MANIFEST_PATH := "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/grid_review/grid_review_manifest.json"
 const REFERENCE_GRID_PATH := "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/grid_review/same_mixed_three_floor_3x3.png"
 const OUTPUT_SIZE := Vector2i(1920, 1080)
@@ -19,13 +21,17 @@ func _initialize() -> void:
 
 
 func _capture() -> void:
+	var use_lobby_v2 := OS.get_cmdline_user_args().has("--lobby-flat-v2")
+	var output_path := OUTPUT_LOBBY_V2_PATH if use_lobby_v2 else OUTPUT_PATH
+	var manifest_path := MANIFEST_LOBBY_V2_PATH if use_lobby_v2 else MANIFEST_PATH
 	root.size = OUTPUT_SIZE
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	var board := Control.new()
 	board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(board)
 	_add_color_rect(board, Rect2(Vector2.ZERO, Vector2(OUTPUT_SIZE)), Color("#f4f1ea"))
-	_add_label(board, "VC-12 Flat 2D facility grid | Godot 2D renderer", Vector2(36, 22), 30, Color("#1d2b31"))
+	var variant_label := " | lobby flat v2" if use_lobby_v2 else ""
+	_add_label(board, "VC-12 Flat 2D facility grid%s | Godot 2D renderer" % variant_label, Vector2(36, 22), 30, Color("#1d2b31"))
 	_add_label(board, "Individual candidate textures | same-type joins, mixed joins, three floors | candidate review only", Vector2(36, 62), 16, Color("#526a79"))
 
 	var reference_data: Variant = JSON.parse_string(FileAccess.get_file_as_string(REFERENCE_MANIFEST_PATH))
@@ -42,7 +48,7 @@ func _capture() -> void:
 		for row in reference_data.rows:
 			for room in row.rooms:
 				var facility_id := str(room.id)
-				var source_path := _candidate_path(facility_id)
+				var source_path := _candidate_path(facility_id, use_lobby_v2)
 				var definition_path := "res://data/facilities/%s.json" % facility_id
 				var definition_data: Variant = JSON.parse_string(FileAccess.get_file_as_string(definition_path))
 				if not definition_data is Dictionary:
@@ -112,6 +118,8 @@ func _capture() -> void:
 			differing_bytes += 1
 			max_channel_delta = maxi(max_channel_delta, delta)
 	var pixel_comparison := "PASS; byte-identical to reference" if differing_bytes == 0 else "RENDERER_ROUNDING; differing RGB bytes=%d; max channel delta=%d" % [differing_bytes, max_channel_delta]
+	if use_lobby_v2:
+		pixel_comparison = "NOT_COMPARABLE_ART_VARIANT; lobby furniture intentionally differs from v1 reference"
 	var shared_wall_pixels := 0
 	var floor_line_pixels := 0
 	var max_join_delta := 0
@@ -131,7 +139,7 @@ func _capture() -> void:
 		push_error("Godot seam pixel check failed: wall=%d floor=%d maxDelta=%d" % [shared_wall_pixels, floor_line_pixels, max_join_delta])
 		quit(1)
 		return
-	var output_absolute := ProjectSettings.globalize_path(OUTPUT_PATH)
+	var output_absolute := ProjectSettings.globalize_path(output_path)
 	var mkdir_error := DirAccess.make_dir_recursive_absolute(output_absolute.get_base_dir())
 	if mkdir_error != OK:
 		push_error("Could not create output directory: %s" % output_absolute.get_base_dir())
@@ -147,9 +155,10 @@ func _capture() -> void:
 		"purpose": "Godot-rendered VC-12 candidate join and floor-stack review; not runtime art or acceptance approval",
 		"status": "candidate_review_only",
 		"captureTool": "Godot 4.7.2 SceneTree viewport capture",
+		"lobbyCandidate": "flat_v2" if use_lobby_v2 else "flat_v1",
 		"textureFilter": "linear",
 		"captureSizePx": [rendered.get_width(), rendered.get_height()],
-		"output": OUTPUT_PATH.trim_prefix("res://"),
+		"output": output_path.trim_prefix("res://"),
 		"outputSha256": FileAccess.get_sha256(output_absolute),
 		"referenceManifest": REFERENCE_MANIFEST_PATH.trim_prefix("res://"),
 		"referenceGrid": REFERENCE_GRID_PATH.trim_prefix("res://"),
@@ -168,7 +177,7 @@ func _capture() -> void:
 			"Does not verify character occlusion, day/night or closed layers, rights, or art-style approval.",
 		],
 	}
-	var manifest_absolute := ProjectSettings.globalize_path(MANIFEST_PATH)
+	var manifest_absolute := ProjectSettings.globalize_path(manifest_path)
 	var manifest_file := FileAccess.open(manifest_absolute, FileAccess.WRITE)
 	if manifest_file == null:
 		push_error("Could not write grid capture manifest: %s" % manifest_absolute)
@@ -176,7 +185,7 @@ func _capture() -> void:
 		return
 	manifest_file.store_string(JSON.stringify(manifest, "\t") + "\n")
 	manifest_file.close()
-	print("Captured %s (%s); %s; manifest=%s" % [OUTPUT_PATH, rendered.get_size(), pixel_comparison, MANIFEST_PATH])
+	print("Captured %s (%s); %s; manifest=%s" % [output_path, rendered.get_size(), pixel_comparison, manifest_path])
 	quit()
 
 
@@ -190,8 +199,10 @@ func _color_delta(actual: Color, expected: Array) -> int:
 	)
 
 
-func _candidate_path(facility_id: String) -> String:
+func _candidate_path(facility_id: String, use_lobby_v2: bool) -> String:
 	if facility_id == "lobby":
+		if use_lobby_v2:
+			return "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/lobby_flat_candidate_v2.png"
 		return "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v1_method_a.png"
 	return "%s/%s_flat_candidate_v1.png" % [CANDIDATE_DIR, facility_id]
 

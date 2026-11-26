@@ -1,0 +1,365 @@
+{
+	"captureSizePx": [
+		1920,
+		1080
+	],
+	"captureTool": "Godot 4.7.2 SceneTree viewport capture",
+	"joinPixelCheck": {
+		"floorLinePixelsVerified": 42,
+		"maxChannelDeltaFromContract": 0,
+		"result": "PASS",
+		"sharedWallPixelsVerified": 816
+	},
+	"layouts": [
+		{
+			"placements": [
+				{
+					"facilityId": "lobby",
+					"positionPx": [
+						197,
+						155
+					],
+					"renderedSizePx": [
+						512,
+						160
+					],
+					"runtimeDefinition": "res://data/facilities/lobby.json",
+					"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/lobby_flat_candidate_v2.png",
+					"sourceSha256": "5f39b16d94aaf01d9692a0f4f691ad52464bc56674b7c8b0614a0ad14ad522f0",
+					"sourceSizePx": [
+						512,
+						160
+					]
+				},
+				{
+					"facilityId": "lobby",
+					"positionPx": [
+						704,
+						155
+					],
+					"renderedSizePx": [
+						512,
+						160
+					],
+					"runtimeDefinition": "res://data/facilities/lobby.json",
+					"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/lobby_flat_candidate_v2.png",
+					"sourceSha256": "5f39b16d94aaf01d9692a0f4f691ad52464bc56674b7c8b0614a0ad14ad522f0",
+					"sourceSizePx": [
+						512,
+						160
+					]
+				},
+				{
+					"facilityId": "lobby",
+					"positionPx": [
+						1211,
+						155
+					],
+					"renderedSizePx": [
+						512,
+						160
+					],
+					"runtimeDefinition": "res://data/facilities/lobby.json",
+					"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/lobby_flat_candidate_v2.png",
+					"sourceSha256": "5f39b16d94aaf01d9692a0f4f691ad52464bc56674b7c8b0614a0ad14ad522f0",
+					"sourceSizePx": [
+						512,
+						160
+					]
+				},
+				{
+					"facilityId": "lobby",
+					"positionPx": [
+						5,
+						315
+					],
+					"renderedSizePx": [
+						512,
+						160
+					],
+					"runtimeDefinition": "res://data/facilities/lobby.json",
+					"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/lobby_flat_candidate_v2.png",
+					"sourceSha256": "5f39b16d94aaf01d9692a0f4f691ad52464bc56674b7c8b0614a0ad14ad522f0",
+					"sourceSizePx": [
+						512,
+						160
+					]
+				},
+				{
+					"facilityId": "office",
+					"positionPx": [
+						512,
+						315
+					],
+					"renderedSizePx": [
+						768,
+						160
+					],
+					"runtimeDefinition": "res://data/facilities/office.json",
+					"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png",
+					"sourceSha256": "53d2829469b49b973b481566284033f1f0b0a43183591c188bf49278e88dab7b",
+					"sourceSizePx": [
+						768,
+						160
+					]
+				},
+				{
+					"facilityId": "apartment",
+					"positionPx": [
+						1275,
+						315
+					],
+					"renderedSizePx": [
+						640,
+						160
+					],
+					"runtimeDefinition": "res://data/facilities/apartment.json",
+					"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/apartment_flat_candidate_v1.png",
+					"sourceSha256": "7c49efeb8e7c432903a34f24e26427057ae3e19a418d89edb7e5a800d47d5d4d",
+					"sourceSizePx": [
+						640,
+						160
+					]
+				},
+				{
+					"facilityId": "convenience",
+					"positionPx": [
+						5,
+						475
+					],
+					"renderedSizePx": [
+						512,
+						160
+					],
+					"runtimeDefinition": "res://data/facilities/convenience.json",
+					"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/convenience_flat_candidate_v1.png",
+					"sourceSha256": "bc924b454f4d564460ab594673710fd2b3fede32b73396a34339687e0bd9408a",
+					"sourceSizePx": [
+						512,
+						160
+					]
+				},
+				{
+					"facilityId": "cafe",
+					"positionPx": [
+						512,
+						475
+					],
+					"renderedSizePx": [
+						640,
+						160
+					],
+					"runtimeDefinition": "res://data/facilities/cafe.json",
+					"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/cafe_flat_candidate_v1.png",
+					"sourceSha256": "6a5c9df140ac756c2785cc776ecf693dc4ce735f164ecb41cfd8e2a7eaf1f788",
+					"sourceSizePx": [
+						640,
+						160
+					]
+				},
+				{
+					"facilityId": "office",
+					"positionPx": [
+						1147,
+						475
+					],
+					"renderedSizePx": [
+						768,
+						160
+					],
+					"runtimeDefinition": "res://data/facilities/office.json",
+					"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png",
+					"sourceSha256": "53d2829469b49b973b481566284033f1f0b0a43183591c188bf49278e88dab7b",
+					"sourceSizePx": [
+						768,
+						160
+					]
+				}
+			],
+			"scalePercent": 100
+		},
+		{
+			"placements": [
+				{
+					"facilityId": "lobby",
+					"positionPx": [
+						578,
+						700
+					],
+					"renderedSizePx": [
+						256,
+						80
+					],
+					"runtimeDefinition": "res://data/facilities/lobby.json",
+					"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/lobby_flat_candidate_v2.png",
+					"sourceSha256": "5f39b16d94aaf01d9692a0f4f691ad52464bc56674b7c8b0614a0ad14ad522f0",
+					"sourceSizePx": [
+						512,
+						160
+					]
+				},
+				{
+					"facilityId": "lobby",
+					"positionPx": [
+						832,
+						700
+					],
+					"renderedSizePx": [
+						256,
+						80
+					],
+					"runtimeDefinition": "res://data/facilities/lobby.json",
+					"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/lobby_flat_candidate_v2.png",
+					"sourceSha256": "5f39b16d94aaf01d9692a0f4f691ad52464bc56674b7c8b0614a0ad14ad522f0",
+					"sourceSizePx": [
+						512,
+						160
+					]
+				},
+				{
+					"facilityId": "lobby",
+					"positionPx": [
+						1085,
+						700
+					],
+					"renderedSizePx": [
+						256,
+						80
+					],
+					"runtimeDefinition": "res://data/facilities/lobby.json",
+					"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/lobby_flat_candidate_v2.png",
+					"sourceSha256": "5f39b16d94aaf01d9692a0f4f691ad52464bc56674b7c8b0614a0ad14ad522f0",
+					"sourceSizePx": [
+						512,
+						160
+					]
+				},
+				{
+					"facilityId": "lobby",
+					"positionPx": [
+						482,
+						780
+					],
+					"renderedSizePx": [
+						256,
+						80
+					],
+					"runtimeDefinition": "res://data/facilities/lobby.json",
+					"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/lobby_flat_candidate_v2.png",
+					"sourceSha256": "5f39b16d94aaf01d9692a0f4f691ad52464bc56674b7c8b0614a0ad14ad522f0",
+					"sourceSizePx": [
+						512,
+						160
+					]
+				},
+				{
+					"facilityId": "office",
+					"positionPx": [
+						736,
+						780
+					],
+					"renderedSizePx": [
+						384,
+						80
+					],
+					"runtimeDefinition": "res://data/facilities/office.json",
+					"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png",
+					"sourceSha256": "53d2829469b49b973b481566284033f1f0b0a43183591c188bf49278e88dab7b",
+					"sourceSizePx": [
+						768,
+						160
+					]
+				},
+				{
+					"facilityId": "apartment",
+					"positionPx": [
+						1117,
+						780
+					],
+					"renderedSizePx": [
+						320,
+						80
+					],
+					"runtimeDefinition": "res://data/facilities/apartment.json",
+					"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/apartment_flat_candidate_v1.png",
+					"sourceSha256": "7c49efeb8e7c432903a34f24e26427057ae3e19a418d89edb7e5a800d47d5d4d",
+					"sourceSizePx": [
+						640,
+						160
+					]
+				},
+				{
+					"facilityId": "convenience",
+					"positionPx": [
+						482,
+						860
+					],
+					"renderedSizePx": [
+						256,
+						80
+					],
+					"runtimeDefinition": "res://data/facilities/convenience.json",
+					"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/convenience_flat_candidate_v1.png",
+					"sourceSha256": "bc924b454f4d564460ab594673710fd2b3fede32b73396a34339687e0bd9408a",
+					"sourceSizePx": [
+						512,
+						160
+					]
+				},
+				{
+					"facilityId": "cafe",
+					"positionPx": [
+						736,
+						860
+					],
+					"renderedSizePx": [
+						320,
+						80
+					],
+					"runtimeDefinition": "res://data/facilities/cafe.json",
+					"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/cafe_flat_candidate_v1.png",
+					"sourceSha256": "6a5c9df140ac756c2785cc776ecf693dc4ce735f164ecb41cfd8e2a7eaf1f788",
+					"sourceSizePx": [
+						640,
+						160
+					]
+				},
+				{
+					"facilityId": "office",
+					"positionPx": [
+						1053,
+						860
+					],
+					"renderedSizePx": [
+						384,
+						80
+					],
+					"runtimeDefinition": "res://data/facilities/office.json",
+					"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png",
+					"sourceSha256": "53d2829469b49b973b481566284033f1f0b0a43183591c188bf49278e88dab7b",
+					"sourceSizePx": [
+						768,
+						160
+					]
+				}
+			],
+			"scalePercent": 50
+		}
+	],
+	"limitations": [
+		"Standalone candidate board; the main gameplay viewport and runtime asset registry are unchanged.",
+		"Pixel identity checks reproduce the existing composition and do not prove gameplay collision, route, or entrance behavior.",
+		"Does not verify character occlusion, day/night or closed layers, rights, or art-style approval."
+	],
+	"lobbyCandidate": "flat_v2",
+	"output": "mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/grid_3x3_godot_1920x1080.png",
+	"outputSha256": "1fbf5415b78380b9d89ff1847aa848bddaa5be67e7e09eb14c9bf8ee0fc5a5ec",
+	"purpose": "Godot-rendered VC-12 candidate join and floor-stack review; not runtime art or acceptance approval",
+	"referenceGrid": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/grid_review/same_mixed_three_floor_3x3.png",
+	"referenceGridPixelComparison": "NOT_COMPARABLE_ART_VARIANT; lobby furniture intentionally differs from v1 reference",
+	"referenceGridSha256": "ae22931f79bf07bc4c92acf4494b72651ce47f9a6d70be1bedfa5fa15a1bb2f5",
+	"referenceManifest": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/grid_review/grid_review_manifest.json",
+	"schemaVersion": 1,
+	"status": "candidate_review_only",
+	"textureFilter": "linear"
+}
