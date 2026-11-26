@@ -343,12 +343,18 @@ func find_route(from_floor: int, from_x: float, to_floor: int, to_x: float, excl
 			if shaft.is_empty() or point_ref == excluded_shaft_id or bool(shaft.get("powerRestricted", false)):
 				continue
 			var landing: Dictionary = shaft_points.get(point_ref, {})
+			# predicted_wait depends only on (shaft, floor, direction): evaluate it once per direction
+			# instead of once per destination stop (the dominant cost of commuter route searches).
+			var point_index: int = sim.floor_index(point_floor)
+			var wait_up := predicted_wait(shaft, point_floor, 1)
+			var wait_down := predicted_wait(shaft, point_floor, -1)
+			var fixed_sec := (DOOR_OPEN_MS + DOOR_CLOSE_MS + PER_PERSON_MS * 2) / 1000.0 + transfer
 			for stop in landing:
 				var v: int = landing[stop]
 				if v == u:
 					continue
-				var direction := signi(sim.floor_index(int(stop)) - sim.floor_index(point_floor))
-				var cost := predicted_wait(shaft, point_floor, direction) + travel_ms(shaft, point_floor, int(stop)) / 1000.0 + (DOOR_OPEN_MS + DOOR_CLOSE_MS + PER_PERSON_MS * 2) / 1000.0 + transfer
+				var wait := wait_up if sim.floor_index(int(stop)) > point_index else wait_down
+				var cost := wait + travel_ms(shaft, point_floor, int(stop)) / 1000.0 + fixed_sec
 				_relax(dist, prev, last_transport, u, v, cost, "ev", point_ref, point_ref)
 	if float(dist[dest]) == INF:
 		var no_route := {"ok": false, "reason": "NO_ROUTE", "legs": [], "cost": INF}
