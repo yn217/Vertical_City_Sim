@@ -265,17 +265,23 @@ func test_art_09_renderer_lod() -> void:
 		}
 	persons[100] = {"kind": "visitor", "state": "Outside", "floor": 1, "x": 20.0}
 	persons[101] = {"kind": "office_worker", "state": "Riding", "floor": 1, "x": 20.0}
+	persons[102] = {"kind": "visitor", "state": "Stairs", "floor": 1, "x": 30.5, "legIndex": 0, "legs": [{"type": "stair", "from": 1, "to": 2}], "legTimerMs": 6_000}
 	var before: Dictionary = persons.duplicate(true)
 	var near_batches: Array[Dictionary] = AgentLodRenderer.build_batches(persons, 1.0)
-	var far_batches: Array[Dictionary] = AgentLodRenderer.build_batches(persons, 0.25)
+	var far_batches: Array[Dictionary] = AgentLodRenderer.build_batches(persons, 0.25, true)
 	var near_count := 0
 	var far_count := 0
+	var stair_travelers := 0
 	for batch in near_batches:
 		near_count += int(batch.count)
 	for batch in far_batches:
 		far_count += int(batch.count)
-	check("ART-09-LOD-COUNTS", near_count == 48 and far_count == 48, "near=%d far=%d logical=48" % [near_count, far_count])
+	for person in persons.values():
+		if str(person.get("state", "")) == "Stairs":
+			stair_travelers += 1
+	check("ART-09-LOD-COUNTS", near_count == 49 and far_count + stair_travelers == 49, "near=%d far batches=%d individual stair travelers=%d logical=49" % [near_count, far_count, stair_travelers])
 	check("ART-09-LOD-REDUCTION", far_batches.size() < near_batches.size(), "%d individual markers -> %d distant markers" % [near_batches.size(), far_batches.size()])
+	check("ART-09-LOD-STAIRS", stair_travelers == 1 and far_count == 48, "one moving stair traveler stays out of floor-grouped batches")
 	check("ART-09-LOD-STATE", persons == before, "renderer leaves all actor states and locations unchanged")
 
 

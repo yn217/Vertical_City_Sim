@@ -5,12 +5,14 @@ const INDIVIDUAL_ZOOM_THRESHOLD := 0.35
 const FAR_BIN_WIDTH_CELLS := 3.0
 
 
-static func build_batches(persons: Dictionary, zoom: float) -> Array[Dictionary]:
+static func build_batches(persons: Dictionary, zoom: float, skip_stair_travelers: bool = false) -> Array[Dictionary]:
 	var batches: Array[Dictionary] = []
 	var grouped: Dictionary = {}
 	for person_id in persons:
 		var person: Dictionary = persons[person_id]
 		if str(person.get("state", "")) in ["Outside", "Riding", "Boarding"]:
+			continue
+		if skip_stair_travelers and str(person.get("state", "")) == "Stairs":
 			continue
 		var floor_number := int(person.get("floor", 1))
 		var x := float(person.get("x", 0.0))

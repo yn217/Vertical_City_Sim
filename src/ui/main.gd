@@ -2976,6 +2976,8 @@ func _draw_world() -> void:
 		else:
 			var stair_left := x - 9.0
 			var stair_right := x + 9.0
+			_world_view.draw_line(Vector2(x, y1), Vector2(stair_left, y1), stair_color, 2.0)
+			_world_view.draw_line(Vector2(stair_right, y2), Vector2(x, y2), stair_color, 2.0)
 			var step_count := 12
 			var tread_width := (stair_right - stair_left) / float(step_count)
 			var step_rise := (y1 - y2) / float(step_count)
@@ -3037,17 +3039,24 @@ func _draw_world() -> void:
 					_world_view.draw_line(Vector2(door_rect.position.x + door_rect.size.x * 0.5, door_rect.position.y), Vector2(door_rect.position.x + door_rect.size.x * 0.5, door_rect.end.y), door_frame, 1.0)
 				_world_view.draw_rect(door_rect, door_frame, false, 1.0)
 	if _camera_zoom <= AgentLodRenderer.INDIVIDUAL_ZOOM_THRESHOLD:
-		for batch in AgentLodRenderer.build_batches(sim.persons, _camera_zoom):
+		for batch in AgentLodRenderer.build_batches(sim.persons, _camera_zoom, true):
 			var px := center_x + (float(batch.x) - 32.0) * 24.0 + 12.0
 			var py := _floor_base_line(int(batch.floor)) - 13.0
 			var person_color := Color("#bb5369") if bool(batch.visitor) else Color("#365d96")
 			var radius := clampf(2.0 + sqrt(float(batch.count)), 3.0, 7.0)
 			_world_view.draw_circle(Vector2(px, py), radius, person_color)
+		for person in sim.persons.values():
+			if str(person.get("state", "")) != "Stairs":
+				continue
+			var stair_px := center_x + (_render_person_world_x(person) - 32.0) * 24.0 + 12.0
+			var stair_py := _render_person_floor_line(person) - 13.0
+			var stair_person_color := Color("#bb5369") if str(person.get("kind", "")) == "visitor" else Color("#365d96")
+			_world_view.draw_circle(Vector2(stair_px, stair_py), 3.0, stair_person_color)
 	else:
 		for person in sim.persons.values():
 			if str(person.state) in ["Outside", "Riding", "Boarding"]:
 				continue
-			var px := center_x + (float(person.x) - 32.0) * 24.0 + 12.0
+			var px := center_x + (_render_person_world_x(person) - 32.0) * 24.0 + 12.0
 			var person_floor_line := _render_person_floor_line(person)
 			var py := person_floor_line - 13.0
 			if _vc12_candidate_components_preview and not _vc12_candidate_character_frames.is_empty():
@@ -3389,6 +3398,38 @@ func _render_person_floor_line(person: Dictionary) -> float:
 	var from_line := _floor_base_line(int(leg.get("from", person.floor)))
 	var to_line := _floor_base_line(int(leg.get("to", person.floor)))
 	return lerpf(from_line, to_line, progress)
+
+
+func _render_person_world_x(person: Dictionary) -> float:
+	var person_x := float(person.get("x", 0.0))
+	if str(person.get("state", "")) != "Stairs":
+		return person_x
+	var leg_index := int(person.get("legIndex", -1))
+	var legs: Array = person.get("legs", [])
+	if leg_index < 0 or leg_index >= legs.size():
+		return person_x
+	var leg: Dictionary = legs[leg_index]
+	if str(leg.get("type", "")) != "stair":
+		return person_x
+	var duration_ms: float = Game.sim.transport.stair_travel_sec() * 1000.0
+	if duration_ms <= 0.0:
+		return person_x
+	var remaining_ms := float(person.get("legTimerMs", 0)) - Game.interpolation_ms()
+	var progress := clampf(1.0 - remaining_ms / duration_ms, 0.0, 1.0)
+	var from_index: int = Game.sim.floor_index(int(leg.get("from", person.floor)))
+	var to_index: int = Game.sim.floor_index(int(leg.get("to", person.floor)))
+	var flight_progress := progress if from_index < to_index else 1.0 - progress
+	var lower_landing_progress := 0.08
+	var upper_landing_progress := 0.92
+	var lateral_offset_cells: float
+	if flight_progress < lower_landing_progress:
+		lateral_offset_cells = lerpf(0.0, -0.375, flight_progress / lower_landing_progress)
+	elif flight_progress > upper_landing_progress:
+		lateral_offset_cells = lerpf(0.375, 0.0, (flight_progress - upper_landing_progress) / (1.0 - upper_landing_progress))
+	else:
+		var tread_progress := (flight_progress - lower_landing_progress) / (upper_landing_progress - lower_landing_progress)
+		lateral_offset_cells = lerpf(-0.375, 0.375, tread_progress)
+	return person_x + lateral_offset_cells
 
 
 func _world_floor_step() -> float:

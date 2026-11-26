@@ -1,36 +1,144 @@
 {
 	"captureSizePx": [
-		772,
-		618
+		2316,
+		1236
 	],
 	"captureTool": "tools/capture_vc12_stairs_runtime.gd",
 	"limitations": [
-		"One live Sim traveler, one upward stair trip, and the normal-zoom code-rendered placeholder path only.",
-		"No candidate art was loaded. Downward movement, far-zoom LOD, occlusion, formal asset approval, and full ART-06/VC-12 acceptance remain unverified."
+		"One live Sim traveler completes an upward trip and starts a downward trip; each direction is captured at 25%, 50%, and 100% zoom.",
+		"No candidate art was loaded. Character foot-pixel alignment, occlusion, formal asset approval, and full ART-06/VC-12 acceptance remain unverified. At 25% zoom, the actor marker is only a few screen pixels."
 	],
-	"output": "res://mockups/screenshots/vc12_stairs_runtime_world.png",
-	"outputSha256": "28babfde41a8f529407edf60fc8804c69fff2c0a7e756f087b19aef23a6a1d58",
-	"renderCheck": {
-		"expectedProgress": 0.0833333333333334,
-		"fromFloorLineY": 575.8125,
-		"interpolatedFeetLineY": 573.3125,
-		"legXMatchesStairEntry": true,
-		"toFloorLineY": 545.8125
-	},
+	"output": "res://mockups/screenshots/vc12_stairs_runtime_both_directions.png",
+	"outputSha256": "db916deb0e5fce5e04f693dcae7fde6b1e89f5169663202c09abf828ce3eaba0",
 	"renderer": "Godot 4.7.2-stable (official) main game UI / Compatibility renderer",
+	"samples": [
+		{
+			"cameraZoom": 0.25,
+			"expectedProgress": 0.0833333333333334,
+			"expectedTravelerX": 30.1279761904762,
+			"fromFloor": 1,
+			"fromFloorLineY": 575.8125,
+			"interpolatedFloorLineY": 573.3125,
+			"legX": 30.5,
+			"legXMatchesStairEntry": true,
+			"name": "up_25",
+			"personX": 30.5,
+			"remainingMs": 11000,
+			"renderedTravelerX": 30.1279761904762,
+			"state": "Stairs",
+			"toFloor": 2,
+			"toFloorLineY": 545.8125,
+			"travelMs": 12000
+		},
+		{
+			"cameraZoom": 0.5,
+			"expectedProgress": 0.0833333333333334,
+			"expectedTravelerX": 30.1279761904762,
+			"fromFloor": 1,
+			"fromFloorLineY": 575.8125,
+			"interpolatedFloorLineY": 573.3125,
+			"legX": 30.5,
+			"legXMatchesStairEntry": true,
+			"name": "up_50",
+			"personX": 30.5,
+			"remainingMs": 11000,
+			"renderedTravelerX": 30.1279761904762,
+			"state": "Stairs",
+			"toFloor": 2,
+			"toFloorLineY": 545.8125,
+			"travelMs": 12000
+		},
+		{
+			"cameraZoom": 1.0,
+			"expectedProgress": 0.0833333333333334,
+			"expectedTravelerX": 30.1279761904762,
+			"fromFloor": 1,
+			"fromFloorLineY": 575.8125,
+			"interpolatedFloorLineY": 573.3125,
+			"legX": 30.5,
+			"legXMatchesStairEntry": true,
+			"name": "up_100",
+			"personX": 30.5,
+			"remainingMs": 11000,
+			"renderedTravelerX": 30.1279761904762,
+			"state": "Stairs",
+			"toFloor": 2,
+			"toFloorLineY": 545.8125,
+			"travelMs": 12000
+		},
+		{
+			"cameraZoom": 0.25,
+			"expectedProgress": 0.0833333333333334,
+			"expectedTravelerX": 30.8720238095238,
+			"fromFloor": 2,
+			"fromFloorLineY": 545.8125,
+			"interpolatedFloorLineY": 548.3125,
+			"legX": 30.5,
+			"legXMatchesStairEntry": true,
+			"name": "down_25",
+			"personX": 30.5,
+			"remainingMs": 11000,
+			"renderedTravelerX": 30.8720238095238,
+			"state": "Stairs",
+			"toFloor": 1,
+			"toFloorLineY": 575.8125,
+			"travelMs": 12000
+		},
+		{
+			"cameraZoom": 0.5,
+			"expectedProgress": 0.0833333333333334,
+			"expectedTravelerX": 30.8720238095238,
+			"fromFloor": 2,
+			"fromFloorLineY": 545.8125,
+			"interpolatedFloorLineY": 548.3125,
+			"legX": 30.5,
+			"legXMatchesStairEntry": true,
+			"name": "down_50",
+			"personX": 30.5,
+			"remainingMs": 11000,
+			"renderedTravelerX": 30.8720238095238,
+			"state": "Stairs",
+			"toFloor": 1,
+			"toFloorLineY": 575.8125,
+			"travelMs": 12000
+		},
+		{
+			"cameraZoom": 1.0,
+			"expectedProgress": 0.0833333333333334,
+			"expectedTravelerX": 30.8720238095238,
+			"fromFloor": 2,
+			"fromFloorLineY": 545.8125,
+			"interpolatedFloorLineY": 548.3125,
+			"legX": 30.5,
+			"legXMatchesStairEntry": true,
+			"name": "down_100",
+			"personX": 30.5,
+			"remainingMs": 11000,
+			"renderedTravelerX": 30.8720238095238,
+			"state": "Stairs",
+			"toFloor": 1,
+			"toFloorLineY": 575.8125,
+			"travelMs": 12000
+		}
+	],
 	"schemaVersion": 1,
 	"simulation": {
-		"fromFloor": 1,
-		"legX": 30.5,
 		"personId": 1,
-		"personX": 30.5,
-		"remainingMs": 11000,
 		"seed": 431827,
 		"stairCellX": 30,
-		"stairId": 1,
-		"state": "Stairs",
-		"toFloor": 2,
-		"travelMs": 12000
+		"stairId": 1
 	},
-	"status": "runtime_renderer_stair_progress_review"
+	"status": "runtime_renderer_stair_direction_review",
+	"tileOrder": [
+		"up_25",
+		"up_50",
+		"up_100",
+		"down_25",
+		"down_50",
+		"down_100"
+	],
+	"tileSizePx": [
+		772,
+		618
+	]
 }
