@@ -38,7 +38,8 @@
       "nightPath": "lobby_night_candidate_v2_lit.png",
       "daySha256": "0730b3df94392be83993feb78cba2a3b02fec25cb6c5ef163344723c37ac0fc1",
       "nightSha256": "1051744107d46f0f263fd0725053bee63d710ee35ce5130aaf1bd42658f82d7b",
-      "samePixelGeometryByColorTransform": true,
+      "savedOutputMismatchPixels": 0,
+      "geometryPreservationMethod": "pixelwise tint/brightness transform plus fixed-coordinate window-pane recolor; no crop, resize, warp, or geometry regeneration",
       "warmLitWindowCells": [
         0,
         2
@@ -54,7 +55,8 @@
       "nightPath": "office_night_candidate_v2_lit.png",
       "daySha256": "a8ba350fca9736ff114cc628802548efcd8531ea91d974673c4525eac1220ea7",
       "nightSha256": "f5871c5270993430f3eb5c578de07d09d98e72b8ff81a3dcb5f16a6250638f65",
-      "samePixelGeometryByColorTransform": true,
+      "savedOutputMismatchPixels": 0,
+      "geometryPreservationMethod": "pixelwise tint/brightness transform plus fixed-coordinate window-pane recolor; no crop, resize, warp, or geometry regeneration",
       "warmLitWindowCells": [
         0,
         2,
@@ -71,7 +73,8 @@
       "nightPath": "apartment_night_candidate_v2_lit.png",
       "daySha256": "573024650224e83e9ca6229dd223ca29a7f5d0d61fe3169296a6374fc061afdc",
       "nightSha256": "71833ca3b916bed16d24a656053ee5298c2dcbef61f88f10fe85a6b3161e043c",
-      "samePixelGeometryByColorTransform": true,
+      "savedOutputMismatchPixels": 0,
+      "geometryPreservationMethod": "pixelwise tint/brightness transform plus fixed-coordinate window-pane recolor; no crop, resize, warp, or geometry regeneration",
       "warmLitWindowCells": [
         0,
         2,
@@ -88,7 +91,8 @@
       "nightPath": "convenience_night_candidate_v2_lit.png",
       "daySha256": "891dfc5d062ba9b71d1e17845c01f5cc71a5014380aa339c06f3d99e5cd75f6f",
       "nightSha256": "00ce225db76813e03274a8dc1b6c8edaef83d7af6bcd0682e10a52a1119fa0a9",
-      "samePixelGeometryByColorTransform": true,
+      "savedOutputMismatchPixels": 0,
+      "geometryPreservationMethod": "pixelwise tint/brightness transform plus fixed-coordinate window-pane recolor; no crop, resize, warp, or geometry regeneration",
       "warmLitWindowCells": [
         0,
         2
@@ -104,7 +108,8 @@
       "nightPath": "cafe_night_candidate_v2_lit.png",
       "daySha256": "bb5450da676779953e22155257be6acca7d06a631294cf7ffb9b33d5a590772d",
       "nightSha256": "2b9b13c52c700ebf0050ca96b1161c23f52595377dfd8195bab59405115025d3",
-      "samePixelGeometryByColorTransform": true,
+      "savedOutputMismatchPixels": 0,
+      "geometryPreservationMethod": "pixelwise tint/brightness transform plus fixed-coordinate window-pane recolor; no crop, resize, warp, or geometry regeneration",
       "warmLitWindowCells": [
         0,
         2,

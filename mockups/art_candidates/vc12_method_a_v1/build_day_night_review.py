@@ -8,7 +8,7 @@ import argparse
 import json
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont, ImageEnhance
+from PIL import Image, ImageDraw, ImageFont, ImageEnhance, ImageChops
 
 
 ROOT = Path(__file__).resolve().parent
@@ -21,6 +21,15 @@ PREVIEW_SCALE = 1.5
 
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def pixel_mismatch_count(expected: Image.Image, actual: Image.Image) -> int:
+    if expected.size != actual.size:
+        return expected.width * expected.height
+    difference = ImageChops.difference(expected.convert("RGB"), actual.convert("RGB"))
+    nonzero = difference.convert("L").histogram()
+    difference.close()
+    return expected.width * expected.height - nonzero[0]
 
 
 def main() -> None:
@@ -64,6 +73,10 @@ def main() -> None:
                         night_draw.rectangle((left, 20, right, 40), fill="#e9bb68")
                         night_draw.rectangle((left, 43, right, 64), fill="#e9bb68")
             night.save(night_path, optimize=True)
+            with Image.open(night_path) as saved:
+                mismatch_pixels = pixel_mismatch_count(night, saved)
+                if mismatch_pixels != 0:
+                    raise ValueError(f"{room_id}: saved night image differs from the generated pixel transform at {mismatch_pixels} pixels")
 
             y = 40 + index * 396
             draw.text((16, y), f"{room_id} | day / night candidate", fill="#263238", font=font)
@@ -85,7 +98,8 @@ def main() -> None:
                     "nightPath": night_path.name,
                     "daySha256": sha256(day_path),
                     "nightSha256": sha256(night_path),
-                    "samePixelGeometryByColorTransform": True,
+                    "savedOutputMismatchPixels": mismatch_pixels,
+                    "geometryPreservationMethod": "pixelwise tint/brightness transform plus fixed-coordinate window-pane recolor; no crop, resize, warp, or geometry regeneration",
                     "warmLitWindowCells": lit_cells,
                 }
             )
