@@ -1,22 +1,27 @@
 {
 	"captureOutput": "res://mockups/screenshots/vc12_main_view_candidate_art_1280x720.png",
-	"captureSha256": "3bd6277e04e17dd2591a298235d315b1db90a003bd9528fe0cee32964ed92805",
+	"captureSha256": "d9e0427b73bf33aa9ee6c8fe0f5a2045ebb8e7b85cfe0d8572d92de3a41fcc3f",
 	"captureSizePx": [
 		1280,
 		720
 	],
 	"captureTool": "tools/capture_vc12_main_view_candidate_art.gd",
 	"limitations": [
-		"Uses the main game UI and world drawing callback, with candidate textures enabled only by --vc12-art-preview.",
-		"The candidate image is stretched to the current facility rectangle; per-facility xScale and yScale are recorded for review.",
+		"Uses the main game UI and world drawing callback with unapproved candidate textures loaded only for this review mode.",
+		"The fit mode stretches the candidate image to the current facility rectangle.",
+		"Per-facility slot and drawn dimensions plus xScale and yScale are recorded for review.",
 		"This is not final runtime art, style approval, rights approval, LOD acceptance, or gameplay acceptance.",
 		"Candidate art comes from mockups/ and remains outside the runtime asset registry."
 	],
 	"placements": [
 		{
+			"drawnSizePx": [
+				96,
+				52
+			],
 			"facilityId": "lobby",
 			"floor": 1,
-			"gameViewportTargetSizePx": [
+			"gameViewportSlotSizePx": [
 				96,
 				52
 			],
@@ -31,9 +36,13 @@
 			"yScale": 0.325
 		},
 		{
+			"drawnSizePx": [
+				144,
+				52
+			],
 			"facilityId": "office",
 			"floor": 1,
-			"gameViewportTargetSizePx": [
+			"gameViewportSlotSizePx": [
 				144,
 				52
 			],
@@ -48,9 +57,13 @@
 			"yScale": 0.325
 		},
 		{
+			"drawnSizePx": [
+				120,
+				52
+			],
 			"facilityId": "apartment",
 			"floor": 1,
-			"gameViewportTargetSizePx": [
+			"gameViewportSlotSizePx": [
 				120,
 				52
 			],
@@ -65,9 +78,13 @@
 			"yScale": 0.325
 		},
 		{
+			"drawnSizePx": [
+				96,
+				52
+			],
 			"facilityId": "convenience",
 			"floor": 2,
-			"gameViewportTargetSizePx": [
+			"gameViewportSlotSizePx": [
 				96,
 				52
 			],
@@ -82,9 +99,13 @@
 			"yScale": 0.325
 		},
 		{
+			"drawnSizePx": [
+				120,
+				52
+			],
 			"facilityId": "cafe",
 			"floor": 2,
-			"gameViewportTargetSizePx": [
+			"gameViewportSlotSizePx": [
 				120,
 				52
 			],
@@ -101,6 +122,7 @@
 	],
 	"renderer": "Godot 4.7.2-stable (official) main game UI / Compatibility renderer",
 	"runtimeAssetRegistryChanged": false,
+	"scaleMode": "fit_current_floor_slot",
 	"scene": "res://scenes/main.tscn",
 	"schemaVersion": 1,
 	"simulation": {

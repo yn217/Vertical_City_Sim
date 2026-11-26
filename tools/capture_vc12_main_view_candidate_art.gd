@@ -2,8 +2,12 @@ extends SceneTree
 ## Capture unapproved facility candidates inside the actual game UI renderer.
 
 const SCENE_PATH := "res://scenes/main.tscn"
-const OUTPUT_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_1280x720.png"
-const MANIFEST_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_1280x720_manifest.json"
+const OUTPUT_FIT_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_1280x720.png"
+const MANIFEST_FIT_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_1280x720_manifest.json"
+const OUTPUT_PRESERVE_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_preserve_aspect_1280x720.png"
+const MANIFEST_PRESERVE_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_preserve_aspect_1280x720_manifest.json"
+const OUTPUT_MATCH_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_match_floor_scale_1280x720.png"
+const MANIFEST_MATCH_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_match_floor_scale_1280x720_manifest.json"
 const EXPECTED_SIZE := Vector2i(1280, 720)
 const FACILITIES := [
 	{"id": "lobby", "floor": 1, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v1_method_a.png"},
@@ -22,6 +26,10 @@ func _initialize() -> void:
 
 
 func _capture() -> void:
+	var command_line_args := OS.get_cmdline_user_args()
+	var match_floor_scale := command_line_args.has("--vc12-art-preview-match-floor-scale")
+	var preserve_aspect := command_line_args.has("--vc12-art-preview-preserve-aspect") or match_floor_scale
+	var preview_requested := command_line_args.has("--vc12-art-preview") or preserve_aspect
 	game = root.get_node_or_null("Game")
 	if game == null:
 		_fail("Game autoload is unavailable")
@@ -61,7 +69,11 @@ func _capture() -> void:
 			return
 		var definition: Dictionary = simulation.definitions[str(record.id)]
 		var source_size := Vector2i(int(definition.widthCells) * 128, int(definition.heightFloors) * 160)
-		var target_size := Vector2i(int(definition.widthCells) * 24, int(definition.heightFloors) * 64 - 12)
+		var slot_size := Vector2i(int(definition.widthCells) * 24, roundi(float(definition.heightFloors) * main_ui._world_floor_step() - main_ui._world_floor_thickness()))
+		var drawn_size := slot_size
+		if preserve_aspect:
+			var uniform_scale := float(slot_size.x) / float(source_size.x)
+			drawn_size.y = roundi(float(source_size.y) * uniform_scale)
 		placements.append({
 			"facilityId": str(record.id),
 			"floor": int(record.floor),
@@ -69,9 +81,10 @@ func _capture() -> void:
 			"sourceImage": str(record.path),
 			"sourceSha256": FileAccess.get_sha256(ProjectSettings.globalize_path(str(record.path))),
 			"sourceSizePx": [source_size.x, source_size.y],
-			"gameViewportTargetSizePx": [target_size.x, target_size.y],
-			"xScale": float(target_size.x) / float(source_size.x),
-			"yScale": float(target_size.y) / float(source_size.y),
+			"gameViewportSlotSizePx": [slot_size.x, slot_size.y],
+			"drawnSizePx": [drawn_size.x, drawn_size.y],
+			"xScale": float(drawn_size.x) / float(source_size.x),
+			"yScale": float(drawn_size.y) / float(source_size.y),
 		})
 	for preview_window in [main_ui._management_window, main_ui._elevator_window, main_ui._new_game_window, main_ui._settings_window, main_ui._exit_dialog, main_ui._facility_close_dialog]:
 		if is_instance_valid(preview_window):
@@ -80,9 +93,9 @@ func _capture() -> void:
 		main_ui._toast_panel.hide()
 	var center_x: float = main_ui._world_view.size.x / 2.0
 	var top_line: float = main_ui._floor_base_line(2)
-	main_ui._fit_camera_to_rect(Rect2(Vector2(center_x - 8.0 * 24.0, top_line - 64.0), Vector2(15.0 * 24.0, 128.0)))
+	var floor_step: float = main_ui._world_floor_step()
+	main_ui._fit_camera_to_rect(Rect2(Vector2(center_x - 8.0 * 24.0, top_line - floor_step), Vector2(15.0 * 24.0, floor_step * 2.0)))
 	main_ui._world_view.queue_redraw()
-	var preview_requested := OS.get_cmdline_user_args().has("--vc12-art-preview")
 	var expected_texture_count := FACILITIES.size() if preview_requested else 0
 	if main_ui._vc12_candidate_textures.size() != expected_texture_count:
 		_fail("Expected %d candidate textures, loaded %d" % [expected_texture_count, main_ui._vc12_candidate_textures.size()])
@@ -94,12 +107,14 @@ func _capture() -> void:
 		await process_frame
 		quit()
 		return
+	var output_path := OUTPUT_MATCH_PATH if match_floor_scale else (OUTPUT_PRESERVE_PATH if preserve_aspect else OUTPUT_FIT_PATH)
+	var manifest_path := MANIFEST_MATCH_PATH if match_floor_scale else (MANIFEST_PRESERVE_PATH if preserve_aspect else MANIFEST_FIT_PATH)
 	await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
 	if image.get_size() != EXPECTED_SIZE:
 		_fail("Unexpected screenshot size: %s" % image.get_size())
 		return
-	var absolute_output := ProjectSettings.globalize_path(OUTPUT_PATH)
+	var absolute_output := ProjectSettings.globalize_path(output_path)
 	var mkdir_error := DirAccess.make_dir_recursive_absolute(absolute_output.get_base_dir())
 	if mkdir_error != OK:
 		_fail("Could not create screenshot directory: %s" % absolute_output.get_base_dir())
@@ -115,26 +130,28 @@ func _capture() -> void:
 		"captureTool": "tools/capture_vc12_main_view_candidate_art.gd",
 		"renderer": "Godot %s main game UI / Compatibility renderer" % str(Engine.get_version_info().get("string", "unknown")),
 		"runtimeAssetRegistryChanged": false,
-		"captureOutput": OUTPUT_PATH,
+		"scaleMode": "preserve_source_aspect_ratio_and_match_floor_step" if match_floor_scale else ("preserve_source_aspect_ratio" if preserve_aspect else "fit_current_floor_slot"),
+		"captureOutput": output_path,
 		"captureSha256": FileAccess.get_sha256(absolute_output),
 		"scene": SCENE_PATH,
 		"simulation": {"seed": 314159, "timeMs": simulation.time_ms, "speed": 0},
 		"placements": placements,
 		"limitations": [
-			"Uses the main game UI and world drawing callback, with candidate textures enabled only by --vc12-art-preview.",
-			"The candidate image is stretched to the current facility rectangle; per-facility xScale and yScale are recorded for review.",
+			"Uses the main game UI and world drawing callback with unapproved candidate textures loaded only for this review mode.",
+			"The match mode uses a 30 px floor step and a 3 px floor band, derived from 24 display px per 128 source px; it is preview-only and does not change default UI coordinates." if match_floor_scale else ("The preserve mode keeps source aspect ratio and anchors the image to the floor line; it leaves unused vertical space within each current floor slot." if preserve_aspect else "The fit mode stretches the candidate image to the current facility rectangle."),
+			"Per-facility slot and drawn dimensions plus xScale and yScale are recorded for review.",
 			"This is not final runtime art, style approval, rights approval, LOD acceptance, or gameplay acceptance.",
 			"Candidate art comes from mockups/ and remains outside the runtime asset registry.",
 		],
 	}
-	var manifest_path_absolute := ProjectSettings.globalize_path(MANIFEST_PATH)
+	var manifest_path_absolute := ProjectSettings.globalize_path(manifest_path)
 	var manifest_file := FileAccess.open(manifest_path_absolute, FileAccess.WRITE)
 	if manifest_file == null:
-		_fail("Could not write manifest: %s" % MANIFEST_PATH)
+		_fail("Could not write manifest: %s" % manifest_path)
 		return
 	manifest_file.store_string(JSON.stringify(manifest, "\t") + "\n")
 	manifest_file.close()
-	print("Captured actual game UI with %d opt-in VC12 candidate textures: %s" % [FACILITIES.size(), OUTPUT_PATH])
+	print("Captured actual game UI with %d opt-in VC12 candidate textures: %s" % [FACILITIES.size(), output_path])
 	main_ui.queue_free()
 	game._replace_simulation(null)
 	await process_frame
