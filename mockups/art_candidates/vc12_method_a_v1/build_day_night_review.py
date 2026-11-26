@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import hashlib
+import argparse
 import json
 from pathlib import Path
 
@@ -16,8 +17,6 @@ NIGHT_TINT = (30, 51, 82)
 TINT_WEIGHT = 0.24
 BRIGHTNESS = 0.88
 PREVIEW_SCALE = 1.5
-OUTPUT_MANIFEST = ROOT / "day_night_review_manifest.json"
-CONTACT_SHEET = ROOT / "day_night_review.png"
 
 
 def sha256(path: Path) -> str:
@@ -25,6 +24,19 @@ def sha256(path: Path) -> str:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--window-lights",
+        action="store_true",
+        help="create a separate v2 candidate with alternating warm window panes",
+    )
+    args = parser.parse_args()
+    variant = "v2_lit" if args.window_lights else "v1_global_tint"
+    night_tint = (24, 43, 76) if args.window_lights else NIGHT_TINT
+    tint_weight = 0.40 if args.window_lights else TINT_WEIGHT
+    brightness = 0.90 if args.window_lights else BRIGHTNESS
+    output_manifest = ROOT / ("day_night_review_v2_lit_manifest.json" if args.window_lights else "day_night_review_manifest.json")
+    contact_sheet = ROOT / ("day_night_review_v2_lit.png" if args.window_lights else "day_night_review.png")
     entries = []
     sheet = Image.new("RGB", (2350, 5 * 396 + 48), "#f3f0e9")
     draw = ImageDraw.Draw(sheet)
@@ -33,11 +45,24 @@ def main() -> None:
 
     for index, room_id in enumerate(ROOM_IDS):
         day_path = ROOT / f"{room_id}_method_a.png"
-        night_path = ROOT / f"{room_id}_night_candidate.png"
+        night_path = ROOT / (f"{room_id}_night_candidate_v2_lit.png" if args.window_lights else f"{room_id}_night_candidate.png")
         with Image.open(day_path) as day:
             day_rgb = day.convert("RGB")
-            tinted = Image.blend(day_rgb, Image.new("RGB", day_rgb.size, NIGHT_TINT), TINT_WEIGHT)
-            night = ImageEnhance.Brightness(tinted).enhance(BRIGHTNESS)
+            tinted = Image.blend(day_rgb, Image.new("RGB", day_rgb.size, night_tint), tint_weight)
+            night = ImageEnhance.Brightness(tinted).enhance(brightness)
+            lit_cells = []
+            if args.window_lights:
+                night_draw = ImageDraw.Draw(night)
+                for cell in range((day.width + 127) // 128):
+                    if cell % 2 != 0:
+                        continue
+                    lit_cells.append(cell)
+                    x = cell * 128
+                    # The wall/window module is fixed in build_previews.py.
+                    # Only pane fills are recolored; frames and mullions stay put.
+                    for left, right in ((x + 12, x + 62), (x + 66, x + 116)):
+                        night_draw.rectangle((left, 20, right, 40), fill="#e9bb68")
+                        night_draw.rectangle((left, 43, right, 64), fill="#e9bb68")
             night.save(night_path, optimize=True)
 
             y = 40 + index * 396
@@ -61,6 +86,7 @@ def main() -> None:
                     "daySha256": sha256(day_path),
                     "nightSha256": sha256(night_path),
                     "samePixelGeometryByColorTransform": True,
+                    "warmLitWindowCells": lit_cells,
                 }
             )
             day_preview.close()
@@ -68,19 +94,21 @@ def main() -> None:
             day_rgb.close()
             night.close()
 
-    sheet.save(CONTACT_SHEET, optimize=True)
+    sheet.save(contact_sheet, optimize=True)
     manifest = {
         "schemaVersion": 1,
         "purpose": "VC-12 ART-07 day/night tone prototype only; not runtime assets",
-        "method": "blend daytime composite toward a cool navy tint, then lower brightness; no shape regeneration",
-        "parameters": {"nightTintRgb": list(NIGHT_TINT), "tintWeight": TINT_WEIGHT, "brightness": BRIGHTNESS},
-        "contactSheet": {"path": CONTACT_SHEET.name, "sizePx": list(sheet.size), "sha256": sha256(CONTACT_SHEET)},
+        "variant": variant,
+        "method": "cool-tint daytime composite and lower brightness without shape regeneration; recolor alternating window pane interiors only" if args.window_lights else "blend daytime composite toward a cool navy tint, then lower brightness; no shape regeneration",
+        "parameters": {"nightTintRgb": list(night_tint), "tintWeight": tint_weight, "brightness": brightness, "windowPaneFillRgb": [233, 187, 104] if args.window_lights else None},
+        "windowLighting": "alternating window cells, preserving pane frames and mullions" if args.window_lights else "none",
+        "contactSheet": {"path": contact_sheet.name, "sizePx": list(sheet.size), "sha256": sha256(contact_sheet)},
         "acceptance": "not accepted; lighting quality, state switching, palette review, and runtime registration remain open",
         "facilities": entries,
     }
-    OUTPUT_MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    output_manifest.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     sheet.close()
-    print(f"generated {len(entries)} night candidates -> {CONTACT_SHEET.name}")
+    print(f"generated {len(entries)} {variant} candidates -> {contact_sheet.name}")
 
 
 if __name__ == "__main__":

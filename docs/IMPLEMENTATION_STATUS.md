@@ -59,7 +59,7 @@
 `mockups/art_candidates/vc12_method_a_v1/review_entry_clearance.py` で代表5施設の入口x=64と仕様歩行ノードの一致、仕様歩行グラフから活動位置への到達、家具矩形/合成配置枠/切り抜き元alpha境界の配置倍率への投影が候補入口予約帯x=0..95を避けることを照合。5施設すべて設計座標条件を通過し、最短alpha境界も入口枠右端から30.4px離れる。結果JSONと注記付き比較PNGを出力した。ランタイム経路と奥行き遮蔽は未確認。ART-04/VC-12の完了とは扱わない。実行: `python mockups/art_candidates/vc12_method_a_v1/review_entry_clearance.py`。
 
 ### VC-12 昼夜色調候補
-`build_day_night_review.py` で昼候補を位置変更せず冷色化し、5施設の昼夜比較シートを生成・目視した。夜候補は元と同じ画像寸法で、全体の色調/明度変更に限る。窓明かり等の個別マスク、時刻連動のゲーム内切替、倍率別視認性・画風承認は未確認。ART-07/VC-12は未完了。
+`build_day_night_review.py` で昼候補を再生成せず、全体冷色化のみのv1に加えて窓枠/桟を保ったまま交互のガラス面を暖色点灯するv2を作成・目視。5施設とも昼と寸法一致、構造形状は再生成していない。v2は照明の光芒を付けない色面候補。時刻連動切替、倍率別視認性・画風承認は未確認。ART-07/VC-12は未完了。
 
 ### Koharu参照画像の来歴確認
 指定パス `.../char_student_reaction_b_v002_00001/_.png` はローカルに存在しない。ComfyUI出力名形式の近似パス `.../char_student_reaction_b_v002_00001_.png` を確認し、1024×1024・SHA-256 `6d8baf6afe573ce95dc6bf1d40bc7b042a93dcf84b41c07ea93e082679b9792b`、埋め込みPNG prompt内の15ノードworkflowが `reference_workflow.json` と完全一致することを記録した。マニフェストは指定パス不在と実在出力を区別。参照はクリーム色ブラウス/緑カーディガンだが、候補全身立ち絵は紺色の都市運営 blazer へ変更されている。権利確認・runtime採用は未完了。
