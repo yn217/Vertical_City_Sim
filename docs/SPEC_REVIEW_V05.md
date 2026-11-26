@@ -128,3 +128,6 @@ ChatGPT ImageGen built-inで透過のロビーカウンター/ソファ/観葉�
 
 ### ART-09 人物遠景LODの局所実装・照合（2026-11-27）
 未実装だった遠景の個別人物描画省略を、`src/ui/agent_lod_renderer.gd` の純描画用batch生成として追加。zoom 0.35以下では床/3セル区間/来訪者色区分で表示マーカーをまとめる。Simulationのperson dictionaryには書き込まず、通常倍率は中間batch配列の割当てを避ける。`art_09_renderer_lod` は合成48人について、近景48/遠景8 draw batches、描画対象48人、状態/位置dict一致を3/3 PASS。さらにGame main sceneの実レンダラーで同一seed/actorsのzoom 1.0と0.25を1280×720 captureし、同じ床/区間/種別へ配置したcapture fixtureでは48→2 draw batches、actor snapshot unchangedをmanifestで照合、比較画像を目視した。captureはsynthetic actors/fallback dotsのみで、アニメ品質、正式キャラ画像、30,000人負荷、全解像度・全ズーム受入は未確認。ART-09/VC-12全体は未完了。
+
+### ART-06 実ゲームEV/扉描画（2026-11-27）
+`src/ui/main.gd` の標準EV表示に着床扉を追加。`Opening`または`Boarding`の当該shaft.floorだけ開き、他階と`Closing`/`Moving`/`Idle`は閉じる。capture用ではなく実Simのエレベーター/乗客遷移を進め、Godot main world rendererの4状態（出発/途中/到着開/閉）を取得した。接触シートは `mockups/screenshots/vc12_elevator_ui_motion_4state.png`、capture recordは同名manifest。1F→10F移動のcar indexは0.0→4.84375→9.0、到着後はOpeningで扉open、Closingでclose。既存 `art_06_runtime_car_interpolation` 2/2 PASS。目視では車の連続位置と着床扉を確認。コード描画のみで、階段・遮蔽、扉の時間補間、正式画像/権利/画風承認、ART-06/VC-12全体受入は未完了。

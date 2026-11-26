@@ -82,3 +82,6 @@ Godotの2Dテクスチャ描画で100/50/25%表示を比較する [scale review 
 
 ### ART-09 人物LODレビュー（2026-11-27）
 メインゲームUIで人物を遠景集約する表示専用LODを追加した。0.35倍以下は3セル区間ごとの密度マーカー、通常倍率は従来の個別描画。実ゲームcaptureの[近景1.0](screenshots/vc12_lod_individual_1280x720.png) / [遠景0.25](screenshots/vc12_lod_aggregated_1280x720.png) と[manifest](screenshots/vc12_lod_review_manifest.json)を参照。48 synthetic actorsを使った限定テストは表示集約48→8、同一床・同一区間へ配置したゲームcaptureは48→2、いずれも人数・状態・位置を維持。限定テストは3/3 PASS。正式キャラクター素材や30,000人性能、全ズーム受入は確認しておらず、runtimeの正式画像も変更していない。
+
+### ART-06 EV運行・着床扉の画面確認（2026-11-27）
+標準ゲーム画面のEVに各階扉を追加し、`Opening`/`Boarding`中の着床階だけ開く簡易表示にした。実Simで客1名を1Fから10Fへ運び、出発・途中・着床開扉・閉扉を描いた[Godot画面キャプチャ](screenshots/vc12_elevator_ui_motion_4state.png)と[状態/位置manifest](screenshots/vc12_elevator_ui_motion_4state_manifest.json)を追加。car indexは0→4.84→9、対応する扉状態を目視確認。`art_06_runtime_car_interpolation` は2/2 PASS。正式EV素材、階段動作、配布品質は未受入。

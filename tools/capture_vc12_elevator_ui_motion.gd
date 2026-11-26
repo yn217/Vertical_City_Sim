@@ -1,0 +1,216 @@
+extends SceneTree
+## Capture elevator motion and landing-door states through the real game renderer.
+
+const SCENE_PATH := "res://scenes/main.tscn"
+const OUTPUT_PATH := "res://mockups/screenshots/vc12_elevator_ui_motion_4state.png"
+const MANIFEST_PATH := "res://mockups/screenshots/vc12_elevator_ui_motion_4state_manifest.json"
+const CAPTURE_SIZE := Vector2i(1280, 720)
+const SAMPLE_NAMES := ["depart", "mid_travel", "arrived_opening", "closing"]
+
+var game
+var main_ui
+
+
+func _initialize() -> void:
+	call_deferred("_capture")
+
+
+func _capture() -> void:
+	game = root.get_node_or_null("Game")
+	var packed := load(SCENE_PATH) as PackedScene
+	if game == null or packed == null:
+		_fail("Game autoload or main scene is unavailable")
+		return
+	main_ui = packed.instantiate()
+	root.add_child(main_ui)
+	await process_frame
+	await process_frame
+	if game.sim != null:
+		_fail("Expected title screen before starting the capture game")
+		return
+	main_ui._start_new_game()
+	main_ui._new_game_seed.text = "314159"
+	main_ui._launch_new_game()
+	await process_frame
+	await process_frame
+	if game.sim == null or main_ui._world_view == null:
+		_fail("Could not start a new game through the title flow")
+		return
+	game.set_speed(0)
+	var sim = game.sim
+	for floor_number in range(2, 11):
+		var floor_result: Dictionary = sim.submit("BuildFloor", {"floor": floor_number, "xStart": 24, "xEnd": 39})
+		if not bool(floor_result.get("success", false)):
+			_fail("Could not build floor %d: %s" % [floor_number, str(floor_result.get("reasonCode", "unknown"))])
+			return
+	var stops: Array[int] = []
+	for floor_number in range(1, 11):
+		stops.append(floor_number)
+	var elevator_result: Dictionary = sim.submit("BuildElevator", {"x": 30, "minFloor": 1, "maxFloor": 10, "stops": stops})
+	if not bool(elevator_result.get("success", false)):
+		_fail("Could not build elevator: %s" % str(elevator_result.get("reasonCode", "unknown")))
+		return
+	var elevator_id := int(elevator_result.affectedIds[0])
+	var built := false
+	for _second in 200_000:
+		sim.step_second()
+		if str(sim.shafts[elevator_id].lifecycle) == "Operating":
+			built = true
+			break
+	if not built:
+		_fail("Elevator construction did not complete")
+		return
+	var visitor: Dictionary = sim.agents.spawn("visitor")
+	visitor["state"] = "Walking"
+	visitor["floor"] = 1
+	visitor["x"] = 31.0
+	sim.agents.go(visitor, 10, 36.0, "hold")
+	var shaft: Dictionary = sim.shafts[elevator_id]
+	var moving := false
+	for _second in 120:
+		sim.step_second()
+		if str(shaft.state) == "Moving":
+			moving = true
+			break
+	if not moving:
+		_fail("Elevator did not start the 1F to 10F trip")
+		return
+	for preview_window in [main_ui._management_window, main_ui._elevator_window, main_ui._new_game_window, main_ui._settings_window, main_ui._exit_dialog, main_ui._facility_close_dialog]:
+		if is_instance_valid(preview_window):
+			preview_window.hide()
+	if is_instance_valid(main_ui._toast_panel):
+		main_ui._toast_panel.hide()
+	main_ui._refresh()
+	var center_x: float = main_ui._world_view.size.x / 2.0
+	var shaft_x := center_x + (float(shaft.x) - 32.0) * 24.0
+	var top_line: float = main_ui._floor_base_line(int(shaft.top))
+	var bottom_line: float = main_ui._floor_base_line(int(shaft.bottom))
+	main_ui._fit_camera_to_rect(Rect2(Vector2(shaft_x - 72.0, top_line - main_ui._world_floor_step()), Vector2(144.0, bottom_line - top_line + main_ui._world_floor_step())))
+	var depart_image := await _capture_world_sample(sim, shaft, "depart", int(sim.time_ms))
+	if depart_image.is_empty():
+		return
+	var depart_record := _sample_record(sim, shaft, "depart")
+	for _second in 9:
+		sim.step_second()
+	var stage_targets := ["Opening", "Closing"]
+	var stage_samples: Array[Dictionary] = []
+	var movement_image := await _capture_world_sample(sim, shaft, "mid_travel", int(sim.time_ms))
+	if movement_image.is_empty():
+		return
+	stage_samples.append(_sample_record(sim, shaft, "mid_travel"))
+	while str(shaft.state) != stage_targets[0]:
+		sim.step_second()
+		if int(sim.time_ms) > int(shaft.arriveMs) + 1_000:
+			_fail("Elevator did not enter Opening at arrival")
+			return
+	var opening_image := await _capture_world_sample(sim, shaft, "arrived_opening", int(sim.time_ms))
+	if opening_image.is_empty():
+		return
+	stage_samples.append(_sample_record(sim, shaft, "arrived_opening"))
+	while str(shaft.state) != "Closing":
+		sim.step_second()
+		if int(sim.time_ms) > int(shaft.arriveMs) + 20_000:
+			_fail("Elevator did not enter Closing after boarding")
+			return
+	var closing_image := await _capture_world_sample(sim, shaft, "closing", int(sim.time_ms))
+	if closing_image.is_empty():
+		return
+	stage_samples.append(_sample_record(sim, shaft, "closing"))
+	var full_samples: Array[Dictionary] = [depart_record]
+	full_samples.append(stage_samples[0])
+	full_samples.append(stage_samples[1])
+	full_samples.append(stage_samples[2])
+	var tile_size := Vector2i(roundi(main_ui._world_view.size.x), roundi(main_ui._world_view.size.y))
+	var sheet := Image.create(tile_size.x * 2, tile_size.y * 2, false, Image.FORMAT_RGBA8)
+	for index in range(4):
+		var tile_path := "user://vc12_elevator_%s.png" % SAMPLE_NAMES[index]
+		var tile_file := FileAccess.open(tile_path, FileAccess.READ)
+		if tile_file == null:
+			_fail("Could not load temporary tile %s" % tile_path)
+			return
+		var tile := Image.new()
+		var load_error := tile.load_png_from_buffer(tile_file.get_buffer(tile_file.get_length()))
+		tile_file.close()
+		if load_error != OK or tile.get_size() != tile_size:
+			_fail("Invalid captured viewport tile %s" % tile_path)
+			return
+		sheet.blit_rect(tile, Rect2i(Vector2i.ZERO, tile_size), Vector2i((index % 2) * tile_size.x, (index / 2) * tile_size.y))
+	var output_absolute := ProjectSettings.globalize_path(OUTPUT_PATH)
+	DirAccess.make_dir_recursive_absolute(output_absolute.get_base_dir())
+	var save_error := sheet.save_png(output_absolute)
+	if save_error != OK:
+		_fail("Could not save contact sheet: %s" % str(save_error))
+		return
+	var manifest := {
+		"schemaVersion": 1,
+		"status": "runtime_renderer_motion_review",
+		"captureTool": "tools/capture_vc12_elevator_ui_motion.gd",
+		"renderer": "Godot %s main game UI / Compatibility renderer" % str(Engine.get_version_info().get("string", "unknown")),
+		"captureSizePx": [tile_size.x * 2, tile_size.y * 2],
+		"tileSizePx": [tile_size.x, tile_size.y],
+		"tileOrder": ["depart", "mid_travel", "arrived_opening", "closing"],
+		"output": OUTPUT_PATH,
+		"outputSha256": FileAccess.get_sha256(output_absolute),
+		"simulation": {"seed": 314159, "elevatorId": elevator_id, "fromFloor": 1, "toFloor": 10, "travelMs": int(shaft.arriveMs) - int(shaft.departMs)},
+		"samples": full_samples,
+		"limitations": [
+			"Uses code-drawn elevator geometry and one synthetic passenger; no candidate or unapproved art is loaded.",
+			"This captures car interpolation and the opening/boarding versus closing door state in the game renderer. Stair animation and formal art approval remain unverified.",
+		],
+	}
+	var manifest_absolute := ProjectSettings.globalize_path(MANIFEST_PATH)
+	var manifest_file := FileAccess.open(manifest_absolute, FileAccess.WRITE)
+	if manifest_file == null:
+		_fail("Could not write motion manifest")
+		return
+	manifest_file.store_string(JSON.stringify(manifest, "\t") + "\n")
+	manifest_file.close()
+	for name in SAMPLE_NAMES:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://vc12_elevator_%s.png" % name))
+	print("Captured runtime elevator motion and landing-door states: %s" % OUTPUT_PATH)
+	main_ui.queue_free()
+	game._replace_simulation(null)
+	await process_frame
+	quit()
+
+
+func _capture_world_sample(sim, shaft: Dictionary, _sample_name: String, render_time_ms: int) -> Image:
+	sim.time_ms = render_time_ms
+	main_ui._refresh()
+	main_ui._world_view.queue_redraw()
+	await process_frame
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var full_image := root.get_texture().get_image()
+	if full_image.get_size() != CAPTURE_SIZE:
+		_fail("Unexpected full capture size: %s" % full_image.get_size())
+		return Image.new()
+	var world_rect: Rect2 = main_ui._world_view.get_global_rect()
+	var crop_rect := Rect2i(Vector2i(roundi(world_rect.position.x), roundi(world_rect.position.y)), Vector2i(roundi(world_rect.size.x), roundi(world_rect.size.y)))
+	var expected_world_size := Vector2i(roundi(main_ui._world_view.size.x), roundi(main_ui._world_view.size.y))
+	if crop_rect.size != expected_world_size or not Rect2i(Vector2i.ZERO, CAPTURE_SIZE).encloses(crop_rect):
+		_fail("Unexpected world viewport crop: %s" % str(crop_rect))
+		return Image.new()
+	var crop := Image.create(crop_rect.size.x, crop_rect.size.y, false, Image.FORMAT_RGBA8)
+	crop.blit_rect(full_image, crop_rect, Vector2i.ZERO)
+	var temporary_path := ProjectSettings.globalize_path("user://vc12_elevator_%s.png" % _sample_name)
+	var save_error := crop.save_png(temporary_path)
+	if save_error != OK:
+		_fail("Could not save temporary sample: %s" % str(save_error))
+		return Image.new()
+	return crop
+
+
+func _sample_record(sim, shaft: Dictionary, sample_name: String) -> Dictionary:
+	return {
+		"name": sample_name,
+		"renderTimeMs": int(sim.time_ms),
+		"carFloorIndex": sim.transport.car_position(shaft, float(sim.time_ms)),
+		"shaftState": str(shaft.state),
+		"doorsOpen": str(shaft.state) in ["Opening", "Boarding"],
+	}
+
+
+func _fail(message: String) -> void:
+	push_error("VC12_ELEVATOR_CAPTURE: " + message)
+	quit(1)

@@ -194,3 +194,6 @@ ChatGPT ImageGen built-inで透過家具シートを新規生成し、既存ロ�
 
 ### 2026-11-27 ART-09 遠景人物LOD
 `src/ui/agent_lod_renderer.gd` を追加し、描画倍率0.35以下では人物を床・3セル区間・来訪者/その他の色群でマーカーへ集約する。0.35より上は従来どおり個別描画し、通常表示では中間batch配列を作らない。描画時に人物辞書を書き換えない。`tests/run_tests.gd -- art_09_renderer_lod` は48人を近景48バッチ、遠景8バッチへ表示し、表示対象人数48人と全人物状態/位置の不変を3/3 PASS。実ゲームUIの1280×720 captureは同じ床のfixtureで48バッチから2バッチへ集約する1.0/0.25倍率を作成・目視し、manifestに画像hashとactor snapshot一致を記録。これは描画LODの局所確認であり、正式キャラクター素材、30,000人性能、全ズーム操作のUI受入ではない。
+
+### 2026-11-27 ART-06 実ゲームEV・扉状態の描画
+通常の簡易EV描画へ各階の着床扉を追加した。`Opening`/`Boarding`中はshaft.floorの着床だけを開放表示し、他の状態は閉扉表示。ゲーム画面capture `tools/capture_vc12_elevator_ui_motion.gd` は実Simで1F→10Fのvisitor移動を開始し、出発/途中/到着開扉/閉扉のworld-viewを接触シート化する。Godot 4.7.2の1280×720画面から772×618 world viewportを4枚取得し、結果は `mockups/screenshots/vc12_elevator_ui_motion_4state.png`、manifestに状態・かご位置・画像hashを記録。サンプルは床index 0.0→4.84375→9.0→9.0、扉はMoving時閉、Opening時開、Closing時閉。`art_06_runtime_car_interpolation` は2/2 PASS。目視で途中移動、着床階だけの開扉を確認した。これはコード描画の局所確認で、階段歩行、正式アート、扉の滑らかな時間補間、配布用品質の受入ではない。
