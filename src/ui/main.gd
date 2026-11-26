@@ -2966,6 +2966,7 @@ func _draw_world() -> void:
 		var y1 := _floor_base_line(int(stair.lower)) - _world_floor_thickness()
 		var y2 := _floor_base_line(int(stair.upper)) - _world_floor_thickness()
 		var stair_color := Color("#b26c39") if str(stair.get("lifecycle", "Operating")) == "Operating" else Color("#caa866")
+		var stair_shadow := stair_color.darkened(0.38)
 		var stair_texture: Texture2D = _vc12_candidate_component_textures.get("stairs")
 		if _vc12_candidate_components_preview and stair_texture != null:
 			var source_scale := 24.0 / 128.0
@@ -2973,7 +2974,20 @@ func _draw_world() -> void:
 			var stair_left := center_x + (float(stair.x) - 32.0) * 24.0 + 6.0
 			_world_view.draw_texture_rect(stair_texture, Rect2(Vector2(stair_left, lower_line - 304.0 * source_scale), Vector2(128.0 * source_scale, 320.0 * source_scale)), false)
 		else:
-			_world_view.draw_line(Vector2(x, y1), Vector2(x, y2), stair_color, 6.0)
+			var stair_left := x - 9.0
+			var stair_right := x + 9.0
+			var step_count := 12
+			var tread_width := (stair_right - stair_left) / float(step_count)
+			var step_rise := (y1 - y2) / float(step_count)
+			var step_x := stair_left
+			var step_y := y1
+			for step_index in step_count:
+				var next_x := stair_left + tread_width * float(step_index + 1)
+				var next_y := y1 - step_rise * float(step_index + 1)
+				_world_view.draw_line(Vector2(step_x, step_y), Vector2(next_x, step_y), stair_color, 2.0)
+				_world_view.draw_line(Vector2(next_x, step_y), Vector2(next_x, next_y), stair_shadow, 1.5)
+				step_x = next_x
+				step_y = next_y
 	var render_ms := float(sim.time_ms) + Game.interpolation_ms()
 	for shaft in sim.shafts.values():
 		var x := center_x + (float(shaft.x) - 32.0) * 24.0
@@ -3034,12 +3048,12 @@ func _draw_world() -> void:
 			if str(person.state) in ["Outside", "Riding", "Boarding"]:
 				continue
 			var px := center_x + (float(person.x) - 32.0) * 24.0 + 12.0
-			var py := _floor_base_line(int(person.floor)) - 13.0
+			var person_floor_line := _render_person_floor_line(person)
+			var py := person_floor_line - 13.0
 			if _vc12_candidate_components_preview and not _vc12_candidate_character_frames.is_empty():
 				var frame_index := posmod(floori(render_ms / 100.0), _vc12_candidate_character_frames.size())
 				var character_texture: Texture2D = _vc12_candidate_character_frames[frame_index]
 				var character_scale := 24.0 / 128.0
-				var person_floor_line := _floor_base_line(int(person.floor))
 				_world_view.draw_texture_rect(character_texture, Rect2(Vector2(px - 48.0 * character_scale, person_floor_line - 88.0 * character_scale), Vector2(96.0 * character_scale, 96.0 * character_scale)), false)
 			else:
 				_world_view.draw_circle(Vector2(px, py), 4.0, Color("#bb5369") if str(person.kind) == "visitor" else Color("#365d96"))
@@ -3354,6 +3368,27 @@ func _format_yen(value: int) -> String:
 func _floor_base_line(floor_number: int) -> float:
 	var level_offset: int = Game.sim.floor_index(floor_number)
 	return _world_view.size.y - _world_ground_height() - float(level_offset) * _world_floor_step()
+
+
+func _render_person_floor_line(person: Dictionary) -> float:
+	var floor_line := _floor_base_line(int(person.floor))
+	if str(person.get("state", "")) != "Stairs":
+		return floor_line
+	var leg_index := int(person.get("legIndex", -1))
+	var legs: Array = person.get("legs", [])
+	if leg_index < 0 or leg_index >= legs.size():
+		return floor_line
+	var leg: Dictionary = legs[leg_index]
+	if str(leg.get("type", "")) != "stair":
+		return floor_line
+	var duration_ms: float = Game.sim.transport.stair_travel_sec() * 1000.0
+	if duration_ms <= 0.0:
+		return floor_line
+	var remaining_ms := float(person.get("legTimerMs", 0)) - Game.interpolation_ms()
+	var progress := clampf(1.0 - remaining_ms / duration_ms, 0.0, 1.0)
+	var from_line := _floor_base_line(int(leg.get("from", person.floor)))
+	var to_line := _floor_base_line(int(leg.get("to", person.floor)))
+	return lerpf(from_line, to_line, progress)
 
 
 func _world_floor_step() -> float:

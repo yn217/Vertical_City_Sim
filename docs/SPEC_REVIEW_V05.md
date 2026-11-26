@@ -132,5 +132,7 @@ ChatGPT ImageGen built-inで透過のロビーカウンター/ソファ/観葉�
 ### ART-06 実ゲームEV/扉描画（2026-11-27）
 `src/ui/main.gd` の標準EV表示に着床扉を追加。`Opening`または`Boarding`の当該shaft.floorだけ開き、他階と`Closing`/`Moving`/`Idle`は閉じる。capture用ではなく実Simのエレベーター/乗客遷移を進め、Godot main world rendererの4状態（出発/途中/到着開/閉）を取得した。接触シートは `mockups/screenshots/vc12_elevator_ui_motion_4state.png`、capture recordは同名manifest。1F→10F移動のcar indexは0.0→4.84375→9.0、到着後はOpeningで扉open、Closingでclose。既存 `art_06_runtime_car_interpolation` 2/2 PASS。目視では車の連続位置と着床扉を確認。コード描画のみで、階段・遮蔽、扉の時間補間、正式画像/権利/画風承認、ART-06/VC-12全体受入は未完了。
 
+2026-11-27追記: 標準階段の直線表示を12段のコード描画へ変更し、通常倍率の人物は実Simの階段leg.from/leg.toと残時間から床線間を補間して足位置を描く。Simulation状態には書き込まない。Godot 4.7.2 editor headless project loadでGDScript読込を確認。階段移動のcapture/目視、上り下り双方の足アンカー、遠景LOD中の階段人物位置は未確認のためART-06受入は未完了。
+
 ### ART-07 通常ゲーム画面の昼夜切替（2026-11-27）
 実ゲームの`main.gd`が `time_ms` から昼光量を引き、背景/床/施設色と窓明かりを描く処理を確認した。代表5施設を実Simに置いた同一fixtureを12:00/22:00で比較するcaptureを追加。初回画面では、現在のowner-selected 30px/階設定に対して窓のyループ条件が旧床高を前提にし、1階施設の窓が0個だったため修正。Godot 4.7.2の通常UI captureでSimulationの床/施設/交通辞書同一、昼夜world画素差471,502、暖色窓3,351pxを自動照合。1,280×720画像および同じ772×618 viewportの左右比較を目視し、施設位置/床線は同一で夜側に暖色窓が表示されることを確認した。入力候補アートはロードせずruntime登録も不変。正式アートnight mask/夜間視認性・権利・画風承認は未確認でありART-07/VC-12全体は未完了。
