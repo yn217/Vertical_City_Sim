@@ -1,0 +1,39 @@
+# VC-12 方法A レイアウト試作
+
+状態: 固定構造と家具画像を合わせたレビュー候補。正規ランタイム素材ではない。
+
+## 出力
+
+`build_previews.py` が5施設分のSVG/PNGプレビューを作る。SVGには固定寸法の外壁・窓・入口・床と家具シートの配置を記録し、PNGはそのSVGを同じ寸法で描画した確認用画像。
+再生成にはローカルPythonのPillowとCairoSVGを使う。ゲーム実行時には依存しない。
+
+|施設|出力寸法|床線|入口アンカー|家具出典|
+|---|---:|---:|---:|---|
+|lobby|512×160|y=144|x=64, y=144|`lobby_furniture_sheet.png`|
+|office|768×160|y=144|x=64, y=144|`office_furniture_sheet.png`|
+|apartment|640×160|y=144|x=64, y=144|`apartment_furniture_sheet.png`|
+|convenience|512×160|y=144|x=64, y=144|`convenience_furniture_sheet.png`|
+|cafe|640×160|y=144|x=64, y=144|`cafe_furniture_sheet.png`|
+
+寸法と配置は `method_a_manifest.json` に記録される。家具は原画像の矩形をSVGクリップし、等方縮尺で配置する。生成シートの原画像は加工せず保持する。
+
+## 生成元
+
+- lobby: `C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/exec-382aaa4a-de2d-4ea5-8baa-bdd640a5beb5.png`
+- apartment: `C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/exec-b63d8bde-5769-4a47-a70e-f4e0adf77eb6.png`
+- convenience: `C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/exec-d1e5950f-1652-4066-9ee4-0e5a2e3d6bc8.png`
+- cafe: `C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/exec-4c45152c-4ab6-460c-980a-5d564ce5dd68.png`
+- office: 既存のワークスペース候補 `office_furniture_sheet.png`。生成履歴の元ファイル名と完全なプロンプトは残っていない。
+
+いずれも ChatGPT の画像生成機能による、施設LoRAなし・透過背景・家具のみの候補として扱う。lobby、apartment、convenience、officeの正確な生成プロンプトは保存されていない。cafeには、既存office家具シートに合わせた正面フラット2D、カウンター・ペストリーケース・小型テーブル・椅子・棚・照明・植物、文字/ロゴ/人物なし、透過背景という指示を用いた。
+
+OpenAIの2026-01-01発効Terms of Useは、法令の許す範囲で利用者がOutputを所有すると定める一方、生成物が固有であるとは限らないと明記する。入力物の権利確認は利用者側の責任。したがって本候補の生成元は記録するが、第三者権利・類似性・プロジェクト配布条件の検査完了とは扱わない。
+
+## 確認済みと未確認
+
+- 5枚のPNGプレビューは施設カタログの寸法と一致する。
+- SVGの固定構造で床線をy=144、床厚を16pxに置き、入口アンカーをx=64に置いた。
+- 5枚を目視し、家具の大枠・入口周りの空き・各PNGの描画を確認した。
+- furniture sheetは元画像のまま保管し、source hash、サイズ、alpha範囲、crop矩形、配置枠を `method_a_manifest.json` に記録する。
+
+次のゲートは画風の承認、全5施設の入口と家具干渉の拡大確認、同種/異種の3×3連続および3階積層、背景/前景/夜間/閉店の分離、EV/階段/人物アンカーとの接続、正式manifestと権利確認。ここでは実施していないため、VC-12とART-03〜12は未完了。
