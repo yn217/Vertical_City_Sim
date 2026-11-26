@@ -104,3 +104,5 @@ ART_ASSEMBLY_SPECは前景家具を含む描画順を求めるが、配置する
 同スクリプトに候補家具alphaのcrop/placement投影検査を追加した。オフィス/アパート/コンビニ/カフェの4候補すべてで、入口予約帯x=0〜95、ドア枠 `(45,108,38,36)`、床領域y>=144との交差は0px。`data/facilities/*.json` から導出した `widthCells×128` / `heightFloors×160` とpreview寸法が4件一致し、入口anchor `(64,144)` も4件一致する。これはオフラインalpha投影による候補cropの静的検査で、Godot描画・人物経路・遮蔽を確認していない。
 
 5施設の実寸previewを横並び比較する `flat_facility_candidates_contact_sheet.png` とmanifestを生成した。生成器 `build_contact_sheet.py` は各施設previewの画像寸法を正規施設定義から再計算して照合する。各個別比較画像は1px表示へ修正し、不要な空白帯を除去した。
+
+`build_candidate_grid_review.py` は既存3×3 seam reviewの配置・共有柱検査をflat候補previewで再実行する。lobby同種3連結、lobby/office/apartment混在、convenience/cafe/officeの3階積層を1910×480に合成。共有柱816px、床線のpixel検査PASS、9配置/31活動位置は設計歩行グラフで到達可能と記録。目視では3列×3階の窓・境界柱・床線が揃い、家具候補が各室内に収まる。設計歩行グラフはruntime pathfinding/衝突検査ではなく、候補はGodotへ登録していないためART-05/VC-12受入とはしない。
