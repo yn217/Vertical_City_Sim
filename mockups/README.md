@@ -51,3 +51,5 @@ P0: 仕様逸脱・操作不能・文字切れ・重複、P1: 視認性・主要
 Godotの2Dテクスチャ描画で100/50/25%表示を比較する [scale review capture](screenshots/vc12_flat_candidates_godot_1920x1080.png) と [manifest](screenshots/vc12_flat_candidates_godot_1920x1080_manifest.json) を追加した。capture script は `tools/capture_vc12_flat_candidate_review.gd`。これは候補画像だけを使う独立レビュー画面であり、メインゲーム画面でのズーム、人物遮蔽、昼夜/閉店差分、画風承認、配布権利を受け入れた証拠ではない。
 
 同種3連結/異種3連結/3階積層を個別施設テクスチャからGodotで再描画した [3×3 Godot capture](screenshots/vc12_flat_candidate_grid_godot_1920x1080.png) と [manifest](screenshots/vc12_flat_candidate_grid_godot_1920x1080_manifest.json) も追加した。`tools/capture_vc12_flat_grid_review.gd` は既存レビューmanifestの配置座標とruntime定義寸法を使い、100%/50%で表示する。100%の共有壁816pxと床線42pxは基準色に一致した。レンダラー出力とPillow合成画像の全体比較では最大1/255の丸め差があり、これは候補のruntime接続や受入を示さない。
+
+昼/夜レイヤーをGodotで並べた [day/night capture](screenshots/vc12_day_night_layers_godot_1920x1080.png) と [manifest](screenshots/vc12_day_night_layers_godot_1920x1080_manifest.json) を追加した。`tools/capture_vc12_day_night_layer_review.gd` は代表5施設の同一 `bg` を昼側と夜側に使い、夜側だけ冷色調シェーダーと既存の暖色窓マスクを重ねる。これは候補レイヤーの描画確認であり、ゲーム時刻に連動するruntime切替、画風承認、配布権利確認、ART-07/VC-12受入を示さない。
