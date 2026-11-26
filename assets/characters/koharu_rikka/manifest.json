@@ -6,6 +6,7 @@
   "license": "Prototype use only. Koharu Rikka commercial permission and Koharu LoRA terms remain unresolved; see rightsReview.",
   "rightsReview": {
     "status": "prototype_only_pending_character_and_lora_clearance",
+    "reviewedOn": "2026-11-26",
     "baseModel": {
       "name": "Anima Base v1.0",
       "license": "CircleStone Labs Non-Commercial License v1.0 applies to the model; the official model card says generated outputs may be used commercially. Do not redistribute or embed model weights.",
@@ -15,6 +16,7 @@
       "name": "Koharu Rikka / 小春六花",
       "license": "TOKYO6 permits non-commercial individual or doujin derivative works. Corporate or other commercial use requires prior permission.",
       "source": "https://tokyo6.tokyo/guidelines/",
+      "guidelineRevision": "2026-10-20",
       "commercialPermission": "not_obtained"
     },
     "characterLora": {
