@@ -114,3 +114,5 @@ Godot 4.7.2の通常ウィンドウでタイトルから新規ゲームを開始
 
 ### 2026-11-27 ART-01 ロビーフラット家具候補v2
 ChatGPT ImageGen built-inで透過のロビーカウンター/ソファ/観葉植物シートを新規生成し、既存固定SVGシェルに配置したv2を `mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/` に保存した。1983×793 RGBA、完全透明背景画素あり。previewは512×160、入口アンカー(64,144)、床線y=144を維持し、投影家具alphaの入口予約帯と床領域への重なりは0px。現行法A・Flat候補v1・v2を同倍率で比較できる。v2は輪郭と色面が読みやすい一方、カウンター前面の明色パネルを含む家具構成は個別承認されていない。施設LoRAなし。再生成は `python mockups/art_candidates/vc12_method_a_v1/build_lobby_flat_candidate_v2_preview.py`。個別候補品質、他施設との統一、意味的な家具mask、runtime表示、権利確認が未完了であり、ART-01/VC-12を完了扱いしない。
+
+この候補をGodot 4.7.2の2Dレンダラーで現行法A/v1/v2の順に同倍率175%で描画した比較capture `mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/lobby_flat_candidates_v1_v2_godot_1920x720.png` を追加。3入力はすべて512×160でruntime施設定義のロビー寸法と一致し、captureは1920×720、manifest記載のcapture hash・入力hashを照合した。これは独立レビューboardでのテクスチャ描画確認であり、メイン画面のズーム/LOD、runtime採用、画風/権利受入の証拠ではない。再生成はGodot 4.7.2非headless rendererで `--path . --script res://tools/capture_vc12_lobby_flat_v2_godot.gd`。
