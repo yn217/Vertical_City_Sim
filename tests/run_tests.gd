@@ -154,6 +154,41 @@ func test_vc02_clock() -> void:
 	overloaded_game.sim = null
 	overloaded_game.free()
 
+	# Deadline events inside a fixed one-second tick must mutate the world at
+	# their exact millisecond timestamp, not at the tick boundary.
+	var deadline_sim = new_sim()
+	var cafe_result: Dictionary = deadline_sim.submit("PlaceFacility", {"definitionId": "cafe", "x": 24, "floor": 1})
+	var cafe_id := int(cafe_result.affectedIds[0]) if cafe_result.success else 0
+	if cafe_id == 0:
+		check("VC02-DEADLINE-EVENT", false, "could not create direct-operated event fixture")
+		return
+	var cafe: Dictionary = deadline_sim.facilities[cafe_id]
+	deadline_sim.building._complete_facility(cafe)
+	cafe["inUse"] = 1
+	cafe["present"] = 1
+	var visitor: Dictionary = deadline_sim.agents.spawn("visitor", {
+		"state": "Using",
+		"targetFacility": cafe_id,
+		"price": 900,
+		"floor": deadline_sim.building.facility_entrance_floor(cafe),
+		"x": deadline_sim.building.facility_entrance_x(cafe),
+		"restSinceMs": deadline_sim.time_ms,
+		"after": "hold",
+	})
+	var deadline_start_ms := int(deadline_sim.time_ms)
+	var use_done_ms := deadline_start_ms + 500
+	var visitor_start_x := float(visitor.x)
+	deadline_sim.agents.wake(visitor, use_done_ms, "use_done")
+	deadline_sim.step_second()
+	var sales_time_ms := -1
+	for entry in deadline_sim.ledger:
+		if str(entry.get("category", "")) == "sales" and int(entry.get("facilityId", 0)) == cafe_id:
+			sales_time_ms = int(entry.timeMs)
+	var walked_cells := absf(float(visitor.x) - visitor_start_x)
+	var max_walk_after_deadline: float = float(deadline_sim.transport.WALK_CELLS_PER_SEC) * 0.5
+	check("VC02-DEADLINE-EVENT", sales_time_ms == use_done_ms and int(deadline_sim.time_ms) == deadline_start_ms + 1_000, "deadline=%d salesAt=%d final=%d" % [use_done_ms, sales_time_ms, deadline_sim.time_ms])
+	check("VC02-DEADLINE-WALK", str(visitor.state) == "Walking" and walked_cells > 0.0 and walked_cells <= max_walk_after_deadline + 0.000001, "walked=%.6f maxAfterDeadline=%.6f" % [walked_cells, max_walk_after_deadline])
+
 
 func _track_simulation(simulation):
 	simulations_to_dispose.append(simulation)

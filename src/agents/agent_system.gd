@@ -11,6 +11,8 @@ const STRESS_RECOVERY_PER_MIN: float = 0.5
 var sim
 ## Walking/stair queue/stair people updated every base step (rebuilt from states on load).
 var active: Dictionary = {}
+## Start timestamp for each active state inside the current fixed step.
+var active_since_ms: Dictionary = {}
 var active_ids_in_order: Array[int] = []
 var active_order_dirty: bool = true
 
@@ -21,20 +23,25 @@ func _init(simulation) -> void:
 
 func rebuild_indexes() -> void:
 	active.clear()
+	active_since_ms.clear()
 	for person in sim.persons.values():
 		if str(person.state) in ["Walking", "StairQueue", "Stairs"]:
-			active[int(person.id)] = true
+			var person_id := int(person.id)
+			active[person_id] = true
+			active_since_ms[person_id] = int(sim.time_ms)
 	active_order_dirty = true
 
 
 func _set_active(person_id: int, value: bool) -> void:
 	if value:
+		active_since_ms[person_id] = int(sim.time_ms)
 		if active.has(person_id):
 			return
 		active[person_id] = true
 		active_order_dirty = true
 	elif active.has(person_id):
 		active.erase(person_id)
+		active_since_ms.erase(person_id)
 		active_order_dirty = true
 
 
@@ -512,18 +519,24 @@ func _next_leg(person: Dictionary) -> void:
 			sim.transport.join_queue(person, int(leg.ref), int(leg.from), int(leg.to))
 
 
-func advance_walkers(dt_ms: int) -> void:
+func advance_walkers(dt_ms: int, interval_start_ms: int = -1) -> void:
 	if active.is_empty():
 		return
 	# Membership changes are infrequent compared with movement steps. Keep the
 	# deterministic person-ID order cached instead of sorting the same walkers
 	# again on every simulated second.
 	var ids := _active_ids_sorted()
-	var step: float = sim.transport.WALK_CELLS_PER_SEC * float(dt_ms) / 1000.0
+	var interval_end_ms := int(sim.time_ms)
+	var interval_start := interval_start_ms if interval_start_ms >= 0 else interval_end_ms - dt_ms
 	for id in ids:
 		if not sim.persons.has(id) or not active.has(id):
 			continue
 		var person: Dictionary = sim.persons[id]
+		var active_start_ms := maxi(interval_start, int(active_since_ms.get(id, interval_start)))
+		var person_dt_ms := mini(dt_ms, maxi(0, interval_end_ms - active_start_ms))
+		if person_dt_ms <= 0:
+			continue
+		var step: float = sim.transport.WALK_CELLS_PER_SEC * float(person_dt_ms) / 1000.0
 		var leg: Dictionary = person.legs[int(person.legIndex)]
 		if str(person.state) == "Walking":
 			var dx := float(leg.x) - float(person.x)
@@ -533,7 +546,7 @@ func advance_walkers(dt_ms: int) -> void:
 			else:
 				person["x"] = float(person.x) + signf(dx) * step
 		elif str(person.state) == "Stairs":
-			person["legTimerMs"] = int(person.legTimerMs) - dt_ms
+			person["legTimerMs"] = int(person.legTimerMs) - person_dt_ms
 			if int(person.legTimerMs) <= 0:
 				person["floor"] = int(leg.to)
 				person["x"] = float(leg.x)
