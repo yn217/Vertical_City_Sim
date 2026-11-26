@@ -4,12 +4,28 @@
   "status": "candidate_review_only",
   "layerOrder": [
     "bg",
+    "nightTransform",
     "night",
     "person",
     "fg"
   ],
   "foregroundPolicy": "Empty transparent fg is emitted because current furnitureZones are all marked bg; no foreground furniture placement is inferred.",
-  "nightPolicy": "night is an opaque per-pixel replacement layer derived from the existing v2 lit candidate; all pixels differ in the current inputs, so it is a full-room replacement and not a semantic window-light mask.",
+  "nightPolicy": "night is a transparent warm window-pane mask; a whole-room cool tint and brightness adjustment are metadata-driven and applied before people are drawn.",
+  "nightTransform": {
+    "tintRgb": [
+      24,
+      43,
+      76
+    ],
+    "tintWeight": 0.4,
+    "brightness": 0.9,
+    "windowLightRgb": [
+      233,
+      187,
+      104
+    ],
+    "lightingPolicy": "alternating fixed window cells; preserve frames and mullions"
+  },
   "rightsStatus": "unreviewed; candidate images remain outside runtime asset directories",
   "allReconstructionsExact": true,
   "facilities": [
@@ -40,7 +56,7 @@
         },
         "night": {
           "path": "layered_previews/lobby/night.png",
-          "sha256": "70de3646899d039b061900e4f879bb754bf143825a7af8050833c3b268177203"
+          "sha256": "514f7c37c65b3201075a3d69b1bf84b18b0b70e7e156921f17bd177759287cf3"
         },
         "nightComposite": {
           "path": "layered_previews/lobby/night_composite.png",
@@ -50,9 +66,10 @@
       "checks": {
         "bgFullyOpaque": true,
         "fgFullyTransparent": true,
-        "nightFullyOpaque": true,
-        "nightTransparentPixelCount": 0,
-        "nightChangedPixelCount": 81920,
+        "nightFullyOpaque": false,
+        "nightTransparentPixelCount": 73148,
+        "nightLightPixelCount": 8772,
+        "nightLitCellCount": 2,
         "reconstructionPixelMismatchCount": 0,
         "reconstructionExact": true
       }
@@ -84,7 +101,7 @@
         },
         "night": {
           "path": "layered_previews/office/night.png",
-          "sha256": "210aeff2aa274f770a5c77098750b33dd467aab962d60a170120d8f20303eed1"
+          "sha256": "96f2793cfd3d48ddb9cd6692eff8f102ec69b7256525177289ccf94ad71a33f1"
         },
         "nightComposite": {
           "path": "layered_previews/office/night_composite.png",
@@ -94,9 +111,10 @@
       "checks": {
         "bgFullyOpaque": true,
         "fgFullyTransparent": true,
-        "nightFullyOpaque": true,
-        "nightTransparentPixelCount": 0,
-        "nightChangedPixelCount": 122880,
+        "nightFullyOpaque": false,
+        "nightTransparentPixelCount": 109722,
+        "nightLightPixelCount": 13158,
+        "nightLitCellCount": 3,
         "reconstructionPixelMismatchCount": 0,
         "reconstructionExact": true
       }
@@ -128,7 +146,7 @@
         },
         "night": {
           "path": "layered_previews/apartment/night.png",
-          "sha256": "be62c3ac5b268183114b16b09186d16e8c54e4c079c7ef95fd1d3404347ab351"
+          "sha256": "dc8143dc3062b50ebcc3169f7351d472f94396bc2273ac5c3e7a785fe859829d"
         },
         "nightComposite": {
           "path": "layered_previews/apartment/night_composite.png",
@@ -138,9 +156,10 @@
       "checks": {
         "bgFullyOpaque": true,
         "fgFullyTransparent": true,
-        "nightFullyOpaque": true,
-        "nightTransparentPixelCount": 0,
-        "nightChangedPixelCount": 102400,
+        "nightFullyOpaque": false,
+        "nightTransparentPixelCount": 89242,
+        "nightLightPixelCount": 13158,
+        "nightLitCellCount": 3,
         "reconstructionPixelMismatchCount": 0,
         "reconstructionExact": true
       }
@@ -172,7 +191,7 @@
         },
         "night": {
           "path": "layered_previews/convenience/night.png",
-          "sha256": "c7bc0005dbbfd742cda33cd47457b929f1a4ecfb24feb7cb3005417d129d864d"
+          "sha256": "514f7c37c65b3201075a3d69b1bf84b18b0b70e7e156921f17bd177759287cf3"
         },
         "nightComposite": {
           "path": "layered_previews/convenience/night_composite.png",
@@ -182,9 +201,10 @@
       "checks": {
         "bgFullyOpaque": true,
         "fgFullyTransparent": true,
-        "nightFullyOpaque": true,
-        "nightTransparentPixelCount": 0,
-        "nightChangedPixelCount": 81920,
+        "nightFullyOpaque": false,
+        "nightTransparentPixelCount": 73148,
+        "nightLightPixelCount": 8772,
+        "nightLitCellCount": 2,
         "reconstructionPixelMismatchCount": 0,
         "reconstructionExact": true
       }
@@ -216,7 +236,7 @@
         },
         "night": {
           "path": "layered_previews/cafe/night.png",
-          "sha256": "81cf61444d1945e671bfb087bc54bc544f36051509a938679880d34b1c5d4193"
+          "sha256": "dc8143dc3062b50ebcc3169f7351d472f94396bc2273ac5c3e7a785fe859829d"
         },
         "nightComposite": {
           "path": "layered_previews/cafe/night_composite.png",
@@ -226,9 +246,10 @@
       "checks": {
         "bgFullyOpaque": true,
         "fgFullyTransparent": true,
-        "nightFullyOpaque": true,
-        "nightTransparentPixelCount": 0,
-        "nightChangedPixelCount": 102400,
+        "nightFullyOpaque": false,
+        "nightTransparentPixelCount": 89242,
+        "nightLightPixelCount": 13158,
+        "nightLitCellCount": 3,
         "reconstructionPixelMismatchCount": 0,
         "reconstructionExact": true
       }

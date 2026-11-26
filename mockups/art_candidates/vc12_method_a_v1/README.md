@@ -58,9 +58,9 @@ OpenAIの2026-01-01発効Terms of Useは、法令の許す範囲で利用者がO
 
 ## 候補レイヤー分割
 
-`build_layered_candidates.py` は5施設の既存方法Aプレビューを `layered_previews/<id>/` の `bg.png`、`fg.png`、`night.png` に分ける。`bg` は元の候補画、`fg` は現状透明、`night` は既存夜間候補との差分を置換するレイヤー。今回の夜間候補は5施設とも全画素が昼画像と異なるため、`night` は全画素不透明な全室差し替え画像になっている。`bg + night` を保存後に重ね直し、夜間候補と画素差分0であることをmanifestへ記録する。再合成確認画像 `night_composite.png` も保存する。
+`build_layered_candidates.py` は5施設の既存方法Aプレビューを `layered_previews/<id>/` の `bg.png`、`fg.png`、`night.png` に分ける。`bg` は元の候補画、`fg` は現状透明、`night` は固定窓セルを交互に暖色へ変える透過マスク。全体の寒色tintとbrightnessはmanifestにパラメータとして記録し、人物の手前へ描く窓マスクと分離する。保存後の `bg + tint + night` 合成を既存夜間候補と照合し、5施設すべて画素差分0を確認する。再合成確認画像 `night_composite.png` も保存する。
 
-空の `fg` は `data/spec/facility_assets_v04.json` の代表家具ゾーンが全て `bg` であることに合わせたもの。椅子/ソファの前景範囲を決定したものではない。夜間候補は昼画像の全画素を置換する機械的な全室差し替えで、窓だけの意味的ライトマスクではない。候補のレイヤー分割実験であり、正式manifest、runtime登録、画風/権利承認、閉店レイヤーを含まない。
+空の `fg` は `data/spec/facility_assets_v04.json` の代表家具ゾーンが全て `bg` であることに合わせたもの。椅子/ソファの前景範囲を決定したものではない。夜候補は固定座標の窓マスクを持つが、window layoutと色調は候補SVG/画像に従った初期値であり、ゲーム時刻による実行時切替や色の受入は未確認。候補のレイヤー分割実験であり、正式manifest、runtime登録、画風/権利承認、閉店レイヤーを含まない。
 
 ### ロビーソファの前景遮蔽サンプル
 

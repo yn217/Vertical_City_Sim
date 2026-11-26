@@ -7,7 +7,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw, ImageEnhance
 
 
 ROOT = Path(__file__).resolve().parent
@@ -19,6 +19,34 @@ TARGETS = {
     "convenience": (512, 160),
     "cafe": (640, 160),
 }
+NIGHT_TINT = (24, 43, 76)
+NIGHT_TINT_WEIGHT = 0.40
+NIGHT_BRIGHTNESS = 0.90
+WINDOW_LIT_COLOR = (233, 187, 104)
+
+
+def tint_for_night(day: Image.Image) -> Image.Image:
+    tint = Image.new("RGB", day.size, NIGHT_TINT)
+    blended = Image.blend(day.convert("RGB"), tint, NIGHT_TINT_WEIGHT)
+    darkened = ImageEnhance.Brightness(blended).enhance(NIGHT_BRIGHTNESS)
+    tint.close()
+    blended.close()
+    return darkened
+
+
+def window_light_layer(size: tuple[int, int]) -> tuple[Image.Image, int]:
+    layer = Image.new("RGBA", size, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(layer)
+    lit_cells = []
+    for cell in range((size[0] + 127) // 128):
+        if cell % 2:
+            continue
+        lit_cells.append(cell)
+        x = cell * 128
+        for left, right in ((x + 12, x + 62), (x + 66, x + 116)):
+            draw.rectangle((left, 20, right, 40), fill=(*WINDOW_LIT_COLOR, 255))
+            draw.rectangle((left, 43, right, 64), fill=(*WINDOW_LIT_COLOR, 255))
+    return layer, len(lit_cells)
 
 
 def sha256(path: Path) -> str:
@@ -46,19 +74,9 @@ def main() -> None:
 
         base_rgba = base.convert("RGBA")
         empty_foreground = Image.new("RGBA", expected_size, (0, 0, 0, 0))
-        overlay = Image.new("RGBA", expected_size, (0, 0, 0, 0))
-        base_pixels = base.load()
-        night_pixels = night_target.load()
-        overlay_pixels = overlay.load()
-        changed_pixels = 0
-        for y in range(expected_size[1]):
-            for x in range(expected_size[0]):
-                target = night_pixels[x, y]
-                if base_pixels[x, y] != target:
-                    overlay_pixels[x, y] = (*target, 255)
-                    changed_pixels += 1
-
-        composed = Image.alpha_composite(base_rgba, overlay).convert("RGB")
+        overlay, lit_cells_count = window_light_layer(expected_size)
+        tinted = tint_for_night(base)
+        composed = Image.alpha_composite(tinted.convert("RGBA"), overlay).convert("RGB")
         difference = sum(
             1
             for base_pixel, target_pixel in zip(composed.getdata(), night_target.getdata())
@@ -86,18 +104,19 @@ def main() -> None:
             saved_target_rgb = saved_target.convert("RGB")
             saved_night_alpha = saved_night_rgba.getchannel("A")
             saved_night_opaque = saved_night_alpha.getextrema() == (255, 255)
-            reconstructed = Image.alpha_composite(saved_bg_rgba, saved_night_rgba).convert("RGB")
-            readback_mismatches = sum(
-                1
-                for actual, expected in zip(reconstructed.getdata(), saved_target_rgb.getdata())
-                if actual != expected
-            )
             if saved_fg_rgba.getchannel("A").getextrema() != (0, 0):
                 raise ValueError(f"{facility_id}: saved fg is not fully transparent")
-            if saved_night_opaque != (changed_pixels == expected_size[0] * expected_size[1]):
-                raise ValueError(f"{facility_id}: saved night opacity differs from the measured replacement pixels")
+            if saved_night_opaque:
+                raise ValueError(f"{facility_id}: night window-light layer must preserve transparent pixels")
+            saved_tinted = tint_for_night(saved_bg_rgba)
+            saved_composite = Image.alpha_composite(saved_tinted.convert("RGBA"), saved_night_rgba).convert("RGB")
+            readback_mismatches = sum(
+                1
+                for actual, expected in zip(saved_composite.getdata(), saved_target_rgb.getdata())
+                if actual != expected
+            )
             if readback_mismatches != 0:
-                raise ValueError(f"{facility_id}: saved layer reconstruction differs by {readback_mismatches} pixels")
+                raise ValueError(f"{facility_id}: saved tint+window layer reconstruction differs by {readback_mismatches} pixels")
         rooms.append(
             {
                 "id": facility_id,
@@ -117,8 +136,9 @@ def main() -> None:
                     "bgFullyOpaque": base_rgba.getchannel("A").getextrema() == (255, 255),
                     "fgFullyTransparent": empty_foreground.getchannel("A").getextrema() == (0, 0),
                     "nightFullyOpaque": saved_night_opaque,
-                    "nightTransparentPixelCount": expected_size[0] * expected_size[1] - changed_pixels,
-                    "nightChangedPixelCount": changed_pixels,
+                    "nightTransparentPixelCount": sum(1 for a in saved_night_alpha.tobytes() if a == 0),
+                    "nightLightPixelCount": sum(1 for a in saved_night_alpha.tobytes() if a > 0),
+                    "nightLitCellCount": lit_cells_count,
                     "reconstructionPixelMismatchCount": readback_mismatches,
                     "reconstructionExact": readback_mismatches == 0,
                 },
@@ -135,9 +155,16 @@ def main() -> None:
         "schemaVersion": 1,
         "purpose": "VC-12 candidate layer assembly only; not runtime assets",
         "status": "candidate_review_only",
-        "layerOrder": ["bg", "night", "person", "fg"],
+        "layerOrder": ["bg", "nightTransform", "night", "person", "fg"],
         "foregroundPolicy": "Empty transparent fg is emitted because current furnitureZones are all marked bg; no foreground furniture placement is inferred.",
-        "nightPolicy": "night is an opaque per-pixel replacement layer derived from the existing v2 lit candidate; all pixels differ in the current inputs, so it is a full-room replacement and not a semantic window-light mask.",
+        "nightPolicy": "night is a transparent warm window-pane mask; a whole-room cool tint and brightness adjustment are metadata-driven and applied before people are drawn.",
+        "nightTransform": {
+            "tintRgb": list(NIGHT_TINT),
+            "tintWeight": NIGHT_TINT_WEIGHT,
+            "brightness": NIGHT_BRIGHTNESS,
+            "windowLightRgb": list(WINDOW_LIT_COLOR),
+            "lightingPolicy": "alternating fixed window cells; preserve frames and mullions",
+        },
         "rightsStatus": "unreviewed; candidate images remain outside runtime asset directories",
         "allReconstructionsExact": all(room["checks"]["reconstructionExact"] for room in rooms),
         "facilities": rooms,
