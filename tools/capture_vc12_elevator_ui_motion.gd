@@ -2,10 +2,10 @@ extends SceneTree
 ## Capture elevator motion and landing-door states through the real game renderer.
 
 const SCENE_PATH := "res://scenes/main.tscn"
-const OUTPUT_PATH := "res://mockups/screenshots/vc12_elevator_ui_motion_4state.png"
-const MANIFEST_PATH := "res://mockups/screenshots/vc12_elevator_ui_motion_4state_manifest.json"
+const OUTPUT_PATH := "res://mockups/screenshots/vc12_elevator_ui_motion_6state.png"
+const MANIFEST_PATH := "res://mockups/screenshots/vc12_elevator_ui_motion_6state_manifest.json"
 const CAPTURE_SIZE := Vector2i(1280, 720)
-const SAMPLE_NAMES := ["depart", "mid_travel", "arrived_opening", "closing"]
+const SAMPLE_NAMES := ["depart", "mid_travel", "opening_mid", "boarding_open", "closing_mid", "closed"]
 
 var game
 var main_ui
@@ -75,6 +75,8 @@ func _capture() -> void:
 	if not moving:
 		_fail("Elevator did not start the 1F to 10F trip")
 		return
+	var elevator_depart_ms := int(shaft.departMs)
+	var elevator_arrive_ms := int(shaft.arriveMs)
 	for preview_window in [main_ui._management_window, main_ui._elevator_window, main_ui._new_game_window, main_ui._settings_window, main_ui._exit_dialog, main_ui._facility_close_dialog]:
 		if is_instance_valid(preview_window):
 			preview_window.hide()
@@ -89,40 +91,69 @@ func _capture() -> void:
 	var depart_image := await _capture_world_sample(sim, shaft, "depart", int(sim.time_ms))
 	if depart_image.is_empty():
 		return
-	var depart_record := _sample_record(sim, shaft, "depart")
+	var depart_record := _sample_record(sim, shaft, "depart", int(sim.time_ms))
 	for _second in 9:
 		sim.step_second()
-	var stage_targets := ["Opening", "Closing"]
 	var stage_samples: Array[Dictionary] = []
 	var movement_image := await _capture_world_sample(sim, shaft, "mid_travel", int(sim.time_ms))
 	if movement_image.is_empty():
 		return
-	stage_samples.append(_sample_record(sim, shaft, "mid_travel"))
-	while str(shaft.state) != stage_targets[0]:
+	stage_samples.append(_sample_record(sim, shaft, "mid_travel", int(sim.time_ms)))
+	while str(shaft.state) != "Opening":
 		sim.step_second()
 		if int(sim.time_ms) > int(shaft.arriveMs) + 1_000:
 			_fail("Elevator did not enter Opening at arrival")
 			return
-	var opening_image := await _capture_world_sample(sim, shaft, "arrived_opening", int(sim.time_ms))
+	var opening_mid_ms := int(shaft.arriveMs) + 1_000
+	var opening_image := await _capture_world_sample(sim, shaft, "opening_mid", opening_mid_ms)
 	if opening_image.is_empty():
 		return
-	stage_samples.append(_sample_record(sim, shaft, "arrived_opening"))
+	stage_samples.append(_sample_record(sim, shaft, "opening_mid", opening_mid_ms))
+	var entered_boarding := false
+	for _second in 10:
+		if str(shaft.state) == "Boarding":
+			entered_boarding = true
+			break
+		sim.step_second()
+	if not entered_boarding:
+		_fail("Elevator did not enter Boarding after Opening")
+		return
+	var boarding_image := await _capture_world_sample(sim, shaft, "boarding_open", int(sim.time_ms))
+	if boarding_image.is_empty():
+		return
+	stage_samples.append(_sample_record(sim, shaft, "boarding_open", int(sim.time_ms)))
 	while str(shaft.state) != "Closing":
 		sim.step_second()
 		if int(sim.time_ms) > int(shaft.arriveMs) + 20_000:
 			_fail("Elevator did not enter Closing after boarding")
 			return
-	var closing_image := await _capture_world_sample(sim, shaft, "closing", int(sim.time_ms))
+	var closing_mid_ms := int(shaft.departMs) + 1_000
+	var closing_image := await _capture_world_sample(sim, shaft, "closing_mid", closing_mid_ms)
 	if closing_image.is_empty():
 		return
-	stage_samples.append(_sample_record(sim, shaft, "closing"))
+	stage_samples.append(_sample_record(sim, shaft, "closing_mid", closing_mid_ms))
+	var closed := false
+	for _second in 10:
+		sim.step_second()
+		if str(shaft.state) != "Closing":
+			closed = true
+			break
+	if not closed:
+		_fail("Elevator doors did not finish closing")
+		return
+	var closed_image := await _capture_world_sample(sim, shaft, "closed", int(sim.time_ms))
+	if closed_image.is_empty():
+		return
+	stage_samples.append(_sample_record(sim, shaft, "closed", int(sim.time_ms)))
 	var full_samples: Array[Dictionary] = [depart_record]
 	full_samples.append(stage_samples[0])
 	full_samples.append(stage_samples[1])
 	full_samples.append(stage_samples[2])
+	full_samples.append(stage_samples[3])
+	full_samples.append(stage_samples[4])
 	var tile_size := Vector2i(roundi(main_ui._world_view.size.x), roundi(main_ui._world_view.size.y))
-	var sheet := Image.create(tile_size.x * 2, tile_size.y * 2, false, Image.FORMAT_RGBA8)
-	for index in range(4):
+	var sheet := Image.create(tile_size.x * 3, tile_size.y * 2, false, Image.FORMAT_RGBA8)
+	for index in range(SAMPLE_NAMES.size()):
 		var tile_path := "user://vc12_elevator_%s.png" % SAMPLE_NAMES[index]
 		var tile_file := FileAccess.open(tile_path, FileAccess.READ)
 		if tile_file == null:
@@ -134,7 +165,7 @@ func _capture() -> void:
 		if load_error != OK or tile.get_size() != tile_size:
 			_fail("Invalid captured viewport tile %s" % tile_path)
 			return
-		sheet.blit_rect(tile, Rect2i(Vector2i.ZERO, tile_size), Vector2i((index % 2) * tile_size.x, (index / 2) * tile_size.y))
+		sheet.blit_rect(tile, Rect2i(Vector2i.ZERO, tile_size), Vector2i((index % 3) * tile_size.x, (index / 3) * tile_size.y))
 	var output_absolute := ProjectSettings.globalize_path(OUTPUT_PATH)
 	DirAccess.make_dir_recursive_absolute(output_absolute.get_base_dir())
 	var save_error := sheet.save_png(output_absolute)
@@ -146,16 +177,16 @@ func _capture() -> void:
 		"status": "runtime_renderer_motion_review",
 		"captureTool": "tools/capture_vc12_elevator_ui_motion.gd",
 		"renderer": "Godot %s main game UI / Compatibility renderer" % str(Engine.get_version_info().get("string", "unknown")),
-		"captureSizePx": [tile_size.x * 2, tile_size.y * 2],
+		"captureSizePx": [tile_size.x * 3, tile_size.y * 2],
 		"tileSizePx": [tile_size.x, tile_size.y],
-		"tileOrder": ["depart", "mid_travel", "arrived_opening", "closing"],
+		"tileOrder": SAMPLE_NAMES,
 		"output": OUTPUT_PATH,
 		"outputSha256": FileAccess.get_sha256(output_absolute),
-		"simulation": {"seed": 314159, "elevatorId": elevator_id, "fromFloor": 1, "toFloor": 10, "travelMs": int(shaft.arriveMs) - int(shaft.departMs)},
+		"simulation": {"seed": 314159, "elevatorId": elevator_id, "fromFloor": 1, "toFloor": 10, "travelMs": elevator_arrive_ms - elevator_depart_ms},
 		"samples": full_samples,
 		"limitations": [
 			"Uses code-drawn elevator geometry and one synthetic passenger; no candidate or unapproved art is loaded.",
-			"This captures car interpolation and the opening/boarding versus closing door state in the game renderer. Stair animation and formal art approval remain unverified.",
+			"This captures car interpolation, opening/boarding/closing door animation, and the final closed state in the game renderer. Stair animation and formal art approval remain unverified.",
 		],
 	}
 	var manifest_absolute := ProjectSettings.globalize_path(MANIFEST_PATH)
@@ -174,7 +205,8 @@ func _capture() -> void:
 	quit()
 
 
-func _capture_world_sample(sim, shaft: Dictionary, _sample_name: String, render_time_ms: int) -> Image:
+func _capture_world_sample(sim, shaft: Dictionary, sample_name: String, render_time_ms: int) -> Image:
+	var previous_sim_time := int(sim.time_ms)
 	sim.time_ms = render_time_ms
 	main_ui._refresh()
 	main_ui._world_view.queue_redraw()
@@ -193,7 +225,9 @@ func _capture_world_sample(sim, shaft: Dictionary, _sample_name: String, render_
 		return Image.new()
 	var crop := Image.create(crop_rect.size.x, crop_rect.size.y, false, Image.FORMAT_RGBA8)
 	crop.blit_rect(full_image, crop_rect, Vector2i.ZERO)
-	var temporary_path := ProjectSettings.globalize_path("user://vc12_elevator_%s.png" % _sample_name)
+	sim.time_ms = previous_sim_time
+	main_ui._refresh()
+	var temporary_path := ProjectSettings.globalize_path("user://vc12_elevator_%s.png" % sample_name)
 	var save_error := crop.save_png(temporary_path)
 	if save_error != OK:
 		_fail("Could not save temporary sample: %s" % str(save_error))
@@ -201,13 +235,15 @@ func _capture_world_sample(sim, shaft: Dictionary, _sample_name: String, render_
 	return crop
 
 
-func _sample_record(sim, shaft: Dictionary, sample_name: String) -> Dictionary:
+func _sample_record(sim, shaft: Dictionary, sample_name: String, render_time_ms: int) -> Dictionary:
+	var door_open_fraction: float = sim.transport.door_open_fraction(shaft, int(shaft.floor), float(render_time_ms))
 	return {
 		"name": sample_name,
-		"renderTimeMs": int(sim.time_ms),
-		"carFloorIndex": sim.transport.car_position(shaft, float(sim.time_ms)),
+		"renderTimeMs": render_time_ms,
+		"carFloorIndex": sim.transport.car_position(shaft, float(render_time_ms)),
 		"shaftState": str(shaft.state),
-		"doorsOpen": str(shaft.state) in ["Opening", "Boarding"],
+		"doorOpenFraction": door_open_fraction,
+		"doorsOpen": door_open_fraction > 0.0,
 	}
 
 

@@ -662,6 +662,23 @@ func car_position(shaft: Dictionary, at_ms: float) -> float:
 	return from_index + signf(to_index - from_index) * s / FLOOR_METERS
 
 
+## Door gap fraction at a landing, for presentation only.
+func door_open_fraction(shaft: Dictionary, floor_number: int, at_ms: float) -> float:
+	if floor_number != int(shaft.get("floor", 0)):
+		return 0.0
+	match str(shaft.get("state", "")):
+		"Opening":
+			var opening_start_ms := float(shaft.get("arriveMs", at_ms))
+			return clampf((at_ms - opening_start_ms) / float(DOOR_OPEN_MS), 0.0, 1.0)
+		"Boarding":
+			return 1.0
+		"Closing":
+			var closing_start_ms := float(shaft.get("departMs", at_ms))
+			return 1.0 - clampf((at_ms - closing_start_ms) / float(DOOR_CLOSE_MS), 0.0, 1.0)
+		_:
+			return 0.0
+
+
 static func queue_key(shaft_id: int, floor_number: int, direction: int) -> String:
 	return "%d:%d:%d" % [shaft_id, floor_number, direction]
 
@@ -724,6 +741,7 @@ func on_car_event(shaft_id: int, generation: int, at_ms: int) -> void:
 		"Boarding":
 			_finish_boarding(shaft, at_ms)
 		"Closing":
+			shaft["departMs"] = at_ms
 			if not shaft.pendingStops.is_empty() and shaft.passengers.is_empty():
 				apply_stops(shaft, shaft.pendingStops)
 				shaft["pendingStops"] = []
@@ -796,6 +814,7 @@ func _finish_boarding(shaft: Dictionary, at_ms: int) -> void:
 	shaft["alighting"] = []
 	shaft["boarding"] = []
 	shaft["state"] = "Closing"
+	shaft["departMs"] = at_ms
 	_schedule(shaft, at_ms + DOOR_CLOSE_MS)
 
 
@@ -889,6 +908,7 @@ func _dispatch(shaft: Dictionary, at_ms: int) -> void:
 	shaft["dir"] = int(target.dir)
 	if int(target.floor) == int(shaft.floor):
 		shaft["state"] = "Opening"
+		shaft["arriveMs"] = at_ms
 		_schedule(shaft, at_ms + DOOR_OPEN_MS)
 		return
 	shaft["state"] = "Moving"

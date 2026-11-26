@@ -317,6 +317,31 @@ func test_art_06_runtime_car_interpolation() -> void:
 			intermediate = false
 	check("ART-06-MOTION-ANCHORS", is_equal_approx(positions[0], from_index) and is_equal_approx(positions[4], to_index) and is_equal_approx(positions[5], to_index), "from=%.2f to=%.2f" % [positions[0], positions[4]])
 	check("ART-06-MOTION-PROGRESS", monotonic and intermediate, str(positions))
+	var reached_opening := run_until(sim, func() -> bool: return str(shaft.state) == "Opening", 120)
+	if not reached_opening:
+		check("ART-06-DOOR-OPENING", false, "elevator did not enter Opening")
+		return
+	var target_floor := int(shaft.floor)
+	var opening_start_ms := int(shaft.arriveMs)
+	var opening_fractions: Array[float] = [
+		sim.transport.door_open_fraction(shaft, target_floor, float(opening_start_ms)),
+		sim.transport.door_open_fraction(shaft, target_floor, float(opening_start_ms + 1_000)),
+		sim.transport.door_open_fraction(shaft, target_floor, float(opening_start_ms + 2_000)),
+	]
+	var other_floor_fraction: float = sim.transport.door_open_fraction(shaft, target_floor - 1, float(opening_start_ms + 1_000))
+	check("ART-06-DOOR-OPENING", is_equal_approx(opening_fractions[0], 0.0) and is_equal_approx(opening_fractions[1], 0.5) and is_equal_approx(opening_fractions[2], 1.0) and is_equal_approx(other_floor_fraction, 0.0), "opening=%s other-floor=%.2f" % [str(opening_fractions), other_floor_fraction])
+	var reached_boarding := run_until(sim, func() -> bool: return str(shaft.state) == "Boarding", 10)
+	check("ART-06-DOOR-BOARDING", reached_boarding and is_equal_approx(sim.transport.door_open_fraction(shaft, target_floor, float(sim.time_ms)), 1.0), "state=%s fraction=%.2f" % [str(shaft.state), sim.transport.door_open_fraction(shaft, target_floor, float(sim.time_ms))])
+	var reached_closing := run_until(sim, func() -> bool: return str(shaft.state) == "Closing", 10)
+	if not reached_closing:
+		check("ART-06-DOOR-CLOSING", false, "elevator did not enter Closing")
+		return
+	var closing_start_ms := int(shaft.departMs)
+	var closing_start_fraction: float = sim.transport.door_open_fraction(shaft, target_floor, float(closing_start_ms))
+	var closing_half_fraction: float = sim.transport.door_open_fraction(shaft, target_floor, float(closing_start_ms + 1_000))
+	var completed_close := run_until(sim, func() -> bool: return str(shaft.state) != "Closing", 10)
+	var closed_fraction: float = sim.transport.door_open_fraction(shaft, target_floor, float(sim.time_ms))
+	check("ART-06-DOOR-CLOSING", completed_close and is_equal_approx(closing_start_fraction, 1.0) and is_equal_approx(closing_half_fraction, 0.5) and is_equal_approx(closed_fraction, 0.0), "closing=%.2f/%.2f closed=%.2f state=%s" % [closing_start_fraction, closing_half_fraction, closed_fraction, str(shaft.state)])
 
 
 func test_vc02_clock() -> void:

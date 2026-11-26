@@ -3015,7 +3015,7 @@ func _draw_world() -> void:
 			for floor_number in range(int(shaft.bottom), int(shaft.top) + 1):
 				var floor_line := _floor_base_line(floor_number)
 				var module_rect := Rect2(Vector2(x, floor_line - 144.0 * source_scale), Vector2(256.0 * source_scale, 160.0 * source_scale))
-				var doors_open := str(shaft.state) in ["Opening", "Boarding"] and floor_number == int(shaft.floor)
+				var doors_open: bool = sim.transport.door_open_fraction(shaft, floor_number, render_ms) >= 1.0
 				_world_view.draw_texture_rect(elevator_doors_open if doors_open else elevator_doors_closed, module_rect, false)
 		else:
 			_world_view.draw_rect(Rect2(Vector2(x, top), Vector2(48.0, bottom - top)), Color("#4f7d9a"), false, 3.0)
@@ -3023,20 +3023,17 @@ func _draw_world() -> void:
 			var car_y: float = area.y - _world_ground_height() - car_index * _world_floor_step() - (car_height + _world_floor_thickness())
 			var car_color := Color("#94bdc3") if str(shaft.lifecycle) == "Operating" else Color("#b7a67c")
 			_world_view.draw_rect(Rect2(Vector2(x + 4.0, car_y), Vector2(40.0, car_height)), car_color)
-			var door_state := str(shaft.state)
 			for floor_number in range(int(shaft.bottom), int(shaft.top) + 1):
 				var landing_line := _floor_base_line(floor_number)
 				var door_rect := Rect2(Vector2(x + 4.0, landing_line - 18.0), Vector2(40.0, 15.0))
 				var door_frame := Color("#294352")
 				var door_panel := Color("#7997a4")
-				var doors_open := door_state in ["Opening", "Boarding"] and floor_number == int(shaft.floor)
-				if doors_open:
-					_world_view.draw_rect(door_rect, Color("#263942"))
-					_world_view.draw_rect(Rect2(door_rect.position, Vector2(8.0, door_rect.size.y)), door_panel)
-					_world_view.draw_rect(Rect2(Vector2(door_rect.end.x - 8.0, door_rect.position.y), Vector2(8.0, door_rect.size.y)), door_panel)
-				else:
-					_world_view.draw_rect(door_rect, door_panel)
-					_world_view.draw_line(Vector2(door_rect.position.x + door_rect.size.x * 0.5, door_rect.position.y), Vector2(door_rect.position.x + door_rect.size.x * 0.5, door_rect.end.y), door_frame, 1.0)
+				var door_open_fraction: float = sim.transport.door_open_fraction(shaft, floor_number, render_ms)
+				_world_view.draw_rect(door_rect, Color("#263942"))
+				var panel_width := door_rect.size.x * 0.5 * (1.0 - door_open_fraction)
+				if panel_width > 0.0:
+					_world_view.draw_rect(Rect2(door_rect.position, Vector2(panel_width, door_rect.size.y)), door_panel)
+					_world_view.draw_rect(Rect2(Vector2(door_rect.end.x - panel_width, door_rect.position.y), Vector2(panel_width, door_rect.size.y)), door_panel)
 				_world_view.draw_rect(door_rect, door_frame, false, 1.0)
 	if _camera_zoom <= AgentLodRenderer.INDIVIDUAL_ZOOM_THRESHOLD:
 		for batch in AgentLodRenderer.build_batches(sim.persons, _camera_zoom, true):

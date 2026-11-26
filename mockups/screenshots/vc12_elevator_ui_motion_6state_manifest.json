@@ -1,0 +1,85 @@
+{
+	"captureSizePx": [
+		2316,
+		1236
+	],
+	"captureTool": "tools/capture_vc12_elevator_ui_motion.gd",
+	"limitations": [
+		"Uses code-drawn elevator geometry and one synthetic passenger; no candidate or unapproved art is loaded.",
+		"This captures car interpolation, opening/boarding/closing door animation, and the final closed state in the game renderer. Stair animation and formal art approval remain unverified."
+	],
+	"output": "res://mockups/screenshots/vc12_elevator_ui_motion_6state.png",
+	"outputSha256": "00f986064bb35c656247a3afa1009b2d0ba782fd64dde0a22580a48a7a163534",
+	"renderer": "Godot 4.7.2-stable (official) main game UI / Compatibility renderer",
+	"samples": [
+		{
+			"carFloorIndex": 0.0,
+			"doorOpenFraction": 0.0,
+			"doorsOpen": false,
+			"name": "depart",
+			"renderTimeMs": 31207000,
+			"shaftState": "Moving"
+		},
+		{
+			"carFloorIndex": 4.84375,
+			"doorOpenFraction": 0.0,
+			"doorsOpen": false,
+			"name": "mid_travel",
+			"renderTimeMs": 31216000,
+			"shaftState": "Moving"
+		},
+		{
+			"carFloorIndex": 9.0,
+			"doorOpenFraction": 0.5,
+			"doorsOpen": true,
+			"name": "opening_mid",
+			"renderTimeMs": 31224900,
+			"shaftState": "Opening"
+		},
+		{
+			"carFloorIndex": 9.0,
+			"doorOpenFraction": 1.0,
+			"doorsOpen": true,
+			"name": "boarding_open",
+			"renderTimeMs": 31226000,
+			"shaftState": "Boarding"
+		},
+		{
+			"carFloorIndex": 9.0,
+			"doorOpenFraction": 0.5,
+			"doorsOpen": true,
+			"name": "closing_mid",
+			"renderTimeMs": 31228900,
+			"shaftState": "Closing"
+		},
+		{
+			"carFloorIndex": 9.0,
+			"doorOpenFraction": 0.0,
+			"doorsOpen": false,
+			"name": "closed",
+			"renderTimeMs": 31230000,
+			"shaftState": "Idle"
+		}
+	],
+	"schemaVersion": 1,
+	"simulation": {
+		"elevatorId": 1,
+		"fromFloor": 1,
+		"seed": 314159,
+		"toFloor": 10,
+		"travelMs": 16900
+	},
+	"status": "runtime_renderer_motion_review",
+	"tileOrder": [
+		"depart",
+		"mid_travel",
+		"opening_mid",
+		"boarding_open",
+		"closing_mid",
+		"closed"
+	],
+	"tileSizePx": [
+		772,
+		618
+	]
+}
