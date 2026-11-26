@@ -163,8 +163,10 @@ func _ready() -> void:
 	_load_display_settings()
 	var command_line_args := OS.get_cmdline_user_args()
 	_vc12_candidate_components_preview = command_line_args.has("--vc12-art-preview-components") or command_line_args.has("--vc12-art-preview-walk-sequence") or command_line_args.has("--vc12-art-preview-3x3")
-	_vc12_candidate_match_floor_scale = command_line_args.has("--vc12-art-preview-match-floor-scale") or _vc12_candidate_components_preview
-	_vc12_candidate_preserve_aspect = command_line_args.has("--vc12-art-preview-preserve-aspect") or _vc12_candidate_match_floor_scale
+	var vc12_current_scale_grid_preview := command_line_args.has("--vc12-art-preview-3x3-current-scale")
+	_vc12_candidate_components_preview = _vc12_candidate_components_preview or vc12_current_scale_grid_preview
+	_vc12_candidate_match_floor_scale = command_line_args.has("--vc12-art-preview-match-floor-scale") or (_vc12_candidate_components_preview and not vc12_current_scale_grid_preview)
+	_vc12_candidate_preserve_aspect = command_line_args.has("--vc12-art-preview-preserve-aspect") or _vc12_candidate_match_floor_scale or _vc12_candidate_components_preview
 	_vc12_candidate_preview_requested = command_line_args.has("--vc12-art-preview") or _vc12_candidate_preserve_aspect or _vc12_candidate_components_preview
 	if _vc12_candidate_preview_requested and Game.sim != null:
 		_load_vc12_candidate_textures()

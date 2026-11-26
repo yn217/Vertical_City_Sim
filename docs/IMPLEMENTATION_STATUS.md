@@ -145,3 +145,5 @@ OpenAIの[利用規約](https://openai.com/policies/terms-of-use/)（2026-01-01�
 この確認は固定位置のrender-only見本であり、Simの人物移動、ループ品質、乗降、動的遮蔽、画風/権利承認、runtime登録を受け入れない。確認範囲は当該captureの実行、component captureの再生成、画像/manifest寸法・hash、8フレームシートの目視、`git diff --check`に限定し、全体テストは実施していない。
 
 さらに `--vc12-art-preview-3x3` を追加し、メインゲーム描画callback内に3階×3室の9施設を置くfixtureを正規Sim commandで構成した。1F lobby/office/apartment、2F convenience/cafe/office、3F apartment/cafe/lobbyに、床3層、3停止EV、階段2区間を配置し、候補縮尺30px/階で1280×720 captureした。全9施設の表示と境界を目視した。Sim commandが同一x上で重なる連続階段を拒否するため、上階側の階段はx=23へ1セル移動した。このcaptureはアセット配置レビュー候補であり、3×3経路/衝突試験、連続階段アート、正式倍率・画風・権利、runtime登録、VC-12受入の証拠とはしない。
+
+同じfixtureを現行階高64px/階で撮影する`--vc12-art-preview-3x3-current-scale`も追加し、30px候補とのゲームワールド同一領域比較画像を生成した。元のGodot captureはいずれも1280×720、比較は1584×674。両capture manifestへ床間隔/床帯寸法を記録し、比較manifestへ入力画像hashとcrop座標を保存する。これは仕様画像比率に沿う30px案と現行64px案の表示差を確認するレビュー材料であり、正式階高を選定しない。

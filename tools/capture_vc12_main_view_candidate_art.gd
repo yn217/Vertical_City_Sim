@@ -14,6 +14,8 @@ const OUTPUT_WALK_SEQUENCE_PATH := "res://mockups/screenshots/vc12_character_wal
 const MANIFEST_WALK_SEQUENCE_PATH := "res://mockups/screenshots/vc12_character_walk_candidate_v7_game_render_sequence_760x427_manifest.json"
 const OUTPUT_GRID_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_1280x720.png"
 const MANIFEST_GRID_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_1280x720_manifest.json"
+const OUTPUT_GRID_CURRENT_SCALE_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_current_floor_scale_1280x720.png"
+const MANIFEST_GRID_CURRENT_SCALE_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_current_floor_scale_1280x720_manifest.json"
 const EXPECTED_SIZE := Vector2i(1280, 720)
 const FACILITIES := [
 	{"id": "lobby", "floor": 1, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v1_method_a.png"},
@@ -45,10 +47,11 @@ func _initialize() -> void:
 func _capture() -> void:
 	var command_line_args := OS.get_cmdline_user_args()
 	var walk_sequence_preview := command_line_args.has("--vc12-art-preview-walk-sequence")
-	var grid_preview := command_line_args.has("--vc12-art-preview-3x3")
+	var current_scale_grid_preview := command_line_args.has("--vc12-art-preview-3x3-current-scale")
+	var grid_preview := command_line_args.has("--vc12-art-preview-3x3") or current_scale_grid_preview
 	var components_preview := command_line_args.has("--vc12-art-preview-components") or walk_sequence_preview or grid_preview
-	var match_floor_scale := command_line_args.has("--vc12-art-preview-match-floor-scale") or components_preview
-	var preserve_aspect := command_line_args.has("--vc12-art-preview-preserve-aspect") or match_floor_scale
+	var match_floor_scale := command_line_args.has("--vc12-art-preview-match-floor-scale") or (components_preview and not current_scale_grid_preview)
+	var preserve_aspect := command_line_args.has("--vc12-art-preview-preserve-aspect") or match_floor_scale or components_preview
 	var preview_requested := command_line_args.has("--vc12-art-preview") or preserve_aspect or components_preview
 	game = root.get_node_or_null("Game")
 	if game == null:
@@ -162,8 +165,8 @@ func _capture() -> void:
 		await process_frame
 		quit()
 		return
-	var output_path := OUTPUT_GRID_PATH if grid_preview else (OUTPUT_COMPONENTS_PATH if components_preview else (OUTPUT_MATCH_PATH if match_floor_scale else (OUTPUT_PRESERVE_PATH if preserve_aspect else OUTPUT_FIT_PATH)))
-	var manifest_path := MANIFEST_GRID_PATH if grid_preview else (MANIFEST_COMPONENTS_PATH if components_preview else (MANIFEST_MATCH_PATH if match_floor_scale else (MANIFEST_PRESERVE_PATH if preserve_aspect else MANIFEST_FIT_PATH)))
+	var output_path := OUTPUT_GRID_CURRENT_SCALE_PATH if current_scale_grid_preview else (OUTPUT_GRID_PATH if grid_preview else (OUTPUT_COMPONENTS_PATH if components_preview else (OUTPUT_MATCH_PATH if match_floor_scale else (OUTPUT_PRESERVE_PATH if preserve_aspect else OUTPUT_FIT_PATH))))
+	var manifest_path := MANIFEST_GRID_CURRENT_SCALE_PATH if current_scale_grid_preview else (MANIFEST_GRID_PATH if grid_preview else (MANIFEST_COMPONENTS_PATH if components_preview else (MANIFEST_MATCH_PATH if match_floor_scale else (MANIFEST_PRESERVE_PATH if preserve_aspect else MANIFEST_FIT_PATH))))
 	await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
 	if image.get_size() != EXPECTED_SIZE:
@@ -186,9 +189,11 @@ func _capture() -> void:
 		"renderer": "Godot %s main game UI / Compatibility renderer" % str(Engine.get_version_info().get("string", "unknown")),
 		"runtimeAssetRegistryChanged": false,
 		"scaleMode": "preserve_source_aspect_ratio_and_match_floor_step" if match_floor_scale else ("preserve_source_aspect_ratio" if preserve_aspect else "fit_current_floor_slot"),
+		"floorMapping": {"stepPx": floor_step, "bandPx": main_ui._world_floor_thickness()},
 		"componentsPreview": components_preview,
 		"walkSequencePreview": walk_sequence_preview,
 		"gridPreview": grid_preview,
+		"gridFloorScalePreview": "current_runtime_64px" if current_scale_grid_preview else ("candidate_30px_from_art_scale" if grid_preview else "not_applicable"),
 		"gridFixtureNotes": [
 			"Upper stair placed at xCell 23 because the simulator rejects overlapping consecutive stair spans at the same x; visual stair design is not approved.",
 			"Captured immediately after placement while construction may be active; this preview does not verify route reachability or operational state.",
