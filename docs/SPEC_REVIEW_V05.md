@@ -30,7 +30,9 @@ PR #26報告では P0〜P4のプロトタイプ、10枚モックアップ登録�
 ### ART-04 候補入口と正規ランタイム定義の静的照合（2026-11-27）
 `review_entry_clearance.py` を拡張し、代表5施設の視覚仕様と家具配置だけでなく、`data/facilities/<id>.json` のassetId、`widthCells×128`/`heightFloors×160`、入口x/floorを照合した。runtime入口の床基準は `floorOffset` から視覚仕様の上端基準 `floorTopIndex` へ変換する。5施設の寸法/入口が一致し、入口予約帯・ドア枠に投影家具alphaは0px、活動位置31点は仕様歩行グラフ上で到達可能。結果は `entry_clearance_review.json` schemaVersion 3、`pass_static_geometry_crosscheck` として再生成した。
 
-これは正規定義と候補座標の静的照合であり、Godotの経路探索/衝突、実画面描画、人物遮蔽は実行していない。ART-04/VC-12の受入完了とは扱わない。
+Godot 4.7.2の選択テスト `art_04_runtime_entrance` では、この5施設を `PlaceFacility` で配置して工事を完了し、実際の `TransportSystem.is_reachable` と `find_route` が全施設で成功することを確認した（5/5 PASS）。従って代表5施設の入口座標は、カタログ/ランタイムの静的対応に加えて、現行シミュレーション上の到達性も通過した。
+
+テストは施設の実ランタイム到達性を確認するが、候補アート画像をゲームに描画していない。実画面の床線・歩行位置、家具前景による人物遮蔽、画風/権利は未受入であり、ART-04/VC-12全体の完了とは扱わない。
 
 ### ART-08の前景レイヤー入力（2026-11-27）
 施設レイヤー仕様は背景家具、歩行レーン、人物、前景家具の描画順を定める。

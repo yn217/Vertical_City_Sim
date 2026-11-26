@@ -73,7 +73,7 @@ VC-02 #2 がOPENのため実装変更は開始せず、既存実装とBLD試験�
 `build_facility_scale_review.py` で代表5施設を100/50/25%へオフライン縮小し、実表示サイズと確認用nearest拡大を並べた。目視では主要な家具群は各倍率で見分けられるが、25%ではカウンター上の小物や椅子周りの細部が失われ/まとまる。縮小にはPillow bilinearを使った比較用画像であり、Godot実画面・samplingと同一ではない。ゲーム内capture、画風・権利承認は未実施のためART-08/VC-12受入には数えない。
 
 ### VC-12 入口・家具座標の追加確認
-`mockups/art_candidates/vc12_method_a_v1/review_entry_clearance.py` で代表5施設のassetId/画像寸法/入口座標が `data/facilities/*.json` の正規定義と一致し、入口が仕様歩行ノードに一致すること、仕様歩行グラフから活動位置へ到達できることを照合。さらに、方法A合成器と同じSVG切り抜き/倍率/位置合わせで家具のalphaを再ラスタライズし、半開区間x=0..95の入口予約帯とドア枠 `(45,108,38,36)` の占有ピクセル数を調べた。5施設すべて0ピクセルで、最も近いalphaピクセルもドア枠右端から30px以上離れた。結果JSONはschemaVersion 3、比較PNGは候補 overlay として出力。静的なカタログ/ランタイム/描画座標照合であり、Godot経路探索、前景による奥行き遮蔽、画風/権利受入は未確認。ART-04/VC-12の完了とは扱わない。実行: `python mockups/art_candidates/vc12_method_a_v1/review_entry_clearance.py`。
+`mockups/art_candidates/vc12_method_a_v1/review_entry_clearance.py` で代表5施設のassetId/画像寸法/入口座標が `data/facilities/*.json` の正規定義と一致し、入口が仕様歩行ノードに一致すること、仕様歩行グラフから活動位置へ到達できることを照合。さらに、方法A合成器と同じSVG切り抜き/倍率/位置合わせで家具のalphaを再ラスタライズし、半開区間x=0..95の入口予約帯とドア枠 `(45,108,38,36)` の占有ピクセル数を調べた。5施設すべて0ピクセルで、最も近いalphaピクセルもドア枠右端から30px以上離れた。結果JSONはschemaVersion 3、比較PNGは候補 overlay として出力。Godot 4.7.2の `art_04_runtime_entrance` では、5施設それぞれを実際に配置・工事完了し、正規ランタイム入口への `TransportSystem.is_reachable` と `find_route` を確認して5/5 PASS。これは代表施設の入口到達性の実行確認だが、アートの描画・前景遮蔽・画風/権利受入は未確認。ART-04/VC-12の完了とは扱わない。実行: `python mockups/art_candidates/vc12_method_a_v1/review_entry_clearance.py`、Godot headless `-s res://tests/run_tests.gd -- art_04_runtime_entrance`。
 
 ### VC-12 昼夜色調候補
 `build_day_night_review.py` で昼候補を再生成せず、全体冷色化のみのv1に加えて窓枠/桟を保ったまま交互のガラス面を暖色点灯するv2を作成・目視。v1/v2の計10出力を保存後に再読込し、昼画像と同寸法、生成時画像との画素差分0を確認。これは保存と色変換の局所確認であり、照明の見え方・時刻連動切替・倍率別視認性・画風承認・権利確認は未完了。候補のままで、ART-07/VC-12は未完了。

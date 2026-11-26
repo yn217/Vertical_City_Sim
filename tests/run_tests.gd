@@ -21,6 +21,7 @@ func _init() -> void:
 	runtime_definitions = definitions_result.document
 	var tests := [
 		"vc01_runtime_data",
+		"art_04_runtime_entrance",
 		"vc02_clock",
 		"bld_01", "bld_02", "bld_03", "bld_05", "bld_06", "bld_07", "bld_04",
 		"trn_01", "trn_06", "trn_02_07", "trn_04", "trn_05", "trn_10",
@@ -93,6 +94,52 @@ func test_vc01_runtime_data() -> void:
 	var semantic_invalid := facility_doc.duplicate(true)
 	semantic_invalid["widthCells"] = 0
 	check("VC01-SEMANTIC-REJECT", not Simulation._validate_runtime_definition(semantic_invalid, "facility", "office").is_empty(), "zero-width facility rejected")
+
+
+func test_art_04_runtime_entrance() -> void:
+	# Compare the approved runtime definitions with the design-only visual asset spec,
+	# then exercise each facility's entrance through the real transport graph.
+	var asset_result: Dictionary = Simulation.load_json_checked("res://data/spec/facility_assets_v04.json")
+	var assets_by_id: Dictionary = {}
+	if not str(asset_result.get("error", "")).is_empty():
+		check("ART-04-SPEC-LOAD", false, str(asset_result.error))
+		return
+	for asset in asset_result.value.get("assets", []):
+		assets_by_id[str(asset.get("id", ""))] = asset
+	for facility_id in ["lobby", "office", "apartment", "convenience", "cafe"]:
+		var asset: Dictionary = assets_by_id.get(facility_id, {})
+		var simulation = new_sim()
+		var definition: Dictionary = simulation.definitions.get(facility_id, {})
+		var geometry_matches := not asset.is_empty() and not definition.is_empty()
+		geometry_matches = geometry_matches and str(definition.get("assetId", "")) == facility_id
+		geometry_matches = geometry_matches and int(asset.get("pixelWidth", -1)) == int(definition.get("widthCells", 0)) * 128
+		geometry_matches = geometry_matches and int(asset.get("pixelHeight", -1)) == int(definition.get("heightFloors", 0)) * 160
+		var art_entrances: Array = asset.get("entrances", [])
+		var runtime_entrances: Array = definition.get("entrances", [])
+		geometry_matches = geometry_matches and art_entrances.size() == runtime_entrances.size()
+		if geometry_matches:
+			for entrance_index in runtime_entrances.size():
+				var art_entrance: Dictionary = art_entrances[entrance_index]
+				var runtime_entrance: Dictionary = runtime_entrances[entrance_index]
+				var expected_top_index := int(definition.heightFloors) - 1 - int(runtime_entrance.floorOffset)
+				geometry_matches = geometry_matches and is_equal_approx(float(art_entrance.xPx), float(runtime_entrance.xOffsetCells) * 128.0)
+				geometry_matches = geometry_matches and int(art_entrance.floorTopIndex) == expected_top_index
+		var placement: Dictionary = simulation.submit("PlaceFacility", {"definitionId": facility_id, "x": 24, "floor": 1})
+		var connected := false
+		var route_ok := false
+		var entrance_x := -1.0
+		if placement.success:
+			finish_construction(simulation)
+			var facility_id_runtime := int(placement.affectedIds[0])
+			var facility: Dictionary = simulation.facilities[facility_id_runtime]
+			entrance_x = simulation.building.facility_entrance_x(facility)
+			var entrance_floor: int = simulation.building.facility_entrance_floor(facility)
+			connected = simulation.transport.is_reachable(entrance_floor, entrance_x)
+			var route: Dictionary = simulation.transport.find_route(
+				int(simulation.entrance.floor), float(simulation.entrance.x), entrance_floor, entrance_x
+			)
+			route_ok = bool(route.get("ok", false))
+		check("ART-04-%s" % facility_id, geometry_matches and placement.success and connected and route_ok, "geometry=%s x=%.2f connected=%s route=%s" % [geometry_matches, entrance_x, connected, route_ok])
 
 
 func test_vc02_clock() -> void:
