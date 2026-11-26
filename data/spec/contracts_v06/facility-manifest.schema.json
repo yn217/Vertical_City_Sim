@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Facility art manifest",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "widthCells": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 256
+    },
+    "heightFloors": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+    },
+    "pixelWidth": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "pixelHeight": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "floorAnchors": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      },
+      "minItems": 1
+    },
+    "entrances": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "xPx": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "floorTopIndex": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 19
+          }
+        },
+        "required": [
+          "xPx",
+          "floorTopIndex"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "layers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "path": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_./-]+\\.(png|webp|svg)$"
+          },
+          "pixelWidth": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "pixelHeight": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "anchorPx": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "required": [
+          "id",
+          "path",
+          "pixelWidth",
+          "pixelHeight",
+          "anchorPx"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1
+    },
+    "license": {
+      "type": "string",
+      "minLength": 1
+    },
+    "approval": {
+      "enum": [
+        "candidate",
+        "approved",
+        "rejected"
+      ]
+    },
+    "workflow": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "processingNotes": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "id",
+    "widthCells",
+    "heightFloors",
+    "pixelWidth",
+    "pixelHeight",
+    "floorAnchors",
+    "entrances",
+    "layers",
+    "version",
+    "source",
+    "license",
+    "approval",
+    "workflow",
+    "processingNotes"
+  ],
+  "additionalProperties": false
+}

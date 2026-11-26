@@ -1,5 +1,5 @@
-# 詳細仕様 v0.5（2026-11-26）
-v0.5は不足補完・境界仕様。競合する場合は明記された v0.5→v0.4→v0.3→v0.2→v0.1 の順に優先する。MVPの範囲は維持する。既存仕様は基本方針として保持。実装・実測は未実施。
+# 詳細仕様 v0.6（2026-11-26）
+v0.6は統計・特殊施設・データ契約追補。競合する場合は明記された v0.6→v0.5→v0.4→v0.3→v0.2→v0.1 の順に優先する。MVPの範囲は維持する。既存仕様は基本方針として保持。実装・実測は未実施。
 ## 実装詳細
 - [建築・コマンド・接続](BUILDING_IMPLEMENTATION.md)
 - [施設カタログとパラメータ](FACILITY_CATALOG.md)
@@ -57,3 +57,12 @@ P0～P4でMVPを完成させ、交通の面白さを検証してから施設数�
 - [ART_ASSEMBLY_SPEC.md](ART_ASSEMBLY_SPEC.md)
 - [VERIFICATION_EVIDENCE_SPEC.md](VERIFICATION_EVIDENCE_SPEC.md)
 MVPの床即時建設、契約・日次按分、複数セーブ、操作境界、固定構造合成、試験証拠を明確化。既存のMVP機能範囲を維持し、PR #26と関連Issueで差分を検証する。
+
+## v0.6 追補
+- [SIMULATION_METRICS_AND_PROGRESS_SPEC.md](SIMULATION_METRICS_AND_PROGRESS_SPEC.md)
+- [FINANCE_AND_LONG_TERM_ECONOMY_SPEC.md](FINANCE_AND_LONG_TERM_ECONOMY_SPEC.md)
+- [SPECIAL_FACILITY_OPERATION_SPEC.md](SPECIAL_FACILITY_OPERATION_SPEC.md)
+- [CAMPAIGN_ACCEPTANCE_AND_SCORING_SPEC.md](CAMPAIGN_ACCEPTANCE_AND_SCORING_SPEC.md)
+- [DATA_CONTRACT_V06.md](DATA_CONTRACT_V06.md)
+- [SPEC_REVIEW_V06.md](SPEC_REVIEW_V06.md)
+設計スキーマは data/spec/contracts_v06 に置き、実行時自動読込を禁止。金融はP5、MVP範囲は維持。実装中PRとの整合と正式受入は関連Issueで実施。
