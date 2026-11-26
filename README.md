@@ -5,6 +5,11 @@
 ## コンセプト
 一本のビルの中に一つの都市を作る。建設→集客→混雑・経営課題→改善→成長を繰り返す。エレベーターの輸送能力、施設間の相互作用、人物の生活感を中核とする。
 
+## ゲーム演出・体験仕様 v0.7
+- [ゲーム演出・体験設計](docs/GAME_EXPERIENCE_PRESENTATION_SPEC.md)
+- [イベント・シーン・キャラクター演出カタログ](docs/PRESENTATION_EVENT_CATALOG.md)
+- [演出設計データ](data/spec/presentation_cues_v07.json)
+
 ## 仕様追補 v0.6
 - [SIMULATION_METRICS_AND_PROGRESS_SPEC.md](docs/SIMULATION_METRICS_AND_PROGRESS_SPEC.md)
 - [FINANCE_AND_LONG_TERM_ECONOMY_SPEC.md](docs/FINANCE_AND_LONG_TERM_ECONOMY_SPEC.md)
@@ -65,7 +70,7 @@
 - [開発ロードマップ・受入テスト](docs/ROADMAP.md)
 
 ## 状態
-仕様 v0.6。ゲーム本体・正式アセット・実測性能は未作成。モックアップ候補は別途生成済み、画像のGitHub登録・正式承認は未完了。価格・容量・需要は初期調整値であり、プレイテストで変更する。仕様優先順は明記された v0.6→v0.5→v0.4→v0.3→v0.2→v0.1。
+仕様 v0.7。ゲーム本体プロトタイプは draft PR #26、立ち絵・CG候補は PR #28、main未マージ。正式アセット・全受入・描画性能は未確認。価格・容量・需要は初期調整値であり、プレイテストで変更する。仕様優先順は明記された v0.7→v0.6→v0.5→v0.4→v0.3→v0.2→v0.1。
 
 ## 開発方針
 Windows PC / Godot 4系 / 2D。日本語を初期言語とし、UI文言は外部化する。既存作品の画像・音声・名称・画面を流用せず、独自の素材とUIを制作する。
