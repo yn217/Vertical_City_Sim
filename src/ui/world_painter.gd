@@ -55,7 +55,8 @@ static func paint_shell(c: CanvasItem, sim, center_x: float, line_of: Callable, 
 		var row: Array = sim.floors[floor_number]
 		var underground := int(floor_number) < 0
 		var above: Array = sim.floors.get(int(floor_number) + (2 if int(floor_number) == -1 else 1), [])
-		var wall := Color("#6f7f90").lerp(Color("#1c2738"), night) if not underground else Color("#4a4f57").lerp(Color("#1f232b"), night)
+		# Unleased storey space reads as a lit, empty tenant floor (warm walls, bare floor), dimmer at night.
+		var wall := Color("#9d978b").lerp(Color("#3a3833"), night * 0.75) if not underground else Color("#8d8a82").lerp(Color("#2a2a2c"), night)
 		var cell := first_cell
 		while cell <= last_cell:
 			if int(row[cell]) == 0:
@@ -90,7 +91,9 @@ static func paint_shell(c: CanvasItem, sim, center_x: float, line_of: Callable, 
 						c.draw_line(Vector2(x + 2.0, line - STOREY - 14.0 * K), Vector2(x + 2.0, line - STOREY - 8.0 * K), steel.lightened(0.2), 1.0)
 				if detail and not covered.has("%d:%d" % [int(floor_number), run_cell]):
 					# Corridor glass: reflection streak, skirting, ceiling light, mullion.
-					c.draw_line(Vector2(x + 4.0, line - SLAB - 4.0 * K), Vector2(x + 16.0, line - STOREY + 4.0 * K), Color(1, 1, 1, 0.07), 3.0 * K)
+					var sky := Color("#9fc9e6").lerp(Color("#22345a"), night)
+					c.draw_rect(Rect2(Vector2(x + 3.0, line - STOREY + 6.0 * K), Vector2(CELL - 6.0, 15.0 * K)), sky)
+					c.draw_rect(Rect2(Vector2(x, line - SLAB - 6.0 * K), Vector2(CELL, 6.0 * K)), Color("#857a6a").lerp(Color("#2e2a24"), night * 0.75))
 					c.draw_rect(Rect2(Vector2(x, line - SLAB - 3.0 * K), Vector2(CELL, 3.0 * K)), wall.darkened(0.25))
 					c.draw_rect(Rect2(Vector2(x + 7.0, line - STOREY + 1.0 * K), Vector2(10.0, 1.5 * K)), Color(1.0, 0.85, 0.55, 0.35 + night * 0.4))
 					c.draw_rect(Rect2(Vector2(x + CELL - 1.0, line - STOREY), Vector2(1.0, STOREY - SLAB)), steel)
