@@ -57,7 +57,8 @@
 	},
 	"componentsPreview": true,
 	"gridFixtureNotes": [
-		"Upper stair placed at xCell 23 because the simulator rejects overlapping consecutive stair spans at the same x; visual stair design is not approved."
+		"Upper stair placed at xCell 23 because the simulator rejects overlapping consecutive stair spans at the same x; visual stair design is not approved.",
+		"Captured immediately after placement while construction may be active; this preview does not verify route reachability or operational state."
 	],
 	"gridPreview": true,
 	"limitations": [
