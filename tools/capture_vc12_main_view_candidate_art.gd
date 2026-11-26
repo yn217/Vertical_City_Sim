@@ -189,7 +189,10 @@ func _capture() -> void:
 		"componentsPreview": components_preview,
 		"walkSequencePreview": walk_sequence_preview,
 		"gridPreview": grid_preview,
-		"gridFixtureNotes": ["Upper stair placed at xCell 23 because the simulator rejects overlapping consecutive stair spans at the same x; visual stair design is not approved."] if grid_preview else [],
+		"gridFixtureNotes": [
+			"Upper stair placed at xCell 23 because the simulator rejects overlapping consecutive stair spans at the same x; visual stair design is not approved.",
+			"Captured immediately after placement while construction may be active; this preview does not verify route reachability or operational state.",
+		] if grid_preview else [],
 		"captureOutput": output_path,
 		"captureSha256": FileAccess.get_sha256(absolute_output),
 		"scene": SCENE_PATH,
