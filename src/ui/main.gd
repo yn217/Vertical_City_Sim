@@ -11,6 +11,13 @@ const TUTORIAL_STEPS: Array[Dictionary] = [
 	{"id": "T08", "title": "経営画面で収支を確認する", "help": "経営タブで売上・賃料・費用・利益の内訳を見ます。"},
 	{"id": "T09", "title": "手動セーブを作る", "help": "左パネルの保存ボタンを使います。自動セーブとは別のスロットです。"},
 ]
+const VC12_CANDIDATE_ART_PATHS := {
+	"lobby": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v1_method_a.png",
+	"office": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png",
+	"apartment": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/apartment_flat_candidate_v1.png",
+	"convenience": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/convenience_flat_candidate_v1.png",
+	"cafe": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/cafe_flat_candidate_v1.png",
+}
 
 var _title_root: Control
 var _game_root: Control
@@ -139,6 +146,8 @@ var _dragging_floor: bool = false
 var _drag_start_cell: int = -1
 var _preview_cell: int = -1
 var _preview_result: Dictionary = {}
+var _vc12_candidate_textures: Dictionary = {}
+var _vc12_candidate_preview_requested: bool = false
 
 
 func _ready() -> void:
@@ -147,6 +156,9 @@ func _ready() -> void:
 	Game.speed_changed.connect(_refresh)
 	get_window().close_requested.connect(_confirm_exit)
 	_load_display_settings()
+	_vc12_candidate_preview_requested = OS.get_cmdline_user_args().has("--vc12-art-preview")
+	if _vc12_candidate_preview_requested and Game.sim != null:
+		_load_vc12_candidate_textures()
 	if Game.sim == null:
 		_show_title()
 	else:
@@ -2269,6 +2281,8 @@ func _on_world_replaced() -> void:
 	if is_instance_valid(_toast_panel):
 		_toast_panel.hide()
 	_facility_close_pending_id = 0
+	if _vc12_candidate_preview_requested and Game.sim != null and _vc12_candidate_textures.is_empty():
+		_load_vc12_candidate_textures()
 	if is_instance_valid(_facility_close_dialog):
 		_facility_close_dialog.hide()
 	_selected_facility_id = 0
@@ -2880,6 +2894,7 @@ func _draw_world() -> void:
 		var w := float(definition.widthCells) * 24.0
 		var h := float(definition.heightFloors) * 64.0 - 12.0
 		var color := Color("#70a4aa") if str(facility.state) == "Operating" else Color("#aab7c2")
+		var candidate_texture: Texture2D = _vc12_candidate_textures.get(str(definition.get("assetId", "")))
 		if str(facility.state) == "BlockedAccess":
 			color = Color("#d6a15d")
 		if _color_vision_assist:
@@ -2887,9 +2902,13 @@ func _draw_world() -> void:
 			if str(facility.state) == "BlockedAccess":
 				color = Color("#f0c44e")
 		color = color.lerp(Color("#18263a"), night_amount * 0.74)
-		_world_view.draw_rect(Rect2(Vector2(x, line - h), Vector2(w, h)), color)
-		_world_view.draw_rect(Rect2(Vector2(x, line - h), Vector2(w, h)), Color("#365163"), false, 2.0)
-		if night_amount > 0.12 and not _color_vision_assist:
+		var facility_rect := Rect2(Vector2(x, line - h), Vector2(w, h))
+		if candidate_texture != null:
+			_world_view.draw_texture_rect(candidate_texture, facility_rect, false)
+		else:
+			_world_view.draw_rect(facility_rect, color)
+			_world_view.draw_rect(facility_rect, Color("#365163"), false, 2.0)
+		if candidate_texture == null and night_amount > 0.12 and not _color_vision_assist:
 			var window_color := Color(1.0, 0.79, 0.43, 0.28 + night_amount * 0.58)
 			var window_y := line - h + 9.0
 			while window_y < line - 18.0:
@@ -2898,7 +2917,7 @@ func _draw_world() -> void:
 					_world_view.draw_rect(Rect2(Vector2(window_x, window_y), Vector2(6.0, 7.0)), window_color)
 					window_x += 14.0
 				window_y += 18.0
-		if _color_vision_assist:
+		if _color_vision_assist and candidate_texture == null:
 			var state_mark := "—"
 			if str(facility.state) == "Operating":
 				state_mark = "OK"
@@ -2908,7 +2927,8 @@ func _draw_world() -> void:
 		if int(facility.id) == _selected_facility_id:
 			_world_view.draw_rect(Rect2(Vector2(x - 2.0, line - h - 2.0), Vector2(w + 4.0, h + 4.0)), Color("#d19b4a"), false, 3.0)
 		var facility_label_color := Color("#122432").lerp(Color("#eff5fc"), night_amount * 0.9)
-		_world_view.draw_string(ThemeDB.fallback_font, Vector2(x + 5.0, line - 20.0), str(definition.get("name", "施設")), HORIZONTAL_ALIGNMENT_LEFT, w - 8.0, 12, facility_label_color)
+		if candidate_texture == null:
+			_world_view.draw_string(ThemeDB.fallback_font, Vector2(x + 5.0, line - 20.0), str(definition.get("name", "施設")), HORIZONTAL_ALIGNMENT_LEFT, w - 8.0, 12, facility_label_color)
 	for stair in sim.stairs.values():
 		var x := center_x + (float(stair.x) - 32.0) * 24.0 + 12.0
 		var y1 := _floor_base_line(int(stair.lower)) - 12.0
@@ -2935,6 +2955,9 @@ func _draw_world() -> void:
 	var caption_color := Color("#526a79").lerp(Color("#d7e5f3"), night_amount * 0.9)
 	_world_view.draw_string(ThemeDB.fallback_font, Vector2(20.0, 28.0), "正面断面 / 1セル=4m", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, caption_color)
 	_world_view.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if not _vc12_candidate_textures.is_empty():
+		_world_view.draw_rect(Rect2(Vector2(10.0, 8.0), Vector2(410.0, 28.0)), Color("#fff0d8"))
+		_world_view.draw_string(ThemeDB.fallback_font, Vector2(18.0, 27.0), "VC-12 ART PREVIEW / candidate only / current viewport scaling", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#8b2e36"))
 
 
 func _daylight_factor(time_ms: int) -> float:
@@ -3005,6 +3028,22 @@ func _draw_build_preview(center_x: float) -> void:
 	var state_mark := ("OK " if valid else "! ") if _color_vision_assist else ""
 	var label_text := "%s%s / ¥%s" % [state_mark, definition.get("name", definition_id), _format_yen(int(_preview_result.get("cost", 0)))]
 	_world_view.draw_string(ThemeDB.fallback_font, Vector2(x, floor_line - height - 5.0), label_text, HORIZONTAL_ALIGNMENT_LEFT, maxf(width, 180.0), 13, outline)
+
+
+func _load_vc12_candidate_textures() -> void:
+	for facility_id in VC12_CANDIDATE_ART_PATHS:
+		if not Game.sim.definitions.has(facility_id):
+			continue
+		var path := str(VC12_CANDIDATE_ART_PATHS[facility_id])
+		var image := Image.new()
+		var load_error := image.load(ProjectSettings.globalize_path(path))
+		var definition: Dictionary = Game.sim.definitions[facility_id]
+		var expected_size := Vector2i(int(definition.widthCells) * 128, int(definition.heightFloors) * 160)
+		if load_error != OK or image.get_size() != expected_size:
+			push_warning("VC12 candidate preview skipped %s: size=%s expected=%s error=%s" % [facility_id, image.get_size(), expected_size, load_error])
+			continue
+		_vc12_candidate_textures[facility_id] = ImageTexture.create_from_image(image)
+	print("VC12 candidate art preview enabled for %d facilities; candidates are not runtime assets." % _vc12_candidate_textures.size())
 
 
 func _refresh_simulation_delay_label() -> void:

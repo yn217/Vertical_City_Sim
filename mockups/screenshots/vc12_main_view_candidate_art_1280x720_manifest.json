@@ -1,0 +1,112 @@
+{
+	"captureOutput": "res://mockups/screenshots/vc12_main_view_candidate_art_1280x720.png",
+	"captureSha256": "3bd6277e04e17dd2591a298235d315b1db90a003bd9528fe0cee32964ed92805",
+	"captureSizePx": [
+		1280,
+		720
+	],
+	"captureTool": "tools/capture_vc12_main_view_candidate_art.gd",
+	"limitations": [
+		"Uses the main game UI and world drawing callback, with candidate textures enabled only by --vc12-art-preview.",
+		"The candidate image is stretched to the current facility rectangle; per-facility xScale and yScale are recorded for review.",
+		"This is not final runtime art, style approval, rights approval, LOD acceptance, or gameplay acceptance.",
+		"Candidate art comes from mockups/ and remains outside the runtime asset registry."
+	],
+	"placements": [
+		{
+			"facilityId": "lobby",
+			"floor": 1,
+			"gameViewportTargetSizePx": [
+				96,
+				52
+			],
+			"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v1_method_a.png",
+			"sourceSha256": "7f10e6969bf2bdbd5e80583d97c447668f4c291f1fc886f8facbc37f52d841a0",
+			"sourceSizePx": [
+				512,
+				160
+			],
+			"xCell": 24,
+			"xScale": 0.1875,
+			"yScale": 0.325
+		},
+		{
+			"facilityId": "office",
+			"floor": 1,
+			"gameViewportTargetSizePx": [
+				144,
+				52
+			],
+			"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png",
+			"sourceSha256": "53d2829469b49b973b481566284033f1f0b0a43183591c188bf49278e88dab7b",
+			"sourceSizePx": [
+				768,
+				160
+			],
+			"xCell": 28,
+			"xScale": 0.1875,
+			"yScale": 0.325
+		},
+		{
+			"facilityId": "apartment",
+			"floor": 1,
+			"gameViewportTargetSizePx": [
+				120,
+				52
+			],
+			"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/apartment_flat_candidate_v1.png",
+			"sourceSha256": "7c49efeb8e7c432903a34f24e26427057ae3e19a418d89edb7e5a800d47d5d4d",
+			"sourceSizePx": [
+				640,
+				160
+			],
+			"xCell": 34,
+			"xScale": 0.1875,
+			"yScale": 0.325
+		},
+		{
+			"facilityId": "convenience",
+			"floor": 2,
+			"gameViewportTargetSizePx": [
+				96,
+				52
+			],
+			"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/convenience_flat_candidate_v1.png",
+			"sourceSha256": "bc924b454f4d564460ab594673710fd2b3fede32b73396a34339687e0bd9408a",
+			"sourceSizePx": [
+				512,
+				160
+			],
+			"xCell": 24,
+			"xScale": 0.1875,
+			"yScale": 0.325
+		},
+		{
+			"facilityId": "cafe",
+			"floor": 2,
+			"gameViewportTargetSizePx": [
+				120,
+				52
+			],
+			"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/cafe_flat_candidate_v1.png",
+			"sourceSha256": "6a5c9df140ac756c2785cc776ecf693dc4ce735f164ecb41cfd8e2a7eaf1f788",
+			"sourceSizePx": [
+				640,
+				160
+			],
+			"xCell": 28,
+			"xScale": 0.1875,
+			"yScale": 0.325
+		}
+	],
+	"renderer": "Godot 4.7.2-stable (official) main game UI / Compatibility renderer",
+	"runtimeAssetRegistryChanged": false,
+	"scene": "res://scenes/main.tscn",
+	"schemaVersion": 1,
+	"simulation": {
+		"seed": 314159,
+		"speed": 0,
+		"timeMs": 43200000
+	},
+	"status": "candidate_preview_not_approved"
+}
