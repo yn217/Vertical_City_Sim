@@ -30,13 +30,20 @@ func _init() -> void:
 		if not only.is_empty() and not only.has(test_name):
 			continue
 		var started := Time.get_ticks_msec()
+		var check_count_before := passed.size() + failed.size()
 		call("test_" + test_name)
+		if passed.size() + failed.size() == check_count_before:
+			check("HARNESS-%s" % test_name.to_upper(), false, "test produced no checks")
 		for simulation in simulations_to_dispose:
 			simulation.dispose()
 		simulations_to_dispose.clear()
 		print("  (%s %d ms)" % [test_name, Time.get_ticks_msec() - started])
 	print("")
 	print("PASSED %d / FAILED %d" % [passed.size(), failed.size()])
+	if passed.is_empty() and failed.is_empty():
+		push_error("TEST_HARNESS_NO_RESULTS")
+		quit(1)
+		return
 	for entry in failed:
 		print("  FAIL ", entry)
 	quit(0 if failed.is_empty() else 1)

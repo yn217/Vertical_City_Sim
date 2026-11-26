@@ -275,6 +275,16 @@ func find_route(from_floor: int, from_x: float, to_floor: int, to_x: float, excl
 	var visited := PackedByteArray()
 	visited.resize(n + 1)
 	visited.fill(0)
+	var route_heuristic := PackedFloat64Array()
+	route_heuristic.resize(n + 1)
+	route_heuristic.fill(0.0)
+	var max_elevator_speed := 0.0
+	for shaft in sim.shafts.values():
+		if int(shaft.get("id", 0)) == excluded_shaft_id or str(shaft.get("lifecycle", "Operating")) != "Operating" or bool(shaft.get("powerRestricted", false)):
+			continue
+		max_elevator_speed = maxf(max_elevator_speed, float(shaft.get("maxSpeed", 0.0)))
+	for i in n:
+		route_heuristic[i] = _route_floor_heuristic(int(points[i].floor), to_floor, max_elevator_speed)
 	if origin_seg == dest_seg:
 		dist[dest] = walk_seconds(from_x, to_x)
 		prev[dest] = {"from": -1, "kind": "walk", "ref": 0}
@@ -287,8 +297,9 @@ func find_route(from_floor: int, from_x: float, to_floor: int, to_x: float, excl
 		var u := -1
 		var best := INF
 		for i in n + 1:
-			if not visited[i] and float(dist[i]) < best:
-				best = float(dist[i])
+			var score := float(dist[i]) + float(route_heuristic[i])
+			if not visited[i] and score < best:
+				best = score
 				u = i
 		if u < 0 or u == dest:
 			break
@@ -346,6 +357,16 @@ func find_route(from_floor: int, from_x: float, to_floor: int, to_x: float, excl
 	var result := {"ok": true, "reason": "", "legs": legs, "cost": float(dist[dest])}
 	_cache_route(cache_key, result)
 	return result
+
+
+func _route_floor_heuristic(from_floor: int, to_floor: int, max_elevator_speed: float) -> float:
+	var floor_delta := absi(sim.floor_index(to_floor) - sim.floor_index(from_floor))
+	if floor_delta == 0:
+		return 0.0
+	var lower_bound := stair_travel_sec() * float(floor_delta)
+	if max_elevator_speed > 0.0:
+		lower_bound = minf(lower_bound, 5.0 + float(floor_delta) * FLOOR_METERS / max_elevator_speed)
+	return lower_bound
 
 
 func _route_cache_key(from_floor: int, from_x: float, to_floor: int, to_x: float, excluded_shaft_id: int) -> String:
