@@ -1,0 +1,35 @@
+{
+	"actorCount": 48,
+	"actorStateAndLocationUnchanged": true,
+	"captureSizePx": [
+		1280,
+		720
+	],
+	"captureTool": "tools/capture_vc12_lod_review.gd",
+	"limitations": [
+		"Uses fallback dots and deterministic synthetic actors; no unapproved character art is loaded.",
+		"The captures verify presentation LOD only, not animation quality, accepted character assets, or 30,000-person rendering performance."
+	],
+	"lod": {
+		"aggregationBinWidthCells": 3.0,
+		"individualAboveZoom": 0.35
+	},
+	"renderer": "Godot 4.7.2-stable (official) main game UI / Compatibility renderer",
+	"schemaVersion": 1,
+	"simulationSeed": 314159,
+	"status": "renderer_lod_review_candidate",
+	"views": {
+		"aggregated": {
+			"drawBatches": 2,
+			"image": "res://mockups/screenshots/vc12_lod_aggregated_1280x720.png",
+			"sha256": "fb00a90b06d7afc92f8a335a339b6e45c5ce96fec6ffaf163fd9ef229bfcb1d2",
+			"zoom": 0.25
+		},
+		"individual": {
+			"drawBatches": 48,
+			"image": "res://mockups/screenshots/vc12_lod_individual_1280x720.png",
+			"sha256": "381ec47b8ffe001362b315e3ff5dc0a2bcf2ead7bdb371290b8336e6a07fa798",
+			"zoom": 1.0
+		}
+	}
+}

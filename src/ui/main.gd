@@ -1,5 +1,7 @@
 extends Control
 
+const AgentLodRenderer = preload("res://src/ui/agent_lod_renderer.gd")
+
 const TUTORIAL_STEPS: Array[Dictionary] = [
 	{"id": "T01", "title": "2Fに連続16セルの床を作る", "help": "床ツールで2Fの空き位置をドラッグします。床を置くセルは支持条件を満たす必要があります。"},
 	{"id": "T02", "title": "一般オフィスを完成させる", "help": "施設カードから一般オフィスを選び、完成まで時間を進めます。"},
@@ -3005,19 +3007,27 @@ func _draw_world() -> void:
 			var car_y: float = area.y - _world_ground_height() - car_index * _world_floor_step() - (car_height + _world_floor_thickness())
 			var car_color := Color("#94bdc3") if str(shaft.lifecycle) == "Operating" else Color("#b7a67c")
 			_world_view.draw_rect(Rect2(Vector2(x + 4.0, car_y), Vector2(40.0, car_height)), car_color)
-	for person in sim.persons.values():
-		if str(person.state) in ["Outside", "Riding", "Boarding"]:
-			continue
-		var px := center_x + (float(person.x) - 32.0) * 24.0 + 12.0
-		var py := _floor_base_line(int(person.floor)) - 13.0
-		if _vc12_candidate_components_preview and not _vc12_candidate_character_frames.is_empty():
-			var frame_index := posmod(floori(render_ms / 100.0), _vc12_candidate_character_frames.size())
-			var character_texture: Texture2D = _vc12_candidate_character_frames[frame_index]
-			var character_scale := 24.0 / 128.0
-			var person_floor_line := _floor_base_line(int(person.floor))
-			_world_view.draw_texture_rect(character_texture, Rect2(Vector2(px - 48.0 * character_scale, person_floor_line - 88.0 * character_scale), Vector2(96.0 * character_scale, 96.0 * character_scale)), false)
-		else:
-			_world_view.draw_circle(Vector2(px, py), 4.0, Color("#bb5369") if str(person.kind) == "visitor" else Color("#365d96"))
+	if _camera_zoom <= AgentLodRenderer.INDIVIDUAL_ZOOM_THRESHOLD:
+		for batch in AgentLodRenderer.build_batches(sim.persons, _camera_zoom):
+			var px := center_x + (float(batch.x) - 32.0) * 24.0 + 12.0
+			var py := _floor_base_line(int(batch.floor)) - 13.0
+			var person_color := Color("#bb5369") if bool(batch.visitor) else Color("#365d96")
+			var radius := clampf(2.0 + sqrt(float(batch.count)), 3.0, 7.0)
+			_world_view.draw_circle(Vector2(px, py), radius, person_color)
+	else:
+		for person in sim.persons.values():
+			if str(person.state) in ["Outside", "Riding", "Boarding"]:
+				continue
+			var px := center_x + (float(person.x) - 32.0) * 24.0 + 12.0
+			var py := _floor_base_line(int(person.floor)) - 13.0
+			if _vc12_candidate_components_preview and not _vc12_candidate_character_frames.is_empty():
+				var frame_index := posmod(floori(render_ms / 100.0), _vc12_candidate_character_frames.size())
+				var character_texture: Texture2D = _vc12_candidate_character_frames[frame_index]
+				var character_scale := 24.0 / 128.0
+				var person_floor_line := _floor_base_line(int(person.floor))
+				_world_view.draw_texture_rect(character_texture, Rect2(Vector2(px - 48.0 * character_scale, person_floor_line - 88.0 * character_scale), Vector2(96.0 * character_scale, 96.0 * character_scale)), false)
+			else:
+				_world_view.draw_circle(Vector2(px, py), 4.0, Color("#bb5369") if str(person.kind) == "visitor" else Color("#365d96"))
 	if _vc12_candidate_components_preview and not _vc12_candidate_character_frames.is_empty():
 		var preview_floor := 1
 		var preview_x := center_x + (23.5 - 32.0) * 24.0 + 12.0

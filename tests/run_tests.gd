@@ -5,6 +5,7 @@ extends SceneTree
 const Simulation = preload("res://src/simulation/simulation.gd")
 const GameScript = preload("res://src/core/game.gd")
 const EventHeap = preload("res://src/core/event_heap.gd")
+const AgentLodRenderer = preload("res://src/ui/agent_lod_renderer.gd")
 
 var passed: Array = []
 var failed: Array = []
@@ -23,6 +24,7 @@ func _init() -> void:
 		"vc01_runtime_data",
 		"art_04_runtime_entrance",
 		"art_05_runtime_3x3_connectivity",
+		"art_09_renderer_lod",
 		"art_06_runtime_car_interpolation",
 		"vc02_clock",
 		"bld_01", "bld_02", "bld_03", "bld_05", "bld_06", "bld_07", "bld_04",
@@ -250,6 +252,31 @@ func test_art_05_runtime_3x3_connectivity() -> void:
 	check("ART-05-GRID-ROUTES", routed_rooms == 9 and transport_legs >= 6, "%d/9 rooms routed; %d stair/EV legs" % [routed_rooms, transport_legs])
 	check("ART-05-GRID-ELEVATOR-ALTERNATE", elevator_only_rooms == 6, "%d/6 upper-floor rooms reachable with both stair links unavailable" % elevator_only_rooms)
 	check("ART-05-GRID-STAIR-ALTERNATE", stair_only_rooms == 6, "%d/6 upper-floor rooms reachable with the EV excluded" % stair_only_rooms)
+
+
+func test_art_09_renderer_lod() -> void:
+	var persons: Dictionary = {}
+	for index in range(48):
+		persons[index + 1] = {
+			"kind": "visitor" if index % 2 == 0 else "office_worker",
+			"state": ["Walking", "Waiting", "Using", "AtWork"][index % 4],
+			"floor": 1 + (index / 24),
+			"x": 20.0 + float(index % 12) * 0.2,
+		}
+	persons[100] = {"kind": "visitor", "state": "Outside", "floor": 1, "x": 20.0}
+	persons[101] = {"kind": "office_worker", "state": "Riding", "floor": 1, "x": 20.0}
+	var before: Dictionary = persons.duplicate(true)
+	var near_batches: Array[Dictionary] = AgentLodRenderer.build_batches(persons, 1.0)
+	var far_batches: Array[Dictionary] = AgentLodRenderer.build_batches(persons, 0.25)
+	var near_count := 0
+	var far_count := 0
+	for batch in near_batches:
+		near_count += int(batch.count)
+	for batch in far_batches:
+		far_count += int(batch.count)
+	check("ART-09-LOD-COUNTS", near_count == 48 and far_count == 48, "near=%d far=%d logical=48" % [near_count, far_count])
+	check("ART-09-LOD-REDUCTION", far_batches.size() < near_batches.size(), "%d individual markers -> %d distant markers" % [near_batches.size(), far_batches.size()])
+	check("ART-09-LOD-STATE", persons == before, "renderer leaves all actor states and locations unchanged")
 
 
 func test_art_06_runtime_car_interpolation() -> void:

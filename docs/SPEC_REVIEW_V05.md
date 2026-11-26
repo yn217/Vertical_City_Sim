@@ -125,3 +125,6 @@ ChatGPT ImageGen built-inで透過のロビーカウンター/ソファ/観葉�
 
 ### ART-05 実Sim 3階×3室経路 fixture（2026-11-27）
 レビュー用の3×3配置に対応する限定Sim試験を追加した。`tests/run_tests.gd` の `art_05_runtime_3x3_connectivity` は3階床、EV全階停止、1F-2F/2F-3F階段、代表施設9室の配置と工事完了を行い、9室の通常到達性を確認する。さらに階段を一時的に運休扱いにしたEVのみの経路は上階6/6、EV shaftを除外した階段のみの経路も上階6/6で成立した。Godot 4.7.2 headlessで対象テストだけを実行し7 PASS/0 FAIL。これは実Simの床/施設入口/縦動線接続の証拠で、画像の継ぎ目・遮蔽、候補アートの承認/権利、VC-12完了を示さない。ART-05のアート検査および全体テストは未実施。
+
+### ART-09 人物遠景LODの局所実装・照合（2026-11-27）
+未実装だった遠景の個別人物描画省略を、`src/ui/agent_lod_renderer.gd` の純描画用batch生成として追加。zoom 0.35以下では床/3セル区間/来訪者色区分で表示マーカーをまとめる。Simulationのperson dictionaryには書き込まず、通常倍率は中間batch配列の割当てを避ける。`art_09_renderer_lod` は合成48人について、近景48/遠景8 draw batches、描画対象48人、状態/位置dict一致を3/3 PASS。さらにGame main sceneの実レンダラーで同一seed/actorsのzoom 1.0と0.25を1280×720 captureし、同じ床/区間/種別へ配置したcapture fixtureでは48→2 draw batches、actor snapshot unchangedをmanifestで照合、比較画像を目視した。captureはsynthetic actors/fallback dotsのみで、アニメ品質、正式キャラ画像、30,000人負荷、全解像度・全ズーム受入は未確認。ART-09/VC-12全体は未完了。
