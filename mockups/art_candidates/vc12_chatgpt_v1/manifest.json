@@ -1,0 +1,154 @@
+{
+  "schemaVersion": 1,
+  "purpose": "VC-12 review candidates only; not runtime assets",
+  "generationTool": "OpenAI ChatGPT ImageGen (in-product)",
+  "generationDate": "2026-11-26",
+  "artDirection": "front-facing flat 2D, no LoRA for facilities or structural assets",
+  "licenseStatus": "project distribution and commercial-use conditions not yet verified; do not treat as release-approved",
+  "images": [
+    {
+      "id": "lobby",
+      "file": "lobby.png",
+      "generationId": "b69e07b5-66c9-4094-973f-8a758757d380",
+      "generatedSize": [
+        2172,
+        724
+      ],
+      "targetSize": [
+        512,
+        160
+      ],
+      "promptSummary": "Flat front elevation lobby with reception, planters, seating, unobstructed public entrance; no people, text, or logos.",
+      "status": "review_only_geometry_and_layers_unchecked",
+      "mode": "RGB",
+      "sha256": "e9fe44115cce104c63eca02d5c0ae89adfcf8487bb00a6a5fe10fee12c620500",
+      "fileSizeBytes": 1548082
+    },
+    {
+      "id": "office",
+      "file": "office.png",
+      "generationId": "766f6fd6-c495-4796-bff9-048b429ada87",
+      "generatedSize": [
+        2172,
+        724
+      ],
+      "targetSize": [
+        768,
+        160
+      ],
+      "promptSummary": "Flat front elevation open-plan office; single doorway specified at x=12% with wall margin; no people, readable text, or logos.",
+      "status": "review_only_geometry_and_layers_unchecked",
+      "mode": "RGB",
+      "sha256": "4e83da72b3afabd0b1d38810b1979e570335e50cac64abfae495f6ee86086a79",
+      "fileSizeBytes": 1348869
+    },
+    {
+      "id": "apartment",
+      "file": "apartment.png",
+      "generationId": "2f46fa63-3d10-4d58-8144-172cd211987a",
+      "generatedSize": [
+        2172,
+        724
+      ],
+      "targetSize": [
+        640,
+        160
+      ],
+      "promptSummary": "Flat front elevation apartment interior with living, dining, kitchen, bed and wardrobe areas; no people or readable text.",
+      "status": "review_only_geometry_and_layers_unchecked",
+      "mode": "RGB",
+      "sha256": "b773f02a13a2c82dc1a513cc661b9d5a64b4b653097967ae15549162ed5ef6f2",
+      "fileSizeBytes": 1495185
+    },
+    {
+      "id": "convenience",
+      "file": "convenience.png",
+      "generationId": "5d80618c-ac18-45d1-bb57-d901f1c2c62b",
+      "generatedSize": [
+        2172,
+        724
+      ],
+      "targetSize": [
+        512,
+        160
+      ],
+      "promptSummary": "Flat front elevation convenience store with checkout, shelves and refrigerators; no people, readable text, or logos.",
+      "status": "review_only_geometry_and_layers_unchecked",
+      "mode": "RGB",
+      "sha256": "ceab6dbe5a9901a636dac0fed55d769bc1a3bd10c4bf0a04835d2adcdd93f780",
+      "fileSizeBytes": 1414302
+    },
+    {
+      "id": "cafe",
+      "file": "cafe.png",
+      "generationId": "9270c377-ff79-4df4-8fc0-085d935ddbf6",
+      "generatedSize": [
+        2172,
+        724
+      ],
+      "targetSize": [
+        640,
+        160
+      ],
+      "promptSummary": "Flat front elevation neighborhood cafe with espresso counter, pastry display and small tables; no people or readable text.",
+      "status": "review_only_geometry_and_layers_unchecked",
+      "mode": "RGB",
+      "sha256": "4d47665b19fef5103d1562007401699be9b533e40b34cd9a230b33c5cd7ec968",
+      "fileSizeBytes": 1485227
+    },
+    {
+      "id": "floor_slab",
+      "file": "floor_slab.png",
+      "generationId": "231788bd-530c-41f0-9000-4026fb326843",
+      "generatedSize": [
+        2172,
+        724
+      ],
+      "targetSize": [
+        128,
+        16
+      ],
+      "promptSummary": "Flat front view reusable horizontal floor slab with straight edges; no walls, people, or text.",
+      "status": "review_only_segmentation_and_seams_unchecked",
+      "mode": "RGB",
+      "sha256": "d702eb1563d532d986a444c5c37346eb29495e83d793727144fed3f86494dce5",
+      "fileSizeBytes": 1088018
+    },
+    {
+      "id": "elevator_standard",
+      "file": "elevator_standard.png",
+      "generationId": "0245c711-4c37-43ac-929d-f11dc5040773",
+      "generatedSize": [
+        2172,
+        724
+      ],
+      "targetSize": [
+        256,
+        160
+      ],
+      "promptSummary": "Flat front view single-floor elevator doors, call panel and sill; no people, digits, labels, or logos.",
+      "status": "review_only_car_shaft_and_door_layers_unchecked",
+      "mode": "RGB",
+      "sha256": "eff359b16f39fdda9f1a4ea1e9d592314187852b6e6ba403191c10259cbfead1",
+      "fileSizeBytes": 1537831
+    },
+    {
+      "id": "stairs",
+      "file": "stairs.png",
+      "generationId": "db986e84-e97a-403c-9eb2-22cecd1211b1",
+      "generatedSize": [
+        793,
+        1983
+      ],
+      "targetSize": [
+        128,
+        320
+      ],
+      "promptSummary": "Vertical flat front view; exactly two floors; compact straight flight with landing points specified near x=32/x=96 and floor lines near y=144/y=304.",
+      "status": "review_only_landing_and_walkable_connection_unchecked",
+      "mode": "RGB",
+      "sha256": "df0aa301d59cf0275cd7a2bad6628ade15c0dcc9b677fd3fc81d015cfd3537d4",
+      "fileSizeBytes": 951895
+    }
+  ]
+}
