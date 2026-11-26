@@ -155,3 +155,8 @@ OpenAIの[利用規約](https://openai.com/policies/terms-of-use/)（2026-01-01�
 
 ### 2026-11-27 VC-12 施設画風方針の記録
 所有者の明示指示である「正面フラット2D」「施設画像はChatGPT画像生成・LoRAなし」を施設アートの画風/生成方式として記録した。5施設候補contact sheetをこの方針のレビュー資料としてひも付ける。個別画像の正式採用、ゲーム内レイヤー/遮蔽、人物候補の権利は別途未完了。VC-12は完了していない。
+
+### 2026-11-27 ART-08 代表5施設の前景遮蔽候補
+既存候補からロビーソファ、オフィス机、アパートソファ、コンビニレジカウンター、カフェカウンターの5例を選び、各家具の上部をbg、下部帯をfgとしてキャラクター前へ重ねる静的比較シートを生成した。`mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/build_foreground_occlusion_grid_review.py` を実行し、各manifestに入力/出力hash、寸法、家具crop/配置、足アンカー、fg alpha画素、人物との重なりを保存。5施設すべて人物とのalpha交差があり、入口予約帯と床への交差は0px。比較シート `foreground_occlusion_review/five_facility_foreground_occlusion_review.png` を目視した。
+
+水平帯で切り分けた検討用マスクであり、家具ごとの正確な意味マスクや座り姿勢ではない。既存の `data/spec` は編集せず、foreground家具割当て、runtime遮蔽、キャラクター/家具の配布条件を未受入として保持する。確認は候補生成スクリプトの実行と画像目視に限定し、Godot全体試験は実施していない。

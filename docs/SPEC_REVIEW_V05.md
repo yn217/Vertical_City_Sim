@@ -96,3 +96,8 @@ Godot 4.7.2の通常ウィンドウでタイトルから新規ゲームを開始
 所有者の明示指示「正面フラット2D」「施設画像はChatGPTの画像生成機能を使い、施設LoRAなし」を、施設アートの画風・生成方式の承認として記録する。`mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/flat_facility_candidates_contact_sheet.png` の5施設候補はこの方針に沿うレビュー案である。
 
 この承認は画風の方向と生成手段に限る。個別画像の完成品質/正式採用、入口・床・前景のレイヤー受入、runtime描画/遮蔽、人物のAnima/Koharu候補と配布権利は別ゲートとして未完了。VC-12全体やART-01/08の完了には数えない。
+
+### 2026-11-27 ART-08 代表5施設の前景遮蔽候補
+施設画風方針に沿う5施設候補を使い、ロビーのソファ、オフィスの机、アパートのソファ、コンビニのレジカウンター、カフェカウンターについて、家具の上部を背景側、下部帯を前景側へ分ける静的レビューを追加した。再生成スクリプトは `mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/build_foreground_occlusion_grid_review.py`、比較シートと施設別出力/検査manifestは同階層の `foreground_occlusion_review/` に保存する。
+
+各施設で候補fgがキャラクターalphaと交差し、入口予約帯x=0..95および床y>=144への交差は0px。5施設の出力を生成して目視した。これは水平分割線で作った候補で、意味的な家具マスク、座り姿勢、runtime描画、データ定義を検証/変更していない。候補の家具割当てと切断線は未承認であり、`furnitureZones` の全bg指定との仕様不整合も残るため、ART-08/VC-12受入には数えない。
