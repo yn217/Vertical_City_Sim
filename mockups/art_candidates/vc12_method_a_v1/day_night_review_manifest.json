@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "purpose": "VC-12 ART-07 day/night tone prototype only; not runtime assets",
+  "method": "blend daytime composite toward a cool navy tint, then lower brightness; no shape regeneration",
+  "parameters": {
+    "nightTintRgb": [
+      30,
+      51,
+      82
+    ],
+    "tintWeight": 0.24,
+    "brightness": 0.88
+  },
+  "contactSheet": {
+    "path": "day_night_review.png",
+    "sizePx": [
+      2350,
+      2028
+    ],
+    "sha256": "b953d6e2a1fd6d5033e87723d0e9e8899275f54212aeb3f6967fa2b69fd27c6d"
+  },
+  "acceptance": "not accepted; lighting quality, state switching, palette review, and runtime registration remain open",
+  "facilities": [
+    {
+      "facilityId": "lobby",
+      "sizePx": [
+        512,
+        160
+      ],
+      "dayPath": "lobby_method_a.png",
+      "nightPath": "lobby_night_candidate.png",
+      "daySha256": "0730b3df94392be83993feb78cba2a3b02fec25cb6c5ef163344723c37ac0fc1",
+      "nightSha256": "60d49b9d19644f402e39f374a60a10964100ce913fbb0ce9bb83b43769617663",
+      "samePixelGeometryByColorTransform": true
+    },
+    {
+      "facilityId": "office",
+      "sizePx": [
+        768,
+        160
+      ],
+      "dayPath": "office_method_a.png",
+      "nightPath": "office_night_candidate.png",
+      "daySha256": "a8ba350fca9736ff114cc628802548efcd8531ea91d974673c4525eac1220ea7",
+      "nightSha256": "7df043b49fcc3497e1a722ea8d61f578b34ed0bee04f886e2d84f888f6321709",
+      "samePixelGeometryByColorTransform": true
+    },
+    {
+      "facilityId": "apartment",
+      "sizePx": [
+        640,
+        160
+      ],
+      "dayPath": "apartment_method_a.png",
+      "nightPath": "apartment_night_candidate.png",
+      "daySha256": "573024650224e83e9ca6229dd223ca29a7f5d0d61fe3169296a6374fc061afdc",
+      "nightSha256": "c3fa0e2341aa184d88703b0299e18e3d3f25e0382455ba4e74ee81477c8bd6e3",
+      "samePixelGeometryByColorTransform": true
+    },
+    {
+      "facilityId": "convenience",
+      "sizePx": [
+        512,
+        160
+      ],
+      "dayPath": "convenience_method_a.png",
+      "nightPath": "convenience_night_candidate.png",
+      "daySha256": "891dfc5d062ba9b71d1e17845c01f5cc71a5014380aa339c06f3d99e5cd75f6f",
+      "nightSha256": "38ceb4e2bc04ebbbd27191abc62cd36fcd092acd65c94409d4720387561d9577",
+      "samePixelGeometryByColorTransform": true
+    },
+    {
+      "facilityId": "cafe",
+      "sizePx": [
+        640,
+        160
+      ],
+      "dayPath": "cafe_method_a.png",
+      "nightPath": "cafe_night_candidate.png",
+      "daySha256": "bb5450da676779953e22155257be6acca7d06a631294cf7ffb9b33d5a590772d",
+      "nightSha256": "1b5acc72df15a64f09cea020a1e5b55c7cae082b00af8bc1299a9a650d60cfea",
+      "samePixelGeometryByColorTransform": true
+    }
+  ]
+}
