@@ -4,6 +4,7 @@ extends SceneTree
 
 const Simulation = preload("res://src/simulation/simulation.gd")
 const GameScript = preload("res://src/core/game.gd")
+const EventHeap = preload("res://src/core/event_heap.gd")
 
 var passed: Array = []
 var failed: Array = []
@@ -125,6 +126,19 @@ func test_vc02_clock() -> void:
 		var command: Dictionary = game.command_history[index]
 		command_history_valid = command_history_valid and int(command.get("id", -1)) == index + 1 and command.has("submittedTickMs") and command.has("expectedRevision") and command.has("kind") and command.has("payload") and command.has("result")
 	check("VC02-COMMAND-AUDIT", command_history_valid, "7 bus commands have ordered IDs and complete audit envelopes")
+	var event_heap = EventHeap.new()
+	for entry in [
+		[500, 2, 1, 1, "car", 0],
+		[500, 1, 8, 5, "person", 0],
+		[500, 1, 3, 9, "person", 0],
+		[500, 1, 3, 2, "person", 0],
+		[499, 9, 99, 10, "person", 0],
+	]:
+		event_heap.push(entry)
+	var event_sequence_order: Array[int] = []
+	while event_heap.size() > 0:
+		event_sequence_order.append(int(event_heap.pop()[3]))
+	check("VC02-EVENT-ORDER", event_sequence_order == [10, 2, 9, 5, 1], "sequence=%s" % str(event_sequence_order))
 	game.sim.dispose()
 	game.sim = null
 	game.free()
@@ -189,6 +203,27 @@ func test_vc02_clock() -> void:
 	check("VC02-DEADLINE-EVENT", sales_time_ms == use_done_ms and int(deadline_sim.time_ms) == deadline_start_ms + 1_000, "deadline=%d salesAt=%d final=%d" % [use_done_ms, sales_time_ms, deadline_sim.time_ms])
 	check("VC02-DEADLINE-WALK", str(visitor.state) == "Walking" and walked_cells > 0.0 and walked_cells <= max_walk_after_deadline + 0.000001, "walked=%.6f maxAfterDeadline=%.6f" % [walked_cells, max_walk_after_deadline])
 
+	var ev_deadline_sim = tower(11, [30], {"sandbox": true})
+	var ev_passenger: Dictionary = ev_deadline_sim.agents.spawn("visitor")
+	ev_passenger["floor"] = 1
+	ev_passenger["x"] = 30.0
+	ev_deadline_sim.agents.go(ev_passenger, 11, 30.0, "hold")
+	var ev_trip_id := int(ev_passenger.get("trafficTripId", 0))
+	var ev_shaft: Dictionary = ev_deadline_sim.shafts.values()[0]
+	var ev_arrived := false
+	for _second in 60:
+		if str(ev_passenger.state) == "Arrived":
+			ev_arrived = true
+			break
+		ev_deadline_sim.step_second()
+	ev_arrived = ev_arrived or str(ev_passenger.state) == "Arrived"
+	var ev_alight_event_ms := -1
+	for event in ev_deadline_sim.stats.get("transportEvents", []):
+		if int(event[3]) == ev_trip_id:
+			ev_alight_event_ms = int(event[0])
+	var expected_ev_alight_ms := int(ev_shaft.arriveMs) + 4_000
+	check("VC02-EV-DEADLINE", ev_arrived and ev_alight_event_ms == expected_ev_alight_ms and int(ev_passenger.legStartMs) == expected_ev_alight_ms, "arrive=%d alight=%d legStart=%d expected=%d" % [ev_shaft.arriveMs, ev_alight_event_ms, ev_passenger.legStartMs, expected_ev_alight_ms])
+
 
 func _track_simulation(simulation):
 	simulations_to_dispose.append(simulation)
@@ -232,8 +267,8 @@ func finish_construction(sim) -> void:
 
 
 ## Floors 1..top over cells 24..39 plus one general EV at x=30 serving all floors.
-func tower(top: int, elevators: Array = [30]):
-	var sim = new_sim()
+func tower(top: int, elevators: Array = [30], overrides: Dictionary = {}):
+	var sim = new_sim(overrides)
 	for f in range(2, top + 1):
 		ok(sim, "BuildFloor", {"floor": f, "xStart": 24, "xEnd": 39})
 	for x in elevators:
