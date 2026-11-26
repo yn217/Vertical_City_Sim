@@ -12,6 +12,7 @@ var main: Node
 var game: Node
 var out_dir := "user://ui_layout"
 var failures: Array = []
+var case_prefix := ""
 
 
 func _initialize() -> void:
@@ -41,9 +42,27 @@ func _run() -> void:
 	for resolution in RESOLUTIONS:
 		for scale in SCALES:
 			await _check_case(resolution, scale)
+	# Mockup screens: daily report (needs one closed day), EV panel and dashboard.
+	if main.has_method("_open_dashboard"):
+		while game.sim.reports.is_empty():
+			game.sim.step_second()
+		main._refresh()
+		for overlay in ["report", "ev", "dashboard"]:
+			main._daily_report.visible = overlay == "report"
+			main._ev_panel.visible = overlay == "ev"
+			main._dashboard.visible = overlay == "dashboard"
+			if overlay == "ev":
+				main._show_ev_panel()
+			elif overlay == "dashboard":
+				main._open_dashboard(0)
+			case_prefix = overlay + " "
+			for resolution in RESOLUTIONS:
+				for scale in SCALES:
+					await _check_case(resolution, scale)
+		case_prefix = ""
 	print("")
 	if failures.is_empty():
-		print("PASS UI-02 all %d cases" % (RESOLUTIONS.size() * SCALES.size()))
+		print("PASS UI-02 all %d cases" % (RESOLUTIONS.size() * SCALES.size() * (4 if main.has_method("_open_dashboard") else 1)))
 	else:
 		print("FAIL UI-02 %d problems" % failures.size())
 		for entry in failures.slice(0, 60):
@@ -74,7 +93,7 @@ func _check_case(resolution: Vector2i, scale: int) -> void:
 	main._apply_ui_scale(scale)
 	await frames(8)
 	var visible_rect: Rect2 = root.get_visible_rect()
-	var case_name := "%dx%d@%d%%" % [resolution.x, resolution.y, scale]
+	var case_name := case_prefix + "%dx%d@%d%%" % [resolution.x, resolution.y, scale]
 	var problems := 0
 	var stack: Array = [main]
 	while not stack.is_empty():
@@ -110,5 +129,5 @@ func _check_case(resolution: Vector2i, scale: int) -> void:
 				problems += 1
 	var image := root.get_texture().get_image()
 	if image != null:
-		image.save_png("%s/%dx%d_%d.png" % [out_dir, resolution.x, resolution.y, scale])
+		image.save_png("%s/%s%dx%d_%d.png" % [out_dir, case_prefix.strip_edges() + ("_" if not case_prefix.is_empty() else ""), resolution.x, resolution.y, scale])
 	print("%s problems=%d" % [case_name, problems])

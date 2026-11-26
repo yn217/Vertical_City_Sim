@@ -123,6 +123,13 @@ var _load_dialog_resume_speed: int = 0
 var _tutorial_window: Window
 var _guide_panel: PanelContainer
 var _hint_panel: PanelContainer
+var _ev_panel: PanelContainer
+var _dashboard: PanelContainer
+var _daily_report: PanelContainer
+var _last_report_day := -1
+var _ev_refresh_ms := 0
+var _overlay_layout_rect := Rect2()
+var _overlay_sizes: Array = [Vector2.ZERO, Vector2.ZERO]
 var _build_bar: PanelContainer
 var _advanced_tools: VBoxContainer
 var _advanced_toggle: Button
@@ -173,6 +180,8 @@ func _process(delta: float) -> void:
 	if Game.sim == null:
 		return
 	if is_instance_valid(_guide_panel) and _guide_panel.visible and not _guide_panel.current_callout.is_empty() and is_instance_valid(_world_view):
+		_world_view.queue_redraw()
+	elif is_instance_valid(_ev_panel) and _ev_panel.visible and is_instance_valid(_world_view):
 		_world_view.queue_redraw()
 	_collect_notification_toasts()
 	if is_instance_valid(_toast_panel):
@@ -778,8 +787,10 @@ func _build_ui() -> void:
 		button.text = "停止" if value == 0 else "%d×" % value
 		button.custom_minimum_size = Vector2(40, 40)  # main controls >= 40 px (SCREEN_FLOW_SPEC 5)
 		button.toggle_mode = true
-		button.add_theme_stylebox_override("pressed", UiTheme.box(Color("#155f80"), Color("#80D9FF"), 8, 2, 10))
-		button.add_theme_stylebox_override("hover_pressed", UiTheme.box(Color("#1a6f94"), Color("#80D9FF"), 8, 2, 10))
+		button.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PANEL_RAISED, UiTheme.BORDER, 8, 1, 4))
+		button.add_theme_stylebox_override("hover", UiTheme.box(Color("#2f4a63"), UiTheme.ACCENT, 8, 1, 4))
+		button.add_theme_stylebox_override("pressed", UiTheme.box(Color("#155f80"), Color("#80D9FF"), 8, 2, 4))
+		button.add_theme_stylebox_override("hover_pressed", UiTheme.box(Color("#1a6f94"), Color("#80D9FF"), 8, 2, 4))
 		button.pressed.connect(func() -> void: Game.submit_command("SetSpeed", {"speed": value}))
 		header.add_child(button)
 		_speed_buttons[value] = button
@@ -870,6 +881,7 @@ func _build_ui() -> void:
 	_world_view.clip_contents = true  # background art must not paint under the side panels
 	_world_view.gui_input.connect(_on_world_input)
 	body.add_child(_world_view)
+	_build_overlay_panels()
 	_right_panel_scroll = ScrollContainer.new()
 	_right_panel_scroll.custom_minimum_size.x = 310
 	_right_panel_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -882,6 +894,19 @@ func _build_ui() -> void:
 	_hint_panel = load("res://src/ui/hint_panel.gd").new()
 	_hint_panel.visible = false
 	right_panel.add_child(_hint_panel)
+	_ev_panel = load("res://src/ui/ev_panel.gd").new()
+	_ev_panel.visible = false
+	_ev_panel.reason_labeler = _reason_label
+	_ev_panel.message.connect(func(text: String) -> void: _status_label.text = Locale.translate_text(text))
+	_ev_panel.build_more.connect(func() -> void:
+		_build_bar.highlight("transport", "elevator_standard", "basic")
+		_on_build_pick("transport", "elevator_standard"))
+	_ev_panel.open_details.connect(_open_elevator_details)
+	_ev_panel.focus_shaft.connect(func(shaft_id: int) -> void:
+		if Game.sim.shafts.has(shaft_id):
+			_focus_floor(int(Game.sim.shafts[shaft_id].floor)))
+	_ev_panel.closed.connect(func() -> void: _world_view.queue_redraw())
+	right_panel.add_child(_ev_panel)
 	var status_box := PanelContainer.new()
 	status_box.add_theme_stylebox_override("panel", UiTheme.box(Color(0.06, 0.11, 0.21, 0.85), Color(UiTheme.BORDER, 0.9), 14, 1, 12))
 	right_panel.add_child(status_box)
@@ -919,8 +944,8 @@ func _build_ui() -> void:
 	_build_bar = load("res://src/ui/build_bar.gd").new()
 	_build_bar.pick.connect(_on_build_pick)
 	root.add_child(_build_bar)
-	_build_bar.add_nav("経営", "chart", func() -> void: _open_management_tab(0))
-	_build_bar.add_nav("交通", "elevator", _open_elevator_editor)
+	_build_bar.add_nav("経営", "chart", func() -> void: _open_dashboard(0))
+	_build_bar.add_nav("交通", "elevator", _toggle_ev_panel)
 	_build_bar.add_nav("分析", "eye", func() -> void: _open_management_tab(3))
 	_build_bar.add_nav("イベント", "star", func() -> void: _open_management_tab(5))
 	_build_bar.add_nav("遊び方", "book", _open_help)
@@ -2377,6 +2402,10 @@ func _floor_list_text(floors: Array) -> String:
 
 func _on_world_replaced() -> void:
 	_autosave_elapsed = 0.0
+	_last_report_day = -1
+	for panel in [_ev_panel, _dashboard, _daily_report]:
+		if is_instance_valid(panel):
+			panel.hide()
 	_toast_queue.clear()
 	_toast_seen.clear()
 	if Game.sim != null:
@@ -3059,6 +3088,7 @@ func _draw_world() -> void:
 	_world_view.draw_string(ThemeDB.fallback_font, Vector2(20.0, 28.0), "正面断面 / 1セル=4m", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, caption_color)
 	_draw_floor_labels()
 	_draw_guide_callout()
+	_draw_ev_overlay()
 	_world_view.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -3138,6 +3168,7 @@ func _refresh() -> void:
 	var sim = Game.sim
 	if is_instance_valid(_management_window) and _management_window.visible and sim.time_ms - _last_management_refresh_ms >= 60_000:
 		_refresh_management_window()
+	_refresh_overlay_panels()
 	_floor_selector.min_value = sim.min_floor
 	_floor_selector.max_value = sim.max_floor
 	if int(_floor_selector.value) == 0:
@@ -3151,7 +3182,8 @@ func _refresh() -> void:
 		var latest_report: Dictionary = sim.reports[-1]
 		var latest_profit := int(latest_report.get("operatingProfit", 0))
 		var profit_sign := "−" if latest_profit < 0 else "+"
-		_profit_label.text = _format_localized("Day %d  %s¥%s", [int(latest_report.get("day", 0)), profit_sign, _format_yen(absi(latest_profit))])
+		_profit_label.text = "%s¥%s" % [profit_sign, _format_yen(absi(latest_profit))]
+		_profit_label.tooltip_text = _format_localized("Day %d の営業利益", [int(latest_report.get("day", 0))])
 	_population_label.text = _format_localized("%d人（館内 %d）", [sim.population(), sim.people_in_building()])
 	_rank_label.text = "★ %d" % int(sim.rank)
 	if _facility_card_rank != int(sim.rank):
@@ -3514,7 +3546,7 @@ func _on_guide_try(step_id: String) -> void:
 			_build_bar.highlight("", "", "food")
 			_status_label.text = "飲食カテゴリから店を選んで、床の上に置いてください。"
 		"T08":
-			_open_management_tab(0)
+			_open_dashboard(0)
 		"T09":
 			_save_game()
 
@@ -3783,3 +3815,175 @@ func _panel_toggle_icon(side: String) -> Control:
 		var column := Rect2(frame.position, Vector2(7, 18)) if side == "left" else Rect2(Vector2(frame.end.x - 7, frame.position.y), Vector2(7, 18))
 		glyph.draw_rect(column, Color("#CFEAF8")))
 	return glyph
+
+
+## Mockup screens layered over the world view: management dashboard and the daily report.
+## Both are read-only views of Game.sim; the EV panel lives in the right column.
+func _build_overlay_panels() -> void:
+	_dashboard = load("res://src/ui/dashboard_panel.gd").new()
+	_dashboard.visible = false
+	_dashboard.open_details.connect(_open_management_tab)
+	_dashboard.open_report.connect(func(day: int) -> void:
+		_dashboard.hide()
+		_show_daily_report(day))
+	_dashboard.open_traffic.connect(func() -> void:
+		_dashboard.hide()
+		_show_ev_panel())
+	_dashboard.pick_build.connect(func(kind: String, id: String) -> void:
+		_dashboard.hide()
+		var definition: Dictionary = Game.sim.definitions.get(id, {})
+		_build_bar.highlight(kind, id, str(definition.get("category", "basic")))
+		_on_build_pick(kind, id))
+	_game_root.add_child(_dashboard)
+	_daily_report = load("res://src/ui/daily_report_panel.gd").new()
+	_daily_report.visible = false
+	_daily_report.open_events.connect(func() -> void: _open_management_tab(5))
+	_daily_report.open_traffic.connect(func() -> void:
+		_daily_report.hide()
+		_show_ev_panel())
+	_game_root.add_child(_daily_report)
+	_world_view.resized.connect(_layout_overlays)
+	_world_view.visibility_changed.connect(_layout_overlays)
+
+
+## Mockup placement: the dashboard spans the world view and the right column, the daily report sits
+## over the left column. Both stay between the header and the build bar.
+func _layout_overlays() -> void:
+	if not is_instance_valid(_dashboard) or not is_instance_valid(_world_view):
+		return
+	var world := _world_view.get_global_rect()
+	_overlay_layout_rect = world
+	var screen := _game_root.get_global_rect()
+	var top := world.position.y + 8.0
+	var height := world.size.y - 16.0
+	if height < 360.0:  # tiny world view at high UI scale: also cover the build bar while open
+		height = screen.end.y - top - 8.0
+	# On narrow screens (high UI scale) the dashboard also covers the left column instead of overflowing.
+	var dashboard_left := minf(world.position.x + 8.0, screen.end.x - _dashboard.get_combined_minimum_size().x - 8.0)
+	dashboard_left = maxf(8.0, dashboard_left)
+	_dashboard.position = Vector2(dashboard_left, top)
+	_dashboard.size = Vector2(screen.end.x - dashboard_left - 8.0, height)
+	var report_width := minf(620.0, screen.size.x - 16.0)
+	_daily_report.position = Vector2(8.0, top)
+	_daily_report.size = Vector2(report_width, height)
+	_overlay_sizes = [_dashboard.size, Vector2(report_width, height)]
+
+
+func _open_dashboard(tab_index: int = 0) -> void:
+	if not is_instance_valid(_dashboard):
+		return
+	_layout_overlays()
+	_dashboard.visible = true
+	_dashboard.show_tab(tab_index)
+	if tab_index == 0:
+		Game.mark_tutorial_step("T08")
+	_refresh_tutorial()
+
+
+func _toggle_ev_panel() -> void:
+	if is_instance_valid(_ev_panel) and _ev_panel.visible:
+		_ev_panel.hide()
+		_world_view.queue_redraw()
+		return
+	_show_ev_panel()
+
+
+func _show_ev_panel() -> void:
+	if not is_instance_valid(_ev_panel):
+		return
+	_ev_panel.visible = true
+	_ev_panel.select_shaft(_ev_panel.selected_shaft_id)
+	if Game.sim.shafts.is_empty():
+		_status_label.text = "管理できるEVがありません。「増設を検討」からEVを建設してください。"
+	_world_view.queue_redraw()
+
+
+func _open_elevator_details(shaft_id: int) -> void:
+	_bind_shafts()
+	for index in _shaft_selector.item_count:
+		if int(_shaft_selector.get_item_metadata(index)) == shaft_id:
+			_shaft_selector.select(index)
+			_refresh_elevator_editor()
+			break
+	_open_elevator_editor()
+
+
+func _show_daily_report(day: int) -> void:
+	_layout_overlays()
+	if is_instance_valid(_daily_report):
+		_daily_report.show_day(day)
+		_layout_overlays.call_deferred()
+
+
+## Called from _refresh. Pops the daily report once per newly closed day (compares the last closed day,
+## because sim.reports is capped at 30). A load or new world only records the current day.
+func _refresh_overlay_panels() -> void:
+	var sim = Game.sim
+	if is_instance_valid(_ev_panel) and _ev_panel.visible and Time.get_ticks_msec() - _ev_refresh_ms >= 250:
+		_ev_refresh_ms = Time.get_ticks_msec()
+		_ev_panel.refresh()
+	if is_instance_valid(_dashboard) and _dashboard.visible:
+		_dashboard.refresh()
+	# Autowrapped labels report a huge minimum height before their first layout, which grows the panel;
+	# re-apply the target size until it sticks.
+	if (_dashboard.visible or _daily_report.visible) and (_world_view.get_global_rect() != _overlay_layout_rect or _dashboard.size != _overlay_sizes[0] or _daily_report.size != _overlay_sizes[1]):
+		_layout_overlays()
+	var last_day := 0 if sim.reports.is_empty() else int(sim.reports[-1].day)
+	if _last_report_day < 0:
+		_last_report_day = last_day
+		return
+	if last_day > _last_report_day:
+		_last_report_day = last_day
+		_show_daily_report(last_day)
+
+
+## Highlights the shaft selected in the EV panel, its stops and the people waiting on each floor.
+func _draw_ev_overlay() -> void:
+	if not is_instance_valid(_ev_panel) or not _ev_panel.visible or Game.sim == null:
+		return
+	var shaft_id: int = _ev_panel.selected_shaft_id
+	if not Game.sim.shafts.has(shaft_id):
+		return
+	var shaft: Dictionary = Game.sim.shafts[shaft_id]
+	_world_view.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var center_x := _world_view.size.x / 2.0
+	var to_screen := func(world: Vector2) -> Vector2: return world * _camera_zoom + _camera_offset
+	var left := center_x + (float(shaft.x) - 32.0) * 24.0
+	var top_left: Vector2 = to_screen.call(Vector2(left - 4.0, _floor_base_line(int(shaft.top)) - 60.0))
+	var bottom_right: Vector2 = to_screen.call(Vector2(left + 52.0, _floor_base_line(int(shaft.bottom)) - 4.0))
+	var column := Rect2(top_left, bottom_right - top_left)
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 300.0)
+	_world_view.draw_rect(column, Color(0.26, 0.73, 0.91, 0.1 + 0.06 * pulse))
+	_world_view.draw_rect(column.grow(2.0), Color(0.5, 0.9, 1.0, 0.35 + 0.3 * pulse), false, 3.0)
+	var font := ThemeDB.fallback_font
+	var ids: Array = Game.sim.shafts.keys()
+	ids.sort()
+	var tag := "EV-%d" % (ids.find(shaft_id) + 1)
+	var tag_rect := Rect2(Vector2(column.get_center().x - 34.0, column.position.y - 30.0), Vector2(68, 26))
+	_world_view.draw_style_box(UiTheme.box(Color("#0f3a52"), Color("#80D9FF"), 6, 2, 0), tag_rect)
+	_world_view.draw_string(font, tag_rect.position + Vector2(0, 19), tag, HORIZONTAL_ALIGNMENT_CENTER, tag_rect.size.x, 15, Color.WHITE)
+	var stats: Dictionary = Game.sim.transport.shaft_stats(shaft_id)
+	var per_floor: Dictionary = stats.get("perFloor", {})
+	var stops: Array = _ev_panel.draft_stops
+	for floor_number in range(int(shaft.bottom), int(shaft.top) + 1):
+		if floor_number == 0:
+			continue
+		var mid: Vector2 = to_screen.call(Vector2(left + 24.0, _floor_base_line(floor_number) - 32.0))
+		if stops.has(floor_number):
+			_world_view.draw_circle(Vector2(column.end.x + 10.0, mid.y), 6.0, Color("#80D9FF"))
+			_world_view.draw_circle(Vector2(column.end.x + 10.0, mid.y), 3.0, Color.WHITE)
+		else:
+			_world_view.draw_line(Vector2(column.end.x + 5.0, mid.y), Vector2(column.end.x + 15.0, mid.y), Color(1, 1, 1, 0.35), 2.0)
+		var queue: Dictionary = per_floor.get(floor_number, {})
+		var waiting := int(queue.get("up", 0)) + int(queue.get("down", 0))
+		if waiting <= 0:
+			continue
+		var text := Locale.translate_text("待ち %d人") % waiting
+		var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 36.0
+		var bubble := Rect2(Vector2(column.position.x - width - 10.0, mid.y - 14.0), Vector2(width, 28))
+		var heavy := waiting >= int(shaft.capacity)
+		var border := UiTheme.DANGER if heavy else Color("#F2C96B")
+		_world_view.draw_style_box(UiTheme.box(Color(0.05, 0.1, 0.2, 0.92), border, 8, 2, 0), bubble)
+		_world_view.draw_colored_polygon(PackedVector2Array([Vector2(bubble.end.x, mid.y - 6.0), Vector2(bubble.end.x + 8.0, mid.y), Vector2(bubble.end.x, mid.y + 6.0)]), border)
+		Icons.paint(_world_view, "people", Rect2(bubble.position + Vector2(6, 5), Vector2(18, 18)), border, 1.5)
+		_world_view.draw_string(font, bubble.position + Vector2(28, 20), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)

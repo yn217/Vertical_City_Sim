@@ -33,6 +33,8 @@ func _run() -> void:
 	root.get_texture().get_image().save_png(out_dir + "/game.png")
 	if args.size() > 2 and args[2] == "flow":
 		await capture_flow(main, out_dir)
+	elif args.size() > 2 and args[2] == "screens":
+		await capture_screens(main, out_dir)
 	print("saved ", ProjectSettings.globalize_path(out_dir))
 	quit(0)
 
@@ -56,3 +58,40 @@ func capture_flow(main: Node, out_dir: String) -> void:
 	main._refresh()
 	await frames(6)
 	root.get_texture().get_image().save_png(out_dir + "/after_t03.png")
+
+
+## "-- out_dir WxH screens": builds a small tower, runs three in-game days plus a morning rush headlessly
+## and saves report.png (daily report popped by the day close), ev.png and dashboard.png with real data.
+func capture_screens(main: Node, out_dir: String) -> void:
+	var game: Node = root.get_node("Game")
+	game.skip_tutorial()
+	main._refresh_guide()
+	for f in range(2, 7):
+		game.submit_command("BuildFloor", {"floor": f, "xStart": 24, "xEnd": 39})
+	game.submit_command("BuildElevator", {"x": 36, "minFloor": 1, "maxFloor": 6, "stops": [1, 2, 3, 4, 5, 6]})
+	for placement in [["office", 2], ["office", 3], ["cafe", 4], ["office", 5], ["apartment", 6]]:
+		game.submit_command("PlaceFacility", {"definitionId": placement[0], "x": 24, "floor": placement[1]})
+	game.submit_command("PlaceFacility", {"definitionId": "power", "x": 30, "floor": 2})
+	main._refresh()
+	var sim = game.sim
+	var target_ms: int = 3 * sim.DAY_MS + 8 * 3_600_000 + 30 * 60_000
+	while sim.time_ms < target_ms:
+		sim.step_second()
+	main._fit_initial_site()
+	main._refresh()
+	await frames(4)
+	main._refresh()
+	await frames(6)
+	root.get_texture().get_image().save_png(out_dir + "/report.png")
+	main._daily_report.hide()
+	main._show_ev_panel()
+	main._refresh()
+	await frames(10)
+	root.get_texture().get_image().save_png(out_dir + "/ev.png")
+	main._ev_panel.hide()
+	main._open_dashboard(0)
+	main._refresh()
+	await frames(4)
+	main._refresh()
+	await frames(6)
+	root.get_texture().get_image().save_png(out_dir + "/dashboard.png")
