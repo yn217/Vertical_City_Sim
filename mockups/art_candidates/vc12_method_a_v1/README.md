@@ -62,6 +62,12 @@ OpenAIの2026-01-01発効Terms of Useは、法令の許す範囲で利用者がO
 
 空の `fg` は `data/spec/facility_assets_v04.json` の代表家具ゾーンが全て `bg` であることに合わせたもの。椅子/ソファの前景範囲を決定したものではない。夜間候補は昼画像の全画素を置換する機械的な全室差し替えで、窓だけの意味的ライトマスクではない。候補のレイヤー分割実験であり、正式manifest、runtime登録、画風/権利承認、閉店レイヤーを含まない。
 
+### ロビーソファの前景遮蔽サンプル
+
+`build_foreground_occlusion_candidate.py` は既存のlobby画像とソファ素材を同じSVG crop/倍率で再描画し、ソファ下部の候補マスクを `foreground_review/lobby_sofa_fg_candidate.png` に分離する。Anima/Koharu walk v7をbgとfgの間に置いた比較では、fgがキャラクターの非透明画素311点と重なる。床線y=144はfgから除外した。
+
+これは `FACILITY_ASSET_LAYOUT_SPEC.md` の「着席は専用スプライトと椅子前景」という描画順を目視検討するサンプル。歩行中スプライトを代用しているため着席動作を表現せず、下部の水平マスク、座標、椅子の選定も未承認。現在の家具ゾーンJSONを変更せず、runtime登録・ART-08合格として扱わない。
+
 ## 会社員歩行サイクル候補
 
 `generate_walk_candidate.py` は既存のComfyUI参照workflow設定（Anima Base、KoharuキャラクターLoRA、Anima style LoRA）を読み、別ディレクトリへ8フレームの96×96 RGBA右向き歩行シートを生成する。`generate_pose_controlled_walk.py` はさらにAnima LLLite pose controlとDWPose形式の手描きガイドを使う。v1〜v4は `character_walk_candidate*/` に比較用として保存し、各マニフェストにseed、prompt、設定、alpha範囲、SHA-256を記録する。全版で足元y=88・横中央アンカーを検査した。
