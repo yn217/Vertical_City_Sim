@@ -60,7 +60,7 @@ OpenAIの2026-01-01発効Terms of Useは、法令の許す範囲で利用者がO
 
 参照画像の服装から変更した既存立ち絵（紺色の都市運営 blazer）と歩行v6（チャコール色パンツスーツ）の衣装差を解消するため、pose-controlled歩行生成スクリプトの衣装指示を立ち絵に合わせ、v7を生成した。Anima Base + KoharuキャラクターLoRA 0.8、style LoRA 0、Anima-LLLite pose control 0.9を使用。DWPose形式ガイド8種、96×96フレーム8枚、足元y=88/中心x=48、比較用スプライトシートを保存。候補フォルダのmanifestにprompt/seed/settings/hashを記録する。施設5種の25/50/100%縮尺、8フレームGIF、9人3階×3室レビューも作成。目視では衣装が立ち絵案へ近づいた。25%縮尺では人物が小さく、髪/顔のフレーム間一貫性、ループ品質、画風/権利は未承認。候補はruntime未登録。
 
-権利確認（2026-11-26）: Anima/Anima-LLLiteのモデル重みは非商用ライセンスだが、Animaのモデルカードは生成出力の商用利用を認める。TOKYO6の公式ガイドラインは小春六花の非商用二次創作の公開/配布を認め、法人利用やその他の商用利用には別途許諾を求める。使用したKoharuキャラクターLoRAはローカルファイルのSHA-256/名称による公開検索で一致元を特定できなかった。第三者ミラーが示すCivitAI 153564はSD 1.5ベースと記載され、Anima用のローカルファイルと同一とは確認できないため、そのライセンスを転用しない。正確な利用条件は未確認。候補画像の商用採用は未承認とし、モデル重みはリポジトリ/ゲームへ含めない。詳細は `assets/characters/koharu_rikka/manifest.json` の `rightsReview.characterLora.sourceVerification` を参照。
+権利確認（2026-11-27再点検）: Anima/Anima-LLLiteのモデル重みは非商用ライセンスだが、Animaのモデルカードは生成出力の商用利用を認める。TOKYO6の公式ガイドラインは小春六花の非商用二次創作の公開/配布を認め、法人利用やその他の商用利用には別途許諾を求める。使用したKoharuキャラクターLoRAはローカルファイルのSHA-256/名称による公開検索で一致元を特定できなかった。ローカルsafetensorsヘッダーの119,064 byteを再読し、`format=pt`以外の作者/ライセンス情報がないことも確認した。第三者ミラーが示すCivitAI 153564はSD 1.5ベースと記載され、Anima用のローカルファイルと同一とは確認できないため、そのライセンスを転用しない。正確な利用条件は未確認。候補画像の商用採用は未承認とし、モデル重みはリポジトリ/ゲームへ含めない。詳細は `assets/characters/koharu_rikka/manifest.json` の `rightsReview.characterLora.sourceVerification` を参照。
 
 ## 入口・家具の座標レビュー
 

@@ -26,13 +26,16 @@
       "safetensorsMetadata": {
         "format": "pt",
         "author": null,
-        "license": null
+        "license": null,
+        "checkedOn": "2026-11-27",
+        "headerBytes": 119064,
+        "headerFields": ["format"]
       },
       "license": "unidentified; local safetensors metadata has no model card, author, or license field; web search did not verify the exact file against a source listing",
       "commercialPermission": "not_verified",
       "sourceVerification": {
-        "checkedOn": "2026-11-26",
-        "exactFilenameSearch": "No publicly indexed exact match found for Koharu-Koharu-epoch100.safetensors or its local content SHA-256.",
+        "checkedOn": "2026-11-27",
+        "exactFilenameSearch": "Repeated search on 2026-11-27 found no publicly indexed exact match for Koharu-Koharu-epoch100.safetensors or local content SHA-256 d7b8ffe2fb9a19f0a98a566301041e5d81b095138ae744bb6655c5aa1139616d.",
         "candidateListing": "A third-party mirror points to CivitAI model 153564 for a Koharu Rikka LoRA and describes an SD 1.5 base; the local file is configured with Anima and its SHA-256 was not matched to that listing.",
         "disposition": "Do not infer that the mirrored listing licenses or identifies the local file; original source and license remain unverified.",
         "mirrorReference": "https://pixai.art/en/model/1688191279638345770",
