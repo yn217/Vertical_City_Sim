@@ -22,6 +22,12 @@
     "characterLora": {
       "file": "Koharu-Koharu-epoch100.safetensors",
       "sha256": "d7b8ffe2fb9a19f0a98a566301041e5d81b095138ae744bb6655c5aa1139616d",
+      "localFilenameWithMatchingSha256": "koharu-char-epoch100.safetensors",
+      "safetensorsMetadata": {
+        "format": "pt",
+        "author": null,
+        "license": null
+      },
       "license": "unidentified; local safetensors metadata has no model card, author, or license field",
       "commercialPermission": "not_verified"
     },
