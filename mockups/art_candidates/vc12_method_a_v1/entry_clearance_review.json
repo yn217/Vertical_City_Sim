@@ -1,0 +1,161 @@
+{
+  "schemaVersion": 1,
+  "purpose": "VC-12 ART-04 design-space evidence for non-runtime prototypes",
+  "result": "pass_design_coordinates_only",
+  "interpretation": "The entrance anchor matches a spec walk node and all activity slots are reachable in the spec graph; furniture guide rectangles and rendered target boxes stay to the right of the candidate's 0..96px entrance reserve. This does not prove rendered alpha-pixel clearance, game runtime pathing, front-depth occlusion, or ART-04 acceptance.",
+  "facilities": [
+    {
+      "facilityId": "lobby",
+      "entranceAnchorPx": {
+        "x": 64,
+        "y": 144
+      },
+      "entranceNodeId": "f0_left",
+      "reservedEntranceBandXHalfOpenPx": [
+        0,
+        96
+      ],
+      "doorFrameRectPx": [
+        45,
+        108,
+        38,
+        36
+      ],
+      "minimumFurnitureZoneX": 96,
+      "minimumRenderedFurnitureTargetX": 105,
+      "minimumGapFromDoorFrameRightPx": 13,
+      "activitySlotIds": [
+        "f0_slot0",
+        "f0_slot1",
+        "f0_slot2"
+      ],
+      "activitySlotsReachableInSpecWalkGraph": true,
+      "allFurnitureZonesOutsideReservedEntranceBand": true,
+      "allRenderedFurnitureTargetsOutsideReservedEntranceBand": true,
+      "renderedPreviewSha256": "0730b3df94392be83993feb78cba2a3b02fec25cb6c5ef163344723c37ac0fc1"
+    },
+    {
+      "facilityId": "office",
+      "entranceAnchorPx": {
+        "x": 64,
+        "y": 144
+      },
+      "entranceNodeId": "f0_left",
+      "reservedEntranceBandXHalfOpenPx": [
+        0,
+        96
+      ],
+      "doorFrameRectPx": [
+        45,
+        108,
+        38,
+        36
+      ],
+      "minimumFurnitureZoneX": 96,
+      "minimumRenderedFurnitureTargetX": 112,
+      "minimumGapFromDoorFrameRightPx": 13,
+      "activitySlotIds": [
+        "f0_slot0",
+        "f0_slot1",
+        "f0_slot2",
+        "f0_slot3"
+      ],
+      "activitySlotsReachableInSpecWalkGraph": true,
+      "allFurnitureZonesOutsideReservedEntranceBand": true,
+      "allRenderedFurnitureTargetsOutsideReservedEntranceBand": true,
+      "renderedPreviewSha256": "a8ba350fca9736ff114cc628802548efcd8531ea91d974673c4525eac1220ea7"
+    },
+    {
+      "facilityId": "apartment",
+      "entranceAnchorPx": {
+        "x": 64,
+        "y": 144
+      },
+      "entranceNodeId": "f0_left",
+      "reservedEntranceBandXHalfOpenPx": [
+        0,
+        96
+      ],
+      "doorFrameRectPx": [
+        45,
+        108,
+        38,
+        36
+      ],
+      "minimumFurnitureZoneX": 96,
+      "minimumRenderedFurnitureTargetX": 108,
+      "minimumGapFromDoorFrameRightPx": 13,
+      "activitySlotIds": [
+        "f0_slot0",
+        "f0_slot1",
+        "f0_slot2",
+        "f0_slot3",
+        "f0_slot4"
+      ],
+      "activitySlotsReachableInSpecWalkGraph": true,
+      "allFurnitureZonesOutsideReservedEntranceBand": true,
+      "allRenderedFurnitureTargetsOutsideReservedEntranceBand": true,
+      "renderedPreviewSha256": "573024650224e83e9ca6229dd223ca29a7f5d0d61fe3169296a6374fc061afdc"
+    },
+    {
+      "facilityId": "convenience",
+      "entranceAnchorPx": {
+        "x": 64,
+        "y": 144
+      },
+      "entranceNodeId": "f0_left",
+      "reservedEntranceBandXHalfOpenPx": [
+        0,
+        96
+      ],
+      "doorFrameRectPx": [
+        45,
+        108,
+        38,
+        36
+      ],
+      "minimumFurnitureZoneX": 96,
+      "minimumRenderedFurnitureTargetX": 105,
+      "minimumGapFromDoorFrameRightPx": 13,
+      "activitySlotIds": [
+        "f0_slot0",
+        "f0_slot1",
+        "f0_slot2"
+      ],
+      "activitySlotsReachableInSpecWalkGraph": true,
+      "allFurnitureZonesOutsideReservedEntranceBand": true,
+      "allRenderedFurnitureTargetsOutsideReservedEntranceBand": true,
+      "renderedPreviewSha256": "891dfc5d062ba9b71d1e17845c01f5cc71a5014380aa339c06f3d99e5cd75f6f"
+    },
+    {
+      "facilityId": "cafe",
+      "entranceAnchorPx": {
+        "x": 64,
+        "y": 144
+      },
+      "entranceNodeId": "f0_left",
+      "reservedEntranceBandXHalfOpenPx": [
+        0,
+        96
+      ],
+      "doorFrameRectPx": [
+        45,
+        108,
+        38,
+        36
+      ],
+      "minimumFurnitureZoneX": 96,
+      "minimumRenderedFurnitureTargetX": 105,
+      "minimumGapFromDoorFrameRightPx": 13,
+      "activitySlotIds": [
+        "f0_slot0",
+        "f0_slot1",
+        "f0_slot2"
+      ],
+      "activitySlotsReachableInSpecWalkGraph": true,
+      "allFurnitureZonesOutsideReservedEntranceBand": true,
+      "allRenderedFurnitureTargetsOutsideReservedEntranceBand": true,
+      "renderedPreviewSha256": "bb5450da676779953e22155257be6acca7d06a631294cf7ffb9b33d5a590772d"
+    }
+  ]
+}
