@@ -12,6 +12,8 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent
 OUTPUT = ROOT / "grid_review"
+REPO_ROOT = ROOT.parents[2]
+FACILITY_SPEC = REPO_ROOT / "data/spec/facility_assets_v04.json"
 SEAM_OVERLAP_PX = 5
 FLOOR_HEIGHT_PX = 160
 ROWS = [
@@ -49,8 +51,75 @@ def compose_row(room_ids: list[str]) -> tuple[Image.Image, dict]:
     return row, {"rooms": placements, "seamsPx": seams, "sizePx": list(row.size)}
 
 
+def walk_connectivity(spec: dict) -> dict:
+    assets = {asset["id"]: asset for asset in spec["assets"]}
+    floor_results = []
+    for floor_index, room_ids in enumerate(ROWS):
+        placed = []
+        total_slots = 0
+        for column_index, room_id in enumerate(room_ids):
+            asset = assets[room_id]
+            entrance = asset["entrances"][0]
+            entry_nodes = [
+                node
+                for node in asset["walkNodes"]
+                if node["xPx"] == entrance["xPx"]
+                and node["floorTopIndex"] == entrance["floorTopIndex"]
+            ]
+            if len(entry_nodes) != 1:
+                raise ValueError(f"{room_id}: expected one entrance walk node, got {len(entry_nodes)}")
+            entry_id = entry_nodes[0]["id"]
+            graph: dict[str, list[str]] = {}
+            for link in asset["walkLinks"]:
+                if link.get("kind") != "walk":
+                    continue
+                graph.setdefault(link["from"], []).append(link["to"])
+                graph.setdefault(link["to"], []).append(link["from"])
+            reached = {entry_id}
+            queue = [entry_id]
+            for current in queue:
+                for neighbor in graph.get(current, []):
+                    if neighbor not in reached:
+                        reached.add(neighbor)
+                        queue.append(neighbor)
+            slots = asset["activitySlots"]
+            unreachable = [slot["id"] for slot in slots if slot["id"] not in reached]
+            if unreachable:
+                raise ValueError(f"{room_id}: activity slots unreachable from entrance: {unreachable}")
+            placed.append(
+                {
+                    "moduleId": f"floor{floor_index}_column{column_index}_{room_id}",
+                    "facilityId": room_id,
+                    "entranceNodeId": entry_id,
+                    "reachableActivitySlotIds": [slot["id"] for slot in slots],
+                }
+            )
+            total_slots += len(slots)
+        floor_results.append(
+            {
+                "gridRowIndex": floor_index,
+                "virtualPublicCorridorNodeId": f"floor{floor_index}_public_corridor",
+                "corridorConnections": [item["moduleId"] for item in placed],
+                "placedModules": placed,
+                "activitySlotCount": total_slots,
+                "result": "pass_design_graph_only",
+            }
+        )
+    return {
+        "source": "data/spec/facility_assets_v04.json",
+        "model": "Each public entrance joins its displayed floor's virtual corridor; each module's walk graph is traversed from the spec entrance node.",
+        "scope": "candidate layout/spec graph only; does not validate runtime pathfinding, collisions, pixels, or game acceptance",
+        "floors": floor_results,
+        "placedModuleCount": sum(len(floor["placedModules"]) for floor in floor_results),
+        "activitySlotCount": sum(floor["activitySlotCount"] for floor in floor_results),
+        "result": "pass_design_graph_only",
+    }
+
+
 def main() -> None:
     OUTPUT.mkdir(parents=True, exist_ok=True)
+    spec = json.loads(FACILITY_SPEC.read_text(encoding="utf-8"))
+    connectivity = walk_connectivity(spec)
     max_width = max(sum(load_room(room_id).width for room_id in row) - 2 * SEAM_OVERLAP_PX for row in ROWS)
     review = Image.new("RGB", (max_width, FLOOR_HEIGHT_PX * len(ROWS)), BACKGROUND)
     row_metadata = []
@@ -91,9 +160,10 @@ def main() -> None:
             "floorLineColor": list(FLOOR_TOP),
             "sharedWallPixelsVerified": seams_checked,
             "pixelCheck": "PASS",
+            "walkConnectivity": connectivity,
         },
         "pngSha256": hashlib.sha256(png_path.read_bytes()).hexdigest(),
-        "acceptance": "not accepted; zoom, entrance-flow routing, art direction, rights, night/closed layers, and runtime integration remain open",
+        "acceptance": "not accepted; visual entrance-flow/zoom review, art direction, rights, night/closed layers, and runtime integration remain open",
     }
     (OUTPUT / "grid_review_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"PASS {png_path.name}: {review.width}x{review.height}; {seams_checked} shared-wall pixels; {len(ROWS)} rows")

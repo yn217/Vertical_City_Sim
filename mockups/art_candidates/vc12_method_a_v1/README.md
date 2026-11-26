@@ -46,7 +46,7 @@ OpenAIの2026-01-01発効Terms of Useは、法令の許す範囲で利用者がO
 
 `structure/build_elevator_motion_review.py` は3階分のシャフトにかごを移動させ、到着階だけ扉を開けるGIFと4状態のキーフレーム比較を作る。床線はy=144/304/464、かご下端は各停止階の床線へ合わせた。局所確認では到着時のかご視認、閉扉中の非停止階、PNG/GIF寸法/hashを確認。これは手続き候補の合成で、シミュレーション状態や実ゲームのかご補間を検証しない。扉/かご/床レイヤーのruntime登録、EV実機/論理接続、画風承認は未完了。
 
-`build_grid_review.py` は3室連結を3階分並べた `grid_review/same_mixed_three_floor_3x3.png` を生成する。1階は同一lobbyの3連結、2階はlobby/office/apartment、3階はconvenience/cafe/officeで、部屋はカタログ寸法のまま隣接境界柱を5px重ねる。共有柱816pxと床線をピクセル検査し、プレビューを目視した。これは境界の構造レビュー用で、施設入口から論理ノードへの到達検査、25/50/100%視認、画風承認を含むART-05合格証拠ではない。
+`build_grid_review.py` は3室連結を3階分並べた `grid_review/same_mixed_three_floor_3x3.png` を生成する。1階は同一lobbyの3連結、2階はlobby/office/apartment、3階はconvenience/cafe/officeで、部屋はカタログ寸法のまま隣接境界柱を5px重ねる。共有柱816pxと床線をピクセル検査する。追加で、各配置モジュールの仕様入口からwalkLinksを探索し、各階の仮想公開通路へ入口を接続した設計グラフ上で、9配置/31活動位置すべての到達可能性を確認しmanifestへ記録する。この検査は候補の論理グラフに限られ、実画面の歩行経路/衝突、25/50/100%視認、画風承認を含むART-05合格証拠ではない。
 
 ## 会社員歩行サイクル候補
 

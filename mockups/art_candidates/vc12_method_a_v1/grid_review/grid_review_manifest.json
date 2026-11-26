@@ -119,8 +119,151 @@
       91
     ],
     "sharedWallPixelsVerified": 816,
-    "pixelCheck": "PASS"
+    "pixelCheck": "PASS",
+    "walkConnectivity": {
+      "source": "data/spec/facility_assets_v04.json",
+      "model": "Each public entrance joins its displayed floor's virtual corridor; each module's walk graph is traversed from the spec entrance node.",
+      "scope": "candidate layout/spec graph only; does not validate runtime pathfinding, collisions, pixels, or game acceptance",
+      "floors": [
+        {
+          "gridRowIndex": 0,
+          "virtualPublicCorridorNodeId": "floor0_public_corridor",
+          "corridorConnections": [
+            "floor0_column0_lobby",
+            "floor0_column1_lobby",
+            "floor0_column2_lobby"
+          ],
+          "placedModules": [
+            {
+              "moduleId": "floor0_column0_lobby",
+              "facilityId": "lobby",
+              "entranceNodeId": "f0_left",
+              "reachableActivitySlotIds": [
+                "f0_slot0",
+                "f0_slot1",
+                "f0_slot2"
+              ]
+            },
+            {
+              "moduleId": "floor0_column1_lobby",
+              "facilityId": "lobby",
+              "entranceNodeId": "f0_left",
+              "reachableActivitySlotIds": [
+                "f0_slot0",
+                "f0_slot1",
+                "f0_slot2"
+              ]
+            },
+            {
+              "moduleId": "floor0_column2_lobby",
+              "facilityId": "lobby",
+              "entranceNodeId": "f0_left",
+              "reachableActivitySlotIds": [
+                "f0_slot0",
+                "f0_slot1",
+                "f0_slot2"
+              ]
+            }
+          ],
+          "activitySlotCount": 9,
+          "result": "pass_design_graph_only"
+        },
+        {
+          "gridRowIndex": 1,
+          "virtualPublicCorridorNodeId": "floor1_public_corridor",
+          "corridorConnections": [
+            "floor1_column0_lobby",
+            "floor1_column1_office",
+            "floor1_column2_apartment"
+          ],
+          "placedModules": [
+            {
+              "moduleId": "floor1_column0_lobby",
+              "facilityId": "lobby",
+              "entranceNodeId": "f0_left",
+              "reachableActivitySlotIds": [
+                "f0_slot0",
+                "f0_slot1",
+                "f0_slot2"
+              ]
+            },
+            {
+              "moduleId": "floor1_column1_office",
+              "facilityId": "office",
+              "entranceNodeId": "f0_left",
+              "reachableActivitySlotIds": [
+                "f0_slot0",
+                "f0_slot1",
+                "f0_slot2",
+                "f0_slot3"
+              ]
+            },
+            {
+              "moduleId": "floor1_column2_apartment",
+              "facilityId": "apartment",
+              "entranceNodeId": "f0_left",
+              "reachableActivitySlotIds": [
+                "f0_slot0",
+                "f0_slot1",
+                "f0_slot2",
+                "f0_slot3",
+                "f0_slot4"
+              ]
+            }
+          ],
+          "activitySlotCount": 12,
+          "result": "pass_design_graph_only"
+        },
+        {
+          "gridRowIndex": 2,
+          "virtualPublicCorridorNodeId": "floor2_public_corridor",
+          "corridorConnections": [
+            "floor2_column0_convenience",
+            "floor2_column1_cafe",
+            "floor2_column2_office"
+          ],
+          "placedModules": [
+            {
+              "moduleId": "floor2_column0_convenience",
+              "facilityId": "convenience",
+              "entranceNodeId": "f0_left",
+              "reachableActivitySlotIds": [
+                "f0_slot0",
+                "f0_slot1",
+                "f0_slot2"
+              ]
+            },
+            {
+              "moduleId": "floor2_column1_cafe",
+              "facilityId": "cafe",
+              "entranceNodeId": "f0_left",
+              "reachableActivitySlotIds": [
+                "f0_slot0",
+                "f0_slot1",
+                "f0_slot2"
+              ]
+            },
+            {
+              "moduleId": "floor2_column2_office",
+              "facilityId": "office",
+              "entranceNodeId": "f0_left",
+              "reachableActivitySlotIds": [
+                "f0_slot0",
+                "f0_slot1",
+                "f0_slot2",
+                "f0_slot3"
+              ]
+            }
+          ],
+          "activitySlotCount": 10,
+          "result": "pass_design_graph_only"
+        }
+      ],
+      "placedModuleCount": 9,
+      "activitySlotCount": 31,
+      "result": "pass_design_graph_only"
+    }
   },
   "pngSha256": "0a6bc24a66c3d3e564c48a3c7d3535e3bcc719d77873471e28017615d69f6549",
-  "acceptance": "not accepted; zoom, entrance-flow routing, art direction, rights, night/closed layers, and runtime integration remain open"
+  "acceptance": "not accepted; visual entrance-flow/zoom review, art direction, rights, night/closed layers, and runtime integration remain open"
 }
