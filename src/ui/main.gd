@@ -2,6 +2,7 @@ extends Control
 
 const UiTheme := preload("res://src/ui/ui_theme.gd")
 const Icons := preload("res://src/ui/icons.gd")
+const WorldPainter := preload("res://src/ui/world_painter.gd")
 
 const TUTORIAL_STEPS: Array[Dictionary] = [
 	{"id": "T01", "title": "2Fに連続16セルの床を作る", "help": "床ツールで2Fの空き位置をドラッグします。床を置くセルは支持条件を満たす必要があります。"},
@@ -3008,6 +3009,9 @@ func _draw_world() -> void:
 	_draw_sky_and_city(area, daylight, ground_y * _camera_zoom + _camera_offset.y)
 	_world_view.draw_set_transform(_camera_offset, 0.0, Vector2(_camera_zoom, _camera_zoom))
 	_draw_site(center_x, ground_y, daylight)
+	if not _color_vision_assist:
+		_paint_world_art(center_x, area, daylight, night_amount)
+		return
 	for floor_number in sim.floors:
 		var row: Array = sim.floors[floor_number]
 		var line := _floor_base_line(int(floor_number))
@@ -3987,3 +3991,130 @@ func _draw_ev_overlay() -> void:
 		_world_view.draw_colored_polygon(PackedVector2Array([Vector2(bubble.end.x, mid.y - 6.0), Vector2(bubble.end.x + 8.0, mid.y), Vector2(bubble.end.x, mid.y + 6.0)]), border)
 		Icons.paint(_world_view, "people", Rect2(bubble.position + Vector2(6, 5), Vector2(18, 18)), border, 1.5)
 		_world_view.draw_string(font, bubble.position + Vector2(28, 20), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
+
+
+## Default (non colour-assist) world rendering: procedural stand-in art from WorldPainter until VC-12 assets land.
+## Presentation only; reads Game.sim and never mutates it.
+func _paint_world_art(center_x: float, area: Vector2, daylight: float, night_amount: float) -> void:
+	var sim = Game.sim
+	var line_of := func(floor_number: int) -> float: return _floor_base_line(floor_number)
+	var covered := {}
+	for facility in sim.facilities.values():
+		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
+		for dx in int(definition.widthCells):
+			covered["%d:%d" % [int(facility.floor), int(facility.x) + dx]] = true
+	WorldPainter.paint_shell(_world_view, sim, center_x, line_of, night_amount, covered)
+	if _selected_floor_cell >= 0 and sim.floors.has(_selected_floor_index):
+		var sx := center_x + float(_selected_floor_cell - 32) * 24.0
+		var sline := _floor_base_line(_selected_floor_index)
+		_world_view.draw_rect(Rect2(Vector2(sx - 2.0, sline - 14.0), Vector2(28.0, 16.0)), Color("#d19b4a"), false, 3.0)
+	var facility_ids: Array = sim.facilities.keys()
+	facility_ids.sort()
+	var facility_rects := {}
+	for facility_id in facility_ids:
+		var facility: Dictionary = sim.facilities[facility_id]
+		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
+		var line := _floor_base_line(int(facility.floor))
+		var x := center_x + (float(facility.x) - 32.0) * 24.0
+		var w := float(definition.widthCells) * 24.0
+		var h := float(definition.heightFloors) * 64.0 - 12.0
+		var rect := Rect2(Vector2(x, line - h), Vector2(w, h))
+		facility_rects[int(facility_id)] = rect
+		WorldPainter.paint_facility(_world_view, facility, definition, rect, night_amount, daylight)
+		_world_view.draw_rect(Rect2(rect.position - Vector2(1, 1), rect.size + Vector2(2, 2)), Color(0.12, 0.17, 0.24, 0.9), false, 2.0)
+	for stair in sim.stairs.values():
+		var stair_x := center_x + (float(stair.x) - 32.0) * 24.0 + 12.0
+		WorldPainter.paint_stairs(_world_view, stair_x, _floor_base_line(int(stair.lower)), _floor_base_line(int(stair.upper)), str(stair.get("lifecycle", "Operating")) == "Operating", night_amount)
+	var render_ms := float(sim.time_ms) + Game.interpolation_ms()
+	for shaft in sim.shafts.values():
+		var shaft_x := center_x + (float(shaft.x) - 32.0) * 24.0
+		var car_index: float = sim.transport.car_position(shaft, render_ms)
+		var car_line: float = area.y - 90.0 - car_index * 64.0
+		var riders: int = shaft.get("passengers", []).size()
+		WorldPainter.paint_shaft(_world_view, shaft, shaft_x, line_of, car_line, night_amount, riders)
+	_paint_world_people(center_x, facility_rects, night_amount)
+	for facility_id in facility_ids:
+		var facility: Dictionary = sim.facilities[facility_id]
+		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
+		var rect: Rect2 = facility_rects[int(facility_id)]
+		var name_text := str(definition.get("name", "施設"))
+		var plate_w := minf(rect.size.x - 6.0, ThemeDB.fallback_font.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 10.0)
+		var plate := Rect2(rect.position + Vector2(3.0, 3.0), Vector2(plate_w, 14.0))
+		_world_view.draw_rect(plate, Color(0.06, 0.1, 0.17, 0.72))
+		_world_view.draw_string(ThemeDB.fallback_font, plate.position + Vector2(5.0, 11.0), name_text, HORIZONTAL_ALIGNMENT_LEFT, plate_w - 6.0, 11, Color("#f3f6fa"))
+		if int(facility.id) == _selected_facility_id:
+			_world_view.draw_rect(rect.grow(2.0), Color("#f2c96b"), false, 3.0)
+	_draw_build_preview(center_x)
+	var caption_color := Color("#526a79").lerp(Color("#d7e5f3"), night_amount * 0.9)
+	_world_view.draw_string(ThemeDB.fallback_font, Vector2(20.0, 28.0), "正面断面 / 1セル=4m", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, caption_color)
+	_draw_floor_labels()
+	_draw_guide_callout()
+	_draw_ev_overlay()
+	_world_view.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## People: walkers interpolate toward their current leg, people inside a facility get a stable spot in the room.
+func _paint_world_people(center_x: float, facility_rects: Dictionary, night_amount: float) -> void:
+	var sim = Game.sim
+	var simple := _camera_zoom < 0.55
+	var interp := Game.interpolation_ms() / 1000.0
+	var clock := Time.get_ticks_msec() / 1000.0
+	var room_counts := {}
+	var ids: Array = sim.persons.keys()
+	ids.sort()
+	for person_id in ids:
+		var person: Dictionary = sim.persons[person_id]
+		var state := str(person.state)
+		if state in ["Outside", "Riding", "Boarding"]:
+			continue
+		var line := _floor_base_line(int(person.floor))
+		var foot_y := line - 12.0
+		var px := float(person.x)
+		var facing := 1.0 if (int(person_id) % 2) == 0 else -1.0
+		var pose := "stand"
+		var phase := 0.0
+		var facility_id := int(person.get("targetFacility", 0))
+		if state == "AtWork" and int(person.get("workId", 0)) != 0:
+			facility_id = int(person.workId)
+		elif state == "Home" and int(person.get("homeId", 0)) != 0:
+			facility_id = int(person.homeId)
+		if state in ["AtWork", "Home", "Using", "Arrived"] and facility_rects.has(facility_id):
+			var rect: Rect2 = facility_rects[facility_id]
+			var slot: int = room_counts.get(facility_id, 0)
+			room_counts[facility_id] = slot + 1
+			var definition_id := str(sim.facilities[facility_id].definitionId)
+			var seat_list: Array = WorldPainter.seats(definition_id, rect)
+			var can_sit := state in ["AtWork", "Using", "Home"]
+			var spot_x := 0.0
+			if can_sit and slot < seat_list.size():
+				spot_x = float(seat_list[slot].x)
+				facing = float(seat_list[slot].facing)
+				pose = "sit"
+			else:
+				var extra := slot - (seat_list.size() if can_sit else 0)
+				var standing_spots := maxi(1, int((rect.size.x - 16.0) / 13.0))
+				if extra >= standing_spots:
+					continue
+				spot_x = rect.position.x + 10.0 + fmod(float(WorldPainter._hash(int(person_id)) % 31) * 3.0 + float(extra) * 13.0, rect.size.x - 20.0)
+			WorldPainter.paint_person(_world_view, int(person_id), str(person.kind), Vector2(spot_x, rect.end.y - 4.0), pose, facing, 0.0, night_amount, simple)
+			continue
+		if state in ["AtWork", "Home", "Using", "Arrived"]:
+			continue
+		if state == "Walking":
+			var legs: Array = person.get("legs", [])
+			var leg_index := int(person.get("legIndex", 0))
+			if leg_index < legs.size() and legs[leg_index] is Dictionary and legs[leg_index].has("x"):
+				var dx := float(legs[leg_index].x) - px
+				if absf(dx) > 0.001:
+					facing = signf(dx)
+					px += signf(dx) * minf(absf(dx), sim.transport.WALK_CELLS_PER_SEC * interp)
+			pose = "walk"
+			phase = clock * 9.0 + float(int(person_id) % 7)
+		var screen_x := center_x + (px - 32.0) * 24.0 + 12.0
+		if pose != "walk":
+			# Spread people standing on the same spot (queues, waits) into a short line.
+			var spot_key := "%d:%d" % [int(person.floor), roundi(px * 2.0)]
+			var stacked: int = room_counts.get(spot_key, 0)
+			room_counts[spot_key] = stacked + 1
+			screen_x += float((stacked + 1) / 2) * 9.0 * (1.0 if stacked % 2 == 0 else -1.0)
+		WorldPainter.paint_person(_world_view, int(person_id), str(person.kind), Vector2(screen_x, foot_y), pose, facing, phase, night_amount, simple)
