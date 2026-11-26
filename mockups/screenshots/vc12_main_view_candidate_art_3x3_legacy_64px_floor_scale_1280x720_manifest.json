@@ -1,5 +1,5 @@
 {
-	"captureOutput": "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_current_floor_scale_1280x720.png",
+	"captureOutput": "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_legacy_64px_floor_scale_1280x720.png",
 	"captureSha256": "b88608ebab2bc639eda283ddd0fd6edd2ba8ca2a3c5bc89f83be77dd8e856cd0",
 	"captureSizePx": [
 		1280,
@@ -64,7 +64,7 @@
 		"Upper stair placed at xCell 23 because the simulator rejects overlapping consecutive stair spans at the same x; visual stair design is not approved.",
 		"Captured immediately after placement while construction may be active; this preview does not verify route reachability or operational state."
 	],
-	"gridFloorScalePreview": "current_runtime_64px",
+	"gridFloorScalePreview": "previous_runtime_64px_baseline",
 	"gridPreview": true,
 	"limitations": [
 		"Uses the main game UI and world drawing callback with unapproved candidate textures loaded only for this review mode.",

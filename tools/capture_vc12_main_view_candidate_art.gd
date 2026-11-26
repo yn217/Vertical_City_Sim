@@ -14,8 +14,8 @@ const OUTPUT_WALK_SEQUENCE_PATH := "res://mockups/screenshots/vc12_character_wal
 const MANIFEST_WALK_SEQUENCE_PATH := "res://mockups/screenshots/vc12_character_walk_candidate_v7_game_render_sequence_760x427_manifest.json"
 const OUTPUT_GRID_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_1280x720.png"
 const MANIFEST_GRID_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_1280x720_manifest.json"
-const OUTPUT_GRID_CURRENT_SCALE_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_current_floor_scale_1280x720.png"
-const MANIFEST_GRID_CURRENT_SCALE_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_current_floor_scale_1280x720_manifest.json"
+const OUTPUT_GRID_LEGACY_64PX_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_legacy_64px_floor_scale_1280x720.png"
+const MANIFEST_GRID_LEGACY_64PX_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_legacy_64px_floor_scale_1280x720_manifest.json"
 const EXPECTED_SIZE := Vector2i(1280, 720)
 const FACILITIES := [
 	{"id": "lobby", "floor": 1, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v1_method_a.png"},
@@ -47,10 +47,10 @@ func _initialize() -> void:
 func _capture() -> void:
 	var command_line_args := OS.get_cmdline_user_args()
 	var walk_sequence_preview := command_line_args.has("--vc12-art-preview-walk-sequence")
-	var current_scale_grid_preview := command_line_args.has("--vc12-art-preview-3x3-current-scale")
-	var grid_preview := command_line_args.has("--vc12-art-preview-3x3") or current_scale_grid_preview
+	var legacy_64px_grid_preview := command_line_args.has("--vc12-art-preview-3x3-64px-baseline")
+	var grid_preview := command_line_args.has("--vc12-art-preview-3x3") or legacy_64px_grid_preview
 	var components_preview := command_line_args.has("--vc12-art-preview-components") or walk_sequence_preview or grid_preview
-	var match_floor_scale := command_line_args.has("--vc12-art-preview-match-floor-scale") or (components_preview and not current_scale_grid_preview)
+	var match_floor_scale := command_line_args.has("--vc12-art-preview-match-floor-scale") or (components_preview and not legacy_64px_grid_preview)
 	var preserve_aspect := command_line_args.has("--vc12-art-preview-preserve-aspect") or match_floor_scale or components_preview
 	var preview_requested := command_line_args.has("--vc12-art-preview") or preserve_aspect or components_preview
 	game = root.get_node_or_null("Game")
@@ -159,14 +159,14 @@ func _capture() -> void:
 		_fail("Expected six structure textures and eight character frames; loaded %d and %d" % [main_ui._vc12_candidate_component_textures.size(), main_ui._vc12_candidate_character_frames.size()])
 		return
 	if not preview_requested:
-		print("Confirmed default main view loads no VC12 candidate textures.")
+		print("Confirmed default main view loads no VC12 candidate textures; floor mapping is %.0f/%.0f px (step/band)." % [main_ui._world_floor_step(), main_ui._world_floor_thickness()])
 		main_ui.queue_free()
 		game._replace_simulation(null)
 		await process_frame
 		quit()
 		return
-	var output_path := OUTPUT_GRID_CURRENT_SCALE_PATH if current_scale_grid_preview else (OUTPUT_GRID_PATH if grid_preview else (OUTPUT_COMPONENTS_PATH if components_preview else (OUTPUT_MATCH_PATH if match_floor_scale else (OUTPUT_PRESERVE_PATH if preserve_aspect else OUTPUT_FIT_PATH))))
-	var manifest_path := MANIFEST_GRID_CURRENT_SCALE_PATH if current_scale_grid_preview else (MANIFEST_GRID_PATH if grid_preview else (MANIFEST_COMPONENTS_PATH if components_preview else (MANIFEST_MATCH_PATH if match_floor_scale else (MANIFEST_PRESERVE_PATH if preserve_aspect else MANIFEST_FIT_PATH))))
+	var output_path := OUTPUT_GRID_LEGACY_64PX_PATH if legacy_64px_grid_preview else (OUTPUT_GRID_PATH if grid_preview else (OUTPUT_COMPONENTS_PATH if components_preview else (OUTPUT_MATCH_PATH if match_floor_scale else (OUTPUT_PRESERVE_PATH if preserve_aspect else OUTPUT_FIT_PATH))))
+	var manifest_path := MANIFEST_GRID_LEGACY_64PX_PATH if legacy_64px_grid_preview else (MANIFEST_GRID_PATH if grid_preview else (MANIFEST_COMPONENTS_PATH if components_preview else (MANIFEST_MATCH_PATH if match_floor_scale else (MANIFEST_PRESERVE_PATH if preserve_aspect else MANIFEST_FIT_PATH))))
 	await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
 	if image.get_size() != EXPECTED_SIZE:
@@ -193,7 +193,7 @@ func _capture() -> void:
 		"componentsPreview": components_preview,
 		"walkSequencePreview": walk_sequence_preview,
 		"gridPreview": grid_preview,
-		"gridFloorScalePreview": "current_runtime_64px" if current_scale_grid_preview else ("candidate_30px_from_art_scale" if grid_preview else "not_applicable"),
+		"gridFloorScalePreview": "previous_runtime_64px_baseline" if legacy_64px_grid_preview else ("approved_runtime_30px" if grid_preview else "not_applicable"),
 		"gridFixtureNotes": [
 			"Upper stair placed at xCell 23 because the simulator rejects overlapping consecutive stair spans at the same x; visual stair design is not approved.",
 			"Captured immediately after placement while construction may be active; this preview does not verify route reachability or operational state.",
@@ -211,7 +211,7 @@ func _capture() -> void:
 		} if components_preview else {},
 		"limitations": [
 			"Uses the main game UI and world drawing callback with unapproved candidate textures loaded only for this review mode.",
-			"The match mode uses a 30 px floor step and a 3 px floor band, derived from 24 display px per 128 source px; it is preview-only and does not change default UI coordinates." if match_floor_scale else ("The preserve mode keeps source aspect ratio and anchors the image to the floor line; it leaves unused vertical space within each current floor slot." if preserve_aspect else "The fit mode stretches the candidate image to the current facility rectangle."),
+			"The approved default mapping uses a 30 px floor step and 3 px floor band, derived from 24 display px per 128 source px; the preview does not change simulation rules." if match_floor_scale else ("The preserve mode keeps source aspect ratio and anchors the image to the floor line; it leaves unused vertical space within each current floor slot." if preserve_aspect else "The fit mode stretches the candidate image to the current facility rectangle."),
 			"The component mode places candidate floor, stair, elevator, and one render-only character preview in the actual game world; these do not represent accepted runtime assets or world entities." if components_preview else "This capture previews facility candidates only; structure and character candidate layers are not enabled.",
 			"Per-facility slot and drawn dimensions plus xScale and yScale are recorded for review.",
 			"This is not final runtime art, style approval, rights approval, LOD acceptance, or gameplay acceptance.",

@@ -147,3 +147,8 @@ OpenAIの[利用規約](https://openai.com/policies/terms-of-use/)（2026-01-01�
 さらに `--vc12-art-preview-3x3` を追加し、メインゲーム描画callback内に3階×3室の9施設を置くfixtureを正規Sim commandで構成した。1F lobby/office/apartment、2F convenience/cafe/office、3F apartment/cafe/lobbyに、床3層、3停止EV、階段2区間を配置し、候補縮尺30px/階で1280×720 captureした。全9施設の表示と境界を目視した。Sim commandが同一x上で重なる連続階段を拒否するため、上階側の階段はx=23へ1セル移動した。このcaptureはアセット配置レビュー候補であり、3×3経路/衝突試験、連続階段アート、正式倍率・画風・権利、runtime登録、VC-12受入の証拠とはしない。
 
 同じfixtureを現行階高64px/階で撮影する`--vc12-art-preview-3x3-current-scale`も追加し、30px候補とのゲームワールド同一領域比較画像を生成した。元のGodot captureはいずれも1280×720、比較は1584×674。両capture manifestへ床間隔/床帯寸法を記録し、比較manifestへ入力画像hashとcrop座標を保存する。これは仕様画像比率に沿う30px案と現行64px案の表示差を確認するレビュー材料であり、正式階高を選定しない。
+
+### 2026-11-27 VC-12 ワールド階高の選択とruntime反映
+3階×3室のGodot実画面比較後、所有者が30px/階・床帯3pxを通常表示値に選択した。`src/ui/main.gd` の既定ワールド階高/床帯を30/3pxへ変更し、64/12pxは旧runtime比較用の明示フラグに限定した。セル幅24px、Sim上の階番号/座標、runtime asset registry、ゲームルールは変更していない。
+
+再生成した3×3 captureは1280×720、9施設配置で床間隔/床帯30/3px。64/12pxの旧runtime captureも保存し、比較画像/manifestを更新。Godot capture toolを引数なしで実行し、通常モードの候補素材読込0件と床間隔/床帯30/3pxを確認した。`git diff --check`を実施。全体テストおよび床/カメラ/交通/選択位置の画面回帰は未実施。施設・人物アート、3×3経路、工事完了時の運行、前景遮蔽、画風/権利、VC-12正式受入は未完了。

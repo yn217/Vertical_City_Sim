@@ -64,7 +64,7 @@
 		"Upper stair placed at xCell 23 because the simulator rejects overlapping consecutive stair spans at the same x; visual stair design is not approved.",
 		"Captured immediately after placement while construction may be active; this preview does not verify route reachability or operational state."
 	],
-	"gridFloorScalePreview": "candidate_30px_from_art_scale",
+	"gridFloorScalePreview": "approved_runtime_30px",
 	"gridPreview": true,
 	"limitations": [
 		"Uses the main game UI and world drawing callback with unapproved candidate textures loaded only for this review mode.",

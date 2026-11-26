@@ -7,10 +7,10 @@
     1584,
     674
   ],
-  "outputSha256": "58834681f9896eb45773e0c524186c22d16fd9f987ab5b1efb69cc0d56eef6c9",
+  "outputSha256": "e118a819e7bd3b1361c648cdbfaa4e9abe1a31644fa20a2151a115f79e22edfc",
   "sources": [
     {
-      "label": "30 px / floor (candidate asset scale)",
+      "label": "30 px / floor (selected runtime scale)",
       "path": "mockups/screenshots/vc12_main_view_candidate_art_3x3_1280x720.png",
       "sha256": "34406b7b0cf5938665869138d4b7c883073e2569631f136252a8d3b9bba90221",
       "sourceSizePx": [
@@ -29,8 +29,8 @@
       ]
     },
     {
-      "label": "64 px / floor (current runtime scale)",
-      "path": "mockups/screenshots/vc12_main_view_candidate_art_3x3_current_floor_scale_1280x720.png",
+      "label": "64 px / floor (previous runtime baseline)",
+      "path": "mockups/screenshots/vc12_main_view_candidate_art_3x3_legacy_64px_floor_scale_1280x720.png",
       "sha256": "b88608ebab2bc639eda283ddd0fd6edd2ba8ca2a3c5bc89f83be77dd8e856cd0",
       "sourceSizePx": [
         1280,
@@ -50,7 +50,7 @@
   ],
   "limitations": [
     "Both panels crop the world viewport from actual Godot main-game captures using the same 3x3 simulation fixture.",
-    "The 30 px floor step is an art-scale-derived candidate; the 64 px step is current runtime behavior. This comparison does not select a final value.",
+    "The 30 px floor step was selected as the runtime design value; the 64 px panel is preserved as a comparison baseline.",
     "Candidate art, construction completion, operational states, route reachability, occlusion, style approval, and distribution rights are not accepted by this image."
   ]
 }

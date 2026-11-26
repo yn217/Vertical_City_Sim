@@ -151,6 +151,7 @@ var _vc12_candidate_preview_requested: bool = false
 var _vc12_candidate_preserve_aspect: bool = false
 var _vc12_candidate_match_floor_scale: bool = false
 var _vc12_candidate_components_preview: bool = false
+var _vc12_legacy_floor_scale_preview: bool = false
 var _vc12_candidate_component_textures: Dictionary = {}
 var _vc12_candidate_character_frames: Array[Texture2D] = []
 
@@ -162,10 +163,10 @@ func _ready() -> void:
 	get_window().close_requested.connect(_confirm_exit)
 	_load_display_settings()
 	var command_line_args := OS.get_cmdline_user_args()
+	_vc12_legacy_floor_scale_preview = command_line_args.has("--vc12-art-preview-3x3-64px-baseline")
 	_vc12_candidate_components_preview = command_line_args.has("--vc12-art-preview-components") or command_line_args.has("--vc12-art-preview-walk-sequence") or command_line_args.has("--vc12-art-preview-3x3")
-	var vc12_current_scale_grid_preview := command_line_args.has("--vc12-art-preview-3x3-current-scale")
-	_vc12_candidate_components_preview = _vc12_candidate_components_preview or vc12_current_scale_grid_preview
-	_vc12_candidate_match_floor_scale = command_line_args.has("--vc12-art-preview-match-floor-scale") or (_vc12_candidate_components_preview and not vc12_current_scale_grid_preview)
+	_vc12_candidate_components_preview = _vc12_candidate_components_preview or _vc12_legacy_floor_scale_preview
+	_vc12_candidate_match_floor_scale = command_line_args.has("--vc12-art-preview-match-floor-scale") or (_vc12_candidate_components_preview and not _vc12_legacy_floor_scale_preview)
 	_vc12_candidate_preserve_aspect = command_line_args.has("--vc12-art-preview-preserve-aspect") or _vc12_candidate_match_floor_scale or _vc12_candidate_components_preview
 	_vc12_candidate_preview_requested = command_line_args.has("--vc12-art-preview") or _vc12_candidate_preserve_aspect or _vc12_candidate_components_preview
 	if _vc12_candidate_preview_requested and Game.sim != null:
@@ -3324,11 +3325,11 @@ func _floor_base_line(floor_number: int) -> float:
 
 
 func _world_floor_step() -> float:
-	return 30.0 if _vc12_candidate_match_floor_scale else 64.0
+	return 64.0 if _vc12_legacy_floor_scale_preview else 30.0
 
 
 func _world_floor_thickness() -> float:
-	return 3.0 if _vc12_candidate_match_floor_scale else 12.0
+	return 12.0 if _vc12_legacy_floor_scale_preview else 3.0
 
 
 func _world_ground_height() -> float:
