@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 1,
+  "purpose": "VC-12 structural and character placement candidates only; no runtime registration",
+  "construction": "Code-authored SVG geometry; dimensions follow facility_assets_v04.json",
+  "floor": {
+    "tileSizePx": [
+      128,
+      16
+    ],
+    "floorLineY": 144,
+    "slabHeightPx": 16
+  },
+  "stairs": {
+    "sizePx": [
+      128,
+      320
+    ],
+    "anchors": [
+      {
+        "id": "upper",
+        "x": 96,
+        "y": 144
+      },
+      {
+        "id": "lower",
+        "x": 32,
+        "y": 304
+      }
+    ],
+    "routeDirection": "lower to upper"
+  },
+  "elevator": {
+    "moduleSizePx": [
+      256,
+      160
+    ],
+    "entranceAnchor": {
+      "x": 128,
+      "y": 144
+    },
+    "carSizePx": [
+      64,
+      104
+    ],
+    "carAnchor": {
+      "x": 32,
+      "y": 104
+    },
+    "layers": [
+      "shaft_bg",
+      "doors_closed",
+      "doors_open",
+      "car"
+    ]
+  },
+  "characterReference": {
+    "file": "../../../../assets/characters/koharu_rikka/full_front.png",
+    "sha256": "9fd937dda73c47feb364aed6e07d69173b188ac2532ad9425168ab4be03182aa",
+    "sourceLicenseStatus": "prototype_only; character and LoRA distribution/commercial clearance unresolved",
+    "displayRole": "standing coordinator reference for foot-anchor placement only; not an office-worker walk cycle",
+    "anchor": {
+      "x": 48,
+      "y": 88
+    }
+  },
+  "acceptance": "not accepted; no moving elevator animation, 3x3 seam review, scaling review, or style approval",
+  "layers": [
+    {
+      "id": "floor_slab_128x16",
+      "svg": "floor_slab_128x16.svg",
+      "png": "floor_slab_128x16.png",
+      "sizePx": [
+        128,
+        16
+      ],
+      "sha256": "8291072cb9d3e88f5f0e4ee7e688875b1a40d772224eccf86f8d4d67a9adc36c",
+      "mode": "RGB"
+    },
+    {
+      "id": "stairs_two_floor_128x320",
+      "svg": "stairs_two_floor_128x320.svg",
+      "png": "stairs_two_floor_128x320.png",
+      "sizePx": [
+        128,
+        320
+      ],
+      "sha256": "2cac3a8153b1c318358cc8185e156d1082401ad74e5271dbf7d02ec6dcf1ee44",
+      "mode": "RGBA"
+    },
+    {
+      "id": "elevator_shaft_bg_256x160",
+      "svg": "elevator_shaft_bg_256x160.svg",
+      "png": "elevator_shaft_bg_256x160.png",
+      "sizePx": [
+        256,
+        160
+      ],
+      "sha256": "ab64981e61696e5cb3873e1cb87e14fb32a93b96caf106045e250796d11b6467",
+      "mode": "RGBA"
+    },
+    {
+      "id": "elevator_doors_closed_256x160",
+      "svg": "elevator_doors_closed_256x160.svg",
+      "png": "elevator_doors_closed_256x160.png",
+      "sizePx": [
+        256,
+        160
+      ],
+      "sha256": "8703ad29c6758a687311b6a745e2f808407d63257ffce0f655628544fe976ce8",
+      "mode": "RGBA"
+    },
+    {
+      "id": "elevator_doors_open_256x160",
+      "svg": "elevator_doors_open_256x160.svg",
+      "png": "elevator_doors_open_256x160.png",
+      "sizePx": [
+        256,
+        160
+      ],
+      "sha256": "3b242a43d53d55eef5b6d88c1096fe8b4a39d5497479b9da62a556e2520f424d",
+      "mode": "RGBA"
+    },
+    {
+      "id": "elevator_car_64x104",
+      "svg": "elevator_car_64x104.svg",
+      "png": "elevator_car_64x104.png",
+      "sizePx": [
+        64,
+        104
+      ],
+      "sha256": "1a60eaccc1b8c7a425c839cb3327db489968b6a922c31f7078ceb5fa0ee3c5dc",
+      "mode": "RGBA"
+    },
+    {
+      "id": "three_floor_integration_review",
+      "svg": "three_floor_integration_review.svg",
+      "png": "three_floor_integration_review.png",
+      "sizePx": [
+        384,
+        480
+      ],
+      "sha256": "60274822ca285e513ce2f4e2a10326684edc0787fbf5e4355cba629eb34bea2d",
+      "mode": "RGB"
+    }
+  ]
+}

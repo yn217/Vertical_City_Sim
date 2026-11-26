@@ -37,3 +37,9 @@ OpenAIの2026-01-01発効Terms of Useは、法令の許す範囲で利用者がO
 - furniture sheetは元画像のまま保管し、source hash、サイズ、alpha範囲、crop矩形、配置枠を `method_a_manifest.json` に記録する。
 
 次のゲートは画風の承認、全5施設の入口と家具干渉の拡大確認、同種/異種の3×3連続および3階積層、背景/前景/夜間/閉店の分離、EV/階段/人物アンカーとの接続、正式manifestと権利確認。ここでは実施していないため、VC-12とART-03〜12は未完了。
+
+## 構造・接続候補
+
+`build_structure_candidates.py` は固定構造をSVG図形で作り、レビュー用PNGと `structure/structure_manifest.json` を出力する。床モジュール128×16px、階段128×320px、EVモジュール256×160px、かご64×104pxを個別レイヤーとしている。階段の上/下アンカーは(96,144)/(32,304)、EV入口アンカーは(128,144)。
+
+`structure/three_floor_integration_review.png` は既存の管理スタッフ全身画像を足元アンカー位置の参考として置いた3階プレビューである。歩行素材ではなく、既存素材と構造の画風整合性も未承認。階段・EVの動作、3×3接続、縮小時の可読性、昼夜/閉店差分、権利確認は未完了。いずれも候補であり、runtime manifestや `assets/facilities` には登録しない。
