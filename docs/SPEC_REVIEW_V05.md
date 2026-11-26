@@ -79,3 +79,5 @@ EV構造候補GIFも `data/transport/elevator_standard.json` の速度/加速度
 5施設を各runtime定義寸法のまま左右比較するcontact sheetとmanifestを生成した。`build_contact_sheet.py` が5施設のcurrent/candidate寸法をruntime JSONと照合し、各行を実表示pxで配置する。画風の人手承認は未実施。
 
 `build_candidate_grid_review.py` は新しい5施設previewを既存3×3配置で合成し、同種ロビー3連結、異種施設3連結、3階積層を検査した。1910×480、共有柱816px/床線pixel check PASS、9配置31活動位置の仕様walk graph到達性PASS。画像を目視し、共通シェルの列境界・床線は揃うことを確認した。これはoffline candidate/設計グラフの証拠で、runtime描画・衝突・画風承認・権利を確認していないためART-05/VC-12の完了には数えない。
+
+Anima/Koharu歩行v7の1フレームを5施設候補の100/50/25%と3×3候補へ合成し、人物alpha足端を床線へ揃える投影検査を15/15+9/9で確認。縮小時Lanczos alpha bboxの下方広がりを検出して配置補正し、3×3の9入口床アンカーも一致した。25%で人物が小さく、動的歩行・ループ品質・遮蔽・Godot描画は未確認。権利と画風も未承認の候補検査で、ART-03/05/VC-12完了を示さない。

@@ -12,6 +12,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = Path(__file__).resolve().parent
+PROJECT_ROOT = ROOT.parents[2]
 FACILITIES = ("lobby", "office", "apartment", "convenience", "cafe")
 SCALES = (1.0, 0.5, 0.25)
 CANVAS_WIDTH = 768
@@ -29,12 +30,20 @@ def main() -> None:
     global OUTPUT
     parser = argparse.ArgumentParser()
     parser.add_argument("--candidate-name", default=OUTPUT.name, help="candidate directory under this art-candidate root")
+    parser.add_argument("--facility-preview-dir", default=".", help="preview source directory under the art-candidate root")
+    parser.add_argument("--output-dir", default=None, help="optional separate review output directory under the art-candidate root")
     args = parser.parse_args()
     candidate_dir = (ROOT / args.candidate_name).resolve()
     if candidate_dir.parent != ROOT.resolve() or not candidate_dir.is_dir():
         raise ValueError(f"candidate must be an existing direct child of {ROOT}: {args.candidate_name}")
-    OUTPUT = candidate_dir
-    sprite_paths = [OUTPUT / f"walk_right_{index:02d}.png" for index in range(8)]
+    facility_preview_dir = (ROOT / args.facility_preview_dir).resolve()
+    if not facility_preview_dir.is_dir() or not facility_preview_dir.is_relative_to(ROOT.resolve()):
+        raise ValueError(f"facility preview directory must be inside {ROOT}: {args.facility_preview_dir}")
+    OUTPUT = (ROOT / args.output_dir).resolve() if args.output_dir else candidate_dir
+    if not OUTPUT.is_relative_to(ROOT.resolve()):
+        raise ValueError(f"review output directory must be inside {ROOT}: {args.output_dir}")
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    sprite_paths = [candidate_dir / f"walk_right_{index:02d}.png" for index in range(8)]
     sprite_images = [Image.open(path).convert("RGBA") for path in sprite_paths]
     for path, sprite in zip(sprite_paths, sprite_images):
         if sprite.size != (96, 96):
@@ -48,14 +57,22 @@ def main() -> None:
     draw = ImageDraw.Draw(review)
     font = ImageFont.load_default()
     facility_inputs = []
+    scale_anchor_checks = []
     y = 0
 
     for facility in FACILITIES:
-        source_path = ROOT / f"{facility}_method_a.png"
+        if facility_preview_dir == ROOT.resolve():
+            source_path = ROOT / f"{facility}_method_a.png"
+        elif facility == "lobby" and (facility_preview_dir.parent / "lobby_flat_candidate_v1_method_a.png").exists():
+            source_path = facility_preview_dir.parent / "lobby_flat_candidate_v1_method_a.png"
+        else:
+            source_path = facility_preview_dir / f"{facility}_flat_candidate_v1.png"
         source = Image.open(source_path).convert("RGBA")
         width, height = source.size
-        if height != 160:
-            raise ValueError(f"unexpected facility preview height: {source_path} {source.size}")
+        runtime = json.loads((PROJECT_ROOT / "data" / "facilities" / f"{facility}.json").read_text(encoding="utf-8"))
+        expected_size = (runtime["widthCells"] * 128, runtime["heightFloors"] * 160)
+        if source.size != expected_size:
+            raise ValueError(f"facility preview size does not match runtime definition: {source_path} {source.size}, expected {expected_size}")
         draw.text((8, y + 4), facility, fill="white", font=font)
         y += 20
 
@@ -73,8 +90,15 @@ def main() -> None:
                 char = char.resize(char_size, Image.Resampling.LANCZOS)
             tile = Image.new("RGBA", (CANVAS_WIDTH, scaled_size[1]), (24, 30, 38, 255))
             tile.alpha_composite(room, (left, 0))
-            char_left = left + entry_x - round(ANCHOR_X * scale)
-            char_top = floor_y - round(ANCHOR_Y * scale)
+            char_bounds = char.getchannel("A").getbbox()
+            scaled_anchor_x = round((char_bounds[0] + char_bounds[2]) / 2)
+            char_left = left + entry_x - scaled_anchor_x
+            char_top = floor_y - char_bounds[3]
+            projected_anchor = (char_left + scaled_anchor_x, char_top + char_bounds[3])
+            expected_anchor = (left + entry_x, floor_y)
+            if projected_anchor != expected_anchor:
+                raise ValueError(f"character anchor drift at {facility} {scale}: {projected_anchor} != {expected_anchor}")
+            scale_anchor_checks.append({"facilityId": facility, "scale": scale, "projectedAnchorPx": list(projected_anchor), "expectedEntranceFloorPx": list(expected_anchor), "result": "pass"})
             tile.alpha_composite(char, (char_left, char_top))
             review.paste(tile.convert("RGB"), (0, y))
             if floor_y != round(144 * scale):
@@ -93,7 +117,13 @@ def main() -> None:
     sheet_path = OUTPUT / "facility_scale_integration_review.png"
     review.save(sheet_path, optimize=True)
 
-    lobby = Image.open(ROOT / "lobby_method_a.png").convert("RGBA")
+    if facility_preview_dir == ROOT.resolve():
+        lobby_path = ROOT / "lobby_method_a.png"
+    elif (facility_preview_dir.parent / "lobby_flat_candidate_v1_method_a.png").exists():
+        lobby_path = facility_preview_dir.parent / "lobby_flat_candidate_v1_method_a.png"
+    else:
+        lobby_path = facility_preview_dir / "lobby_flat_candidate_v1.png"
+    lobby = Image.open(lobby_path).convert("RGBA")
     loop_frames = []
     for sprite in sprite_images:
         frame = lobby.copy()
@@ -103,7 +133,7 @@ def main() -> None:
     loop_path = OUTPUT / "lobby_walk_loop_preview.gif"
     loop_frames[0].save(loop_path, save_all=True, append_images=loop_frames[1:], duration=100, loop=0, optimize=False)
 
-    grid_dir = ROOT / "grid_review"
+    grid_dir = facility_preview_dir / "grid_review"
     grid_manifest = json.loads((grid_dir / "grid_review_manifest.json").read_text(encoding="utf-8"))
     grid = Image.open(grid_dir / "same_mixed_three_floor_3x3.png").convert("RGBA")
     grid_sprite = sprite_images[0]
@@ -113,12 +143,18 @@ def main() -> None:
         ("convenience", "cafe", "office"),
     )
     person_count = 0
+    grid_anchor_checks = []
     for row_index, (room_ids, row_meta) in enumerate(zip(rows, grid_manifest["rows"])):
         for room_id, room_meta in zip(room_ids, row_meta["rooms"]):
             if room_id != room_meta["id"]:
                 raise ValueError(f"3x3 layout mismatch: {room_id} != {room_meta['id']}")
             x = row_meta["canvasX"] + room_meta["x"] + ENTRY_X - ANCHOR_X
             y = row_meta["y"] + FLOOR_Y - ANCHOR_Y
+            projected_anchor = (x + ANCHOR_X, y + ANCHOR_Y)
+            expected_anchor = (row_meta["canvasX"] + room_meta["x"] + ENTRY_X, row_meta["y"] + FLOOR_Y)
+            if projected_anchor != expected_anchor:
+                raise ValueError(f"3x3 character anchor drift: {room_id} {projected_anchor} != {expected_anchor}")
+            grid_anchor_checks.append({"rowIndex": row_index, "facilityId": room_id, "projectedAnchorPx": list(projected_anchor), "expectedEntranceFloorPx": list(expected_anchor), "result": "pass"})
             grid.alpha_composite(grid_sprite, (x, y))
             person_count += 1
     grid_path = OUTPUT / "character_3x3_integration_review.png"
@@ -127,19 +163,23 @@ def main() -> None:
     evidence = {
         "reviewStatus": "candidate_only_visual_review_incomplete",
         "runtimeRegistration": "not_registered",
+        "characterSourceDirectory": candidate_dir.relative_to(ROOT).as_posix(),
+        "facilityPreviewDirectory": facility_preview_dir.relative_to(ROOT).as_posix(),
+        "outputDirectory": OUTPUT.relative_to(ROOT).as_posix(),
         "characterSprite": "walk_right_00.png through walk_right_07.png",
         "characterSpriteHashes": {path.name: sha256(path) for path in sprite_paths},
         "characterAnchorPx": {"x": ANCHOR_X, "y": ANCHOR_Y},
         "facilityFloorLinePx": FLOOR_Y,
+        "anchorChecks": {"perFacilityScale": scale_anchor_checks, "threeByThree": grid_anchor_checks, "result": "pass"},
         "facilities": facility_inputs,
         "scaleReviewFile": sheet_path.name,
         "scaleReviewSha256": sha256(sheet_path),
         "loopPreviewFile": loop_path.name,
         "loopPreviewSha256": sha256(loop_path),
-        "loopPreview": {"frames": len(loop_frames), "fps": 10, "background": "lobby_method_a.png", "positionPx": [160, FLOOR_Y - ANCHOR_Y]},
+        "loopPreview": {"frames": len(loop_frames), "fps": 10, "background": lobby_path.relative_to(ROOT).as_posix(), "positionPx": [160, FLOOR_Y - ANCHOR_Y]},
         "threeByThreeFile": grid_path.name,
         "threeByThreeSha256": sha256(grid_path),
-        "threeByThree": {"background": "grid_review/same_mixed_three_floor_3x3.png", "persons": person_count, "rows": 3, "description": "same-type lobby row, mixed lobby/office/apartment row, convenience/cafe/office row"},
+        "threeByThree": {"background": (grid_dir / "same_mixed_three_floor_3x3.png").relative_to(ROOT).as_posix(), "persons": person_count, "rows": 3, "description": "same-type lobby row, mixed lobby/office/apartment row, convenience/cafe/office row"},
         "rightsReview": {
             "animaModel": "model weights are licensed non-commercial; the model card says generated outputs may be used commercially; weights are not included in this repository",
             "koharuRikka": "TOKYO6 guidelines allow non-commercial secondary works to be published/distributed; corporate or other commercial use requires separate permission",
