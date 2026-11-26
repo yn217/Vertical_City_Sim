@@ -201,14 +201,31 @@ def main() -> int:
                 raise BundleError("main-view capture dimensions or SHA-256 do not match its manifest")
             if manifest.get("lobbyCandidate") != "flat_v2" or manifest.get("runtimeAssetRegistryChanged") is not False:
                 raise BundleError("main-view capture must be the review-only lobby-v2 fixture")
+            floor_mapping = manifest.get("floorMapping", {})
+            if floor_mapping.get("stepPx") != 30.0 or floor_mapping.get("bandPx") != 3.0:
+                raise BundleError("main-view capture must use the owner-selected 30px floor step and 3px band")
+            placements = manifest.get("placements", [])
+            if len(placements) != 9:
+                raise BundleError(f"main-view capture must contain nine facility placements; got {len(placements)}")
+            facility_by_id = {facility["id"]: facility for facility in facilities}
+            for placement in placements:
+                facility_id = str(placement.get("facilityId", ""))
+                facility = facility_by_id.get(facility_id)
+                if facility is None:
+                    raise BundleError(f"main-view capture contains unknown facility {facility_id!r}")
+                expected_image = f"res://{facility['candidateImage']}"
+                if placement.get("sourceImage") != expected_image:
+                    raise BundleError(f"main-view capture uses an unexpected image for {facility_id}")
+                if placement.get("sourceSha256") != facility["candidateImageSha256"]:
+                    raise BundleError(f"main-view capture image hash does not match the bundle for {facility_id}")
             main_view = {
                 "image": capture.relative_to(ROOT).as_posix(),
                 "sha256": actual_hash,
                 "sizePx": meta["sizePx"],
                 "manifest": capture_manifest.relative_to(ROOT).as_posix(),
                 "manifestSha256": sha256(capture_manifest),
-                "floorMappingPx": manifest.get("floorMapping"),
-                "facilityPlacementCount": len(manifest.get("placements", [])),
+                "floorMappingPx": floor_mapping,
+                "facilityPlacementCount": len(placements),
                 "status": "review_capture_only_not_gameplay_acceptance",
             }
 
