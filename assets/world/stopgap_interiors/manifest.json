@@ -1,0 +1,105 @@
+{
+  "id": "stopgap_interiors_v001",
+  "status": "stopgap_placeholder_not_art01_not_vc12",
+  "method": "ComfyUI Anima Base v1.0 + anima-style LoRA 0.8 (character LoRA strength 0); differs from the owner-approved facility art method (ChatGPT image generation, no facility LoRA).",
+  "approval": "Generated as temporary placeholders at the owner's request on 2026-11-27. Replace with approved VC-12/ART-01 facility art; do not treat as canonical or distribute.",
+  "layout": "FACILITY_ASSET_LAYOUT_SPEC canvas 128 px/cell x 160 px; image stretched to it (floor line, entrances and furniture zones are NOT validated).",
+  "files": [
+    {
+      "id": "apartment",
+      "file": "apartment.png",
+      "pixelWidth": 640,
+      "pixelHeight": 160,
+      "seed": 82334,
+      "subject": "modern apartment, sofa, dining table, small kitchenette, bed, wardrobe, floor lamp, window with evening view"
+    },
+    {
+      "id": "cafe",
+      "file": "cafe.png",
+      "pixelWidth": 640,
+      "pixelHeight": 160,
+      "seed": 82311,
+      "subject": "cozy cafe, espresso counter with coffee machine, pastry display case, small two-person wooden tables and chairs, pendant lamps, chalkboard menu"
+    },
+    {
+      "id": "cleaning",
+      "file": "cleaning.png",
+      "pixelWidth": 256,
+      "pixelHeight": 160,
+      "seed": 82388,
+      "subject": "building cleaning storage room, mop rack, cleaning cart, utility sink, shelves with supplies"
+    },
+    {
+      "id": "convenience",
+      "file": "convenience.png",
+      "pixelWidth": 512,
+      "pixelHeight": 160,
+      "seed": 82352,
+      "subject": "inside one bright generic convenience store with plain light blue and white color scheme, no brand stripes, refrigerated drink display along the back wall, snack shelving, checkout counter with register on the right"
+    },
+    {
+      "id": "lobby",
+      "file": "lobby.png",
+      "pixelWidth": 512,
+      "pixelHeight": 160,
+      "seed": 82361,
+      "subject": "grand building lobby, reception desk, bench seating, indoor planters, marble floor, glass entrance doors"
+    },
+    {
+      "id": "office",
+      "file": "office.png",
+      "pixelWidth": 768,
+      "pixelHeight": 160,
+      "seed": 82301,
+      "subject": "modern office, computer desks with monitors, task chairs, filing cabinets, a meeting table, potted plants, windows with city view on the back wall"
+    },
+    {
+      "id": "power",
+      "file": "power.png",
+      "pixelWidth": 512,
+      "pixelHeight": 160,
+      "seed": 82404,
+      "subject": "industrial electrical machine room, gray metal switchgear cabinets with glowing indicator lights and meters, large transformer, yellow warning stripes, cable trays on the ceiling, concrete walls"
+    },
+    {
+      "id": "restaurant",
+      "file": "restaurant.png",
+      "pixelWidth": 1024,
+      "pixelHeight": 160,
+      "seed": 82321,
+      "subject": "stylish restaurant dining room, booth seating, dining tables with white tablecloths, service counter, kitchen pass window, warm lights"
+    },
+    {
+      "id": "restroom",
+      "file": "restroom.png",
+      "pixelWidth": 256,
+      "pixelHeight": 160,
+      "seed": 82374,
+      "subject": "clean public restroom, row of washbasins with mirrors, opaque cubicle doors, tiled walls"
+    },
+    {
+      "id": "retail",
+      "file": "retail.png",
+      "pixelWidth": 768,
+      "pixelHeight": 160,
+      "seed": 82351,
+      "subject": "fashion boutique, clothing racks, display shelves, product island table, checkout counter, bright spotlights"
+    },
+    {
+      "id": "security",
+      "file": "security.png",
+      "pixelWidth": 384,
+      "pixelHeight": 160,
+      "seed": 82394,
+      "subject": "building security office, wall of CCTV monitors, duty desk with chair, lockers"
+    },
+    {
+      "id": "water",
+      "file": "water.png",
+      "pixelWidth": 384,
+      "pixelHeight": 160,
+      "seed": 82414,
+      "subject": "industrial pump room, large blue cylindrical water tank, pumps, thick pipes and red valves, concrete walls and floor"
+    }
+  ]
+}

@@ -62,7 +62,9 @@ func render(main: Control, center_x: float, area: Vector2, daylight: float, nigh
 		rects[int(facility_id)] = rect
 		if not rect.intersects(_view):
 			continue
-		if rect.size.y * _zoom < 16.0:
+		if _paint_stopgap(facility, definition, rect, night):
+			pass
+		elif rect.size.y * _zoom < 16.0:
 			WorldPainter.paint_facility_lod(_canvas, facility, definition, rect, night)
 		elif not _paint_room(facility, definition, rect, night, daylight):
 			_local(rect.position)
@@ -211,7 +213,7 @@ func _paint_people(sim, center_x: float, rects: Dictionary, night: float) -> voi
 			counts[facility_id] = slot + 1
 			var definition_id := str(sim.facilities[facility_id].definitionId)
 			var local_rect := Rect2(Vector2.ZERO, rect.size / _k)
-			var seat_list: Array = WorldPainter.seats(definition_id, local_rect)
+			var seat_list: Array = [] if _stopgap(definition_id) != null else WorldPainter.seats(definition_id, local_rect)
 			var can_sit := state in ["AtWork", "Using", "Home"]
 			var local_x := 0.0
 			var pose := "stand"
@@ -221,7 +223,7 @@ func _paint_people(sim, center_x: float, rects: Dictionary, night: float) -> voi
 				pose = "sit"
 			else:
 				var extra := slot - (seat_list.size() if can_sit else 0)
-				var spots := mini(4, maxi(1, int((local_rect.size.x - 16.0) / 13.0)))
+				var spots := mini(4 if seat_list.size() > 0 else 12, maxi(1, int((local_rect.size.x - 16.0) / 13.0)))
 				if extra >= spots:
 					continue
 				local_x = 10.0 + fmod(float(WorldPainter._hash(int(person_id)) % 31) * 3.0 + float(extra) * 13.0, local_rect.size.x - 20.0)
@@ -498,4 +500,49 @@ func _paint_room(facility: Dictionary, definition: Dictionary, rect: Rect2, nigh
 		_canvas.draw_rect(rect, Color(0.95, 0.62, 0.2, 0.22))
 	elif not lit:
 		_canvas.draw_rect(rect, Color(0.12, 0.14, 0.18, 0.5 + night * 0.2))
+	return true
+
+
+# ---------------------------------------------------------------- stopgap interior images
+
+## Temporary ComfyUI-generated interiors (assets/world/stopgap_interiors, owner-requested placeholders, NOT
+## approved VC-12/ART-01 art). Used when present; procedural/baked interiors remain the fallback.
+var _stopgaps := {}
+
+
+func _stopgap(id: String) -> Texture2D:
+	if not _stopgaps.has(id):
+		var path := "res://assets/world/stopgap_interiors/%s.png" % id
+		_stopgaps[id] = load(path) if ResourceLoader.exists(path) else null
+	return _stopgaps[id]
+
+
+func _paint_stopgap(facility: Dictionary, definition: Dictionary, rect: Rect2, night: float) -> bool:
+	var state := str(facility.get("state", "Operating"))
+	if state == "Constructing":
+		return false
+	var texture := _stopgap(str(definition.get("id", facility.get("definitionId", ""))))
+	if texture == null:
+		return false
+	if _canvas.texture_filter != CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
+		_canvas.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	# The 160 px canvas includes the 16 px floor, i.e. the full storey including the slab.
+	var image_rect := Rect2(rect.position, Vector2(rect.size.x, rect.size.y + WorldPainter.SLAB))
+	var lit := state in ["Operating", "BlockedAccess"]
+	var shade := 1.0 - night * (0.08 if lit else 0.5)
+	if state == "Vacant":
+		shade = 0.62 - night * 0.25
+	_canvas.draw_texture_rect(texture, image_rect, false, Color(shade, shade, shade * (0.96 if lit else 1.04)))
+	if night > 0.15 and lit:
+		_canvas.draw_rect(rect, Color(1.0, 0.78, 0.42, 0.07 * night))
+	match state:
+		"BlockedAccess":
+			_canvas.draw_rect(rect, Color(0.95, 0.62, 0.2, 0.22))
+		"Closing", "Closed":
+			_canvas.draw_rect(rect, Color(0.12, 0.14, 0.18, 0.45 + night * 0.2))
+		"Vacant":
+			if rect.size.y * _zoom >= 16.0:
+				_local(rect.position)
+				WorldPainter._paint_vacant(_canvas, Rect2(Vector2.ZERO, rect.size / _k), night)
+				_world()
 	return true
