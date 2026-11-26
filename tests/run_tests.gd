@@ -22,6 +22,7 @@ func _init() -> void:
 	var tests := [
 		"vc01_runtime_data",
 		"art_04_runtime_entrance",
+		"art_06_runtime_car_interpolation",
 		"vc02_clock",
 		"bld_01", "bld_02", "bld_03", "bld_05", "bld_06", "bld_07", "bld_04",
 		"trn_01", "trn_06", "trn_02_07", "trn_04", "trn_05", "trn_10",
@@ -140,6 +141,40 @@ func test_art_04_runtime_entrance() -> void:
 			)
 			route_ok = bool(route.get("ok", false))
 		check("ART-04-%s" % facility_id, geometry_matches and placement.success and connected and route_ok, "geometry=%s x=%.2f connected=%s route=%s" % [geometry_matches, entrance_x, connected, route_ok])
+
+
+func test_art_06_runtime_car_interpolation() -> void:
+	# Exercise the renderer-facing elevator position against a real 1F->10F trip.
+	var sim = tower(10)
+	spawn_trace(sim, 1, 1, 31.0, 10)
+	if sim.shafts.is_empty():
+		check("ART-06-MOTION-SHAFT", false, "tower fixture has no elevator shaft")
+		return
+	var shaft: Dictionary = sim.shafts.values()[0]
+	var started := run_until(sim, func() -> bool: return str(shaft.state) == "Moving", 120)
+	if not started:
+		check("ART-06-MOTION-START", false, "elevator did not enter Moving state")
+		return
+	var from_index: int = sim.floor_index(int(shaft.fromFloor))
+	var to_index: int = sim.floor_index(int(shaft.target))
+	var depart_ms := float(shaft.departMs)
+	var arrive_ms := float(shaft.arriveMs)
+	var direction := signi(to_index - from_index)
+	var positions: Array[float] = [sim.transport.car_position(shaft, depart_ms)]
+	for fraction in [0.25, 0.5, 0.75]:
+		positions.append(sim.transport.car_position(shaft, lerpf(depart_ms, arrive_ms, float(fraction))))
+	positions.append(sim.transport.car_position(shaft, arrive_ms))
+	positions.append(sim.transport.car_position(shaft, arrive_ms + 1.0))
+	var monotonic := true
+	for index in range(positions.size() - 1):
+		if (positions[index + 1] - positions[index]) * direction < -0.0001:
+			monotonic = false
+	var intermediate := true
+	for index in range(1, positions.size() - 2):
+		if positions[index] <= from_index or positions[index] >= to_index:
+			intermediate = false
+	check("ART-06-MOTION-ANCHORS", is_equal_approx(positions[0], from_index) and is_equal_approx(positions[4], to_index) and is_equal_approx(positions[5], to_index), "from=%.2f to=%.2f" % [positions[0], positions[4]])
+	check("ART-06-MOTION-PROGRESS", monotonic and intermediate, str(positions))
 
 
 func test_vc02_clock() -> void:

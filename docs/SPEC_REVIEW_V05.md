@@ -34,6 +34,13 @@ Godot 4.7.2の選択テスト `art_04_runtime_entrance` では、この5施設�
 
 テストは施設の実ランタイム到達性を確認するが、候補アート画像をゲームに描画していない。実画面の床線・歩行位置、家具前景による人物遮蔽、画風/権利は未受入であり、ART-04/VC-12全体の完了とは扱わない。
 
+### ART-06 EV位置補間のランタイム照合（2026-11-27）
+`art_06_runtime_car_interpolation` は通常EVを含む10FのSimで1F→10F移動を開始し、実際の `TransportSystem.car_position()` を出発・25/50/75%・到着・到着+1msでサンプル。出発/到着床アンカーと、向きに対する単調移動を2/2 PASSした。観測位置は `[0, 1.859375, 4.5, 7.140625, 9, 9]`。
+
+EV構造候補GIFも `data/transport/elevator_standard.json` の速度/加速度と `transport_system.gd` の床距離・ドア/待機定数を読み、同じ加減速式で92時点を合成する。1F間走行4,000ms、door open/close/min dwell各2,000msをmanifestへ記録し、5倍速表示にした。スクリプト生成は成功し、到着時のかご下端と床線、開扉時のかご視認を検査する。
+
+これは位置補間ロジックと候補GIFの入力値を照合する局所確認で、GIF自体はライブSim traceではない。Godot実画面のEV画像、扉葉の遷移、乗客の乗降/遮蔽、ゲーム内演出は未検証のためART-06/VC-12は未受入。
+
 ### ART-07/08 候補レイヤー合成確認（2026-11-27）
 `build_layered_candidates.py` で、代表5施設の方法A候補を `bg`/`fg`/`night` に分けた。現行の `furnitureZones` に `fg` がないためforegroundは全透明。nightは偶数セルの窓ガラス面だけを暖色へ置換する透過マスクとし、全体の寒色tint/brightnessを別パラメータへ分離した。昼夜差分PNGが全画素で変化しても、保存レイヤーは窓の不透明画素と全体tintに分解される。
 

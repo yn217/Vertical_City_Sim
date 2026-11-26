@@ -44,7 +44,7 @@ OpenAIの2026-01-01発効Terms of Useは、法令の許す範囲で利用者がO
 
 `structure/three_floor_integration_review.png` は既存の管理スタッフ全身画像を足元アンカー位置の参考として置いた3階プレビューである。歩行素材ではなく、既存素材と構造の画風整合性も未承認。階段・EVの動作、3×3接続、縮小時の可読性、昼夜/閉店差分、権利確認は未完了。いずれも候補であり、runtime manifestや `assets/facilities` には登録しない。
 
-`structure/build_elevator_motion_review.py` は3階分のシャフトにかごを移動させ、到着階だけ扉を開けるGIFと4状態のキーフレーム比較を作る。床線はy=144/304/464、かご下端は各停止階の床線へ合わせた。局所確認では到着時のかご視認、閉扉中の非停止階、PNG/GIF寸法/hashを確認。これは手続き候補の合成で、シミュレーション状態や実ゲームのかご補間を検証しない。扉/かご/床レイヤーのruntime登録、EV実機/論理接続、画風承認は未完了。
+`structure/build_elevator_motion_review.py` は3階分のシャフトにかごを移動させ、到着階だけ扉を開けるGIFと4状態のキーフレーム比較を作る。速度/加速度は `data/transport/elevator_standard.json`、床距離とドア/待機時間は `src/transport/transport_system.gd` から読み、同じ加減速式で92時点を合成する。4,000msの1F間走行を5倍速で表示し、床線y=144/304/464、かご下端、扉位置を検査する。選択Godot test `art_06_runtime_car_interpolation` は実Simの1F→10F移動で出発/到着アンカーと単調な中間位置を2/2 PASS。候補GIFは実Sim traceやゲーム内描画ではないため、扉葉アニメ、乗客遮蔽、runtime登録、論理接続、画風承認は未完了。
 
 `build_grid_review.py` は3室連結を3階分並べた `grid_review/same_mixed_three_floor_3x3.png` を生成する。1階は同一lobbyの3連結、2階はlobby/office/apartment、3階はconvenience/cafe/officeで、部屋はカタログ寸法のまま隣接境界柱を5px重ねる。共有柱816pxと床線をピクセル検査する。追加で、各配置モジュールの仕様入口からwalkLinksを探索し、各階の仮想公開通路へ入口を接続した設計グラフ上で、9配置/31活動位置すべての到達可能性を確認しmanifestへ記録する。この検査は候補の論理グラフに限られ、実画面の歩行経路/衝突、25/50/100%視認、画風承認を含むART-05合格証拠ではない。
 

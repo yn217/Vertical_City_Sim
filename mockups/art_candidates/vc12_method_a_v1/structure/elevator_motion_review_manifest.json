@@ -24,10 +24,28 @@
     1,
     2
   ],
-  "sequenceStateCount": 31,
-  "gifEncodedFrameCount": 21,
+  "runtimeParameters": {
+    "speedMps": 2.5,
+    "accelerationMps2": 1.0,
+    "floorMeters": 4.0,
+    "doorOpenMs": 2000,
+    "minDwellMs": 2000,
+    "doorCloseMs": 2000,
+    "perPersonMs": 600,
+    "travelTimesMsPerOneFloor": [
+      4000,
+      4000,
+      4000,
+      4000
+    ]
+  },
+  "sequenceStateCount": 92,
+  "gifEncodedFrameCount": 43,
   "fps": 10,
   "displayScale": 2,
+  "simulationMillisecondsPerGifFrame": 500,
+  "previewSpeedupFactor": 5,
+  "simulatedDurationMs": 46000,
   "inputs": {
     "elevator_shaft_bg_256x160.png": {
       "sizePx": [
@@ -63,18 +81,26 @@
         16
       ],
       "sha256": "8291072cb9d3e88f5f0e4ee7e688875b1a40d772224eccf86f8d4d67a9adc36c"
+    },
+    "runtimeTransportSystem": {
+      "path": "src/transport/transport_system.gd",
+      "sha256": "af130e1f40e00388fc1ad9af329831876e245f6c398f0f5886b844cb039b74e0"
+    },
+    "runtimeElevatorDefinition": {
+      "path": "data/transport/elevator_standard.json",
+      "sha256": "13e9857a6b4c7505b8f42e3a31c9e877d8b3ca7d737c9085a54465c5303002da"
     }
   },
   "outputs": {
     "elevator_three_floor_motion_review.gif": {
-      "sha256": "37c88ffe601aad777f3071bcf4f3bfbcd5544ceb58065a1eaaa4c27d8bf0ff98",
+      "sha256": "026e51b2e8d7aa1a0b62629879592aa203ffacf1b184011b99e0fae962251b25",
       "sizePx": [
         512,
         960
       ]
     },
     "elevator_motion_keyframes.png": {
-      "sha256": "cfa2eb5e60a13ad1d7ca1915d1dccbad15e8d752c0f25761d7518a2fd426621c",
+      "sha256": "8ea2e5707250cefb4005097f7195e16b2b8661e32cae11620f5ab579070fdaa3",
       "sizePx": [
         1088,
         1008
@@ -88,8 +114,9 @@
     "runtimeAcceptance": "not assessed; candidate art only"
   },
   "limitations": [
-    "Elevator path timing is illustrative and is not read from simulation state.",
-    "The fixed car image does not prove in-game interpolation, stop timing, or passenger occlusion.",
+    "Motion position uses the same acceleration/deceleration equations as TransportSystem.car_position, but the preview is not driven by a live simulation trace.",
+    "Door assets are binary open/closed states; the 2 s opening and closing intervals are represented as held states, not animated door leaves.",
+    "Passenger occlusion and drawing inside the actual Godot viewport are not verified.",
     "The review does not prove logical graph connectivity or floor-anchor acceptance.",
     "Elevator and facility candidates are not registered in runtime manifests."
   ]

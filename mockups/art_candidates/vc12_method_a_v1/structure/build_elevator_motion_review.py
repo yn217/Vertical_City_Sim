@@ -6,11 +6,13 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent
+PROJECT_ROOT = ROOT.parents[3]
 FLOORS = 3
 MODULE_SIZE = (256, 160)
 CAR_SIZE = (64, 104)
@@ -18,6 +20,53 @@ FLOOR_LINE_Y = 144
 CAR_X = 96
 FPS = 10
 DISPLAY_SCALE = 2
+SIM_STEP_MS = 500
+PREVIEW_TIME_SCALE = 5
+FLOOR_METERS = 4.0
+
+
+def runtime_constant(name: str) -> int | float:
+    source = (PROJECT_ROOT / "src" / "transport" / "transport_system.gd").read_text(encoding="utf-8")
+    match = re.search(rf"const\s+{re.escape(name)}:\s*(?:int|float)\s*=\s*([0-9_.]+)", source)
+    if not match:
+        raise ValueError(f"could not read runtime constant {name}")
+    value = match.group(1).replace("_", "")
+    return float(value) if "." in value else int(value)
+
+
+def elevator_kinematics() -> tuple[float, float]:
+    data = json.loads((PROJECT_ROOT / "data" / "transport" / "elevator_standard.json").read_text(encoding="utf-8"))
+    return float(data["speedMps"]), float(data["accelerationMps2"])
+
+
+def travel_ms(floor_delta: int, speed: float, acceleration: float) -> int:
+    distance = abs(floor_delta) * FLOOR_METERS
+    if distance <= 0.0:
+        return 0
+    if distance <= speed * speed / acceleration:
+        seconds = 2.0 * (distance / acceleration) ** 0.5
+    else:
+        seconds = 2.0 * speed / acceleration + (distance - speed * speed / acceleration) / speed
+    return round(seconds * 1000.0)
+
+
+def runtime_position(from_index: int, to_index: int, elapsed_ms: int, speed: float, acceleration: float) -> float:
+    distance = abs(to_index - from_index) * FLOOR_METERS
+    total = travel_ms(to_index - from_index, speed, acceleration) / 1000.0
+    time = min(max(elapsed_ms / 1000.0, 0.0), total)
+    if distance <= speed * speed / acceleration:
+        half = total / 2.0
+        moved = 0.5 * acceleration * time * time if time <= half else distance - 0.5 * acceleration * (total - time) ** 2
+    else:
+        acceleration_time = speed / acceleration
+        if time <= acceleration_time:
+            moved = 0.5 * acceleration * time * time
+        elif time <= total - acceleration_time:
+            moved = 0.5 * acceleration * acceleration_time * acceleration_time + speed * (time - acceleration_time)
+        else:
+            moved = distance - 0.5 * acceleration * (total - time) ** 2
+    direction = (to_index > from_index) - (to_index < from_index)
+    return from_index + direction * moved / FLOOR_METERS
 
 
 def sha256(path: Path) -> str:
@@ -68,22 +117,49 @@ def main() -> None:
     }.items()}
 
     stop_top = lambda floor: floor * MODULE_SIZE[1] + FLOOR_LINE_Y - CAR_SIZE[1]
-    sequence: list[tuple[float, int | None]] = []
+    speed, acceleration = elevator_kinematics()
+    runtime_floor_meters = float(runtime_constant("FLOOR_METERS"))
+    if abs(runtime_floor_meters - FLOOR_METERS) > 0.000001:
+        raise ValueError(f"preview floor distance {FLOOR_METERS}m differs from runtime {runtime_floor_meters}m")
+    door_open_ms = int(runtime_constant("DOOR_OPEN_MS"))
+    door_close_ms = int(runtime_constant("DOOR_CLOSE_MS"))
+    min_dwell_ms = int(runtime_constant("MIN_DWELL_MS"))
+    sequence: list[tuple[float, int | None, str]] = []
     stop_order = (2, 1, 0, 1, 2)
+    travel_times_ms = []
+
+    def append_hold(floor_top_index: int, duration_ms: int, opened: bool, phase: str) -> None:
+        frame_count = max(1, (duration_ms + SIM_STEP_MS - 1) // SIM_STEP_MS)
+        for _ in range(frame_count):
+            sequence.append((stop_top(floor_top_index), floor_top_index if opened else None, phase))
+
+    def append_motion(from_top_index: int, to_top_index: int) -> None:
+        from_runtime_index = FLOORS - 1 - from_top_index
+        to_runtime_index = FLOORS - 1 - to_top_index
+        duration_ms = travel_ms(to_runtime_index - from_runtime_index, speed, acceleration)
+        travel_times_ms.append(duration_ms)
+        for elapsed_ms in range(0, duration_ms, SIM_STEP_MS):
+            car_runtime_index = runtime_position(
+                from_runtime_index, to_runtime_index, elapsed_ms, speed, acceleration
+            )
+            car_top_index = FLOORS - 1 - car_runtime_index
+            car_top = car_top_index * MODULE_SIZE[1] + FLOOR_LINE_Y - CAR_SIZE[1]
+            sequence.append((car_top, None, "Moving"))
+
     for index, floor in enumerate(stop_order):
-        top = stop_top(floor)
-        sequence.extend([(top, floor)] * 3)
+        append_hold(floor, door_open_ms, False, "Opening")
+        append_hold(floor, min_dwell_ms, True, "Boarding")
+        append_hold(floor, door_close_ms, False, "Closing")
         if index + 1 < len(stop_order):
-            target = stop_top(stop_order[index + 1])
-            sequence.extend([(top + (target - top) * step / 5, None) for step in range(1, 5)])
+            append_motion(floor, stop_order[index + 1])
     doors_open_only_at_arrivals = all(
         opened is None or abs(top + CAR_SIZE[1] - (opened * MODULE_SIZE[1] + FLOOR_LINE_Y)) < 0.001
-        for top, opened in sequence
+        for top, opened, _phase in sequence
     )
     if not doors_open_only_at_arrivals:
         raise ValueError("doors open while the car is not aligned with a floor")
 
-    frames = [render(top, opened, layers) for top, opened in sequence]
+    frames = [render(top, opened, layers) for top, opened, _phase in sequence]
     scale = args.display_scale
     preview_frames = [frame.resize((frame.width * scale, frame.height * scale), Image.Resampling.NEAREST).convert("P", palette=Image.Palette.ADAPTIVE) for frame in frames]
     gif_path = ROOT / "elevator_three_floor_motion_review.gif"
@@ -91,9 +167,18 @@ def main() -> None:
     with Image.open(gif_path) as encoded_gif:
         encoded_frame_count = encoded_gif.n_frames
 
+    middle_trip_ms = travel_times_ms[0]
+    middle_car_index = runtime_position(
+        FLOORS - 1 - stop_order[0],
+        FLOORS - 1 - stop_order[1],
+        middle_trip_ms // 2,
+        speed,
+        acceleration,
+    )
+    middle_car_top = (FLOORS - 1 - middle_car_index) * MODULE_SIZE[1] + FLOOR_LINE_Y - CAR_SIZE[1]
     keyframes = [
         ("3F arrival: doors open", render(stop_top(0), 0, layers)),
-        ("between 2F and 1F: doors closed", render((stop_top(1) + stop_top(0)) / 2, None, layers)),
+        ("1F→2F runtime midpoint: doors closed", render(middle_car_top, None, layers)),
         ("2F arrival: doors open", render(stop_top(1), 1, layers)),
         ("1F arrival: doors open", render(stop_top(2), 2, layers)),
     ]
@@ -122,12 +207,16 @@ def main() -> None:
     key_path = ROOT / "elevator_motion_keyframes.png"
     key_image.save(key_path, optimize=True)
 
+    runtime_source = PROJECT_ROOT / "src" / "transport" / "transport_system.gd"
+    runtime_transport_data = PROJECT_ROOT / "data" / "transport" / "elevator_standard.json"
     input_manifest = {
         "elevator_shaft_bg_256x160.png": {"sizePx": list(MODULE_SIZE), "sha256": sha256(frame_paths["shaft"])},
         "elevator_doors_closed_256x160.png": {"sizePx": list(MODULE_SIZE), "sha256": sha256(frame_paths["closed"])},
         "elevator_doors_open_256x160.png": {"sizePx": list(MODULE_SIZE), "sha256": sha256(frame_paths["open"])},
         "elevator_car_64x104.png": {"sizePx": list(CAR_SIZE), "sha256": sha256(frame_paths["car"])},
         "floor_slab_128x16.png": {"sizePx": [128, 16], "sha256": sha256(frame_paths["floor"])},
+        "runtimeTransportSystem": {"path": "src/transport/transport_system.gd", "sha256": sha256(runtime_source)},
+        "runtimeElevatorDefinition": {"path": "data/transport/elevator_standard.json", "sha256": sha256(runtime_transport_data)},
     }
     manifest = {
         "schemaVersion": 1,
@@ -139,10 +228,23 @@ def main() -> None:
         "carX": CAR_X,
         "carBottomAnchorY": CAR_SIZE[1],
         "stopOrderTopIndex": list(stop_order),
+        "runtimeParameters": {
+            "speedMps": speed,
+            "accelerationMps2": acceleration,
+            "floorMeters": FLOOR_METERS,
+            "doorOpenMs": door_open_ms,
+            "minDwellMs": min_dwell_ms,
+            "doorCloseMs": door_close_ms,
+            "perPersonMs": int(runtime_constant("PER_PERSON_MS")),
+            "travelTimesMsPerOneFloor": travel_times_ms,
+        },
         "sequenceStateCount": len(frames),
         "gifEncodedFrameCount": encoded_frame_count,
         "fps": FPS,
         "displayScale": scale,
+        "simulationMillisecondsPerGifFrame": SIM_STEP_MS,
+        "previewSpeedupFactor": PREVIEW_TIME_SCALE,
+        "simulatedDurationMs": len(frames) * SIM_STEP_MS,
         "inputs": input_manifest,
         "outputs": {
             gif_path.name: {"sha256": sha256(gif_path), "sizePx": list(Image.open(gif_path).size)},
@@ -155,8 +257,9 @@ def main() -> None:
             "runtimeAcceptance": "not assessed; candidate art only",
         },
         "limitations": [
-            "Elevator path timing is illustrative and is not read from simulation state.",
-            "The fixed car image does not prove in-game interpolation, stop timing, or passenger occlusion.",
+            "Motion position uses the same acceleration/deceleration equations as TransportSystem.car_position, but the preview is not driven by a live simulation trace.",
+            "Door assets are binary open/closed states; the 2 s opening and closing intervals are represented as held states, not animated door leaves.",
+            "Passenger occlusion and drawing inside the actual Godot viewport are not verified.",
             "The review does not prove logical graph connectivity or floor-anchor acceptance.",
             "Elevator and facility candidates are not registered in runtime manifests.",
         ],
