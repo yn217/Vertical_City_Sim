@@ -25,9 +25,14 @@ def sha256(path: Path) -> str:
 
 def pixel_mismatch_count(expected: Image.Image, actual: Image.Image) -> int:
     if expected.size != actual.size:
-        return expected.width * expected.height
+        raise ValueError(f"image dimensions differ: expected {expected.size}, got {actual.size}")
     difference = ImageChops.difference(expected.convert("RGB"), actual.convert("RGB"))
-    nonzero = difference.convert("L").histogram()
+    channels = difference.split()
+    any_channel_differs = ImageChops.lighter(ImageChops.lighter(channels[0], channels[1]), channels[2])
+    nonzero = any_channel_differs.histogram()
+    for channel in channels:
+        channel.close()
+    any_channel_differs.close()
     difference.close()
     return expected.width * expected.height - nonzero[0]
 
@@ -74,6 +79,8 @@ def main() -> None:
                         night_draw.rectangle((left, 43, right, 64), fill="#e9bb68")
             night.save(night_path, optimize=True)
             with Image.open(night_path) as saved:
+                if saved.size != day.size:
+                    raise ValueError(f"{room_id}: saved night image dimensions {saved.size} differ from day image {day.size}")
                 mismatch_pixels = pixel_mismatch_count(night, saved)
                 if mismatch_pixels != 0:
                     raise ValueError(f"{room_id}: saved night image differs from the generated pixel transform at {mismatch_pixels} pixels")
