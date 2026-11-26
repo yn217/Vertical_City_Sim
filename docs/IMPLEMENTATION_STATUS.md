@@ -182,6 +182,8 @@ v2の再生成: `python mockups/art_candidates/vc12_method_a_v1/generate_koharu_
 ### 2026-11-27 VC-12 ロビーv2メイン画面fixture
 `--vc12-art-preview-3x3-lobby-v2` を追加し、3階×3室の正規Sim配置をGodotメインUI描画経路から1280×720で撮影する。ロビー2箇所だけFlat 2D v2へ差し替え、他7室は候補v1を使用。manifestへ配置ごとの元画像hash、寸法、30px/階・床帯3pxを記録し、候補はプレビュー限定でruntime registryを変更しない。初回表示で地面帯がサイドUIへはみ出す問題を見つけ、カメラ変換後の表示範囲に地面描画幅を制限した。再captureでゲーム領域内に収まることを目視確認。これは静止fixtureで、経路/工事完了/衝突/アート・権利/VC-12受入ではない。確認はGodot capture再実行、画像/manifest/hash確認、`git diff --check`に限定し、全体テストは実施していない。
 
+VC-12の代表5施設を審査する候補束 `representative_facility_candidate_bundle.json` と再生成/照合スクリプト `tools/build_vc12_candidate_bundle.py` を追加した。既存のChatGPT ImageGen/no facility LoRA候補（ロビーv2、他4施設v1）について、正規施設JSON由来の画像寸法・入口・床アンカー、ソース画像と候補画像のSHA-256を照合する。接触シートをロビーv2へ更新し、そのmanifest、Godot実画面3×3 captureも束へ記録。ローカル実行で5施設全てPASS、captureは1280×720・9配置・30/3pxを照合した。これは候補の出所/幾何証跡をまとめるもので、見た目/権利/前景mask承認やruntime登録ではない。確認は再生成器実行と`git diff --check`のみ。全体試験は実施していない。
+
 ### 2026-11-27 VC-12 ロビーカウンターFlat 2D候補v2
 ChatGPT ImageGen built-inで透過家具シートを新規生成し、既存ロビー固定SVGシェルにカウンター、ソファ、観葉植物を配置した比較候補を追加した。`mockups/art_candidates/vc12_method_a_v1/build_lobby_flat_candidate_v2_preview.py` が生成シート、512×160 preview、現行/Flat候補v1/v2の比較画像、manifestを出力する。元シートは1983×793 RGBAで完全透明画素を含み、施設LoRAは未使用。ロビー床線y=144、入口アンカー(64,144)を維持し、画像上のalpha投影で入口予約帯と床占有は各0px。さらに `tools/capture_vc12_lobby_flat_v2_godot.gd` で3候補をGodot 4.7.2の2Dレンダラーに同じ175%で描画した1920×720 captureを作成。capture寸法/出力SHAと、入力3画像の各512×160寸法/hashはmanifestと一致した。比較では輪郭と色面が明瞭で光彩/背景がない一方、カウンター前面の明色パネルは家具シート候補v1と構成が異なる。候補PNGは `lobby_flat_candidate_v2/` に保持し、runtime登録しない。個別画風/家具内容の承認、他施設との統一、意味的な前景mask、ゲーム本編表示、配布権利は未完了。確認範囲は生成画像目視、再配置スクリプト実行、寸法/alpha/床・入口占有検査、Godot独立描画、hash照合、`git diff --check`。Godot全体試験は実施していない。
 

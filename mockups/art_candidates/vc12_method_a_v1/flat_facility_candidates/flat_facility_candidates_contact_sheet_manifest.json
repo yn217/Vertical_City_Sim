@@ -7,7 +7,7 @@
     1536,
     1014
   ],
-  "outputSha256": "7c14539a39dbfdcda36818aef68f894e4cec46173f819cb140081b9dd22e7f2e",
+  "outputSha256": "263d025fb4f54b367fd3f36398e36b4b55480f58ba85a8300dd38c35bbc778a6",
   "columnHeaders": [
     "Original method A",
     "Flat 2D candidate (no facility LoRA)"
@@ -24,8 +24,9 @@
         "sha256": "0730b3df94392be83993feb78cba2a3b02fec25cb6c5ef163344723c37ac0fc1"
       },
       "flatCandidate": {
-        "path": "lobby_flat_candidate_v1_method_a.png",
-        "sha256": "7f10e6969bf2bdbd5e80583d97c447668f4c291f1fc886f8facbc37f52d841a0"
+        "path": "lobby_flat_candidate_v2/lobby_flat_candidate_v2.png",
+        "sha256": "5f39b16d94aaf01d9692a0f4f691ad52464bc56674b7c8b0614a0ad14ad522f0",
+        "candidateManifest": "lobby_flat_candidate_v2/manifest.json"
       },
       "rowY": 54
     },
@@ -40,8 +41,9 @@
         "sha256": "a8ba350fca9736ff114cc628802548efcd8531ea91d974673c4525eac1220ea7"
       },
       "flatCandidate": {
-        "path": "office_flat_candidate_v1.png",
-        "sha256": "53d2829469b49b973b481566284033f1f0b0a43183591c188bf49278e88dab7b"
+        "path": "flat_facility_candidates/office_flat_candidate_v1.png",
+        "sha256": "53d2829469b49b973b481566284033f1f0b0a43183591c188bf49278e88dab7b",
+        "candidateManifest": "flat_facility_candidates/office_flat_candidate_v1_manifest.json"
       },
       "rowY": 248
     },
@@ -56,8 +58,9 @@
         "sha256": "573024650224e83e9ca6229dd223ca29a7f5d0d61fe3169296a6374fc061afdc"
       },
       "flatCandidate": {
-        "path": "apartment_flat_candidate_v1.png",
-        "sha256": "7c49efeb8e7c432903a34f24e26427057ae3e19a418d89edb7e5a800d47d5d4d"
+        "path": "flat_facility_candidates/apartment_flat_candidate_v1.png",
+        "sha256": "7c49efeb8e7c432903a34f24e26427057ae3e19a418d89edb7e5a800d47d5d4d",
+        "candidateManifest": "flat_facility_candidates/apartment_flat_candidate_v1_manifest.json"
       },
       "rowY": 442
     },
@@ -72,8 +75,9 @@
         "sha256": "891dfc5d062ba9b71d1e17845c01f5cc71a5014380aa339c06f3d99e5cd75f6f"
       },
       "flatCandidate": {
-        "path": "convenience_flat_candidate_v1.png",
-        "sha256": "bc924b454f4d564460ab594673710fd2b3fede32b73396a34339687e0bd9408a"
+        "path": "flat_facility_candidates/convenience_flat_candidate_v1.png",
+        "sha256": "bc924b454f4d564460ab594673710fd2b3fede32b73396a34339687e0bd9408a",
+        "candidateManifest": "flat_facility_candidates/convenience_flat_candidate_v1_manifest.json"
       },
       "rowY": 636
     },
@@ -88,8 +92,9 @@
         "sha256": "bb5450da676779953e22155257be6acca7d06a631294cf7ffb9b33d5a590772d"
       },
       "flatCandidate": {
-        "path": "cafe_flat_candidate_v1.png",
-        "sha256": "6a5c9df140ac756c2785cc776ecf693dc4ce735f164ecb41cfd8e2a7eaf1f788"
+        "path": "flat_facility_candidates/cafe_flat_candidate_v1.png",
+        "sha256": "6a5c9df140ac756c2785cc776ecf693dc4ce735f164ecb41cfd8e2a7eaf1f788",
+        "candidateManifest": "flat_facility_candidates/cafe_flat_candidate_v1_manifest.json"
       },
       "rowY": 830
     }

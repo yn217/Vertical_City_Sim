@@ -32,7 +32,7 @@ def sha256(path: Path) -> str:
 def image_paths(room_id: str) -> tuple[Path, Path]:
     current = ROOT / f"{room_id}_method_a.png"
     if room_id == "lobby":
-        candidate = ROOT / "lobby_flat_candidate_v1_method_a.png"
+        candidate = ROOT / "lobby_flat_candidate_v2" / "lobby_flat_candidate_v2.png"
     else:
         candidate = HERE / f"{room_id}_flat_candidate_v1.png"
     return current, candidate
@@ -69,6 +69,7 @@ def main() -> None:
     y = header_height
     for room_id in ROOMS:
         current, candidate = images[room_id]
+        current_path, candidate_path = image_paths(room_id)
         width = widths[room_id]
         left = (max_room_width - width) // 2
         draw.text((left, y + 4), LABELS[room_id], fill="#263238", font=font)
@@ -80,8 +81,15 @@ def main() -> None:
             {
                 "id": room_id,
                 "sizePx": [width, room_height],
-                "current": {"path": image_paths(room_id)[0].name, "sha256": sha256(image_paths(room_id)[0])},
-                "flatCandidate": {"path": image_paths(room_id)[1].name, "sha256": sha256(image_paths(room_id)[1])},
+                "current": {"path": current_path.relative_to(ROOT).as_posix(), "sha256": sha256(current_path)},
+                "flatCandidate": {
+                    "path": candidate_path.relative_to(ROOT).as_posix(),
+                    "sha256": sha256(candidate_path),
+                    "candidateManifest": (
+                        "lobby_flat_candidate_v2/manifest.json" if room_id == "lobby"
+                        else f"flat_facility_candidates/{room_id}_flat_candidate_v1_manifest.json"
+                    ),
+                },
                 "rowY": y,
             }
         )
