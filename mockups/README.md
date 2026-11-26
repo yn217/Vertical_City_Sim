@@ -85,3 +85,6 @@ Godotの2Dテクスチャ描画で100/50/25%表示を比較する [scale review 
 
 ### ART-06 EV運行・着床扉の画面確認（2026-11-27）
 標準ゲーム画面のEVに各階扉を追加し、`Opening`/`Boarding`中の着床階だけ開く簡易表示にした。実Simで客1名を1Fから10Fへ運び、出発・途中・着床開扉・閉扉を描いた[Godot画面キャプチャ](screenshots/vc12_elevator_ui_motion_4state.png)と[状態/位置manifest](screenshots/vc12_elevator_ui_motion_4state_manifest.json)を追加。car indexは0→4.84→9、対応する扉状態を目視確認。`art_06_runtime_car_interpolation` は2/2 PASS。正式EV素材、階段動作、配布品質は未受入。
+
+### ART-07 通常ゲーム画面の昼夜比較（2026-11-27）
+通常ゲーム画面で同じ代表5施設配置を昼12:00/夜22:00に描画した[昼画像](screenshots/vc12_runtime_day_1280x720.png)と[夜画像](screenshots/vc12_runtime_night_1280x720.png)、[world比較](screenshots/vc12_runtime_day_night_world_compare.png)、[manifest](screenshots/vc12_runtime_day_night_manifest.json)を追加。初回captureが明らかにした30px/階の窓配置不具合を直し、同じSimulation構造/床線で暖色窓3,351pxが現れることを検査。プレースホルダーの時刻連動表示のみを確認し、候補/正式アート、night mask、画風/権利、夜間視認性は未受入。

@@ -1,0 +1,74 @@
+{
+	"captureSizePx": [
+		1280,
+		720
+	],
+	"captureTool": "tools/capture_vc12_runtime_day_night.gd",
+	"differentWorldPixels": 471502,
+	"floorMapping": {
+		"bandPx": 3.0,
+		"stepPx": 30.0
+	},
+	"limitations": [
+		"Uses the production main UI with its current code-drawn placeholder facilities; no candidate art or runtime registry asset is loaded.",
+		"Confirms time-driven placeholder tint/window lighting and fixed structure only; candidate night masks, approved art, night readability, and UI acceptance remain unverified."
+	],
+	"placements": [
+		{
+			"facilityId": "lobby",
+			"floor": 1,
+			"xCell": 24
+		},
+		{
+			"facilityId": "office",
+			"floor": 1,
+			"xCell": 28
+		},
+		{
+			"facilityId": "apartment",
+			"floor": 1,
+			"xCell": 34
+		},
+		{
+			"facilityId": "convenience",
+			"floor": 2,
+			"xCell": 24
+		},
+		{
+			"facilityId": "cafe",
+			"floor": 2,
+			"xCell": 28
+		}
+	],
+	"renderer": "Godot 4.7.2-stable (official) main game UI / Compatibility renderer",
+	"runtimeCandidateTexturesLoaded": false,
+	"sameSimulationSeed": 314159,
+	"schemaVersion": 1,
+	"status": "runtime_day_night_review",
+	"structureUnchanged": true,
+	"views": {
+		"day": {
+			"hour": 12,
+			"image": "res://mockups/screenshots/vc12_runtime_day_1280x720.png",
+			"sha256": "60f88a23facd872d5232a290a424d68187b6829c4e529439425480e965ca3454",
+			"timeMs": 43200000
+		},
+		"night": {
+			"hour": 22,
+			"image": "res://mockups/screenshots/vc12_runtime_night_1280x720.png",
+			"sha256": "878b15e172a51809b92e4a635d8a9e89382f2ec54888ab0ad392bdf989a1d48c",
+			"timeMs": 79200000
+		},
+		"worldCompare": {
+			"image": "res://mockups/screenshots/vc12_runtime_day_night_world_compare.png",
+			"sha256": "fe54c7ec0e2551357886ed90d0e6491a539f4953ee8a2c01cdf3b77cf6c3c8e3"
+		}
+	},
+	"warmWindowPixels": 3351,
+	"worldViewportPx": [
+		234,
+		56,
+		772,
+		618
+	]
+}

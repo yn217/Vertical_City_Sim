@@ -2942,8 +2942,8 @@ func _draw_world() -> void:
 			_world_view.draw_rect(facility_rect, Color("#365163"), false, 2.0)
 		if candidate_texture == null and night_amount > 0.12 and not _color_vision_assist:
 			var window_color := Color(1.0, 0.79, 0.43, 0.28 + night_amount * 0.58)
-			var window_y := line - h + 9.0
-			while window_y < line - 18.0:
+			var window_y := line - h + 5.0
+			while window_y + 7.0 <= line - _world_floor_thickness() - 4.0:
 				var window_x := x + 7.0
 				while window_x + 6.0 < x + w - 5.0:
 					_world_view.draw_rect(Rect2(Vector2(window_x, window_y), Vector2(6.0, 7.0)), window_color)
