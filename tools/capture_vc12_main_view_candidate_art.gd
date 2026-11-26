@@ -12,6 +12,8 @@ const OUTPUT_COMPONENTS_PATH := "res://mockups/screenshots/vc12_main_view_candid
 const MANIFEST_COMPONENTS_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_components_1280x720_manifest.json"
 const OUTPUT_WALK_SEQUENCE_PATH := "res://mockups/screenshots/vc12_character_walk_candidate_v7_game_render_sequence_760x427.png"
 const MANIFEST_WALK_SEQUENCE_PATH := "res://mockups/screenshots/vc12_character_walk_candidate_v7_game_render_sequence_760x427_manifest.json"
+const OUTPUT_GRID_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_1280x720.png"
+const MANIFEST_GRID_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_1280x720_manifest.json"
 const EXPECTED_SIZE := Vector2i(1280, 720)
 const FACILITIES := [
 	{"id": "lobby", "floor": 1, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v1_method_a.png"},
@@ -19,6 +21,17 @@ const FACILITIES := [
 	{"id": "apartment", "floor": 1, "x": 34, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/apartment_flat_candidate_v1.png"},
 	{"id": "convenience", "floor": 2, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/convenience_flat_candidate_v1.png"},
 	{"id": "cafe", "floor": 2, "x": 28, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/cafe_flat_candidate_v1.png"},
+]
+const GRID_FACILITIES := [
+	{"id": "lobby", "floor": 1, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v1_method_a.png"},
+	{"id": "office", "floor": 1, "x": 28, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png"},
+	{"id": "apartment", "floor": 1, "x": 34, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/apartment_flat_candidate_v1.png"},
+	{"id": "convenience", "floor": 2, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/convenience_flat_candidate_v1.png"},
+	{"id": "cafe", "floor": 2, "x": 28, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/cafe_flat_candidate_v1.png"},
+	{"id": "office", "floor": 2, "x": 33, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png"},
+	{"id": "apartment", "floor": 3, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/apartment_flat_candidate_v1.png"},
+	{"id": "cafe", "floor": 3, "x": 29, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/cafe_flat_candidate_v1.png"},
+	{"id": "lobby", "floor": 3, "x": 34, "path": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v1_method_a.png"},
 ]
 
 var game
@@ -32,7 +45,8 @@ func _initialize() -> void:
 func _capture() -> void:
 	var command_line_args := OS.get_cmdline_user_args()
 	var walk_sequence_preview := command_line_args.has("--vc12-art-preview-walk-sequence")
-	var components_preview := command_line_args.has("--vc12-art-preview-components") or walk_sequence_preview
+	var grid_preview := command_line_args.has("--vc12-art-preview-3x3")
+	var components_preview := command_line_args.has("--vc12-art-preview-components") or walk_sequence_preview or grid_preview
 	var match_floor_scale := command_line_args.has("--vc12-art-preview-match-floor-scale") or components_preview
 	var preserve_aspect := command_line_args.has("--vc12-art-preview-preserve-aspect") or match_floor_scale
 	var preview_requested := command_line_args.has("--vc12-art-preview") or preserve_aspect or components_preview
@@ -68,21 +82,33 @@ func _capture() -> void:
 		_fail("Could not build capture floor: %s" % str(floor_result.get("reasonCode", "unknown")))
 		return
 	if components_preview:
-		for floor_number in [1, 2]:
+		var preview_floors: Array = [1, 2, 3] if grid_preview else [1, 2]
+		for floor_number in preview_floors:
 			var span_result: Dictionary = simulation.submit("BuildFloor", {"floor": floor_number, "xStart": 20, "xEnd": 23})
 			if not bool(span_result.get("success", false)):
 				_fail("Could not build component preview floor span: %s" % str(span_result.get("reasonCode", "unknown")))
 				return
-		var elevator_result: Dictionary = simulation.submit("BuildElevator", {"x": 20, "minFloor": 1, "maxFloor": 2, "stops": [1, 2]})
+		if grid_preview:
+			var upper_span_result: Dictionary = simulation.submit("BuildFloor", {"floor": 3, "xStart": 24, "xEnd": 39})
+			if not bool(upper_span_result.get("success", false)):
+				_fail("Could not build 3x3 preview upper floor: %s" % str(upper_span_result.get("reasonCode", "unknown")))
+				return
+		var elevator_top := 3 if grid_preview else 2
+		var elevator_stops: Array = [1, 2, 3] if grid_preview else [1, 2]
+		var elevator_result: Dictionary = simulation.submit("BuildElevator", {"x": 20, "minFloor": 1, "maxFloor": elevator_top, "stops": elevator_stops})
 		if not bool(elevator_result.get("success", false)):
 			_fail("Could not build component preview elevator: %s" % str(elevator_result.get("reasonCode", "unknown")))
 			return
-		var stairs_result: Dictionary = simulation.submit("BuildStairs", {"x": 22, "lowerFloor": 1})
-		if not bool(stairs_result.get("success", false)):
-			_fail("Could not build component preview stairs: %s" % str(stairs_result.get("reasonCode", "unknown")))
-			return
+		var stair_lower_floors: Array = [1, 2] if grid_preview else [1]
+		for lower_floor in stair_lower_floors:
+			var stair_x := 23 if grid_preview and lower_floor == 2 else 22
+			var stairs_result: Dictionary = simulation.submit("BuildStairs", {"x": stair_x, "lowerFloor": lower_floor})
+			if not bool(stairs_result.get("success", false)):
+				_fail("Could not build component preview stairs: %s" % str(stairs_result.get("reasonCode", "unknown")))
+				return
 	var placements: Array[Dictionary] = []
-	for record in FACILITIES:
+	var facility_records: Array = GRID_FACILITIES if grid_preview else FACILITIES
+	for record in facility_records:
 		var result: Dictionary = simulation.submit("PlaceFacility", {"definitionId": record.id, "floor": record.floor, "x": record.x})
 		if not bool(result.get("success", false)):
 			_fail("Could not place %s: %s" % [record.id, str(result.get("reasonCode", "unknown"))])
@@ -113,12 +139,14 @@ func _capture() -> void:
 		main_ui._toast_panel.hide()
 	main_ui._refresh()
 	var center_x: float = main_ui._world_view.size.x / 2.0
-	var top_line: float = main_ui._floor_base_line(2)
+	var top_floor := 3 if grid_preview else 2
+	var top_line: float = main_ui._floor_base_line(top_floor)
 	var floor_step: float = main_ui._world_floor_step()
 	var left_cell := 20.0 if components_preview else 24.0
 	var span_cells := 20.0 if components_preview else 15.0
 	var left_x: float = center_x + (left_cell - 32.0) * 24.0
-	main_ui._fit_camera_to_rect(Rect2(Vector2(left_x, top_line - floor_step), Vector2(span_cells * 24.0, floor_step * 2.0)))
+	var preview_height_floors := 3.0 if grid_preview else 2.0
+	main_ui._fit_camera_to_rect(Rect2(Vector2(left_x, top_line - floor_step), Vector2(span_cells * 24.0, floor_step * preview_height_floors)))
 	main_ui._world_view.queue_redraw()
 	var expected_texture_count := FACILITIES.size() if preview_requested else 0
 	if main_ui._vc12_candidate_textures.size() != expected_texture_count:
@@ -134,8 +162,8 @@ func _capture() -> void:
 		await process_frame
 		quit()
 		return
-	var output_path := OUTPUT_COMPONENTS_PATH if components_preview else (OUTPUT_MATCH_PATH if match_floor_scale else (OUTPUT_PRESERVE_PATH if preserve_aspect else OUTPUT_FIT_PATH))
-	var manifest_path := MANIFEST_COMPONENTS_PATH if components_preview else (MANIFEST_MATCH_PATH if match_floor_scale else (MANIFEST_PRESERVE_PATH if preserve_aspect else MANIFEST_FIT_PATH))
+	var output_path := OUTPUT_GRID_PATH if grid_preview else (OUTPUT_COMPONENTS_PATH if components_preview else (OUTPUT_MATCH_PATH if match_floor_scale else (OUTPUT_PRESERVE_PATH if preserve_aspect else OUTPUT_FIT_PATH)))
+	var manifest_path := MANIFEST_GRID_PATH if grid_preview else (MANIFEST_COMPONENTS_PATH if components_preview else (MANIFEST_MATCH_PATH if match_floor_scale else (MANIFEST_PRESERVE_PATH if preserve_aspect else MANIFEST_FIT_PATH)))
 	await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
 	if image.get_size() != EXPECTED_SIZE:
@@ -160,15 +188,17 @@ func _capture() -> void:
 		"scaleMode": "preserve_source_aspect_ratio_and_match_floor_step" if match_floor_scale else ("preserve_source_aspect_ratio" if preserve_aspect else "fit_current_floor_slot"),
 		"componentsPreview": components_preview,
 		"walkSequencePreview": walk_sequence_preview,
+		"gridPreview": grid_preview,
+		"gridFixtureNotes": ["Upper stair placed at xCell 23 because the simulator rejects overlapping consecutive stair spans at the same x; visual stair design is not approved."] if grid_preview else [],
 		"captureOutput": output_path,
 		"captureSha256": FileAccess.get_sha256(absolute_output),
 		"scene": SCENE_PATH,
 		"simulation": {"seed": 314159, "timeMs": simulation.time_ms, "speed": 0},
 		"placements": placements,
 		"componentFixture": {
-			"floorCells": ["20..39 on 1F and 2F"],
-			"elevator": {"xCell": 20, "floors": [1, 2], "sourceLayers": ["elevator_shaft_bg_256x160.png", "elevator_doors_closed_256x160.png", "elevator_doors_open_256x160.png", "elevator_car_64x104.png"]},
-			"stairs": {"xCell": 22, "lowerFloor": 1, "upperFloor": 2, "source": "stairs_two_floor_128x320.png"},
+			"floorCells": ["20..39 on 1F, 2F, and 3F" if grid_preview else "20..39 on 1F and 2F"],
+			"elevator": {"xCell": 20, "floors": [1, 2, 3] if grid_preview else [1, 2], "sourceLayers": ["elevator_shaft_bg_256x160.png", "elevator_doors_closed_256x160.png", "elevator_doors_open_256x160.png", "elevator_car_64x104.png"]},
+			"stairs": {"placements": [{"xCell": 22, "lowerFloor": 1}, {"xCell": 23, "lowerFloor": 2}] if grid_preview else [{"xCell": 22, "lowerFloor": 1}], "source": "stairs_two_floor_128x320.png"},
 			"previewCharacter": {"xCell": 23.5, "floor": 1, "source": "character_walk_candidate_v7/walk_right_sheet_8f.png", "framesLoaded": 8, "fps": 10, "loop": true, "drawnSizePx": [18, 18], "footAnchorPx": [48, 88], "renderOnly": true},
 		} if components_preview else {},
 		"limitations": [
@@ -187,7 +217,7 @@ func _capture() -> void:
 		return
 	manifest_file.store_string(JSON.stringify(manifest, "\t") + "\n")
 	manifest_file.close()
-	print("Captured actual game UI with %d opt-in VC12 candidate textures: %s" % [FACILITIES.size(), output_path])
+	print("Captured actual game UI with %d candidate facility placements: %s" % [placements.size(), output_path])
 	if walk_sequence_preview:
 		await _capture_walk_sequence(simulation)
 	main_ui.queue_free()
