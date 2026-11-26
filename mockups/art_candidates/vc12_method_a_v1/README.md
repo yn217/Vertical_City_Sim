@@ -50,6 +50,12 @@ OpenAIの2026-01-01発効Terms of Useは、法令の許す範囲で利用者がO
 
 `build_facility_scale_review.py` は代表5施設を100/50/25%へbilinear縮小し、実表示サイズをnearestで拡大して細部を比較する。25%では小物の描き分けが弱くなるが、主要な家具シルエットは見分けられる。これはオフラインの候補比較で、Godotの画面captureやART-08の受入ではない。
 
+## 方法A/全室生成の比較
+
+`build_method_comparison.py` は、全室生成候補と方法Aの5施設を横並びにした `method_comparison/method_comparison.png` を作る。1階分の表示高を両方式で揃え、元画像は切り抜き・非等方変形せず仕様幅に基づくパネル内へcontain配置する。入力画像/出力画像の寸法・SHA-256、表示倍率、制約は `method_comparison/method_comparison_manifest.json` に記録する。
+
+目視では全室生成の方が家具・背景の一体感と細部を示す一方、入力の2172×724（3:1）画像は施設ごとの幅比に合わず、個別レイヤー/入口/床線の調整が必要。方法Aは固定構造、入口、床線を設計寸法へ合わせられ、家具の差し替えも可能だが、現候補は余白が目立ち、窓配置が均一で、家具の視覚密度も不足する。これは異なる生成履歴の候補比較であり、同一プロンプト条件の実験ではない。方式の承認、画風/権利、runtime接続の合格とは扱わず、84施設への量産も開始しない。
+
 ## 会社員歩行サイクル候補
 
 `generate_walk_candidate.py` は既存のComfyUI参照workflow設定（Anima Base、KoharuキャラクターLoRA、Anima style LoRA）を読み、別ディレクトリへ8フレームの96×96 RGBA右向き歩行シートを生成する。`generate_pose_controlled_walk.py` はさらにAnima LLLite pose controlとDWPose形式の手描きガイドを使う。v1〜v4は `character_walk_candidate*/` に比較用として保存し、各マニフェストにseed、prompt、設定、alpha範囲、SHA-256を記録する。全版で足元y=88・横中央アンカーを検査した。
