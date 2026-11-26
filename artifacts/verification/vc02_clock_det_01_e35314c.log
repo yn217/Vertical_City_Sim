@@ -1,0 +1,22 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS VC02-FIXED-SEED seed=314159
+PASS VC02-SUBSTEP time remains on integer-second boundary
+PASS VC02-INTEGER-MS time=21601000
+PASS VC02-PAUSE paused clock does not advance
+PASS VC02-RESUME resume restores previous speed
+PASS VC02-SPEED-VALIDATION invalid speed rejected without changing speed
+PASS VC02-RESUME-SPEED pause/resume preserves selected multiplier
+PASS VC02-COMMAND-AUDIT 7 bus commands have ordered IDs and complete audit envelopes
+PASS VC02-EVENT-ORDER sequence=[10, 2, 9, 5, 1]
+PASS VC02-OVERRUN-RETAIN backlog=24.000s after 600-step frame
+PASS VC02-OVERRUN-PAUSE pause holds unprocessed simulation time without advancing
+PASS VC02-OVERRUN-CATCHUP all 624 game seconds processed without dropping time
+PASS VC02-DEADLINE-EVENT deadline=21600500 salesAt=21600500 final=21601000
+PASS VC02-DEADLINE-WALK walked=0.175000 maxAfterDeadline=0.175000
+PASS VC02-EV-DEADLINE arrive=31827500 alight=31831500 legStart=31831500 expected=31831500
+  (vc02_clock 1009 ms)
+PASS DET-01 persons=24
+  (det_01 12733 ms)
+
+PASSED 16 / FAILED 0
