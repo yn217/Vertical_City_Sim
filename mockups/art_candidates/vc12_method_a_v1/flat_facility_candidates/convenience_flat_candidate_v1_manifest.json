@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "purpose": "VC-12 convenience flat facility-art candidate review; not runtime art or approval",
+  "status": "candidate_review_only",
+  "generationTool": "ChatGPT ImageGen",
+  "facilityLoRA": "none",
+  "generationPrompt": "Create a new isolated convenience-store furniture sprite sheet for a 2D management simulation. Wide 3:2 landscape canvas with transparent background. Five groups: a tall four-door glass refrigerated drink cabinet with simple blank bottles and cartons; a shorter two-door glass refrigerated deli case with blank packages; a tall wooden snack shelf with plain colorful unlabelled bags and boxes; a straight-on checkout counter with blank dark monitor and a few plain packages; one simple potted green plant. Arrange two coolers along top-left and top-center, snack shelf top-right, checkout lower-left/center, plant lower-right. Generous transparent gaps, no overlap. Front elevation, orthographic, clean flat 2D game art, crisp dark outlines, solid muted teal/navy/cream/wood fills, minimal cel shading. No wall/floor, glow, shadows, gradients, blur, texture, photographic detail, 3D, people, labels, logos or watermark.",
+  "generationOutputPath": "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/exec-d65734ce-7168-419d-87a5-ac84c9f78b24.png",
+  "sourceImage": {
+    "path": "convenience_furniture_flat_candidate_v1.png",
+    "sizePx": [
+      1536,
+      1024
+    ],
+    "mode": "RGBA",
+    "sha256": "4c40ac4a4529c0a413605334acc44e37e08a9464863744f8abdbacbb36450cc9",
+    "alpha": {
+      "extrema": [
+        0,
+        254
+      ],
+      "transparentPixels": 668686,
+      "partialAlphaPixels": 904178,
+      "opaquePixels": 0
+    }
+  },
+  "renderer": "existing fixed SVG shell and candidate-only crops",
+  "runtimeDefinitionCrosscheck": {
+    "path": "data/facilities/convenience.json",
+    "previewSizePx": [
+      512,
+      160
+    ],
+    "runtimeDerivedSizePx": [
+      512,
+      160
+    ],
+    "previewEntranceAnchorPx": {
+      "x": 64,
+      "y": 144
+    },
+    "runtimeDerivedEntranceAnchorPx": {
+      "x": 64.0,
+      "y": 144
+    }
+  },
+  "layout": [
+    {
+      "sourceCropPx": {
+        "x": 32,
+        "y": 35,
+        "width": 620,
+        "height": 575
+      },
+      "targetBoxPx": {
+        "x": 105,
+        "y": 76,
+        "width": 112,
+        "height": 68
+      },
+      "scaling": "uniform-meet-bottom-aligned"
+    },
+    {
+      "sourceCropPx": {
+        "x": 1125,
+        "y": 65,
+        "width": 390,
+        "height": 550
+      },
+      "targetBoxPx": {
+        "x": 370,
+        "y": 76,
+        "width": 92,
+        "height": 68
+      },
+      "scaling": "uniform-meet-bottom-aligned"
+    },
+    {
+      "sourceCropPx": {
+        "x": 220,
+        "y": 635,
+        "width": 720,
+        "height": 370
+      },
+      "targetBoxPx": {
+        "x": 230,
+        "y": 88,
+        "width": 125,
+        "height": 56
+      },
+      "scaling": "uniform-meet-bottom-aligned"
+    }
+  ],
+  "projectedGeometryInspection": {
+    "projectedFurnitureAlphaPixels": 12160,
+    "projectedFurnitureBoundsPx": [
+      124,
+      76,
+      440,
+      144
+    ],
+    "entranceReservationAlphaPixelsX0To95": 0,
+    "doorFrameAlphaPixels": 0,
+    "floorSlabAlphaPixelsY144AndBelow": 0,
+    "floorTopY": 144,
+    "entranceAnchorPx": {
+      "x": 64,
+      "y": 144
+    }
+  },
+  "outputs": {
+    "convenience_flat_candidate_v1.png": {
+      "sizePx": [
+        512,
+        160
+      ],
+      "sha256": "bc924b454f4d564460ab594673710fd2b3fede32b73396a34339687e0bd9408a"
+    },
+    "convenience_flat_candidate_v1_comparison.png": {
+      "sha256": "dad79ab3e6d1a9bc2c2df357b9a23b5471c714121c07872d9e50a9344808b171"
+    },
+    "convenience_flat_candidate_v1.svg": {
+      "sha256": "177f270ff6678402aaa46d05ec54f70e6268b4a1b0d5bc263bc819e67a40a7ff"
+    }
+  },
+  "limitations": [
+    "Generated illustration contains semi-transparent antialiased/soft-edge pixels; alpha and visual style need review.",
+    "Only the furniture groups selected by this candidate layout appear in the room preview.",
+    "No runtime registration, art-style approval, rights acceptance, or VC-12 acceptance is implied."
+  ],
+  "rightsStatus": "unreviewed for distribution; generated with no facility LoRA; candidate only"
+}

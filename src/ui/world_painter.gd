@@ -4,8 +4,11 @@ extends RefCounted
 ## this only replaces the flat boxes and dots until approved assets land.
 ## World units: 1 cell = 24 px, 1 storey = 64 px of which the bottom 12 px are the floor slab.
 
-const STOREY := 64.0
-const SLAB := 12.0
+## Storey/slab heights follow the runtime floor scale (main._world_floor_step()); K scales decoration
+## designed for the 64 px storey. Set once per frame with set_scale().
+static var STOREY := 64.0
+static var SLAB := 12.0
+static var K := 1.0
 const CELL := 24.0
 
 const SKIN := [Color("#f6d7bf"), Color("#e9bf9b"), Color("#d39f78"), Color("#a8714f")]
@@ -13,6 +16,12 @@ const HAIR := [Color("#2b2320"), Color("#4a3428"), Color("#7a5232"), Color("#c99
 const SUIT := [Color("#2f3b52"), Color("#3a3f48"), Color("#454c5c"), Color("#28364a")]
 const CASUAL := [Color("#d4675e"), Color("#e3a33d"), Color("#5f9e6e"), Color("#4f86c6"), Color("#9a6fb8"), Color("#e07fa0"), Color("#62b3b0")]
 const PANTS := [Color("#2d3442"), Color("#4b5568"), Color("#6b5a48"), Color("#33465e")]
+
+
+static func set_scale(storey: float, slab: float) -> void:
+	STOREY = storey
+	SLAB = slab
+	K = (storey - slab) / 52.0
 
 
 static func _night(color: Color, night: float, amount: float = 0.7) -> Color:
@@ -29,51 +38,79 @@ static func _hash(value: int) -> int:
 
 ## Interior back wall + ceiling for every built floor cell that no facility covers, plus slabs, columns,
 ## outer walls and the roof parapet. `covered` maps "floor:cell" for cells under a facility.
-static func paint_shell(c: CanvasItem, sim, center_x: float, line_of: Callable, night: float, covered: Dictionary) -> void:
+static func paint_shell(c: CanvasItem, sim, center_x: float, line_of: Callable, night: float, covered: Dictionary, view: Rect2, detail: bool) -> void:
+	# Run-based: one rect per contiguous built run for wall/slab, per-cell work only for details and only
+	# inside the visible world rect `view`.
 	var floors: Array = sim.floors.keys()
 	floors.sort()
+	var slab_top := Color("#c9a25a").lerp(Color("#e0b765"), night)
+	var slab_body := Color("#2a3648").lerp(Color("#141c29"), night)
+	var steel := Color("#33435a").lerp(Color("#162033"), night)
+	var first_cell := clampi(int(floor((view.position.x - center_x) / CELL)) + 32 - 1, 0, sim.width - 1)
+	var last_cell := clampi(int(ceil((view.end.x - center_x) / CELL)) + 32 + 1, 0, sim.width - 1)
 	for floor_number in floors:
-		var row: Array = sim.floors[floor_number]
 		var line: float = line_of.call(int(floor_number))
+		if line - STOREY - 16.0 > view.end.y or line < view.position.y:
+			continue
+		var row: Array = sim.floors[floor_number]
 		var underground := int(floor_number) < 0
 		var above: Array = sim.floors.get(int(floor_number) + (2 if int(floor_number) == -1 else 1), [])
 		var wall := Color("#6f7f90").lerp(Color("#1c2738"), night) if not underground else Color("#4a4f57").lerp(Color("#1f232b"), night)
-		var slab_top := Color("#c9a25a").lerp(Color("#e0b765"), night)
-		var slab_body := Color("#2a3648").lerp(Color("#141c29"), night)
-		var steel := Color("#33435a").lerp(Color("#162033"), night)
-		for cell in sim.width:
+		var cell := first_cell
+		while cell <= last_cell:
 			if int(row[cell]) == 0:
+				cell += 1
 				continue
-			var x := center_x + float(cell - 32) * CELL
-			var key := "%d:%d" % [int(floor_number), cell]
-			if not covered.has(key):
-				# Corridor / unleased space: back wall, skirting, ceiling light.
-				c.draw_rect(Rect2(Vector2(x, line - STOREY), Vector2(CELL, STOREY - SLAB)), wall)
-				# Glass reflection streak and a dim corridor light.
-				c.draw_line(Vector2(x + 4.0, line - SLAB - 4.0), Vector2(x + 16.0, line - STOREY + 4.0), Color(1, 1, 1, 0.07), 3.0)
-				c.draw_rect(Rect2(Vector2(x, line - SLAB - 3.0), Vector2(CELL, 3.0)), wall.darkened(0.25))
-				c.draw_rect(Rect2(Vector2(x + 7.0, line - STOREY + 1.0), Vector2(10.0, 1.5)), Color(1.0, 0.85, 0.55, 0.35 + night * 0.4))
-				c.draw_rect(Rect2(Vector2(x + CELL - 1.0, line - STOREY), Vector2(1.0, STOREY - SLAB)), steel)
-			# Slab with a lighter walking surface on top.
-			c.draw_rect(Rect2(Vector2(x, line - SLAB), Vector2(CELL, SLAB)), slab_body)
-			c.draw_rect(Rect2(Vector2(x, line - SLAB), Vector2(CELL, 1.5)), slab_top)
-			c.draw_rect(Rect2(Vector2(x, line - 2.0), Vector2(CELL, 2.0)), steel.darkened(0.3))
-			# Structural column every 4 cells.
-			if (cell % 4) == 0:
-				c.draw_rect(Rect2(Vector2(x - 2.0, line - STOREY), Vector2(4.0, STOREY - SLAB)), steel)
-			# Outer walls where the neighbouring cell is empty.
-			if cell == 0 or int(row[cell - 1]) == 0:
-				c.draw_rect(Rect2(Vector2(x - 8.0, line - STOREY - 4.0), Vector2(9.0, STOREY + 4.0)), steel)
-				c.draw_rect(Rect2(Vector2(x - 8.0, line - STOREY - 4.0), Vector2(1.5, STOREY + 4.0)), slab_top * Color(1, 1, 1, 0.7))
-			if cell == sim.width - 1 or int(row[cell + 1]) == 0:
-				c.draw_rect(Rect2(Vector2(x + CELL - 1.0, line - STOREY - 4.0), Vector2(9.0, STOREY + 4.0)), steel)
-				c.draw_rect(Rect2(Vector2(x + CELL + 6.5, line - STOREY - 4.0), Vector2(1.5, STOREY + 4.0)), slab_top * Color(1, 1, 1, 0.7))
-			# Roof slab + parapet where nothing is built above.
-			if not underground and (above.is_empty() or int(above[cell]) == 0):
-				c.draw_rect(Rect2(Vector2(x - 1.0, line - STOREY - 8.0), Vector2(CELL + 2.0, 8.0)), steel)
-				c.draw_rect(Rect2(Vector2(x - 1.0, line - STOREY - 8.0), Vector2(CELL + 2.0, 1.5)), slab_top)
-				c.draw_line(Vector2(x, line - STOREY - 14.0), Vector2(x + CELL, line - STOREY - 14.0), steel.lightened(0.2), 1.0)
-				c.draw_line(Vector2(x + 2.0, line - STOREY - 14.0), Vector2(x + 2.0, line - STOREY - 8.0), steel.lightened(0.2), 1.0)
+			var run_start := cell
+			while cell <= last_cell and int(row[cell]) != 0:
+				cell += 1
+			var run_end := cell - 1
+			var x0 := center_x + float(run_start - 32) * CELL
+			var x1 := center_x + float(run_end - 32 + 1) * CELL
+			var width := x1 - x0
+			c.draw_rect(Rect2(Vector2(x0, line - STOREY), Vector2(width, STOREY - SLAB)), wall)
+			c.draw_rect(Rect2(Vector2(x0, line - SLAB), Vector2(width, SLAB)), slab_body)
+			c.draw_rect(Rect2(Vector2(x0, line - SLAB), Vector2(width, maxf(1.0, 1.5 * K))), slab_top)
+			# Outer walls only at the real ends of the built row.
+			if run_start == 0 or int(row[run_start - 1]) == 0:
+				c.draw_rect(Rect2(Vector2(x0 - 8.0 * K, line - STOREY - 4.0 * K), Vector2(9.0 * K, STOREY + 4.0 * K)), steel)
+				c.draw_rect(Rect2(Vector2(x0 - 8.0 * K, line - STOREY - 4.0 * K), Vector2(1.5 * K, STOREY + 4.0 * K)), slab_top * Color(1, 1, 1, 0.7))
+			if run_end == sim.width - 1 or int(row[run_end + 1]) == 0:
+				c.draw_rect(Rect2(Vector2(x1 - 1.0 * K, line - STOREY - 4.0 * K), Vector2(9.0 * K, STOREY + 4.0 * K)), steel)
+				c.draw_rect(Rect2(Vector2(x1 + 6.5 * K, line - STOREY - 4.0 * K), Vector2(1.5 * K, STOREY + 4.0 * K)), slab_top * Color(1, 1, 1, 0.7))
+			for run_cell in range(run_start, run_end + 1):
+				var x := center_x + float(run_cell - 32) * CELL
+				if (run_cell % 4) == 0:
+					c.draw_rect(Rect2(Vector2(x - 2.0 * K, line - STOREY), Vector2(4.0 * K, STOREY - SLAB)), steel)
+				if not underground and (above.is_empty() or int(above[run_cell]) == 0):
+					c.draw_rect(Rect2(Vector2(x - 1.0, line - STOREY - 8.0 * K), Vector2(CELL + 2.0, 8.0 * K)), steel)
+					c.draw_rect(Rect2(Vector2(x - 1.0, line - STOREY - 8.0 * K), Vector2(CELL + 2.0, maxf(1.0, 1.5 * K))), slab_top)
+					if detail:
+						c.draw_line(Vector2(x, line - STOREY - 14.0 * K), Vector2(x + CELL, line - STOREY - 14.0 * K), steel.lightened(0.2), 1.0)
+						c.draw_line(Vector2(x + 2.0, line - STOREY - 14.0 * K), Vector2(x + 2.0, line - STOREY - 8.0 * K), steel.lightened(0.2), 1.0)
+				if detail and not covered.has("%d:%d" % [int(floor_number), run_cell]):
+					# Corridor glass: reflection streak, skirting, ceiling light, mullion.
+					c.draw_line(Vector2(x + 4.0, line - SLAB - 4.0 * K), Vector2(x + 16.0, line - STOREY + 4.0 * K), Color(1, 1, 1, 0.07), 3.0 * K)
+					c.draw_rect(Rect2(Vector2(x, line - SLAB - 3.0 * K), Vector2(CELL, 3.0 * K)), wall.darkened(0.25))
+					c.draw_rect(Rect2(Vector2(x + 7.0, line - STOREY + 1.0 * K), Vector2(10.0, 1.5 * K)), Color(1.0, 0.85, 0.55, 0.35 + night * 0.4))
+					c.draw_rect(Rect2(Vector2(x + CELL - 1.0, line - STOREY), Vector2(1.0, STOREY - SLAB)), steel)
+
+
+## Low-detail facility for far zoom: wall, lit window band and floor strip only.
+static func paint_facility_lod(c: CanvasItem, facility: Dictionary, definition: Dictionary, rect: Rect2, night: float) -> void:
+	var id := str(definition.get("id", facility.get("definitionId", "")))
+	var state := str(facility.get("state", "Operating"))
+	var palette := _room_palette(id)
+	var lit := state in ["Operating", "BlockedAccess"]
+	var dim := night * (0.12 if lit else 0.8)
+	c.draw_rect(rect, _night(palette[0], dim, 0.8))
+	if lit:
+		c.draw_rect(Rect2(rect.position, Vector2(rect.size.x, rect.size.y * 0.45)), Color(1.0, 0.86, 0.55, 0.12 + 0.1 * night))
+	c.draw_rect(Rect2(Vector2(rect.position.x, rect.end.y - rect.size.y * 0.3), Vector2(rect.size.x, rect.size.y * 0.3)), _night(palette[1], dim, 0.8) * Color(1, 1, 1, 0.7))
+	if state == "Constructing":
+		c.draw_rect(rect, Color(0.95, 0.75, 0.3, 0.35))
+	elif state in ["Closing", "Closed"]:
+		c.draw_rect(rect, Color(0.1, 0.12, 0.16, 0.55))
 
 
 # ---------------------------------------------------------------- facilities
@@ -168,11 +205,17 @@ static func _paint_furniture(c: CanvasItem, id: String, rect: Rect2, dim: float)
 	match id:
 		"office":
 			var x := left + 8.0
+			var n := 0
 			while x + 26.0 < right:
 				_desk(c, x, fy, dim)
+				n += 1
+				if n % 3 == 0 and x + 60.0 < right:
+					_glass_partition(c, x + 30.0, rect, dim)
 				x += 34.0
 			_plant(c, right - 9.0, fy, dim)
+			_plant(c, left + 4.0, fy, dim)
 		"cafe":
+			_chalkboard(c, left + 8.0, rect.position.y + 24.0, "CAFE", dim)
 			_counter(c, left + 4.0, fy, 34.0, Color("#8a5a3a"), dim)
 			_espresso(c, left + 10.0, fy - 16.0, dim)
 			var x := left + 48.0
@@ -202,6 +245,8 @@ static func _paint_furniture(c: CanvasItem, id: String, rect: Rect2, dim: float)
 				x += 24.0
 			_register(c, right - 26.0, fy, dim)
 		"lobby":
+			_logo_wall(c, left + 6.0, rect.position.y + 24.0, dim)
+			_glass_doors(c, right - 30.0, fy, dim)
 			_reception(c, left + 10.0, fy, dim)
 			_sofa(c, left + 50.0, fy, dim)
 			_plant(c, right - 10.0, fy, dim)
@@ -446,38 +491,41 @@ static func paint_shaft(c: CanvasItem, shaft: Dictionary, x: float, line_of: Cal
 		if floor_number == 0:
 			continue
 		var line: float = line_of.call(floor_number)
-		c.draw_rect(Rect2(Vector2(x, line - SLAB), Vector2(48.0, 3.0)), _night(Color("#56636f"), night, 0.5))
+		c.draw_rect(Rect2(Vector2(x, line - SLAB), Vector2(48.0, 3.0 * K)), _night(Color("#56636f"), night, 0.5))
 		if stops.has(floor_number):
-			var frame := Rect2(Vector2(x + 50.0, line - SLAB - 34.0), Vector2(3.0, 34.0))
+			var frame := Rect2(Vector2(x + 50.0, line - SLAB - 34.0 * K), Vector2(3.0, 34.0 * K))
 			c.draw_rect(frame, _night(Color("#9aa8b4"), night, 0.5))
-			c.draw_circle(Vector2(x + 51.5, line - SLAB - 38.0), 1.8, Color("#f5c66c") if night > 0.2 else Color("#d9a441"))
-	# Car.
+			c.draw_circle(Vector2(x + 51.5, line - SLAB - 38.0 * K), 1.8 * K, Color("#f5c66c") if night > 0.2 else Color("#d9a441"))
+	# Car (height follows the storey scale K).
 	var car_bottom := car_floor_line - SLAB
-	var car := Rect2(Vector2(x + 4.0, car_bottom - 44.0), Vector2(40.0, 44.0))
+	var ch := 44.0 * K
+	var inset := 3.0 * K
+	var car := Rect2(Vector2(x + 4.0, car_bottom - ch), Vector2(40.0, ch))
 	var operating := str(shaft.get("lifecycle", "Operating")) == "Operating"
 	var shell := gold if operating else Color("#9a8a66")
-	c.draw_rect(car.grow(3.0), Color(1.0, 0.8, 0.45, 0.12 + 0.18 * night))
+	c.draw_rect(car.grow(3.0 * K), Color(1.0, 0.8, 0.45, 0.12 + 0.18 * night))
 	c.draw_rect(car, shell)
-	c.draw_rect(Rect2(car.position + Vector2(3.0, 3.0), car.size - Vector2(6.0, 6.0)), Color("#ffe9bf").lerp(Color("#ffd28a"), night))
-	var doors_open := str(shaft.get("state", "")) in ["Boarding", "DoorsOpen", "Loading", "Unloading"]
-	var door_w := 6.0 if doors_open else 17.0
-	var door := Color(0.62, 0.78, 0.9, 0.45)
-	c.draw_rect(Rect2(car.position + Vector2(3.0, 3.0), Vector2(door_w, car.size.y - 6.0)), door)
-	c.draw_rect(Rect2(Vector2(car.end.x - 3.0 - door_w, car.position.y + 3.0), Vector2(door_w, car.size.y - 6.0)), door)
-	c.draw_rect(car, Color("#7a5a2a"), false, 1.2)
-	c.draw_rect(Rect2(Vector2(car.position.x + 12.0, car.position.y - 7.0), Vector2(16.0, 6.0)), Color("#101826"))
-	c.draw_colored_polygon(PackedVector2Array([Vector2(car.position.x + 15.0, car.position.y - 2.5), Vector2(car.position.x + 19.0, car.position.y - 2.5), Vector2(car.position.x + 17.0, car.position.y - 5.5)]), Color("#80d9ff"))
-	c.draw_colored_polygon(PackedVector2Array([Vector2(car.position.x + 21.0, car.position.y - 5.5), Vector2(car.position.x + 25.0, car.position.y - 5.5), Vector2(car.position.x + 23.0, car.position.y - 2.5)]), Color("#80d9ff"))
+	c.draw_rect(Rect2(car.position + Vector2(inset, inset), car.size - Vector2(inset, inset) * 2.0), Color("#ffe9bf").lerp(Color("#ffd28a"), night))
 	c.draw_line(Vector2(car.get_center().x, top), Vector2(car.get_center().x, car.position.y), Color(0.1, 0.12, 0.15, 0.6), 1.0)
-	# Riders as heads behind the doors.
+	# Riders behind the glass doors.
 	var shown := mini(riders, 6)
 	for i in shown:
 		var hx := car.position.x + 9.0 + float(i % 3) * 11.0
-		var hy := car.end.y - 22.0 - float(i / 3) * 4.0
-		c.draw_circle(Vector2(hx, hy), 3.2, SKIN[i % SKIN.size()])
-		c.draw_rect(Rect2(Vector2(hx - 3.5, hy + 3.0), Vector2(7.0, 10.0)), CASUAL[(i * 3) % CASUAL.size()])
+		var hy := car.end.y - 22.0 * K - float(i / 3) * 4.0 * K
+		c.draw_circle(Vector2(hx, hy), 3.2 * K, SKIN[i % SKIN.size()])
+		c.draw_rect(Rect2(Vector2(hx - 3.5 * K, hy + 3.0 * K), Vector2(7.0 * K, 10.0 * K)), CASUAL[(i * 3) % CASUAL.size()])
+	var doors_open := str(shaft.get("state", "")) in ["Opening", "Boarding", "DoorsOpen", "Loading", "Unloading"]
+	var door_w := 6.0 if doors_open else 17.0
+	var door := Color(0.62, 0.78, 0.9, 0.45)
+	c.draw_rect(Rect2(car.position + Vector2(inset, inset), Vector2(door_w, car.size.y - inset * 2.0)), door)
+	c.draw_rect(Rect2(Vector2(car.end.x - inset - door_w, car.position.y + inset), Vector2(door_w, car.size.y - inset * 2.0)), door)
+	c.draw_rect(car, Color("#7a5a2a"), false, 1.2 * K)
+	var ind := Rect2(Vector2(car.position.x + 12.0, car.position.y - 7.0 * K), Vector2(16.0, 6.0 * K))
+	c.draw_rect(ind, Color("#101826"))
+	c.draw_colored_polygon(PackedVector2Array([Vector2(ind.position.x + 3.0, ind.end.y - 0.5 * K), Vector2(ind.position.x + 7.0, ind.end.y - 0.5 * K), Vector2(ind.position.x + 5.0, ind.position.y + 0.5 * K)]), Color("#80d9ff"))
+	c.draw_colored_polygon(PackedVector2Array([Vector2(ind.position.x + 9.0, ind.position.y + 0.5 * K), Vector2(ind.position.x + 13.0, ind.position.y + 0.5 * K), Vector2(ind.position.x + 11.0, ind.end.y - 0.5 * K)]), Color("#80d9ff"))
 	if riders > 6:
-		c.draw_string(ThemeDB.fallback_font, car.position + Vector2(0, 12.0), "+%d" % (riders - 6), HORIZONTAL_ALIGNMENT_CENTER, car.size.x, 10, Color("#2b3440"))
+		c.draw_string(ThemeDB.fallback_font, car.position + Vector2(0, 12.0 * K), "+%d" % (riders - 6), HORIZONTAL_ALIGNMENT_CENTER, car.size.x, maxi(6, int(10.0 * K)), Color("#2b3440"))
 
 
 static func paint_stairs(c: CanvasItem, x: float, lower_line: float, upper_line: float, operating: bool, night: float) -> void:
@@ -497,9 +545,9 @@ static func paint_stairs(c: CanvasItem, x: float, lower_line: float, upper_line:
 		points.append(Vector2(sx + run / float(steps), sy))
 	points.append(Vector2(x0 + run, y1))
 	c.draw_colored_polygon(points, color)
-	c.draw_line(Vector2(x0, y1 - 14.0), Vector2(x0 + run, y2 - 14.0), rail, 1.5)
-	c.draw_line(Vector2(x0, y1), Vector2(x0, y1 - 14.0), rail, 1.2)
-	c.draw_line(Vector2(x0 + run, y2), Vector2(x0 + run, y2 - 14.0), rail, 1.2)
+	c.draw_line(Vector2(x0, y1 - 14.0 * K), Vector2(x0 + run, y2 - 14.0 * K), rail, 1.5 * K)
+	c.draw_line(Vector2(x0, y1), Vector2(x0, y1 - 14.0 * K), rail, 1.2 * K)
+	c.draw_line(Vector2(x0 + run, y2), Vector2(x0 + run, y2 - 14.0 * K), rail, 1.2 * K)
 
 
 # ---------------------------------------------------------------- people
@@ -597,3 +645,81 @@ static func seats(id: String, rect: Rect2) -> Array:
 			result.append({"x": left + 56.0, "facing": 1.0})
 			result.append({"x": left + 68.0, "facing": -1.0})
 	return result
+
+
+static func _glass_partition(c: CanvasItem, x: float, rect: Rect2, dim: float) -> void:
+	var top := rect.position.y + 24.0
+	c.draw_rect(Rect2(Vector2(x, top), Vector2(2.0, rect.end.y - top - 4.0)), _night(Color("#8c9aa6"), dim))
+	c.draw_rect(Rect2(Vector2(x + 2.0, top), Vector2(1.0, rect.end.y - top - 4.0)), Color(0.75, 0.9, 1.0, 0.35))
+
+
+static func _chalkboard(c: CanvasItem, x: float, y: float, text: String, dim: float) -> void:
+	var board := Rect2(Vector2(x, y), Vector2(28.0, 13.0))
+	c.draw_rect(board.grow(1.5), _night(Color("#8a5a3a"), dim))
+	c.draw_rect(board, _night(Color("#2f3a33"), dim))
+	c.draw_string(ThemeDB.fallback_font, board.position + Vector2(0, 10.0), text, HORIZONTAL_ALIGNMENT_CENTER, board.size.x, 9, Color("#f4e7c4"))
+
+
+static func _logo_wall(c: CanvasItem, x: float, y: float, dim: float) -> void:
+	var plate := Rect2(Vector2(x, y), Vector2(40.0, 14.0))
+	c.draw_rect(plate, _night(Color("#3b3026"), dim))
+	for i in 4:
+		var bx := plate.position.x + 4.0 + float(i) * 2.5
+		var bh := 4.0 + float(i % 2) * 3.0 + float(i) * 0.6
+		c.draw_rect(Rect2(Vector2(bx, plate.end.y - 3.0 - bh), Vector2(1.6, bh)), Color("#e9c77b"))
+	c.draw_string(ThemeDB.fallback_font, plate.position + Vector2(15.0, 9.5), "VCS", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("#e9c77b"))
+
+
+static func _glass_doors(c: CanvasItem, x: float, fy: float, dim: float) -> void:
+	var frame := Rect2(Vector2(x, fy - 30.0), Vector2(24.0, 30.0))
+	c.draw_rect(frame, Color(0.62, 0.8, 0.92, 0.35))
+	c.draw_rect(frame, _night(Color("#c9a25a"), dim * 0.4), false, 1.5)
+	c.draw_line(Vector2(frame.get_center().x, frame.position.y), Vector2(frame.get_center().x, frame.end.y), _night(Color("#c9a25a"), dim * 0.4), 1.2)
+	c.draw_line(Vector2(frame.position.x + 3.0, frame.end.y - 4.0), Vector2(frame.position.x + 9.0, frame.position.y + 4.0), Color(1, 1, 1, 0.35), 1.0)
+
+
+# ---------------------------------------------------------------- baked interiors
+
+## Window band of a room (local design space), or an empty Rect2 when the room has none.
+static func band_rect(id: String, rect: Rect2) -> Rect2:
+	if id in ["power", "water", "restroom", "security"] or rect.size.y < 40.0:
+		return Rect2()
+	return Rect2(rect.position + Vector2(4.0, 6.0), Vector2(rect.size.x - 8.0, 16.0))
+
+
+## Static part of a furnished, lit room for baking into a texture: wall (with the window band left
+## transparent), warm ceiling light, mullions, floor strip, furniture and ceiling lamps. Day/night,
+## sky, state overlays and people are drawn live on top.
+static func paint_room_static(c: CanvasItem, id: String, rect: Rect2) -> void:
+	var palette := _room_palette(id)
+	var wall: Color = palette[0]
+	var band := band_rect(id, rect)
+	if band.has_area():
+		c.draw_rect(Rect2(rect.position, Vector2(rect.size.x, band.position.y - rect.position.y)), wall)
+		c.draw_rect(Rect2(Vector2(rect.position.x, band.position.y), Vector2(band.position.x - rect.position.x, band.size.y)), wall)
+		c.draw_rect(Rect2(Vector2(band.end.x, band.position.y), Vector2(rect.end.x - band.end.x, band.size.y)), wall)
+		c.draw_rect(Rect2(Vector2(rect.position.x, band.end.y), Vector2(rect.size.x, rect.end.y - band.end.y)), wall)
+	else:
+		c.draw_rect(rect, wall)
+	for i in 4:
+		var h := rect.size.y * (0.25 + 0.18 * float(i))
+		var light := Color(1.0, 0.86, 0.55, 0.05)
+		if band.has_area() and h > band.end.y - rect.position.y:
+			c.draw_rect(Rect2(rect.position, Vector2(rect.size.x, band.position.y - rect.position.y)), light)
+			c.draw_rect(Rect2(Vector2(rect.position.x, band.end.y), Vector2(rect.size.x, rect.position.y + h - band.end.y)), light)
+		elif not band.has_area() or h <= band.position.y - rect.position.y:
+			c.draw_rect(Rect2(rect.position, Vector2(rect.size.x, h)), light)
+	if band.has_area():
+		var mullion := wall.darkened(0.25)
+		var mx := band.position.x
+		while mx < band.end.x:
+			c.draw_rect(Rect2(Vector2(mx, band.position.y), Vector2(2.0, band.size.y)), mullion)
+			mx += 24.0
+		c.draw_rect(Rect2(band.position, Vector2(band.size.x, 2.0)), mullion)
+		c.draw_rect(Rect2(Vector2(band.position.x, band.end.y - 2.0), Vector2(band.size.x, 2.0)), mullion)
+	c.draw_rect(Rect2(Vector2(rect.position.x, rect.end.y - 4.0), Vector2(rect.size.x, 4.0)), palette[1])
+	_paint_furniture(c, id, rect, 0.0)
+	var lx := rect.position.x + 12.0
+	while lx < rect.end.x - 8.0:
+		c.draw_rect(Rect2(Vector2(lx - 5.0, rect.position.y + 1.0), Vector2(10.0, 2.0)), Color(1.0, 0.97, 0.85, 0.9))
+		lx += 24.0

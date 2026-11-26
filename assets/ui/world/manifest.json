@@ -1,0 +1,33 @@
+{
+  "id": "world_backdrop_v001",
+  "status": "prototype_candidate_pending_art_style_approval",
+  "files": [
+    {
+      "file": "skyline_day.png",
+      "variant": "day",
+      "pixelWidth": 1920,
+      "pixelHeight": 704,
+      "use": "world view backdrop, bottom edge aligned to the ground line",
+      "derivedFrom": "skyline_dusk.png colour-graded (generate_world_backdrop.py --grade)"
+    },
+    {
+      "file": "skyline_dusk.png",
+      "variant": "dusk",
+      "pixelWidth": 1920,
+      "pixelHeight": 704,
+      "use": "world view backdrop, bottom edge aligned to the ground line",
+      "seed": 81211
+    },
+    {
+      "file": "skyline_night.png",
+      "variant": "night",
+      "pixelWidth": 1920,
+      "pixelHeight": 704,
+      "use": "world view backdrop, bottom edge aligned to the ground line",
+      "derivedFrom": "skyline_dusk.png colour-graded (generate_world_backdrop.py --grade)"
+    }
+  ],
+  "source": "skyline_dusk.png generated locally with ComfyUI (tools/generate_world_backdrop.py): Anima Base v1.0 + anima-style LoRA 0.8, character LoRA bypassed (strength 0). Day/night are numpy/PIL colour grades of the dusk image.",
+  "license": "Prototype use only until the art style and model licence review are approved.",
+  "notes": "Screen-space scenery behind the world view, not facility art. Mockup images were used only as mood reference, not traced or copied."
+}

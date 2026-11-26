@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "purpose": "VC-12 lobby furniture style candidate; not runtime art or approval",
+  "status": "candidate_review_only",
+  "generationTool": "ChatGPT ImageGen",
+  "facilityLoRA": "none",
+  "generationPrompt": "Use case: stylized-concept\nAsset type: isolated furniture sprite sheet for a flat 2D front-view city simulation game\nScene/backdrop: transparent canvas, no room wall or floor\nSubject: exactly six separate lobby furniture groups, arranged in a tidy grid with generous transparent gaps: (1) a warm wood reception counter with one small blank dark monitor and one small potted plant, (2) a three-seat navy waiting bench, (3) a two-seat navy waiting bench, (4) one leafy indoor plant in a simple dark teal pot, (5) one low rectangular wooden coffee table, (6) one freestanding blank directory stand.\nStyle/medium: clean flat 2D vector-like game art, strict front elevation, orthographic, no perspective; crisp dark outlines of consistent thickness; simple large color shapes; solid muted warm wood, navy, teal-gray, and leaf green; at most one hard-edged cel-shade region per object.\nComposition/framing: wide landscape sprite sheet, objects separated and fully visible, each item independently reusable, no overlap between groups.\nLighting/mood: even neutral ambient appearance with no dramatic lighting.\nConstraints: genuine transparent background; no cast shadows, no glow, no gradients, no texture, no glossy highlights, no 3D rendering, no photographic detail, no floor, no wall, no people, no brand marks, no logos, no letters, no readable text, no watermark, exactly the six listed groups and no additional objects.",
+  "styleEditPrompt": "Use case: style-transfer\nAsset type: reusable furniture sprite sheet for a front-view flat 2D game\nInput image: Image 1 is the candidate layout. Preserve its six object groups, silhouettes, colors, relative scale, and positions.\nPrimary request: change only the rendering treatment to clean flat 2D. Use uniform solid fills, crisp dark outlines, and no more than one hard-edged cel-shade color block inside each object. Remove every background halo, glow, cast shadow, soft shadow, gradient, blur, floor contact shadow, and atmospheric lighting.\nConstraints: keep the background genuinely transparent everywhere outside the object silhouettes and antialiased edges; preserve the transparent gaps between objects. Keep the furniture object groups and framing unchanged. No new items, no missing items, no perspective, no gradients, no textures, no glossy highlights, no photorealism, no text, no logos, no watermark.",
+  "generationHistory": [
+    {
+      "tool": "ChatGPT ImageGen",
+      "operation": "new furniture-sheet candidate",
+      "outputPath": "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/exec-59300149-4bef-4c48-8dae-e2154a356a19.png"
+    },
+    {
+      "tool": "ChatGPT ImageGen",
+      "operation": "style edit to strengthen flat outlines",
+      "inputPath": "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/exec-59300149-4bef-4c48-8dae-e2154a356a19.png",
+      "outputPath": "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/exec-231a2a3b-9479-445e-873a-37bd14b7e4c0.png",
+      "projectCopy": "lobby_furniture_flat_candidate_v1.png",
+      "outputSha256": "a215abbc7cfcd72ff64c5d3e2d7ba25bf6a8c1535111bbfa306e44607991855c"
+    }
+  ],
+  "sourceImage": {
+    "path": "lobby_furniture_flat_candidate_v1.png",
+    "sizePx": [
+      1536,
+      1024
+    ],
+    "sha256": "a215abbc7cfcd72ff64c5d3e2d7ba25bf6a8c1535111bbfa306e44607991855c",
+    "alphaExtrema": [
+      0,
+      254
+    ],
+    "partialAlphaPixelCount": 507399
+  },
+  "renderer": "existing SVG shell with a candidate-only source crop for the updated furniture sheet",
+  "layout": [
+    {
+      "sourceCropPx": {
+        "x": 30,
+        "y": 110,
+        "width": 520,
+        "height": 360
+      },
+      "targetBoxPx": {
+        "x": 105,
+        "y": 78,
+        "width": 165,
+        "height": 66
+      },
+      "scaling": "uniform-meet-bottom-aligned"
+    },
+    {
+      "sourceCropPx": {
+        "x": 540,
+        "y": 160,
+        "width": 540,
+        "height": 300
+      },
+      "targetBoxPx": {
+        "x": 282,
+        "y": 91,
+        "width": 150,
+        "height": 53
+      },
+      "scaling": "uniform-meet-bottom-aligned"
+    },
+    {
+      "sourceCropPx": {
+        "x": 120,
+        "y": 545,
+        "width": 330,
+        "height": 380
+      },
+      "targetBoxPx": {
+        "x": 435,
+        "y": 83,
+        "width": 60,
+        "height": 61
+      },
+      "scaling": "uniform-meet-bottom-aligned"
+    }
+  ],
+  "outputs": {
+    "lobby_flat_candidate_v1_method_a.svg": {
+      "sha256": "3a754e2932c957e0e34c5a813b0cc7c7671c601e0958e36b75f503409ba25bab"
+    },
+    "lobby_flat_candidate_v1_method_a.png": {
+      "sizePx": [
+        512,
+        160
+      ],
+      "sha256": "7f10e6969bf2bdbd5e80583d97c447668f4c291f1fc886f8facbc37f52d841a0"
+    },
+    "lobby_flat_candidate_v1_comparison.png": {
+      "sha256": "e219bb6f47a5b4093786e21fc75c837b460ba892a0050f4bae1577f19047c936"
+    }
+  },
+  "limitations": [
+    "The ImageGen result contains soft transparent halos despite the no-glow instruction; visual style is not approved.",
+    "Only the reception counter, one bench, and one planter are selected by the candidate lobby crop layout; other sheet objects are unused in this preview.",
+    "No official runtime asset, player-facing UI, rights acceptance, or VC-12 acceptance is implied."
+  ],
+  "rightsStatus": "unreviewed for distribution; generated with no facility LoRA; candidate only"
+}

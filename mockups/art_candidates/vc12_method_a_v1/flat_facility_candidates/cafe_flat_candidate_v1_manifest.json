@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 1,
+  "purpose": "VC-12 cafe flat facility-art candidate review; not runtime art or approval",
+  "status": "candidate_review_only",
+  "generationTool": "ChatGPT ImageGen",
+  "facilityLoRA": "none",
+  "generationPrompt": "Create a new isolated cafe furniture sprite sheet for a 2D management simulation. Landscape 3:2 with transparent background. Reusable groups, front-facing: wide cafe counter with espresso machine, grinder, cups, faucet and plain containers; glass pastry display with simple pastries; wall shelf with cups, plates, books and a small trailing plant; small round table with one vase; small square table with one vase; four wooden cafe chairs with teal seats; two pendant lamps; one potted leafy plant. Arrange counter upper-left, pastry case upper-middle, shelf upper-right; tables and chairs lower-left/center; lamps lower-right-center; plant far lower-right. Generous gaps and no overlap. Strict front elevation, clean flat 2D vector-like art, crisp dark outlines, solid muted wood, teal, cream and navy fills, restrained cel shading. No wall/floor, no people, no text, logos, glow, shadows, gradients, blur, texture or 3D.",
+  "generationOutputPath": "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/exec-ae79abf0-ba12-4f11-8a44-d6fc0df52587.png",
+  "sourceImage": {
+    "path": "cafe_furniture_flat_candidate_v1.png",
+    "sizePx": [
+      1536,
+      1024
+    ],
+    "mode": "RGBA",
+    "sha256": "6d9fd0b665779bd3e430e300a2e514f75b50877a4dc1e620bbb5b017235fedb3",
+    "alpha": {
+      "extrema": [
+        0,
+        254
+      ],
+      "transparentPixels": 908635,
+      "partialAlphaPixels": 664229,
+      "opaquePixels": 0
+    }
+  },
+  "renderer": "existing fixed SVG shell and candidate-only crops",
+  "runtimeDefinitionCrosscheck": {
+    "path": "data/facilities/cafe.json",
+    "previewSizePx": [
+      640,
+      160
+    ],
+    "runtimeDerivedSizePx": [
+      640,
+      160
+    ],
+    "previewEntranceAnchorPx": {
+      "x": 64,
+      "y": 144
+    },
+    "runtimeDerivedEntranceAnchorPx": {
+      "x": 64.0,
+      "y": 144
+    }
+  },
+  "layout": [
+    {
+      "sourceCropPx": {
+        "x": 20,
+        "y": 120,
+        "width": 710,
+        "height": 425
+      },
+      "targetBoxPx": {
+        "x": 105,
+        "y": 76,
+        "width": 195,
+        "height": 68
+      },
+      "scaling": "uniform-meet-bottom-aligned"
+    },
+    {
+      "sourceCropPx": {
+        "x": 720,
+        "y": 150,
+        "width": 360,
+        "height": 405
+      },
+      "targetBoxPx": {
+        "x": 320,
+        "y": 84,
+        "width": 84,
+        "height": 60
+      },
+      "scaling": "uniform-meet-bottom-aligned"
+    },
+    {
+      "sourceCropPx": {
+        "x": 15,
+        "y": 635,
+        "width": 1045,
+        "height": 370
+      },
+      "targetBoxPx": {
+        "x": 420,
+        "y": 82,
+        "width": 165,
+        "height": 62
+      },
+      "scaling": "uniform-meet-bottom-aligned"
+    },
+    {
+      "sourceCropPx": {
+        "x": 1285,
+        "y": 595,
+        "width": 230,
+        "height": 400
+      },
+      "targetBoxPx": {
+        "x": 580,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "scaling": "uniform-meet-bottom-aligned"
+    }
+  ],
+  "projectedGeometryInspection": {
+    "projectedFurnitureAlphaPixels": 14134,
+    "projectedFurnitureBoundsPx": [
+      146,
+      76,
+      618,
+      144
+    ],
+    "entranceReservationAlphaPixelsX0To95": 0,
+    "doorFrameAlphaPixels": 0,
+    "floorSlabAlphaPixelsY144AndBelow": 0,
+    "floorTopY": 144,
+    "entranceAnchorPx": {
+      "x": 64,
+      "y": 144
+    }
+  },
+  "outputs": {
+    "cafe_flat_candidate_v1.png": {
+      "sizePx": [
+        640,
+        160
+      ],
+      "sha256": "6a5c9df140ac756c2785cc776ecf693dc4ce735f164ecb41cfd8e2a7eaf1f788"
+    },
+    "cafe_flat_candidate_v1_comparison.png": {
+      "sha256": "0b881409f98871729cedf1468d1c4f7afb128d4cbd76cecfbc0691ae0dbec3f7"
+    },
+    "cafe_flat_candidate_v1.svg": {
+      "sha256": "31c2b33f6aa13d9e883aa629b913c4c5608623fefff3594d0d6dc3a938b77f03"
+    }
+  },
+  "limitations": [
+    "Generated illustration contains semi-transparent antialiased/soft-edge pixels; alpha and visual style need review.",
+    "Only the furniture groups selected by this candidate layout appear in the room preview.",
+    "No runtime registration, art-style approval, rights acceptance, or VC-12 acceptance is implied."
+  ],
+  "rightsStatus": "unreviewed for distribution; generated with no facility LoRA; candidate only"
+}

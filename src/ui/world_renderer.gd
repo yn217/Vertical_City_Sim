@@ -1,0 +1,501 @@
+extends RefCounted
+## Default (non colour-assist, non VC-12 preview) world rendering, called from main._draw_world() with the
+## camera transform already applied. Presentation only: reads Game.sim and main's camera/selection state,
+## never mutates the simulation. Interiors and people are drawn in the 64 px "design" space and scaled to
+## the runtime storey height (main._world_floor_step()), so the art follows the adopted 30 px floor scale.
+
+const WorldPainter := preload("res://src/ui/world_painter.gd")
+const Icons := preload("res://src/ui/icons.gd")
+
+const CATEGORY_ICON := {
+	"office": "office", "food": "food", "retail": "bag", "residential": "house",
+	"public": "public", "service": "service", "utility": "power",
+}
+
+var _main: Control
+var _canvas: Control
+var _zoom := 1.0
+var _offset := Vector2.ZERO
+var _k := 1.0
+var _view := Rect2()
+var _detail := true
+
+
+func render(main: Control, center_x: float, area: Vector2, daylight: float, night: float) -> void:
+	_main = main
+	_canvas = main._world_view
+	_zoom = main._camera_zoom
+	_offset = main._camera_offset
+	var sim = Game.sim
+	var storey: float = main._world_floor_step()
+	var slab: float = main._world_floor_thickness()
+	WorldPainter.set_scale(storey, slab)
+	_k = WorldPainter.K
+	var line_of := func(floor_number: int) -> float: return main._floor_base_line(floor_number)
+	_view = Rect2(-_offset / _zoom, _canvas.size / _zoom).grow(24.0)
+	_detail = storey * _zoom >= 18.0
+	var covered := {}
+	for facility in sim.facilities.values():
+		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
+		for dx in int(definition.widthCells):
+			covered["%d:%d" % [int(facility.floor), int(facility.x) + dx]] = true
+	WorldPainter.paint_shell(_canvas, sim, center_x, line_of, night, covered, _view, _detail)
+	_paint_entrance(sim, center_x, night)
+	if _detail:
+		_paint_streetscape(sim, center_x, night)
+		_paint_rooftop(sim, center_x, night)
+	if main._selected_floor_cell >= 0 and sim.floors.has(main._selected_floor_index):
+		var sx := center_x + float(main._selected_floor_cell - 32) * 24.0
+		var sline: float = main._floor_base_line(main._selected_floor_index)
+		_canvas.draw_rect(Rect2(Vector2(sx - 2.0, sline - slab - 2.0), Vector2(28.0, slab + 4.0)), Color("#d19b4a"), false, 3.0)
+	var facility_ids: Array = sim.facilities.keys()
+	facility_ids.sort()
+	var rects := {}
+	for facility_id in facility_ids:
+		var facility: Dictionary = sim.facilities[facility_id]
+		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
+		var line: float = main._floor_base_line(int(facility.floor))
+		var x := center_x + (float(facility.x) - 32.0) * 24.0
+		var w := float(definition.widthCells) * 24.0
+		var h := float(definition.heightFloors) * storey - slab
+		var rect := Rect2(Vector2(x, line - h), Vector2(w, h))
+		rects[int(facility_id)] = rect
+		if not rect.intersects(_view):
+			continue
+		if rect.size.y * _zoom < 16.0:
+			WorldPainter.paint_facility_lod(_canvas, facility, definition, rect, night)
+		elif not _paint_room(facility, definition, rect, night, daylight):
+			_local(rect.position)
+			WorldPainter.paint_facility(_canvas, facility, definition, Rect2(Vector2.ZERO, rect.size / _k), night, daylight)
+			_world()
+		_canvas.draw_rect(rect.grow(0.5), Color(0.08, 0.12, 0.19, 0.95), false, maxf(1.0, 2.0 * _k))
+	for stair in sim.stairs.values():
+		var stair_x := center_x + (float(stair.x) - 32.0) * 24.0 + 12.0
+		WorldPainter.paint_stairs(_canvas, stair_x, main._floor_base_line(int(stair.lower)), main._floor_base_line(int(stair.upper)), str(stair.get("lifecycle", "Operating")) == "Operating", night)
+	var render_ms := float(sim.time_ms) + Game.interpolation_ms()
+	for shaft in sim.shafts.values():
+		var shaft_x := center_x + (float(shaft.x) - 32.0) * 24.0
+		var car_index: float = sim.transport.car_position(shaft, render_ms)
+		var car_line: float = area.y - main._world_ground_height() - car_index * storey
+		WorldPainter.paint_shaft(_canvas, shaft, shaft_x, line_of, car_line, night, shaft.get("passengers", []).size())
+	_paint_people(sim, center_x, rects, night)
+	_paint_selection(sim, center_x, rects)
+	for facility_id in facility_ids:
+		if (rects[int(facility_id)] as Rect2).intersects(_view):
+			_paint_name_plate(sim, int(facility_id), rects[int(facility_id)])
+	main._draw_build_preview(center_x)
+	_paint_floor_chips(sim, night)
+	main._draw_guide_callout()
+	main._draw_ev_overlay()
+	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Switch to a local frame at world point `origin` scaled to the 64 px design space.
+func _local(origin: Vector2) -> void:
+	_canvas.draw_set_transform(_offset + origin * _zoom, 0.0, Vector2.ONE * (_zoom * _k))
+
+
+func _world() -> void:
+	_canvas.draw_set_transform(_offset, 0.0, Vector2.ONE * _zoom)
+
+
+func _paint_entrance(sim, center_x: float, night: float) -> void:
+	var floor_number := int(sim.entrance.get("floor", 1))
+	if not sim.floors.has(floor_number):
+		return
+	var line: float = _main._floor_base_line(floor_number)
+	var x := center_x + (float(sim.entrance.get("x", 32)) - 32.0) * 24.0
+	var gold := Color("#d9b26a").lerp(Color("#f0c878"), night)
+	# Canopy and glow just above the ground-floor entrance (decoration at the simulated entrance cell).
+	var canopy_y := line - WorldPainter.STOREY + 4.0 * _k
+	_canvas.draw_rect(Rect2(Vector2(x - 10.0, canopy_y - 3.0 * _k), Vector2(44.0, 3.0 * _k)), Color("#1a2536"))
+	_canvas.draw_rect(Rect2(Vector2(x - 10.0, canopy_y), Vector2(44.0, maxf(1.0, 1.2 * _k))), gold)
+	_canvas.draw_rect(Rect2(Vector2(x - 10.0, canopy_y), Vector2(44.0, WorldPainter.STOREY * 0.5)), Color(1.0, 0.85, 0.5, 0.06 + 0.08 * night))
+
+
+## Street trees and lamps on the sidewalk beside the tower (decoration only; never on built cells).
+func _paint_streetscape(sim, center_x: float, night: float) -> void:
+	var ground: float = _main._floor_base_line(1)
+	var row: Array = sim.floors.get(1, [])
+	var first: int = sim.width
+	var last := -1
+	for cell in row.size():
+		if int(row[cell]) != 0:
+			first = mini(first, cell)
+			last = maxi(last, cell)
+	if last < 0:
+		return
+	var leaf := Color("#4f8f5a").lerp(Color("#1e3a2c"), night * 0.8)
+	var trunk := Color("#6b4a32").lerp(Color("#2a2018"), night * 0.7)
+	for side in [-1, 1]:
+		for i in 6:
+			var cell: int = (first - 2 - i * 3) if side < 0 else (last + 2 + i * 3)
+			var x := center_x + (float(cell) - 32.0 + 0.5) * 24.0
+			if x < _view.position.x - 40.0 or x > _view.end.x + 40.0:
+				continue
+			if i % 2 == 0:
+				var s := 1.0 + float(WorldPainter._hash(cell) % 3) * 0.12
+				_canvas.draw_rect(Rect2(Vector2(x - 1.5, ground - 14.0 * s), Vector2(3.0, 14.0 * s)), trunk)
+				_canvas.draw_circle(Vector2(x, ground - 20.0 * s), 9.0 * s, leaf)
+				_canvas.draw_circle(Vector2(x - 6.0 * s, ground - 16.0 * s), 6.0 * s, leaf.darkened(0.1))
+				_canvas.draw_circle(Vector2(x + 6.0 * s, ground - 17.0 * s), 6.5 * s, leaf.lightened(0.08))
+			else:
+				_canvas.draw_line(Vector2(x, ground), Vector2(x, ground - 26.0), Color("#3a4656"), 1.5)
+				_canvas.draw_line(Vector2(x, ground - 26.0), Vector2(x + 6.0, ground - 26.0), Color("#3a4656"), 1.5)
+				var glow := Color(1.0, 0.86, 0.55, 0.25 + 0.6 * night)
+				_canvas.draw_circle(Vector2(x + 6.0, ground - 25.0), 2.0, Color(1.0, 0.9, 0.65, 0.5 + 0.5 * night))
+				if night > 0.2:
+					_canvas.draw_circle(Vector2(x + 6.0, ground - 24.0), 9.0, Color(glow, 0.12 * night))
+
+
+## Rooftop plant on the highest built storey: AC units, a water tank and an aviation light.
+func _paint_rooftop(sim, center_x: float, night: float) -> void:
+	var top_floor := -999
+	for floor_number in sim.floors:
+		var row: Array = sim.floors[floor_number]
+		if row.any(func(v) -> bool: return int(v) != 0):
+			top_floor = maxi(top_floor, int(floor_number))
+	if top_floor < 1:
+		return
+	var row: Array = sim.floors[top_floor]
+	var first := -1
+	var last := -1
+	for cell in row.size():
+		if int(row[cell]) != 0:
+			if first < 0:
+				first = cell
+			last = cell
+	var roof: float = _main._floor_base_line(top_floor) - WorldPainter.STOREY - 8.0 * _k
+	var unit := Color("#9aa6b2").lerp(Color("#3a4656"), night * 0.6)
+	var cell := first + 1
+	while cell + 1 <= last:
+		var x := center_x + (float(cell) - 32.0) * 24.0
+		_canvas.draw_rect(Rect2(Vector2(x, roof - 9.0 * _k), Vector2(16.0, 9.0 * _k)), unit)
+		_canvas.draw_circle(Vector2(x + 8.0, roof - 4.5 * _k), 3.2 * _k, unit.darkened(0.3))
+		cell += 5
+	var tank_x := center_x + (float(last) - 32.0 - 1.0) * 24.0
+	_canvas.draw_rect(Rect2(Vector2(tank_x, roof - 16.0 * _k), Vector2(18.0, 16.0 * _k)), Color("#b9c3cc").lerp(Color("#46525e"), night * 0.6))
+	var mast_x := center_x + (float(first) - 32.0 + 0.5) * 24.0
+	_canvas.draw_line(Vector2(mast_x, roof), Vector2(mast_x, roof - 34.0 * _k), Color("#56636f"), 1.5)
+	var blink := 0.4 + 0.6 * float(int(Time.get_ticks_msec() / 700) % 2)
+	_canvas.draw_circle(Vector2(mast_x, roof - 34.0 * _k), 2.2 * _k, Color(1.0, 0.25, 0.2, blink))
+
+
+func _paint_people(sim, center_x: float, rects: Dictionary, night: float) -> void:
+	if WorldPainter.STOREY * _zoom < 14.0:
+		return
+	var simple := _zoom * _k < 0.8
+	var interp := Game.interpolation_ms() / 1000.0
+	var clock := Time.get_ticks_msec() / 1000.0
+	var counts := {}
+	var ids: Array = sim.persons.keys()
+	ids.sort()
+	for person_id in ids:
+		var person: Dictionary = sim.persons[person_id]
+		var state := str(person.state)
+		if state in ["Outside", "Riding", "Boarding"]:
+			continue
+		var facing := 1.0 if (int(person_id) % 2) == 0 else -1.0
+		var facility_id := int(person.get("targetFacility", 0))
+		if state == "AtWork" and int(person.get("workId", 0)) != 0:
+			facility_id = int(person.workId)
+		elif state == "Home" and int(person.get("homeId", 0)) != 0:
+			facility_id = int(person.homeId)
+		if state in ["AtWork", "Home", "Using", "Arrived"]:
+			if not rects.has(facility_id) or not sim.facilities.has(facility_id):
+				continue
+			var rect: Rect2 = rects[facility_id]
+			if not rect.intersects(_view):
+				continue
+			var slot: int = counts.get(facility_id, 0)
+			counts[facility_id] = slot + 1
+			var definition_id := str(sim.facilities[facility_id].definitionId)
+			var local_rect := Rect2(Vector2.ZERO, rect.size / _k)
+			var seat_list: Array = WorldPainter.seats(definition_id, local_rect)
+			var can_sit := state in ["AtWork", "Using", "Home"]
+			var local_x := 0.0
+			var pose := "stand"
+			if can_sit and slot < seat_list.size():
+				local_x = float(seat_list[slot].x)
+				facing = float(seat_list[slot].facing)
+				pose = "sit"
+			else:
+				var extra := slot - (seat_list.size() if can_sit else 0)
+				var spots := mini(4, maxi(1, int((local_rect.size.x - 16.0) / 13.0)))
+				if extra >= spots:
+					continue
+				local_x = 10.0 + fmod(float(WorldPainter._hash(int(person_id)) % 31) * 3.0 + float(extra) * 13.0, local_rect.size.x - 20.0)
+			_person(int(person_id), str(person.kind), Vector2(rect.position.x + local_x * _k, rect.end.y - 4.0 * _k), pose, facing, 0.0, night, simple)
+			continue
+		var px := float(person.x)
+		var pose := "stand"
+		var phase := 0.0
+		if state == "Walking":
+			var legs: Array = person.get("legs", [])
+			var leg_index := int(person.get("legIndex", 0))
+			if leg_index < legs.size() and legs[leg_index] is Dictionary and legs[leg_index].has("x"):
+				var dx := float(legs[leg_index].x) - px
+				if absf(dx) > 0.001:
+					facing = signf(dx)
+					px += signf(dx) * minf(absf(dx), sim.transport.WALK_CELLS_PER_SEC * interp)
+			pose = "walk"
+			phase = clock * 9.0 + float(int(person_id) % 7)
+		var screen_x := center_x + (px - 32.0) * 24.0 + 12.0
+		if pose != "walk":
+			# People waiting on the same spot (EV hall, queues) form a short line instead of overlapping.
+			var spot_key := "%d:%d" % [int(person.floor), roundi(px * 2.0)]
+			var stacked: int = counts.get(spot_key, 0)
+			counts[spot_key] = stacked + 1
+			screen_x += float((stacked + 1) / 2) * 9.0 * _k * (1.0 if stacked % 2 == 0 else -1.0)
+		var foot_y: float = _main._floor_base_line(int(person.floor)) - WorldPainter.SLAB
+		if not _view.has_point(Vector2(screen_x, foot_y - 4.0)):
+			continue
+		_person(int(person_id), str(person.kind), Vector2(screen_x, foot_y), pose, facing, phase, night, simple)
+	_world()
+
+
+func _person(person_id: int, kind: String, foot: Vector2, pose: String, facing: float, phase: float, night: float, simple: bool) -> void:
+	if simple:
+		# Far zoom: two primitives in world space, no per-person transform.
+		var h := WorldPainter._hash(person_id)
+		var top: Color = (WorldPainter.SUIT if kind == "worker" else WorldPainter.CASUAL)[(h >> 6) % (WorldPainter.SUIT.size() if kind == "worker" else WorldPainter.CASUAL.size())]
+		top = top.lerp(Color("#2a3346"), 0.35 * night)
+		var body_h := (12.0 if pose == "sit" else 17.0) * _k
+		_canvas.draw_rect(Rect2(foot + Vector2(-3.0 * _k, -body_h), Vector2(6.0 * _k, body_h)), top)
+		_canvas.draw_circle(foot + Vector2(0, -body_h - 3.5 * _k), 3.5 * _k, WorldPainter.SKIN[h % WorldPainter.SKIN.size()])
+		return
+	_local(foot)
+	WorldPainter.paint_person(_canvas, person_id, kind, Vector2.ZERO, pose, facing, phase, night, simple)
+
+
+## Gold frame around the selected facility's whole storey, like the mockup's highlighted floor.
+func _paint_selection(sim, center_x: float, rects: Dictionary) -> void:
+	_world()
+	var selected_id: int = _main._selected_facility_id
+	if not rects.has(selected_id) or not sim.facilities.has(selected_id):
+		return
+	var floor_number := int(sim.facilities[selected_id].floor)
+	var row: Array = sim.floors.get(floor_number, [])
+	var first := -1
+	var last := -1
+	for cell in row.size():
+		if int(row[cell]) != 0:
+			if first < 0:
+				first = cell
+			last = cell
+	var line: float = _main._floor_base_line(floor_number)
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 350.0)
+	if first >= 0:
+		var band := Rect2(Vector2(center_x + float(first - 32) * 24.0 - 3.0, line - WorldPainter.STOREY - 1.0), Vector2(float(last - first + 1) * 24.0 + 6.0, WorldPainter.STOREY + 2.0))
+		_canvas.draw_rect(band.grow(2.0), Color(1.0, 0.82, 0.4, 0.18 + 0.12 * pulse), false, 4.0)
+		_canvas.draw_rect(band, Color("#f2c96b"), false, 2.0)
+	var rect: Rect2 = rects[selected_id]
+	_canvas.draw_rect(rect.grow(1.5), Color("#ffe3a0"), false, 2.0)
+
+
+func _paint_name_plate(sim, facility_id: int, rect: Rect2) -> void:
+	var definition: Dictionary = sim.definitions[str(sim.facilities[facility_id].definitionId)]
+	var name_text := Locale.translate_text(str(definition.get("name", "施設")))
+	# Screen-space text so the label stays readable at the 30 px storey.
+	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var screen_pos := _offset + rect.position * _zoom
+	var screen_w := rect.size.x * _zoom
+	var font := ThemeDB.fallback_font
+	var size := clampi(int(11.0 * _zoom * _k * 1.6), 9, 13)
+	if rect.size.y * _zoom < 16.0:
+		_world()
+		return
+	var plate_w := minf(screen_w - 4.0, font.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 10.0)
+	var plate := Rect2(screen_pos + Vector2(2.0, 2.0), Vector2(plate_w, float(size) + 5.0))
+	_canvas.draw_rect(plate, Color(0.06, 0.1, 0.17, 0.72))
+	_canvas.draw_string(font, plate.position + Vector2(5.0, float(size) + 1.0), name_text, HORIZONTAL_ALIGNMENT_LEFT, plate_w - 6.0, size, Color("#f3f6fa"))
+	_world()
+
+
+## Storey chips pinned to the left edge: floor number plus an icon and the main facility on that floor.
+func _paint_floor_chips(sim, night: float) -> void:
+	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var target := int(_main._floor_selector.value) if _main._active_tool != "select" and is_instance_valid(_main._floor_selector) else 0
+	var selected_floor := 0
+	if sim.facilities.has(_main._selected_facility_id):
+		selected_floor = int(sim.facilities[_main._selected_facility_id].floor)
+	var main_facility := {}
+	for facility in sim.facilities.values():
+		var floor_number := int(facility.floor)
+		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
+		var width := int(definition.widthCells)
+		if not main_facility.has(floor_number) or width > int(main_facility[floor_number].width):
+			main_facility[floor_number] = {"width": width, "name": str(definition.get("name", "")), "category": str(definition.get("category", ""))}
+	var storey_px := WorldPainter.STOREY * _zoom
+	# Use wide chips (icon + facility name) only when they clear the tower's left edge.
+	var leftmost: int = sim.width
+	for floor_number in sim.floors:
+		var row: Array = sim.floors[floor_number]
+		for cell in row.size():
+			if int(row[cell]) != 0:
+				leftmost = mini(leftmost, cell)
+				break
+	var tower_left := _offset.x + (_canvas.size.x / 2.0 + float(leftmost - 32) * 24.0 - 10.0) * _zoom
+	var tall := storey_px >= 40.0 and tower_left > 126.0
+	var font := ThemeDB.fallback_font
+	for floor_number in range(sim.min_floor, sim.max_floor + 1):
+		if floor_number == 0:
+			continue
+		var y: float = (_main._floor_base_line(floor_number) - WorldPainter.STOREY * 0.5) * _zoom + _offset.y
+		if y < 12.0 or y > _canvas.size.y - 4.0:
+			continue
+		var label := "%dF" % floor_number if floor_number > 0 else "B%d" % -floor_number
+		var info: Dictionary = main_facility.get(floor_number, {})
+		var chip_h := clampf(storey_px - 6.0, 22.0, 52.0)
+		var chip_w := 112.0 if tall and not info.is_empty() else 46.0
+		var chip := Rect2(Vector2(6.0, y - chip_h / 2.0), Vector2(chip_w, chip_h))
+		var active := floor_number == target
+		var selected := floor_number == selected_floor
+		var fill := Color("#42b9e8") if active else Color(0.06, 0.1, 0.17, 0.82)
+		_canvas.draw_rect(chip, fill)
+		if selected:
+			_canvas.draw_rect(chip.grow(1.0), Color("#f2c96b"), false, 2.0)
+			_canvas.draw_colored_polygon(PackedVector2Array([Vector2(chip.end.x + 2.0, y - 6.0), Vector2(chip.end.x + 9.0, y), Vector2(chip.end.x + 2.0, y + 6.0)]), Color("#f2c96b"))
+		else:
+			_canvas.draw_rect(chip, Color(1, 1, 1, 0.12), false, 1.0)
+		if chip_w > 46.0:
+			_canvas.draw_string(font, Vector2(chip.position.x + 6.0, y - 2.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#f4d58d") if not active else Color.WHITE)
+			var icon_name: String = CATEGORY_ICON.get(str(info.category), "grid")
+			Icons.paint(_canvas, icon_name, Rect2(Vector2(chip.position.x + 6.0, y + 3.0), Vector2(14, 14)), Color("#cfe3f3"), 1.5)
+			_canvas.draw_string(font, Vector2(chip.position.x + 24.0, y + 15.0), Locale.translate_text(str(info.name)), HORIZONTAL_ALIGNMENT_LEFT, chip_w - 28.0, 14, Color("#e6eef6"))
+		else:
+			_canvas.draw_string(font, Vector2(chip.position.x, y + 6.0), label, HORIZONTAL_ALIGNMENT_CENTER, chip_w, 16, Color.WHITE)
+	_world()
+
+
+# ---------------------------------------------------------------- backdrop
+
+var _skylines := {}
+
+
+## Screen-space skyline panorama behind the tower, cross-faded between day/dusk/night by in-game time.
+## Returns false when the generated backdrop assets are missing so main falls back to its flat sky.
+func draw_backdrop(main: Control, area: Vector2, horizon_y: float) -> bool:
+	if _skylines.is_empty():
+		for variant in ["day", "dusk", "night"]:
+			var path := "res://assets/ui/world/skyline_%s.png" % variant
+			if ResourceLoader.exists(path):
+				_skylines[variant] = load(path)
+	if _skylines.size() < 3:
+		return false
+	var canvas: Control = main._world_view
+	var hour := float(posmod(int(Game.sim.time_ms), Game.sim.DAY_MS)) / 3_600_000.0
+	var weights := _sky_weights(hour)
+	var bottom := clampf(horizon_y + 6.0, area.y * 0.35, area.y + 200.0)
+	var height := maxf(bottom, area.x * 704.0 / 1920.0)
+	var width := height * 1920.0 / 704.0
+	var drift := clampf(-main._camera_offset.x * 0.08 + (width - area.x) * 0.5, 0.0, maxf(0.0, width - area.x))
+	var rect := Rect2(Vector2(-drift, bottom - height), Vector2(width, height))
+	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	canvas.draw_rect(Rect2(Vector2.ZERO, area), Color("#141c33"))
+	var first := true
+	for variant in ["day", "dusk", "night"]:
+		var weight: float = weights[variant]
+		if weight <= 0.001:
+			continue
+		canvas.draw_texture_rect(_skylines[variant], rect, false, Color(1, 1, 1, 1.0 if first else weight))
+		first = false
+	# Soften the panorama so the tower stays the focus.
+	canvas.draw_rect(Rect2(Vector2.ZERO, area), Color(0.05, 0.08, 0.16, 0.18))
+	return true
+
+
+static func _sky_weights(hour: float) -> Dictionary:
+	# day 8-16, dusk ramps 16-18.5 and 5-7.5, night otherwise; layers are drawn in order day -> dusk -> night.
+	var dusk := 0.0
+	var night := 0.0
+	if hour < 5.0 or hour >= 20.0:
+		night = 1.0
+	elif hour < 6.5:
+		night = 1.0 - (hour - 5.0) / 1.5
+		dusk = 1.0
+	elif hour < 8.0:
+		dusk = 1.0 - (hour - 6.5) / 1.5
+	elif hour >= 16.0 and hour < 18.0:
+		dusk = (hour - 16.0) / 2.0
+	elif hour >= 18.0:
+		dusk = 1.0
+		night = (hour - 18.0) / 2.0
+	return {"day": 1.0, "dusk": dusk, "night": night}
+
+
+# ---------------------------------------------------------------- interior bake cache
+
+const BAKE_SCALE := 2.0
+var _interiors := {}
+var _baking := {}
+
+
+## Baked texture of a furnished room, or null while it is being rendered (callers fall back to LOD).
+func _interior(id: String, local_size: Vector2) -> Texture2D:
+	var key := "%s|%d|%d" % [id, roundi(local_size.x), roundi(local_size.y)]
+	if _interiors.has(key):
+		return _interiors[key]
+	if not _baking.has(key):
+		_baking[key] = true
+		_bake.call_deferred(key, id, local_size)
+	return null
+
+
+func _bake(key: String, id: String, local_size: Vector2) -> void:
+	if not is_instance_valid(_main):
+		_baking.erase(key)
+		return
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(ceili(local_size.x * BAKE_SCALE), ceili(local_size.y * BAKE_SCALE))
+	viewport.transparent_bg = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var painter := Control.new()
+	painter.size = Vector2(viewport.size)
+	painter.draw.connect(func() -> void:
+		painter.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * BAKE_SCALE)
+		WorldPainter.paint_room_static(painter, id, Rect2(Vector2.ZERO, local_size)))
+	viewport.add_child(painter)
+	_main.add_child(viewport)
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	if is_instance_valid(viewport):
+		var image := viewport.get_texture().get_image()
+		_interiors[key] = ImageTexture.create_from_image(image)
+		viewport.queue_free()
+	_baking.erase(key)
+	if is_instance_valid(_canvas):
+		_canvas.queue_redraw()
+
+
+## Detailed room: live sky band behind, baked interior, then day/night and state overlays.
+func _paint_room(facility: Dictionary, definition: Dictionary, rect: Rect2, night: float, daylight: float) -> bool:
+	var state := str(facility.get("state", "Operating"))
+	if not state in ["Operating", "BlockedAccess", "Closing", "Closed"]:
+		return false
+	var id := str(definition.get("id", facility.get("definitionId", "")))
+	var local_size := rect.size / _k
+	var texture := _interior(id, local_size)
+	if texture == null:
+		WorldPainter.paint_facility_lod(_canvas, facility, definition, rect, night)
+		return true
+	var band := WorldPainter.band_rect(id, Rect2(Vector2.ZERO, local_size))
+	if band.has_area():
+		var sky := Color("#9fc9e6").lerp(Color("#22345a"), 1.0 - daylight)
+		_canvas.draw_rect(Rect2(rect.position + band.position * _k, band.size * _k), sky)
+		if daylight < 0.6 and _zoom * _k >= 1.1:
+			var dot_x := band.position.x + 3.0
+			while dot_x < band.end.x - 2.0:
+				var hy := band.position.y + 6.0 + float(WorldPainter._hash(int(dot_x)) % 8)
+				_canvas.draw_rect(Rect2(rect.position + Vector2(dot_x, hy) * _k, Vector2(1.5, 1.5) * _k), Color(1.0, 0.85, 0.5, 0.8))
+				dot_x += 9.0 + float(WorldPainter._hash(int(dot_x) + 3) % 8)
+	var lit := state in ["Operating", "BlockedAccess"]
+	var shade := 1.0 - night * (0.1 if lit else 0.55)
+	_canvas.draw_texture_rect(texture, rect, false, Color(shade, shade, shade * (0.97 if lit else 1.05)))
+	if night > 0.15 and lit:
+		_canvas.draw_rect(rect, Color(1.0, 0.78, 0.42, 0.08 * night))
+	if state == "BlockedAccess":
+		_canvas.draw_rect(rect, Color(0.95, 0.62, 0.2, 0.22))
+	elif not lit:
+		_canvas.draw_rect(rect, Color(0.12, 0.14, 0.18, 0.5 + night * 0.2))
+	return true

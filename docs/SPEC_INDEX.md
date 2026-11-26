@@ -1,5 +1,5 @@
-# 詳細仕様 v0.6（2026-11-26）
-v0.6は統計・特殊施設・データ契約追補。競合する場合は明記された v0.6→v0.5→v0.4→v0.3→v0.2→v0.1 の順に優先する。MVPの範囲は維持する。既存仕様は基本方針として保持。実装・実測は未実施。
+# 詳細仕様 v0.8（2026-11-26）
+v0.8はイベントCG制作追補。競合する場合は明記された v0.8→v0.7→v0.6→v0.5→v0.4→v0.3→v0.2→v0.1 の順に優先する。MVPの範囲は維持する。既存仕様は基本方針として保持。実装・実測は未実施。
 ## 実装詳細
 - [建築・コマンド・接続](BUILDING_IMPLEMENTATION.md)
 - [施設カタログとパラメータ](FACILITY_CATALOG.md)
@@ -66,3 +66,17 @@ MVPの床即時建設、契約・日次按分、複数セーブ、操作境界�
 - [DATA_CONTRACT_V06.md](DATA_CONTRACT_V06.md)
 - [SPEC_REVIEW_V06.md](SPEC_REVIEW_V06.md)
 設計スキーマは data/spec/contracts_v06 に置き、実行時自動読込を禁止。金融はP5、MVP範囲は維持。実装中PRとの整合と正式受入は関連Issueで実施。
+
+## v0.7 ゲーム演出・体験
+- [ゲーム演出・体験設計](GAME_EXPERIENCE_PRESENTATION_SPEC.md)
+- [イベント・シーン・キャラクター演出カタログ](PRESENTATION_EVENT_CATALOG.md)
+- [v0.7仕様レビュー](SPEC_REVIEW_V07.md)
+- [設計用演出カタログJSON](../data/spec/presentation_cues_v07.json)
+既存シミュレーションの実状態を演出に反映し、MVPにP5機能を無断追加しない。任意の演出は世界状態を変更しない。正式CG・立ち絵・音源は権利・画風・実画面受入待ち。
+
+## v0.8 イベントCG制作
+- [追加24枚の個別制作仕様](EVENT_CG_PRODUCTION_SPEC.md)
+- [v0.8仕様レビュー](SPEC_REVIEW_V08.md)
+- [制作データ](../data/spec/event_cg_production_v08.json)
+- [ComfyUI向けプロンプトリスト](../data/spec/event_cg_prompts_v08.txt)
+イベント一枚絵はキャラ込み、会話用背景とは別種。既存7候補と追加24枚は制作計画であって正式素材ではない。ゲーム効果・MVP範囲は維持。

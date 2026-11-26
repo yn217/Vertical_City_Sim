@@ -1,0 +1,250 @@
+{
+	"captureSizePx": [
+		1920,
+		1080
+	],
+	"captureTool": "Godot 4.7.2 SceneTree viewport capture",
+	"limitations": [
+		"Standalone candidate review board, not the main gameplay viewport or a runtime asset integration.",
+		"Does not verify character occlusion, gameplay zoom behavior, day/night layers, or rights acceptance.",
+		"Godot texture sampling is used; candidate art style and distribution remain unaccepted."
+	],
+	"output": "mockups/screenshots/vc12_flat_candidates_godot_1920x1080.png",
+	"outputSha256": "30b1b88f767d06aa64f31b12116d1bafe13aaf6c0e60ce68d4e81b7b1024832a",
+	"purpose": "VC-12 Godot-rendered flat facility candidate scale review; isolated from runtime assets",
+	"scales": [
+		100,
+		50,
+		25
+	],
+	"schemaVersion": 1,
+	"sourceRecords": [
+		{
+			"facilityId": "lobby",
+			"renderedSizePx": [
+				512,
+				160
+			],
+			"runtimeDefinition": "res://data/facilities/lobby.json",
+			"scalePercent": 100,
+			"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v1_method_a.png",
+			"sourceSha256": "7f10e6969bf2bdbd5e80583d97c447668f4c291f1fc886f8facbc37f52d841a0",
+			"sourceSizePx": [
+				512,
+				160
+			]
+		},
+		{
+			"facilityId": "office",
+			"renderedSizePx": [
+				768,
+				160
+			],
+			"runtimeDefinition": "res://data/facilities/office.json",
+			"scalePercent": 100,
+			"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png",
+			"sourceSha256": "53d2829469b49b973b481566284033f1f0b0a43183591c188bf49278e88dab7b",
+			"sourceSizePx": [
+				768,
+				160
+			]
+		},
+		{
+			"facilityId": "apartment",
+			"renderedSizePx": [
+				640,
+				160
+			],
+			"runtimeDefinition": "res://data/facilities/apartment.json",
+			"scalePercent": 100,
+			"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/apartment_flat_candidate_v1.png",
+			"sourceSha256": "7c49efeb8e7c432903a34f24e26427057ae3e19a418d89edb7e5a800d47d5d4d",
+			"sourceSizePx": [
+				640,
+				160
+			]
+		},
+		{
+			"facilityId": "convenience",
+			"renderedSizePx": [
+				512,
+				160
+			],
+			"runtimeDefinition": "res://data/facilities/convenience.json",
+			"scalePercent": 100,
+			"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/convenience_flat_candidate_v1.png",
+			"sourceSha256": "bc924b454f4d564460ab594673710fd2b3fede32b73396a34339687e0bd9408a",
+			"sourceSizePx": [
+				512,
+				160
+			]
+		},
+		{
+			"facilityId": "cafe",
+			"renderedSizePx": [
+				640,
+				160
+			],
+			"runtimeDefinition": "res://data/facilities/cafe.json",
+			"scalePercent": 100,
+			"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/cafe_flat_candidate_v1.png",
+			"sourceSha256": "6a5c9df140ac756c2785cc776ecf693dc4ce735f164ecb41cfd8e2a7eaf1f788",
+			"sourceSizePx": [
+				640,
+				160
+			]
+		},
+		{
+			"facilityId": "lobby",
+			"renderedSizePx": [
+				256,
+				80
+			],
+			"runtimeDefinition": "res://data/facilities/lobby.json",
+			"scalePercent": 50,
+			"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v1_method_a.png",
+			"sourceSha256": "7f10e6969bf2bdbd5e80583d97c447668f4c291f1fc886f8facbc37f52d841a0",
+			"sourceSizePx": [
+				512,
+				160
+			]
+		},
+		{
+			"facilityId": "office",
+			"renderedSizePx": [
+				384,
+				80
+			],
+			"runtimeDefinition": "res://data/facilities/office.json",
+			"scalePercent": 50,
+			"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png",
+			"sourceSha256": "53d2829469b49b973b481566284033f1f0b0a43183591c188bf49278e88dab7b",
+			"sourceSizePx": [
+				768,
+				160
+			]
+		},
+		{
+			"facilityId": "apartment",
+			"renderedSizePx": [
+				320,
+				80
+			],
+			"runtimeDefinition": "res://data/facilities/apartment.json",
+			"scalePercent": 50,
+			"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/apartment_flat_candidate_v1.png",
+			"sourceSha256": "7c49efeb8e7c432903a34f24e26427057ae3e19a418d89edb7e5a800d47d5d4d",
+			"sourceSizePx": [
+				640,
+				160
+			]
+		},
+		{
+			"facilityId": "convenience",
+			"renderedSizePx": [
+				256,
+				80
+			],
+			"runtimeDefinition": "res://data/facilities/convenience.json",
+			"scalePercent": 50,
+			"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/convenience_flat_candidate_v1.png",
+			"sourceSha256": "bc924b454f4d564460ab594673710fd2b3fede32b73396a34339687e0bd9408a",
+			"sourceSizePx": [
+				512,
+				160
+			]
+		},
+		{
+			"facilityId": "cafe",
+			"renderedSizePx": [
+				320,
+				80
+			],
+			"runtimeDefinition": "res://data/facilities/cafe.json",
+			"scalePercent": 50,
+			"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/cafe_flat_candidate_v1.png",
+			"sourceSha256": "6a5c9df140ac756c2785cc776ecf693dc4ce735f164ecb41cfd8e2a7eaf1f788",
+			"sourceSizePx": [
+				640,
+				160
+			]
+		},
+		{
+			"facilityId": "lobby",
+			"renderedSizePx": [
+				128,
+				40
+			],
+			"runtimeDefinition": "res://data/facilities/lobby.json",
+			"scalePercent": 25,
+			"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v1_method_a.png",
+			"sourceSha256": "7f10e6969bf2bdbd5e80583d97c447668f4c291f1fc886f8facbc37f52d841a0",
+			"sourceSizePx": [
+				512,
+				160
+			]
+		},
+		{
+			"facilityId": "office",
+			"renderedSizePx": [
+				192,
+				40
+			],
+			"runtimeDefinition": "res://data/facilities/office.json",
+			"scalePercent": 25,
+			"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png",
+			"sourceSha256": "53d2829469b49b973b481566284033f1f0b0a43183591c188bf49278e88dab7b",
+			"sourceSizePx": [
+				768,
+				160
+			]
+		},
+		{
+			"facilityId": "apartment",
+			"renderedSizePx": [
+				160,
+				40
+			],
+			"runtimeDefinition": "res://data/facilities/apartment.json",
+			"scalePercent": 25,
+			"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/apartment_flat_candidate_v1.png",
+			"sourceSha256": "7c49efeb8e7c432903a34f24e26427057ae3e19a418d89edb7e5a800d47d5d4d",
+			"sourceSizePx": [
+				640,
+				160
+			]
+		},
+		{
+			"facilityId": "convenience",
+			"renderedSizePx": [
+				128,
+				40
+			],
+			"runtimeDefinition": "res://data/facilities/convenience.json",
+			"scalePercent": 25,
+			"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/convenience_flat_candidate_v1.png",
+			"sourceSha256": "bc924b454f4d564460ab594673710fd2b3fede32b73396a34339687e0bd9408a",
+			"sourceSizePx": [
+				512,
+				160
+			]
+		},
+		{
+			"facilityId": "cafe",
+			"renderedSizePx": [
+				160,
+				40
+			],
+			"runtimeDefinition": "res://data/facilities/cafe.json",
+			"scalePercent": 25,
+			"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/cafe_flat_candidate_v1.png",
+			"sourceSha256": "6a5c9df140ac756c2785cc776ecf693dc4ce735f164ecb41cfd8e2a7eaf1f788",
+			"sourceSizePx": [
+				640,
+				160
+			]
+		}
+	],
+	"status": "candidate_review_only",
+	"textureFilter": "linear"
+}

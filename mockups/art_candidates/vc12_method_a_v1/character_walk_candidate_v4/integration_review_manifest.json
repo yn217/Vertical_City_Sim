@@ -1,0 +1,135 @@
+{
+  "reviewStatus": "candidate_only_visual_review_incomplete",
+  "runtimeRegistration": "not_registered",
+  "characterSprite": "walk_right_00.png through walk_right_07.png",
+  "characterSpriteHashes": {
+    "walk_right_00.png": "c4b256f6c147457e9aef191a9f89974e09f9a9c1b5f8b36678387d9b9376439f",
+    "walk_right_01.png": "8818397fb1c501e66223c0381e1564c59d4851c28209710bf172e9f718819bcd",
+    "walk_right_02.png": "c5ff0ee6ca44ec15a1e367a4915788737b6efcd6755a7df2d3a591cc32af7f5d",
+    "walk_right_03.png": "f7d6475ecd1c2997011d2e6beaad03df317a4cdf5a6daa3fb029227e982d1a8b",
+    "walk_right_04.png": "77ab6bad410c782e3991d7138e9028fd3587f49835eb6538ad9d81237dae30cb",
+    "walk_right_05.png": "edaa6ca4c51ed86f8f23092081dec8517b0789016c340758461e6542e73ff028",
+    "walk_right_06.png": "2b1c010c43c14743e6db27a0758aad602820e6f55f327d87a14b6a342a0868a2",
+    "walk_right_07.png": "518affdc637d22d493e7a00f2c035ad76a7c5b4e2c093f20281e906259b969f3"
+  },
+  "characterAnchorPx": {
+    "x": 48,
+    "y": 88
+  },
+  "facilityFloorLinePx": 144,
+  "facilities": [
+    {
+      "id": "lobby",
+      "file": "lobby_method_a.png",
+      "sizePx": [
+        512,
+        160
+      ],
+      "sha256": "0730b3df94392be83993feb78cba2a3b02fec25cb6c5ef163344723c37ac0fc1",
+      "reviewedScales": [
+        100,
+        50,
+        25
+      ]
+    },
+    {
+      "id": "office",
+      "file": "office_method_a.png",
+      "sizePx": [
+        768,
+        160
+      ],
+      "sha256": "a8ba350fca9736ff114cc628802548efcd8531ea91d974673c4525eac1220ea7",
+      "reviewedScales": [
+        100,
+        50,
+        25
+      ]
+    },
+    {
+      "id": "apartment",
+      "file": "apartment_method_a.png",
+      "sizePx": [
+        640,
+        160
+      ],
+      "sha256": "573024650224e83e9ca6229dd223ca29a7f5d0d61fe3169296a6374fc061afdc",
+      "reviewedScales": [
+        100,
+        50,
+        25
+      ]
+    },
+    {
+      "id": "convenience",
+      "file": "convenience_method_a.png",
+      "sizePx": [
+        512,
+        160
+      ],
+      "sha256": "891dfc5d062ba9b71d1e17845c01f5cc71a5014380aa339c06f3d99e5cd75f6f",
+      "reviewedScales": [
+        100,
+        50,
+        25
+      ]
+    },
+    {
+      "id": "cafe",
+      "file": "cafe_method_a.png",
+      "sizePx": [
+        640,
+        160
+      ],
+      "sha256": "bb5450da676779953e22155257be6acca7d06a631294cf7ffb9b33d5a590772d",
+      "reviewedScales": [
+        100,
+        50,
+        25
+      ]
+    }
+  ],
+  "scaleReviewFile": "facility_scale_integration_review.png",
+  "scaleReviewSha256": "8a58f9d0bde66e2ca8f422f5037b343c61c5b5f12d6e5297f85709c7e217075e",
+  "loopPreviewFile": "lobby_walk_loop_preview.gif",
+  "loopPreviewSha256": "8ff7c914a0eddd9d5f16d0845e1dcb1e98d03d1590d5b2b75bf457fd2386e09a",
+  "loopPreview": {
+    "frames": 8,
+    "fps": 10,
+    "background": "lobby_method_a.png",
+    "positionPx": [
+      160,
+      56
+    ]
+  },
+  "threeByThreeFile": "character_3x3_integration_review.png",
+  "threeByThreeSha256": "b8844d29a6a7b7918bfb790b91893973be44dbb3a2553f34e26ddfada6896e63",
+  "threeByThree": {
+    "background": "grid_review/same_mixed_three_floor_3x3.png",
+    "persons": 9,
+    "rows": 3,
+    "description": "same-type lobby row, mixed lobby/office/apartment row, convenience/cafe/office row"
+  },
+  "rightsReview": {
+    "animaModel": "model weights are licensed non-commercial; the model card says generated outputs may be used commercially; weights are not included in this repository",
+    "koharuRikka": "TOKYO6 guidelines allow non-commercial secondary works to be published/distributed; corporate or other commercial use requires separate permission",
+    "koharuCharacterLora": "exact license terms for the configured local LoRA have not been verified against its original source",
+    "sources": [
+      "https://huggingface.co/circlestone-labs/Anima",
+      "https://huggingface.co/kohya-ss/Anima-LLLite",
+      "https://tokyo6.tokyo/guidelines/"
+    ],
+    "candidateUse": "prototype only; commercial distribution of this Koharu Rikka character asset is not cleared"
+  },
+  "findings": [
+    "At 100%, sprite alpha bottom aligns with facility floorline at y=144.",
+    "At 25%, the character is small and fine detail is difficult to read.",
+    "v5 reduced style LoRA strength to 0.45 with only a modest reduction in surface detail.",
+    "v6 set style LoRA strength to 0.0 and appears flatter with lower texture density, closer to the furniture candidates; final art direction remains unapproved.",
+    "Hair/face consistency and game-speed loop timing have not been accepted.",
+    "Facility candidates do not have a separate foreground layer; occlusion order is not reviewed.",
+    "The 3x3 composition places sprites at visible doorway anchors but does not test logical walk-node connectivity.",
+    "The loop preview is a composition aid, not in-game playback or gait acceptance.",
+    "Anima output and TOKYO6 character-use conditions are recorded; exact Koharu LoRA terms remain unverified."
+  ]
+}

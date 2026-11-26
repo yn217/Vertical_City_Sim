@@ -996,7 +996,10 @@ func resolve_event_choice(event_instance_id: int, choice_id: String) -> Dictiona
 # ---------------------------------------------------------------- update
 
 func step_second() -> void:
-	time_ms += STEP_MS
+	var step_start_time_ms := int(time_ms)
+	var target_time_ms := time_ms + STEP_MS
+	_process_events_before(target_time_ms)
+	time_ms = target_time_ms
 	event_system.advance()
 	# Fixed order: construction -> graph -> utilities -> contracts/demand -> elevators/people -> stats.
 	building.advance()
@@ -1017,7 +1020,7 @@ func step_second() -> void:
 			economy.spawn_demand()
 			economy.check_congestion()
 	_process_events()
-	agents.advance_walkers(STEP_MS)
+	agents.advance_walkers(STEP_MS, step_start_time_ms)
 	agents.advance_waiters()
 	if time_ms % STRANDED_RETRY_MS == 0:
 		agents.retry_stranded()
@@ -1054,14 +1057,25 @@ func _process_events() -> void:
 		if int(top[0]) > time_ms:
 			break
 		events.pop()
+		var event_at_ms := maxi(time_ms, int(top[0]))
 		var kind := str(top[4])
 		match kind:
 			"car":
-				transport.on_car_event(int(top[2]), int(top[5]), int(top[0]))
+				transport.on_car_event(int(top[2]), int(top[5]), event_at_ms)
 			"person":
-				agents.on_wake(int(top[2]), int(top[5]), int(top[0]))
+				agents.on_wake(int(top[2]), int(top[5]), event_at_ms)
 			"challenge_arrival":
 				_process_challenge_arrival(int(top[2]), int(top[5]))
+
+
+func _process_events_before(exclusive_time_ms: int) -> void:
+	while events.size() > 0:
+		var top: Array = events.peek()
+		var event_at_ms := maxi(time_ms, int(top[0]))
+		if event_at_ms >= exclusive_time_ms:
+			break
+		time_ms = event_at_ms
+		_process_events()
 
 
 func _process_challenge_arrival(person_index: int, trial_id: int) -> void:

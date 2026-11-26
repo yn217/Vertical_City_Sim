@@ -1,0 +1,50 @@
+{
+  "purpose": "Title screen visual comparison; evidence only, not acceptance",
+  "runtime_image": {
+    "path": "mockups/screenshots/01_title_runtime_1280x720.png",
+    "size": [
+      1280,
+      720
+    ],
+    "sha256": "696abdaedc27e666ed5ed7244c00e6ad8674a711af25f543c07ec0f71169d529"
+  },
+  "reference_mockup": {
+    "path": "mockups/v0.1/01_title.png",
+    "size": [
+      1672,
+      941
+    ],
+    "sha256": "8f72dab1b1b2d3e9ff25d4001a5dac80b01c58cb2ef91a1fcd9097436721b255",
+    "resize": "LANCZOS to 1280x720; source aspect ratio 1.777896, target 1.777778"
+  },
+  "comparison_image": {
+    "path": "mockups/screenshots/title_mockup_vs_runtime_1280x720.png",
+    "size": [
+      2560,
+      760
+    ],
+    "sha256": "3c6518f4a80efbdfbed7f2a20c560577e3e7b0102bed13405dee7a514189112f"
+  },
+  "observations": [
+    {
+      "area": "background and composition",
+      "classification": "implementation gap against UI_DESIGN_SYSTEM.md",
+      "detail": "The runtime uses a plain navy background with a portrait and right-side menu; the mockup shows a full-bleed building scene with logo and vertical menu on the left."
+    },
+    {
+      "area": "menu entries",
+      "classification": "implementation gap against UI_DESIGN_SYSTEM.md",
+      "detail": "The runtime shows New Game, Continue, Settings, and Exit. Load, Game Guide, and Credits are absent from the title menu."
+    },
+    {
+      "area": "continue availability",
+      "classification": "spec-conforming behavior observed",
+      "detail": "Continue is disabled when no valid save exists, as required by the UI design system."
+    }
+  ],
+  "limitations": [
+    "The reference is resized for display; no crop or image content edits were applied.",
+    "This title-only comparison does not verify button behavior, other screens, localization layout, or runtime acceptance.",
+    "The mockup is a concept candidate; implementation requirements come from docs/UI_DESIGN_SYSTEM.md."
+  ]
+}

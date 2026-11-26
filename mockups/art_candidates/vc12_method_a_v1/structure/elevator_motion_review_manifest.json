@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 1,
+  "purpose": "VC-12 elevator motion and door-layer review candidate only; no runtime registration or acceptance",
+  "moduleSizePx": [
+    256,
+    160
+  ],
+  "floors": 3,
+  "floorLinesY": [
+    144,
+    304,
+    464
+  ],
+  "carSizePx": [
+    64,
+    104
+  ],
+  "carX": 96,
+  "carBottomAnchorY": 104,
+  "stopOrderTopIndex": [
+    2,
+    1,
+    0,
+    1,
+    2
+  ],
+  "runtimeParameters": {
+    "speedMps": 2.5,
+    "accelerationMps2": 1.0,
+    "floorMeters": 4.0,
+    "doorOpenMs": 2000,
+    "minDwellMs": 2000,
+    "doorCloseMs": 2000,
+    "perPersonMs": 600,
+    "travelTimesMsPerOneFloor": [
+      4000,
+      4000,
+      4000,
+      4000
+    ]
+  },
+  "sequenceStateCount": 92,
+  "gifEncodedFrameCount": 43,
+  "fps": 10,
+  "displayScale": 2,
+  "simulationMillisecondsPerGifFrame": 500,
+  "previewSpeedupFactor": 5,
+  "simulatedDurationMs": 46000,
+  "inputs": {
+    "elevator_shaft_bg_256x160.png": {
+      "sizePx": [
+        256,
+        160
+      ],
+      "sha256": "ab64981e61696e5cb3873e1cb87e14fb32a93b96caf106045e250796d11b6467"
+    },
+    "elevator_doors_closed_256x160.png": {
+      "sizePx": [
+        256,
+        160
+      ],
+      "sha256": "8703ad29c6758a687311b6a745e2f808407d63257ffce0f655628544fe976ce8"
+    },
+    "elevator_doors_open_256x160.png": {
+      "sizePx": [
+        256,
+        160
+      ],
+      "sha256": "3b242a43d53d55eef5b6d88c1096fe8b4a39d5497479b9da62a556e2520f424d"
+    },
+    "elevator_car_64x104.png": {
+      "sizePx": [
+        64,
+        104
+      ],
+      "sha256": "1a60eaccc1b8c7a425c839cb3327db489968b6a922c31f7078ceb5fa0ee3c5dc"
+    },
+    "floor_slab_128x16.png": {
+      "sizePx": [
+        128,
+        16
+      ],
+      "sha256": "8291072cb9d3e88f5f0e4ee7e688875b1a40d772224eccf86f8d4d67a9adc36c"
+    },
+    "runtimeTransportSystem": {
+      "path": "src/transport/transport_system.gd",
+      "sha256": "af130e1f40e00388fc1ad9af329831876e245f6c398f0f5886b844cb039b74e0"
+    },
+    "runtimeElevatorDefinition": {
+      "path": "data/transport/elevator_standard.json",
+      "sha256": "13e9857a6b4c7505b8f42e3a31c9e877d8b3ca7d737c9085a54465c5303002da"
+    }
+  },
+  "outputs": {
+    "elevator_three_floor_motion_review.gif": {
+      "sha256": "026e51b2e8d7aa1a0b62629879592aa203ffacf1b184011b99e0fae962251b25",
+      "sizePx": [
+        512,
+        960
+      ]
+    },
+    "elevator_motion_keyframes.png": {
+      "sha256": "8ea2e5707250cefb4005097f7195e16b2b8661e32cae11620f5ab579070fdaa3",
+      "sizePx": [
+        1088,
+        1008
+      ]
+    }
+  },
+  "checks": {
+    "allStopCarBottomMatchesFloorLine": true,
+    "doorsOpenOnlyAtArrivals": true,
+    "arrivalCarVisibleThroughOpenDoors": true,
+    "runtimeAcceptance": "not assessed; candidate art only"
+  },
+  "limitations": [
+    "Motion position uses the same acceleration/deceleration equations as TransportSystem.car_position, but the preview is not driven by a live simulation trace.",
+    "Door assets are binary open/closed states; the 2 s opening and closing intervals are represented as held states, not animated door leaves.",
+    "Passenger occlusion and drawing inside the actual Godot viewport are not verified.",
+    "The review does not prove logical graph connectivity or floor-anchor acceptance.",
+    "Elevator and facility candidates are not registered in runtime manifests."
+  ]
+}

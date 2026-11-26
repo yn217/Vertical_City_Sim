@@ -1,0 +1,356 @@
+{
+  "schemaVersion": 3,
+  "purpose": "VC-12 ART-04 candidate geometry cross-check for non-runtime prototypes",
+  "alphaInspection": "CairoSVG rasterization of each source furniture crop using the compositor crop and transform; any alpha value above zero counts as an occupied pixel",
+  "result": "pass_static_geometry_crosscheck",
+  "interpretation": "The candidate art dimensions and entrance positions match the canonical runtime facility definitions; each entrance matches a spec walk node and all activity slots are reachable in the spec graph. Rendered source alpha has no pixels in the candidate's 0..96px entrance reserve or door frame. This static data cross-check does not execute game pathfinding or prove front-depth occlusion or ART-04 acceptance.",
+  "facilities": [
+    {
+      "facilityId": "lobby",
+      "runtimeGeometry": {
+        "definitionPath": "data/facilities/lobby.json",
+        "assetId": "lobby",
+        "runtimeSizePx": [
+          512,
+          160
+        ],
+        "visualSizePx": [
+          512,
+          160
+        ],
+        "runtimeEntrances": [
+          {
+            "xPx": 64.0,
+            "floorTopIndex": 0
+          }
+        ],
+        "visualEntrances": [
+          {
+            "xPx": 64.0,
+            "floorTopIndex": 0
+          }
+        ],
+        "matchesVisualSpec": true
+      },
+      "entranceAnchorPx": {
+        "x": 64,
+        "y": 144
+      },
+      "entranceNodeId": "f0_left",
+      "reservedEntranceBandXHalfOpenPx": [
+        0,
+        96
+      ],
+      "doorFrameRectPx": [
+        45,
+        108,
+        38,
+        36
+      ],
+      "minimumFurnitureZoneX": 96,
+      "minimumRenderedFurnitureTargetX": 105,
+      "renderedFurnitureAlphaPixelBoundsPx": [
+        126,
+        78,
+        486,
+        144
+      ],
+      "renderedFurnitureAlphaPixelsInReservedEntranceBand": 0,
+      "renderedFurnitureAlphaPixelsInDoorFrame": 0,
+      "minimumRenderedFurnitureAlphaX": 126,
+      "minimumGapFromDoorFrameRightPx": 13,
+      "minimumAlphaGapFromDoorFrameRightPx": 43,
+      "activitySlotIds": [
+        "f0_slot0",
+        "f0_slot1",
+        "f0_slot2"
+      ],
+      "activitySlotsReachableInSpecWalkGraph": true,
+      "allFurnitureZonesOutsideReservedEntranceBand": true,
+      "allRenderedFurnitureTargetsOutsideReservedEntranceBand": true,
+      "allRenderedFurnitureAlphaPixelsOutsideReservedEntranceBand": true,
+      "renderedFurnitureAlphaPixelsClearDoorFrame": true,
+      "renderedPreviewSha256": "0730b3df94392be83993feb78cba2a3b02fec25cb6c5ef163344723c37ac0fc1"
+    },
+    {
+      "facilityId": "office",
+      "runtimeGeometry": {
+        "definitionPath": "data/facilities/office.json",
+        "assetId": "office",
+        "runtimeSizePx": [
+          768,
+          160
+        ],
+        "visualSizePx": [
+          768,
+          160
+        ],
+        "runtimeEntrances": [
+          {
+            "xPx": 64.0,
+            "floorTopIndex": 0
+          }
+        ],
+        "visualEntrances": [
+          {
+            "xPx": 64.0,
+            "floorTopIndex": 0
+          }
+        ],
+        "matchesVisualSpec": true
+      },
+      "entranceAnchorPx": {
+        "x": 64,
+        "y": 144
+      },
+      "entranceNodeId": "f0_left",
+      "reservedEntranceBandXHalfOpenPx": [
+        0,
+        96
+      ],
+      "doorFrameRectPx": [
+        45,
+        108,
+        38,
+        36
+      ],
+      "minimumFurnitureZoneX": 96,
+      "minimumRenderedFurnitureTargetX": 112,
+      "renderedFurnitureAlphaPixelBoundsPx": [
+        170,
+        77,
+        627,
+        144
+      ],
+      "renderedFurnitureAlphaPixelsInReservedEntranceBand": 0,
+      "renderedFurnitureAlphaPixelsInDoorFrame": 0,
+      "minimumRenderedFurnitureAlphaX": 170,
+      "minimumGapFromDoorFrameRightPx": 13,
+      "minimumAlphaGapFromDoorFrameRightPx": 87,
+      "activitySlotIds": [
+        "f0_slot0",
+        "f0_slot1",
+        "f0_slot2",
+        "f0_slot3"
+      ],
+      "activitySlotsReachableInSpecWalkGraph": true,
+      "allFurnitureZonesOutsideReservedEntranceBand": true,
+      "allRenderedFurnitureTargetsOutsideReservedEntranceBand": true,
+      "allRenderedFurnitureAlphaPixelsOutsideReservedEntranceBand": true,
+      "renderedFurnitureAlphaPixelsClearDoorFrame": true,
+      "renderedPreviewSha256": "a8ba350fca9736ff114cc628802548efcd8531ea91d974673c4525eac1220ea7"
+    },
+    {
+      "facilityId": "apartment",
+      "runtimeGeometry": {
+        "definitionPath": "data/facilities/apartment.json",
+        "assetId": "apartment",
+        "runtimeSizePx": [
+          640,
+          160
+        ],
+        "visualSizePx": [
+          640,
+          160
+        ],
+        "runtimeEntrances": [
+          {
+            "xPx": 64.0,
+            "floorTopIndex": 0
+          }
+        ],
+        "visualEntrances": [
+          {
+            "xPx": 64.0,
+            "floorTopIndex": 0
+          }
+        ],
+        "matchesVisualSpec": true
+      },
+      "entranceAnchorPx": {
+        "x": 64,
+        "y": 144
+      },
+      "entranceNodeId": "f0_left",
+      "reservedEntranceBandXHalfOpenPx": [
+        0,
+        96
+      ],
+      "doorFrameRectPx": [
+        45,
+        108,
+        38,
+        36
+      ],
+      "minimumFurnitureZoneX": 96,
+      "minimumRenderedFurnitureTargetX": 108,
+      "renderedFurnitureAlphaPixelBoundsPx": [
+        121,
+        78,
+        611,
+        144
+      ],
+      "renderedFurnitureAlphaPixelsInReservedEntranceBand": 0,
+      "renderedFurnitureAlphaPixelsInDoorFrame": 0,
+      "minimumRenderedFurnitureAlphaX": 121,
+      "minimumGapFromDoorFrameRightPx": 13,
+      "minimumAlphaGapFromDoorFrameRightPx": 38,
+      "activitySlotIds": [
+        "f0_slot0",
+        "f0_slot1",
+        "f0_slot2",
+        "f0_slot3",
+        "f0_slot4"
+      ],
+      "activitySlotsReachableInSpecWalkGraph": true,
+      "allFurnitureZonesOutsideReservedEntranceBand": true,
+      "allRenderedFurnitureTargetsOutsideReservedEntranceBand": true,
+      "allRenderedFurnitureAlphaPixelsOutsideReservedEntranceBand": true,
+      "renderedFurnitureAlphaPixelsClearDoorFrame": true,
+      "renderedPreviewSha256": "573024650224e83e9ca6229dd223ca29a7f5d0d61fe3169296a6374fc061afdc"
+    },
+    {
+      "facilityId": "convenience",
+      "runtimeGeometry": {
+        "definitionPath": "data/facilities/convenience.json",
+        "assetId": "convenience",
+        "runtimeSizePx": [
+          512,
+          160
+        ],
+        "visualSizePx": [
+          512,
+          160
+        ],
+        "runtimeEntrances": [
+          {
+            "xPx": 64.0,
+            "floorTopIndex": 0
+          }
+        ],
+        "visualEntrances": [
+          {
+            "xPx": 64.0,
+            "floorTopIndex": 0
+          }
+        ],
+        "matchesVisualSpec": true
+      },
+      "entranceAnchorPx": {
+        "x": 64,
+        "y": 144
+      },
+      "entranceNodeId": "f0_left",
+      "reservedEntranceBandXHalfOpenPx": [
+        0,
+        96
+      ],
+      "doorFrameRectPx": [
+        45,
+        108,
+        38,
+        36
+      ],
+      "minimumFurnitureZoneX": 96,
+      "minimumRenderedFurnitureTargetX": 105,
+      "renderedFurnitureAlphaPixelBoundsPx": [
+        113,
+        76,
+        447,
+        144
+      ],
+      "renderedFurnitureAlphaPixelsInReservedEntranceBand": 0,
+      "renderedFurnitureAlphaPixelsInDoorFrame": 0,
+      "minimumRenderedFurnitureAlphaX": 113,
+      "minimumGapFromDoorFrameRightPx": 13,
+      "minimumAlphaGapFromDoorFrameRightPx": 30,
+      "activitySlotIds": [
+        "f0_slot0",
+        "f0_slot1",
+        "f0_slot2"
+      ],
+      "activitySlotsReachableInSpecWalkGraph": true,
+      "allFurnitureZonesOutsideReservedEntranceBand": true,
+      "allRenderedFurnitureTargetsOutsideReservedEntranceBand": true,
+      "allRenderedFurnitureAlphaPixelsOutsideReservedEntranceBand": true,
+      "renderedFurnitureAlphaPixelsClearDoorFrame": true,
+      "renderedPreviewSha256": "891dfc5d062ba9b71d1e17845c01f5cc71a5014380aa339c06f3d99e5cd75f6f"
+    },
+    {
+      "facilityId": "cafe",
+      "runtimeGeometry": {
+        "definitionPath": "data/facilities/cafe.json",
+        "assetId": "cafe",
+        "runtimeSizePx": [
+          640,
+          160
+        ],
+        "visualSizePx": [
+          640,
+          160
+        ],
+        "runtimeEntrances": [
+          {
+            "xPx": 64.0,
+            "floorTopIndex": 0
+          }
+        ],
+        "visualEntrances": [
+          {
+            "xPx": 64.0,
+            "floorTopIndex": 0
+          }
+        ],
+        "matchesVisualSpec": true
+      },
+      "entranceAnchorPx": {
+        "x": 64,
+        "y": 144
+      },
+      "entranceNodeId": "f0_left",
+      "reservedEntranceBandXHalfOpenPx": [
+        0,
+        96
+      ],
+      "doorFrameRectPx": [
+        45,
+        108,
+        38,
+        36
+      ],
+      "minimumFurnitureZoneX": 96,
+      "minimumRenderedFurnitureTargetX": 105,
+      "renderedFurnitureAlphaPixelBoundsPx": [
+        136,
+        76,
+        621,
+        144
+      ],
+      "renderedFurnitureAlphaPixelsInReservedEntranceBand": 0,
+      "renderedFurnitureAlphaPixelsInDoorFrame": 0,
+      "minimumRenderedFurnitureAlphaX": 136,
+      "minimumGapFromDoorFrameRightPx": 13,
+      "minimumAlphaGapFromDoorFrameRightPx": 53,
+      "activitySlotIds": [
+        "f0_slot0",
+        "f0_slot1",
+        "f0_slot2"
+      ],
+      "activitySlotsReachableInSpecWalkGraph": true,
+      "allFurnitureZonesOutsideReservedEntranceBand": true,
+      "allRenderedFurnitureTargetsOutsideReservedEntranceBand": true,
+      "allRenderedFurnitureAlphaPixelsOutsideReservedEntranceBand": true,
+      "renderedFurnitureAlphaPixelsClearDoorFrame": true,
+      "renderedPreviewSha256": "bb5450da676779953e22155257be6acca7d06a631294cf7ffb9b33d5a590772d"
+    }
+  ],
+  "reviewSheet": {
+    "path": "entry_clearance_review.png",
+    "sizePx": [
+      1576,
+      1888
+    ],
+    "sha256": "ecd46883e77d8956f569c68939e36955589e0650800302b8e1474b1f07cf07cd",
+    "overlayLegend": "amber: x=0..95 reserve; blue: SVG door frame; red: nearest rendered alpha pixel x"
+  }
+}

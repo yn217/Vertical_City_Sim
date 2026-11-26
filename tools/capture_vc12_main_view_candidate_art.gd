@@ -1,0 +1,357 @@
+extends SceneTree
+## Capture unapproved facility candidates inside the actual game UI renderer.
+
+const SCENE_PATH := "res://scenes/main.tscn"
+const OUTPUT_FIT_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_1280x720.png"
+const MANIFEST_FIT_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_1280x720_manifest.json"
+const OUTPUT_PRESERVE_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_preserve_aspect_1280x720.png"
+const MANIFEST_PRESERVE_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_preserve_aspect_1280x720_manifest.json"
+const OUTPUT_MATCH_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_match_floor_scale_1280x720.png"
+const MANIFEST_MATCH_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_match_floor_scale_1280x720_manifest.json"
+const OUTPUT_COMPONENTS_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_components_1280x720.png"
+const MANIFEST_COMPONENTS_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_components_1280x720_manifest.json"
+const OUTPUT_WALK_SEQUENCE_PATH := "res://mockups/screenshots/vc12_character_walk_candidate_v7_game_render_sequence_760x427.png"
+const MANIFEST_WALK_SEQUENCE_PATH := "res://mockups/screenshots/vc12_character_walk_candidate_v7_game_render_sequence_760x427_manifest.json"
+const OUTPUT_GRID_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_1280x720.png"
+const MANIFEST_GRID_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_1280x720_manifest.json"
+const OUTPUT_GRID_LEGACY_64PX_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_legacy_64px_floor_scale_1280x720.png"
+const MANIFEST_GRID_LEGACY_64PX_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_legacy_64px_floor_scale_1280x720_manifest.json"
+const EXPECTED_SIZE := Vector2i(1280, 720)
+const FACILITIES := [
+	{"id": "lobby", "floor": 1, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v1_method_a.png"},
+	{"id": "office", "floor": 1, "x": 28, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png"},
+	{"id": "apartment", "floor": 1, "x": 34, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/apartment_flat_candidate_v1.png"},
+	{"id": "convenience", "floor": 2, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/convenience_flat_candidate_v1.png"},
+	{"id": "cafe", "floor": 2, "x": 28, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/cafe_flat_candidate_v1.png"},
+]
+const GRID_FACILITIES := [
+	{"id": "lobby", "floor": 1, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v1_method_a.png"},
+	{"id": "office", "floor": 1, "x": 28, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png"},
+	{"id": "apartment", "floor": 1, "x": 34, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/apartment_flat_candidate_v1.png"},
+	{"id": "convenience", "floor": 2, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/convenience_flat_candidate_v1.png"},
+	{"id": "cafe", "floor": 2, "x": 28, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/cafe_flat_candidate_v1.png"},
+	{"id": "office", "floor": 2, "x": 33, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png"},
+	{"id": "apartment", "floor": 3, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/apartment_flat_candidate_v1.png"},
+	{"id": "cafe", "floor": 3, "x": 29, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/cafe_flat_candidate_v1.png"},
+	{"id": "lobby", "floor": 3, "x": 34, "path": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v1_method_a.png"},
+]
+
+var game
+var main_ui
+
+
+func _initialize() -> void:
+	call_deferred("_capture")
+
+
+func _capture() -> void:
+	var command_line_args := OS.get_cmdline_user_args()
+	var walk_sequence_preview := command_line_args.has("--vc12-art-preview-walk-sequence")
+	var legacy_64px_grid_preview := command_line_args.has("--vc12-art-preview-3x3-64px-baseline")
+	var grid_preview := command_line_args.has("--vc12-art-preview-3x3") or legacy_64px_grid_preview
+	var components_preview := command_line_args.has("--vc12-art-preview-components") or walk_sequence_preview or grid_preview
+	var match_floor_scale := command_line_args.has("--vc12-art-preview-match-floor-scale") or (components_preview and not legacy_64px_grid_preview)
+	var preserve_aspect := command_line_args.has("--vc12-art-preview-preserve-aspect") or match_floor_scale or components_preview
+	var preview_requested := command_line_args.has("--vc12-art-preview") or preserve_aspect or components_preview
+	game = root.get_node_or_null("Game")
+	if game == null:
+		_fail("Game autoload is unavailable")
+		return
+	var packed := load(SCENE_PATH) as PackedScene
+	if packed == null:
+		_fail("Could not load main scene: %s" % SCENE_PATH)
+		return
+	main_ui = packed.instantiate()
+	root.add_child(main_ui)
+	await process_frame
+	await process_frame
+	await process_frame
+	if game.sim != null:
+		_fail("Expected title screen before starting the capture game")
+		return
+	main_ui._start_new_game()
+	main_ui._new_game_seed.text = "314159"
+	main_ui._launch_new_game()
+	await process_frame
+	await process_frame
+	if game.sim == null or main_ui._world_view == null:
+		_fail("Could not start game through the title/new-game flow")
+		return
+	game.set_speed(0)
+	var simulation = game.sim
+	simulation.time_ms = 43_200_000
+	var floor_result: Dictionary = simulation.submit("BuildFloor", {"floor": 2, "xStart": 24, "xEnd": 39})
+	if not bool(floor_result.get("success", false)):
+		_fail("Could not build capture floor: %s" % str(floor_result.get("reasonCode", "unknown")))
+		return
+	if components_preview:
+		var preview_floors: Array = [1, 2, 3] if grid_preview else [1, 2]
+		for floor_number in preview_floors:
+			var span_result: Dictionary = simulation.submit("BuildFloor", {"floor": floor_number, "xStart": 20, "xEnd": 23})
+			if not bool(span_result.get("success", false)):
+				_fail("Could not build component preview floor span: %s" % str(span_result.get("reasonCode", "unknown")))
+				return
+		if grid_preview:
+			var upper_span_result: Dictionary = simulation.submit("BuildFloor", {"floor": 3, "xStart": 24, "xEnd": 39})
+			if not bool(upper_span_result.get("success", false)):
+				_fail("Could not build 3x3 preview upper floor: %s" % str(upper_span_result.get("reasonCode", "unknown")))
+				return
+		var elevator_top := 3 if grid_preview else 2
+		var elevator_stops: Array = [1, 2, 3] if grid_preview else [1, 2]
+		var elevator_result: Dictionary = simulation.submit("BuildElevator", {"x": 20, "minFloor": 1, "maxFloor": elevator_top, "stops": elevator_stops})
+		if not bool(elevator_result.get("success", false)):
+			_fail("Could not build component preview elevator: %s" % str(elevator_result.get("reasonCode", "unknown")))
+			return
+		var stair_lower_floors: Array = [1, 2] if grid_preview else [1]
+		for lower_floor in stair_lower_floors:
+			var stair_x := 23 if grid_preview and lower_floor == 2 else 22
+			var stairs_result: Dictionary = simulation.submit("BuildStairs", {"x": stair_x, "lowerFloor": lower_floor})
+			if not bool(stairs_result.get("success", false)):
+				_fail("Could not build component preview stairs: %s" % str(stairs_result.get("reasonCode", "unknown")))
+				return
+	var placements: Array[Dictionary] = []
+	var facility_records: Array = GRID_FACILITIES if grid_preview else FACILITIES
+	for record in facility_records:
+		var result: Dictionary = simulation.submit("PlaceFacility", {"definitionId": record.id, "floor": record.floor, "x": record.x})
+		if not bool(result.get("success", false)):
+			_fail("Could not place %s: %s" % [record.id, str(result.get("reasonCode", "unknown"))])
+			return
+		var definition: Dictionary = simulation.definitions[str(record.id)]
+		var source_size := Vector2i(int(definition.widthCells) * 128, int(definition.heightFloors) * 160)
+		var slot_size := Vector2i(int(definition.widthCells) * 24, roundi(float(definition.heightFloors) * main_ui._world_floor_step() - main_ui._world_floor_thickness()))
+		var drawn_size := slot_size
+		if preserve_aspect:
+			var uniform_scale := float(slot_size.x) / float(source_size.x)
+			drawn_size.y = roundi(float(source_size.y) * uniform_scale)
+		placements.append({
+			"facilityId": str(record.id),
+			"floor": int(record.floor),
+			"xCell": int(record.x),
+			"sourceImage": str(record.path),
+			"sourceSha256": FileAccess.get_sha256(ProjectSettings.globalize_path(str(record.path))),
+			"sourceSizePx": [source_size.x, source_size.y],
+			"gameViewportSlotSizePx": [slot_size.x, slot_size.y],
+			"drawnSizePx": [drawn_size.x, drawn_size.y],
+			"xScale": float(drawn_size.x) / float(source_size.x),
+			"yScale": float(drawn_size.y) / float(source_size.y),
+		})
+	for preview_window in [main_ui._management_window, main_ui._elevator_window, main_ui._new_game_window, main_ui._settings_window, main_ui._exit_dialog, main_ui._facility_close_dialog]:
+		if is_instance_valid(preview_window):
+			preview_window.hide()
+	if is_instance_valid(main_ui._toast_panel):
+		main_ui._toast_panel.hide()
+	main_ui._refresh()
+	var center_x: float = main_ui._world_view.size.x / 2.0
+	var top_floor := 3 if grid_preview else 2
+	var top_line: float = main_ui._floor_base_line(top_floor)
+	var floor_step: float = main_ui._world_floor_step()
+	var left_cell := 20.0 if components_preview else 24.0
+	var span_cells := 20.0 if components_preview else 15.0
+	var left_x: float = center_x + (left_cell - 32.0) * 24.0
+	var preview_height_floors := 3.0 if grid_preview else 2.0
+	main_ui._fit_camera_to_rect(Rect2(Vector2(left_x, top_line - floor_step), Vector2(span_cells * 24.0, floor_step * preview_height_floors)))
+	main_ui._world_view.queue_redraw()
+	var expected_texture_count := FACILITIES.size() if preview_requested else 0
+	if main_ui._vc12_candidate_textures.size() != expected_texture_count:
+		_fail("Expected %d candidate textures, loaded %d" % [expected_texture_count, main_ui._vc12_candidate_textures.size()])
+		return
+	if components_preview and (main_ui._vc12_candidate_component_textures.size() != 6 or main_ui._vc12_candidate_character_frames.size() != 8):
+		_fail("Expected six structure textures and eight character frames; loaded %d and %d" % [main_ui._vc12_candidate_component_textures.size(), main_ui._vc12_candidate_character_frames.size()])
+		return
+	if not preview_requested:
+		print("Confirmed default main view loads no VC12 candidate textures; floor mapping is %.0f/%.0f px (step/band)." % [main_ui._world_floor_step(), main_ui._world_floor_thickness()])
+		main_ui.queue_free()
+		game._replace_simulation(null)
+		await process_frame
+		quit()
+		return
+	var output_path := OUTPUT_GRID_LEGACY_64PX_PATH if legacy_64px_grid_preview else (OUTPUT_GRID_PATH if grid_preview else (OUTPUT_COMPONENTS_PATH if components_preview else (OUTPUT_MATCH_PATH if match_floor_scale else (OUTPUT_PRESERVE_PATH if preserve_aspect else OUTPUT_FIT_PATH))))
+	var manifest_path := MANIFEST_GRID_LEGACY_64PX_PATH if legacy_64px_grid_preview else (MANIFEST_GRID_PATH if grid_preview else (MANIFEST_COMPONENTS_PATH if components_preview else (MANIFEST_MATCH_PATH if match_floor_scale else (MANIFEST_PRESERVE_PATH if preserve_aspect else MANIFEST_FIT_PATH))))
+	await RenderingServer.frame_post_draw
+	var image := root.get_texture().get_image()
+	if image.get_size() != EXPECTED_SIZE:
+		_fail("Unexpected screenshot size: %s" % image.get_size())
+		return
+	var absolute_output := ProjectSettings.globalize_path(output_path)
+	var mkdir_error := DirAccess.make_dir_recursive_absolute(absolute_output.get_base_dir())
+	if mkdir_error != OK:
+		_fail("Could not create screenshot directory: %s" % absolute_output.get_base_dir())
+		return
+	var save_error := image.save_png(absolute_output)
+	if save_error != OK:
+		_fail("Could not save screenshot: %s" % save_error)
+		return
+	var manifest := {
+		"schemaVersion": 1,
+		"status": "candidate_preview_not_approved",
+		"captureSizePx": [EXPECTED_SIZE.x, EXPECTED_SIZE.y],
+		"captureTool": "tools/capture_vc12_main_view_candidate_art.gd",
+		"renderer": "Godot %s main game UI / Compatibility renderer" % str(Engine.get_version_info().get("string", "unknown")),
+		"runtimeAssetRegistryChanged": false,
+		"scaleMode": "preserve_source_aspect_ratio_and_match_floor_step" if match_floor_scale else ("preserve_source_aspect_ratio" if preserve_aspect else "fit_current_floor_slot"),
+		"floorMapping": {"stepPx": floor_step, "bandPx": main_ui._world_floor_thickness()},
+		"componentsPreview": components_preview,
+		"walkSequencePreview": walk_sequence_preview,
+		"gridPreview": grid_preview,
+		"gridFloorScalePreview": "previous_runtime_64px_baseline" if legacy_64px_grid_preview else ("approved_runtime_30px" if grid_preview else "not_applicable"),
+		"gridFixtureNotes": [
+			"Upper stair placed at xCell 23 because the simulator rejects overlapping consecutive stair spans at the same x; visual stair design is not approved.",
+			"Captured immediately after placement while construction may be active; this preview does not verify route reachability or operational state.",
+		] if grid_preview else [],
+		"captureOutput": output_path,
+		"captureSha256": FileAccess.get_sha256(absolute_output),
+		"scene": SCENE_PATH,
+		"simulation": {"seed": 314159, "timeMs": simulation.time_ms, "speed": 0},
+		"placements": placements,
+		"componentFixture": {
+			"floorCells": ["20..39 on 1F, 2F, and 3F" if grid_preview else "20..39 on 1F and 2F"],
+			"elevator": {"xCell": 20, "floors": [1, 2, 3] if grid_preview else [1, 2], "sourceLayers": ["elevator_shaft_bg_256x160.png", "elevator_doors_closed_256x160.png", "elevator_doors_open_256x160.png", "elevator_car_64x104.png"]},
+			"stairs": {"placements": [{"xCell": 22, "lowerFloor": 1}, {"xCell": 23, "lowerFloor": 2}] if grid_preview else [{"xCell": 22, "lowerFloor": 1}], "source": "stairs_two_floor_128x320.png"},
+			"previewCharacter": {"xCell": 23.5, "floor": 1, "source": "character_walk_candidate_v7/walk_right_sheet_8f.png", "framesLoaded": 8, "fps": 10, "loop": true, "drawnSizePx": [18, 18], "footAnchorPx": [48, 88], "renderOnly": true},
+		} if components_preview else {},
+		"limitations": [
+			"Uses the main game UI and world drawing callback with unapproved candidate textures loaded only for this review mode.",
+			"The approved default mapping uses a 30 px floor step and 3 px floor band, derived from 24 display px per 128 source px; the preview does not change simulation rules." if match_floor_scale else ("The preserve mode keeps source aspect ratio and anchors the image to the floor line; it leaves unused vertical space within each current floor slot." if preserve_aspect else "The fit mode stretches the candidate image to the current facility rectangle."),
+			"The component mode places candidate floor, stair, elevator, and one render-only character preview in the actual game world; these do not represent accepted runtime assets or world entities." if components_preview else "This capture previews facility candidates only; structure and character candidate layers are not enabled.",
+			"Per-facility slot and drawn dimensions plus xScale and yScale are recorded for review.",
+			"This is not final runtime art, style approval, rights approval, LOD acceptance, or gameplay acceptance.",
+			"Candidate art comes from mockups/ and remains outside the runtime asset registry.",
+		],
+	}
+	var manifest_path_absolute := ProjectSettings.globalize_path(manifest_path)
+	var manifest_file := FileAccess.open(manifest_path_absolute, FileAccess.WRITE)
+	if manifest_file == null:
+		_fail("Could not write manifest: %s" % manifest_path)
+		return
+	manifest_file.store_string(JSON.stringify(manifest, "\t") + "\n")
+	manifest_file.close()
+	print("Captured actual game UI with %d candidate facility placements: %s" % [placements.size(), output_path])
+	if walk_sequence_preview:
+		await _capture_walk_sequence(simulation)
+	main_ui.queue_free()
+	game._replace_simulation(null)
+	await process_frame
+	quit()
+
+
+func _capture_walk_sequence(simulation) -> void:
+	const FRAME_COUNT := 8
+	const FRAME_INTERVAL_MS := 100
+	const CROP_SIZE := 64
+	const MAGNIFIED_SIZE := 128
+	const CELL_WIDTH := 180
+	const CELL_HEIGHT := 176
+	var base_time_ms := int(simulation.time_ms)
+	var source_path := "res://mockups/art_candidates/vc12_method_a_v1/character_walk_candidate_v7/walk_right_sheet_8f.png"
+	var frames: Array[Image] = []
+	var crop_records: Array[Dictionary] = []
+	var center_x: float = main_ui._world_view.size.x / 2.0 + (23.5 - 32.0) * 24.0 + 12.0
+	var floor_line: float = main_ui._floor_base_line(1)
+	var source_scale := 24.0 / 128.0
+	var center_world := Vector2(center_x, floor_line - 88.0 * source_scale + 48.0 * source_scale)
+	for frame_index in FRAME_COUNT:
+		simulation.time_ms = base_time_ms + frame_index * FRAME_INTERVAL_MS
+		main_ui._world_view.queue_redraw()
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var full_capture := root.get_texture().get_image()
+		var local_capture_point: Vector2 = main_ui._camera_offset + center_world * main_ui._camera_zoom
+		var capture_center: Vector2 = main_ui._world_view.get_global_transform_with_canvas() * local_capture_point
+		var crop_origin := Vector2i(roundi(capture_center.x) - CROP_SIZE / 2, roundi(capture_center.y) - CROP_SIZE / 2)
+		var crop_rect := Rect2i(crop_origin, Vector2i(CROP_SIZE, CROP_SIZE))
+		if not Rect2i(Vector2i.ZERO, full_capture.get_size()).encloses(crop_rect):
+			_fail("Character frame crop outside captured game viewport: %s" % crop_rect)
+			return
+		var crop := Image.create(CROP_SIZE, CROP_SIZE, false, Image.FORMAT_RGBA8)
+		crop.blit_rect(full_capture, crop_rect, Vector2i.ZERO)
+		frames.append(crop)
+		crop_records.append({
+			"frameIndex": frame_index,
+			"simulationTimeMs": int(simulation.time_ms),
+			"captureCropPx": [crop_rect.position.x, crop_rect.position.y, crop_rect.size.x, crop_rect.size.y],
+			"sheetCell": [frame_index % 4, floori(float(frame_index) / 4.0)],
+		})
+	main_ui.hide()
+	root.size = Vector2i(760, 440)
+	var board := Control.new()
+	board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(board)
+	var background := ColorRect.new()
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.color = Color("#f4f1ea")
+	board.add_child(background)
+	var heading := Label.new()
+	heading.position = Vector2(16, 10)
+	heading.text = "VC-12 / candidate walk frames rendered by the main game scene (2× crop)"
+	heading.add_theme_color_override("font_color", Color("#20343c"))
+	heading.add_theme_font_size_override("font_size", 17)
+	board.add_child(heading)
+	for frame_index in FRAME_COUNT:
+		var cell_x := 12.0 + float(frame_index % 4) * CELL_WIDTH
+		var cell_y := 44.0 + floori(float(frame_index) / 4.0) * CELL_HEIGHT
+		var tile := Image.new()
+		tile.copy_from(frames[frame_index])
+		tile.resize(MAGNIFIED_SIZE, MAGNIFIED_SIZE, Image.INTERPOLATE_NEAREST)
+		var preview := TextureRect.new()
+		preview.position = Vector2(cell_x, cell_y)
+		preview.size = Vector2(MAGNIFIED_SIZE, MAGNIFIED_SIZE)
+		preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		preview.texture = ImageTexture.create_from_image(tile)
+		board.add_child(preview)
+		var index_label := Label.new()
+		index_label.position = Vector2(cell_x, cell_y + MAGNIFIED_SIZE + 2.0)
+		index_label.text = "Frame %d / %d ms" % [frame_index, frame_index * FRAME_INTERVAL_MS]
+		index_label.add_theme_color_override("font_color", Color("#314c58"))
+		index_label.add_theme_font_size_override("font_size", 12)
+		board.add_child(index_label)
+	await process_frame
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var board_image := root.get_texture().get_image()
+	var output_absolute := ProjectSettings.globalize_path(OUTPUT_WALK_SEQUENCE_PATH)
+	var save_error := board_image.save_png(output_absolute)
+	if save_error != OK:
+		_fail("Could not save game-rendered walk sequence board: %s" % save_error)
+		return
+	var manifest := {
+		"schemaVersion": 1,
+		"status": "candidate_animation_review_only",
+		"captureTool": "tools/capture_vc12_main_view_candidate_art.gd",
+		"output": OUTPUT_WALK_SEQUENCE_PATH,
+		"outputSizePx": [board_image.get_width(), board_image.get_height()],
+		"outputSha256": FileAccess.get_sha256(output_absolute),
+		"sourceGameCaptureSizePx": [EXPECTED_SIZE.x, EXPECTED_SIZE.y],
+		"sourceCandidateSheet": source_path,
+		"sourceCandidateSheetSha256": FileAccess.get_sha256(ProjectSettings.globalize_path(source_path)),
+		"sourceFrameManifest": "res://mockups/art_candidates/vc12_method_a_v1/character_walk_candidate_v7/manifest.json",
+		"frameCount": FRAME_COUNT,
+		"fps": 1000.0 / float(FRAME_INTERVAL_MS),
+		"loop": true,
+		"sequenceOrder": "row-major frame 0 through 7",
+		"cropSizePx": [CROP_SIZE, CROP_SIZE],
+		"magnifiedTileSizePx": [MAGNIFIED_SIZE, MAGNIFIED_SIZE],
+		"frames": crop_records,
+		"limitations": [
+			"Each tile is a crop from the actual main game drawing callback with the render-only character sample; the crop is enlarged 2x for review.",
+			"Simulation time advances by 100 ms per captured frame; the character remains a render-only sample, not a simulated agent.",
+			"The sequence does not verify walk-cycle quality, movement logic, passenger occlusion, rights, or final art approval.",
+		],
+	}
+	var manifest_absolute := ProjectSettings.globalize_path(MANIFEST_WALK_SEQUENCE_PATH)
+	var manifest_file := FileAccess.open(manifest_absolute, FileAccess.WRITE)
+	if manifest_file == null:
+		_fail("Could not write walk sequence manifest: %s" % MANIFEST_WALK_SEQUENCE_PATH)
+		return
+	manifest_file.store_string(JSON.stringify(manifest, "\t") + "\n")
+	manifest_file.close()
+	print("Captured eight candidate walk frames from the game renderer: %s" % OUTPUT_WALK_SEQUENCE_PATH)
+
+
+func _fail(message: String) -> void:
+	push_error(message)
+	if main_ui != null:
+		main_ui.queue_free()
+	if game != null:
+		game._replace_simulation(null)
+	quit(1)

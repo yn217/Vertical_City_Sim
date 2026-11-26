@@ -4,6 +4,7 @@ extends SceneTree
 
 const Simulation = preload("res://src/simulation/simulation.gd")
 const GameScript = preload("res://src/core/game.gd")
+const EventHeap = preload("res://src/core/event_heap.gd")
 
 var passed: Array = []
 var failed: Array = []
@@ -20,6 +21,8 @@ func _init() -> void:
 	runtime_definitions = definitions_result.document
 	var tests := [
 		"vc01_runtime_data",
+		"art_04_runtime_entrance",
+		"art_06_runtime_car_interpolation",
 		"vc02_clock",
 		"bld_01", "bld_02", "bld_03", "bld_05", "bld_06", "bld_07", "bld_04",
 		"trn_01", "trn_06", "trn_02_07", "trn_04", "trn_05", "trn_10",
@@ -94,6 +97,86 @@ func test_vc01_runtime_data() -> void:
 	check("VC01-SEMANTIC-REJECT", not Simulation._validate_runtime_definition(semantic_invalid, "facility", "office").is_empty(), "zero-width facility rejected")
 
 
+func test_art_04_runtime_entrance() -> void:
+	# Compare the approved runtime definitions with the design-only visual asset spec,
+	# then exercise each facility's entrance through the real transport graph.
+	var asset_result: Dictionary = Simulation.load_json_checked("res://data/spec/facility_assets_v04.json")
+	var assets_by_id: Dictionary = {}
+	if not str(asset_result.get("error", "")).is_empty():
+		check("ART-04-SPEC-LOAD", false, str(asset_result.error))
+		return
+	for asset in asset_result.value.get("assets", []):
+		assets_by_id[str(asset.get("id", ""))] = asset
+	for facility_id in ["lobby", "office", "apartment", "convenience", "cafe"]:
+		var asset: Dictionary = assets_by_id.get(facility_id, {})
+		var simulation = new_sim()
+		var definition: Dictionary = simulation.definitions.get(facility_id, {})
+		var geometry_matches := not asset.is_empty() and not definition.is_empty()
+		geometry_matches = geometry_matches and str(definition.get("assetId", "")) == facility_id
+		geometry_matches = geometry_matches and int(asset.get("pixelWidth", -1)) == int(definition.get("widthCells", 0)) * 128
+		geometry_matches = geometry_matches and int(asset.get("pixelHeight", -1)) == int(definition.get("heightFloors", 0)) * 160
+		var art_entrances: Array = asset.get("entrances", [])
+		var runtime_entrances: Array = definition.get("entrances", [])
+		geometry_matches = geometry_matches and art_entrances.size() == runtime_entrances.size()
+		if geometry_matches:
+			for entrance_index in runtime_entrances.size():
+				var art_entrance: Dictionary = art_entrances[entrance_index]
+				var runtime_entrance: Dictionary = runtime_entrances[entrance_index]
+				var expected_top_index := int(definition.heightFloors) - 1 - int(runtime_entrance.floorOffset)
+				geometry_matches = geometry_matches and is_equal_approx(float(art_entrance.xPx), float(runtime_entrance.xOffsetCells) * 128.0)
+				geometry_matches = geometry_matches and int(art_entrance.floorTopIndex) == expected_top_index
+		var placement: Dictionary = simulation.submit("PlaceFacility", {"definitionId": facility_id, "x": 24, "floor": 1})
+		var connected := false
+		var route_ok := false
+		var entrance_x := -1.0
+		if placement.success:
+			finish_construction(simulation)
+			var facility_id_runtime := int(placement.affectedIds[0])
+			var facility: Dictionary = simulation.facilities[facility_id_runtime]
+			entrance_x = simulation.building.facility_entrance_x(facility)
+			var entrance_floor: int = simulation.building.facility_entrance_floor(facility)
+			connected = simulation.transport.is_reachable(entrance_floor, entrance_x)
+			var route: Dictionary = simulation.transport.find_route(
+				int(simulation.entrance.floor), float(simulation.entrance.x), entrance_floor, entrance_x
+			)
+			route_ok = bool(route.get("ok", false))
+		check("ART-04-%s" % facility_id, geometry_matches and placement.success and connected and route_ok, "geometry=%s x=%.2f connected=%s route=%s" % [geometry_matches, entrance_x, connected, route_ok])
+
+
+func test_art_06_runtime_car_interpolation() -> void:
+	# Exercise the renderer-facing elevator position against a real 1F->10F trip.
+	var sim = tower(10)
+	spawn_trace(sim, 1, 1, 31.0, 10)
+	if sim.shafts.is_empty():
+		check("ART-06-MOTION-SHAFT", false, "tower fixture has no elevator shaft")
+		return
+	var shaft: Dictionary = sim.shafts.values()[0]
+	var started := run_until(sim, func() -> bool: return str(shaft.state) == "Moving", 120)
+	if not started:
+		check("ART-06-MOTION-START", false, "elevator did not enter Moving state")
+		return
+	var from_index: int = sim.floor_index(int(shaft.fromFloor))
+	var to_index: int = sim.floor_index(int(shaft.target))
+	var depart_ms := float(shaft.departMs)
+	var arrive_ms := float(shaft.arriveMs)
+	var direction := signi(to_index - from_index)
+	var positions: Array[float] = [sim.transport.car_position(shaft, depart_ms)]
+	for fraction in [0.25, 0.5, 0.75]:
+		positions.append(sim.transport.car_position(shaft, lerpf(depart_ms, arrive_ms, float(fraction))))
+	positions.append(sim.transport.car_position(shaft, arrive_ms))
+	positions.append(sim.transport.car_position(shaft, arrive_ms + 1.0))
+	var monotonic := true
+	for index in range(positions.size() - 1):
+		if (positions[index + 1] - positions[index]) * direction < -0.0001:
+			monotonic = false
+	var intermediate := true
+	for index in range(1, positions.size() - 2):
+		if positions[index] <= from_index or positions[index] >= to_index:
+			intermediate = false
+	check("ART-06-MOTION-ANCHORS", is_equal_approx(positions[0], from_index) and is_equal_approx(positions[4], to_index) and is_equal_approx(positions[5], to_index), "from=%.2f to=%.2f" % [positions[0], positions[4]])
+	check("ART-06-MOTION-PROGRESS", monotonic and intermediate, str(positions))
+
+
 func test_vc02_clock() -> void:
 	var game = GameScript.new()
 	var start_error: String = game.new_game({"seed": 314159})
@@ -125,9 +208,103 @@ func test_vc02_clock() -> void:
 		var command: Dictionary = game.command_history[index]
 		command_history_valid = command_history_valid and int(command.get("id", -1)) == index + 1 and command.has("submittedTickMs") and command.has("expectedRevision") and command.has("kind") and command.has("payload") and command.has("result")
 	check("VC02-COMMAND-AUDIT", command_history_valid, "7 bus commands have ordered IDs and complete audit envelopes")
+	var event_heap = EventHeap.new()
+	for entry in [
+		[500, 2, 1, 1, "car", 0],
+		[500, 1, 8, 5, "person", 0],
+		[500, 1, 3, 9, "person", 0],
+		[500, 1, 3, 2, "person", 0],
+		[499, 9, 99, 10, "person", 0],
+	]:
+		event_heap.push(entry)
+	var event_sequence_order: Array[int] = []
+	while event_heap.size() > 0:
+		event_sequence_order.append(int(event_heap.pop()[3]))
+	check("VC02-EVENT-ORDER", event_sequence_order == [10, 2, 9, 5, 1], "sequence=%s" % str(event_sequence_order))
 	game.sim.dispose()
 	game.sim = null
 	game.free()
+
+	# A frame overrun may delay the simulation, but must never discard elapsed game time.
+	var overloaded_game = GameScript.new()
+	var overloaded_error: String = overloaded_game.new_game({"seed": 314159})
+	if not overloaded_error.is_empty() or overloaded_game.sim == null:
+		check("VC02-OVERRUN-START", false, overloaded_error)
+		overloaded_game.free()
+		return
+	var overloaded_start := int(overloaded_game.sim.time_ms)
+	overloaded_game.submit_command("SetSpeed", {"speed": 8})
+	overloaded_game._process(1.3)
+	var backlog_after_frame := float(overloaded_game.accumulator)
+	var retained_backlog: bool = overloaded_game.slowed and int(overloaded_game.sim.time_ms) == overloaded_start + 600_000 and is_equal_approx(backlog_after_frame, 24.0)
+	overloaded_game.submit_command("Pause", {"paused": true})
+	overloaded_game._process(0.5)
+	var paused_backlog_retained: bool = overloaded_game.speed == 0 and int(overloaded_game.sim.time_ms) == overloaded_start + 600_000 and is_equal_approx(float(overloaded_game.accumulator), 24.0)
+	overloaded_game.submit_command("Pause", {"paused": false})
+	overloaded_game._process(0.0)
+	var caught_up_without_loss: bool = not overloaded_game.slowed and int(overloaded_game.sim.time_ms) == overloaded_start + 624_000 and is_zero_approx(overloaded_game.accumulator)
+	check("VC02-OVERRUN-RETAIN", retained_backlog, "backlog=%.3fs after 600-step frame" % backlog_after_frame)
+	check("VC02-OVERRUN-PAUSE", paused_backlog_retained, "pause holds unprocessed simulation time without advancing")
+	check("VC02-OVERRUN-CATCHUP", caught_up_without_loss, "all 624 game seconds processed without dropping time")
+	overloaded_game.sim.dispose()
+	overloaded_game.sim = null
+	overloaded_game.free()
+
+	# Deadline events inside a fixed one-second tick must mutate the world at
+	# their exact millisecond timestamp, not at the tick boundary.
+	var deadline_sim = new_sim()
+	var cafe_result: Dictionary = deadline_sim.submit("PlaceFacility", {"definitionId": "cafe", "x": 24, "floor": 1})
+	var cafe_id := int(cafe_result.affectedIds[0]) if cafe_result.success else 0
+	if cafe_id == 0:
+		check("VC02-DEADLINE-EVENT", false, "could not create direct-operated event fixture")
+		return
+	var cafe: Dictionary = deadline_sim.facilities[cafe_id]
+	deadline_sim.building._complete_facility(cafe)
+	cafe["inUse"] = 1
+	cafe["present"] = 1
+	var visitor: Dictionary = deadline_sim.agents.spawn("visitor", {
+		"state": "Using",
+		"targetFacility": cafe_id,
+		"price": 900,
+		"floor": deadline_sim.building.facility_entrance_floor(cafe),
+		"x": deadline_sim.building.facility_entrance_x(cafe),
+		"restSinceMs": deadline_sim.time_ms,
+		"after": "hold",
+	})
+	var deadline_start_ms := int(deadline_sim.time_ms)
+	var use_done_ms := deadline_start_ms + 500
+	var visitor_start_x := float(visitor.x)
+	deadline_sim.agents.wake(visitor, use_done_ms, "use_done")
+	deadline_sim.step_second()
+	var sales_time_ms := -1
+	for entry in deadline_sim.ledger:
+		if str(entry.get("category", "")) == "sales" and int(entry.get("facilityId", 0)) == cafe_id:
+			sales_time_ms = int(entry.timeMs)
+	var walked_cells := absf(float(visitor.x) - visitor_start_x)
+	var max_walk_after_deadline: float = float(deadline_sim.transport.WALK_CELLS_PER_SEC) * 0.5
+	check("VC02-DEADLINE-EVENT", sales_time_ms == use_done_ms and int(deadline_sim.time_ms) == deadline_start_ms + 1_000, "deadline=%d salesAt=%d final=%d" % [use_done_ms, sales_time_ms, deadline_sim.time_ms])
+	check("VC02-DEADLINE-WALK", str(visitor.state) == "Walking" and walked_cells > 0.0 and walked_cells <= max_walk_after_deadline + 0.000001, "walked=%.6f maxAfterDeadline=%.6f" % [walked_cells, max_walk_after_deadline])
+
+	var ev_deadline_sim = tower(11, [30], {"sandbox": true})
+	var ev_passenger: Dictionary = ev_deadline_sim.agents.spawn("visitor")
+	ev_passenger["floor"] = 1
+	ev_passenger["x"] = 30.0
+	ev_deadline_sim.agents.go(ev_passenger, 11, 30.0, "hold")
+	var ev_trip_id := int(ev_passenger.get("trafficTripId", 0))
+	var ev_shaft: Dictionary = ev_deadline_sim.shafts.values()[0]
+	var ev_arrived := false
+	for _second in 60:
+		if str(ev_passenger.state) == "Arrived":
+			ev_arrived = true
+			break
+		ev_deadline_sim.step_second()
+	ev_arrived = ev_arrived or str(ev_passenger.state) == "Arrived"
+	var ev_alight_event_ms := -1
+	for event in ev_deadline_sim.stats.get("transportEvents", []):
+		if int(event[3]) == ev_trip_id:
+			ev_alight_event_ms = int(event[0])
+	var expected_ev_alight_ms := int(ev_shaft.arriveMs) + 4_000
+	check("VC02-EV-DEADLINE", ev_arrived and ev_alight_event_ms == expected_ev_alight_ms and int(ev_passenger.legStartMs) == expected_ev_alight_ms, "arrive=%d alight=%d legStart=%d expected=%d" % [ev_shaft.arriveMs, ev_alight_event_ms, ev_passenger.legStartMs, expected_ev_alight_ms])
 
 
 func _track_simulation(simulation):
@@ -172,8 +349,8 @@ func finish_construction(sim) -> void:
 
 
 ## Floors 1..top over cells 24..39 plus one general EV at x=30 serving all floors.
-func tower(top: int, elevators: Array = [30]):
-	var sim = new_sim()
+func tower(top: int, elevators: Array = [30], overrides: Dictionary = {}):
+	var sim = new_sim(overrides)
 	for f in range(2, top + 1):
 		ok(sim, "BuildFloor", {"floor": f, "xStart": 24, "xEnd": 39})
 	for x in elevators:

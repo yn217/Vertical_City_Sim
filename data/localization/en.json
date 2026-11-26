@@ -326,6 +326,7 @@
     "Day %d  売上 ¥%s / 賃料 ¥%s / 費用 ¥%s / 営業利益 ¥%s / 人口 %d / 満足度 %.0f / 平均待ち %s秒 / P95 %s秒": "Day %d  Sales ¥%s / Rent ¥%s / Expenses ¥%s / Operating profit ¥%s / Population %d / Satisfaction %.0f / Average wait %s sec / P95 %s sec",
     "ツール: %s": "Tool: %s",
     "Day %d 利益 %s¥%s": "Day %d Profit %s¥%s",
+    "処理遅延: ゲーム時間%d秒が未処理です": "Simulation lag: %d game seconds are pending.",
     "人口 %d / 館内 %d": "Population %d / In Building %d",
     "%dFの床を建設しました。支出: ¥%s": "Built floor %dF. Spent: ¥%s",
     "%dFの一般オフィスの工事を開始しました。": "Started construction of a general office on floor %dF.",

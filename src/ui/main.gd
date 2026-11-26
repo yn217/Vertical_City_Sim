@@ -2,7 +2,7 @@ extends Control
 
 const UiTheme := preload("res://src/ui/ui_theme.gd")
 const Icons := preload("res://src/ui/icons.gd")
-const WorldPainter := preload("res://src/ui/world_painter.gd")
+const WorldRenderer := preload("res://src/ui/world_renderer.gd")
 
 const TUTORIAL_STEPS: Array[Dictionary] = [
 	{"id": "T01", "title": "2Fに連続16セルの床を作る", "help": "床ツールで2Fの空き位置をドラッグします。床を置くセルは支持条件を満たす必要があります。"},
@@ -15,6 +15,13 @@ const TUTORIAL_STEPS: Array[Dictionary] = [
 	{"id": "T08", "title": "経営画面で収支を確認する", "help": "経営タブで売上・賃料・費用・利益の内訳を見ます。"},
 	{"id": "T09", "title": "手動セーブを作る", "help": "左パネルの保存ボタンを使います。自動セーブとは別のスロットです。"},
 ]
+const VC12_CANDIDATE_ART_PATHS := {
+	"lobby": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v1_method_a.png",
+	"office": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png",
+	"apartment": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/apartment_flat_candidate_v1.png",
+	"convenience": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/convenience_flat_candidate_v1.png",
+	"cafe": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/cafe_flat_candidate_v1.png",
+}
 
 var _title_root: Control
 var _game_root: Control
@@ -58,6 +65,7 @@ var _exit_dialog: Window
 var _exit_message: Label
 var _exit_save_button: Button
 var _clock_label: Label
+var _simulation_delay_label: Label
 var _cash_label: Label
 var _profit_label: Label
 var _population_label: Label
@@ -129,6 +137,9 @@ var _dashboard: PanelContainer
 var _daily_report: PanelContainer
 var _last_report_day := -1
 var _ev_refresh_ms := 0
+var _world_renderer := WorldRenderer.new()
+var _assistant_panel: VBoxContainer
+var _facility_card: PanelContainer
 var _overlay_layout_rect := Rect2()
 var _overlay_sizes: Array = [Vector2.ZERO, Vector2.ZERO]
 var _build_bar: PanelContainer
@@ -159,6 +170,14 @@ var _dragging_floor: bool = false
 var _drag_start_cell: int = -1
 var _preview_cell: int = -1
 var _preview_result: Dictionary = {}
+var _vc12_candidate_textures: Dictionary = {}
+var _vc12_candidate_preview_requested: bool = false
+var _vc12_candidate_preserve_aspect: bool = false
+var _vc12_candidate_match_floor_scale: bool = false
+var _vc12_candidate_components_preview: bool = false
+var _vc12_legacy_floor_scale_preview: bool = false
+var _vc12_candidate_component_textures: Dictionary = {}
+var _vc12_candidate_character_frames: Array[Texture2D] = []
 
 
 func _ready() -> void:
@@ -169,6 +188,15 @@ func _ready() -> void:
 	get_window().close_requested.connect(_confirm_exit)
 	get_viewport().size_changed.connect(_queue_auto_fit_panels)
 	_load_display_settings()
+	var command_line_args := OS.get_cmdline_user_args()
+	_vc12_legacy_floor_scale_preview = command_line_args.has("--vc12-art-preview-3x3-64px-baseline")
+	_vc12_candidate_components_preview = command_line_args.has("--vc12-art-preview-components") or command_line_args.has("--vc12-art-preview-walk-sequence") or command_line_args.has("--vc12-art-preview-3x3")
+	_vc12_candidate_components_preview = _vc12_candidate_components_preview or _vc12_legacy_floor_scale_preview
+	_vc12_candidate_match_floor_scale = command_line_args.has("--vc12-art-preview-match-floor-scale") or (_vc12_candidate_components_preview and not _vc12_legacy_floor_scale_preview)
+	_vc12_candidate_preserve_aspect = command_line_args.has("--vc12-art-preview-preserve-aspect") or _vc12_candidate_match_floor_scale or _vc12_candidate_components_preview
+	_vc12_candidate_preview_requested = command_line_args.has("--vc12-art-preview") or _vc12_candidate_preserve_aspect or _vc12_candidate_components_preview
+	if _vc12_candidate_preview_requested and Game.sim != null:
+		_load_vc12_candidate_textures()
 	if Game.sim == null:
 		_show_title()
 	else:
@@ -184,6 +212,9 @@ func _process(delta: float) -> void:
 		_world_view.queue_redraw()
 	elif is_instance_valid(_ev_panel) and _ev_panel.visible and is_instance_valid(_world_view):
 		_world_view.queue_redraw()
+	elif _vc12_candidate_components_preview and Game.speed > 0 and is_instance_valid(_world_view):
+		_world_view.queue_redraw()
+	_refresh_simulation_delay_label()
 	_collect_notification_toasts()
 	if is_instance_valid(_toast_panel):
 		if _toast_panel.visible:
@@ -816,6 +847,8 @@ func _build_ui() -> void:
 	_guide_panel.finish_requested.connect(_on_guide_finish)
 	_guide_panel.visible = false
 	left_panel.add_child(_guide_panel)
+	_assistant_panel = load("res://src/ui/assistant_panel.gd").new()
+	left_panel.add_child(_assistant_panel)
 	_tool_label = make_label("ツール: 選択・調査", 13)
 	_tool_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	left_panel.add_child(_tool_label)
@@ -908,6 +941,10 @@ func _build_ui() -> void:
 			_focus_floor(int(Game.sim.shafts[shaft_id].floor)))
 	_ev_panel.closed.connect(func() -> void: _world_view.queue_redraw())
 	right_panel.add_child(_ev_panel)
+	_facility_card = load("res://src/ui/facility_card.gd").new()
+	_facility_card.visible = false
+	_facility_card.open_tenants.connect(func() -> void: _open_dashboard(2))
+	right_panel.add_child(_facility_card)
 	var status_box := PanelContainer.new()
 	status_box.add_theme_stylebox_override("panel", UiTheme.box(Color(0.06, 0.11, 0.21, 0.85), Color(UiTheme.BORDER, 0.9), 14, 1, 12))
 	right_panel.add_child(status_box)
@@ -916,6 +953,11 @@ func _build_ui() -> void:
 	status_box.add_child(status_column)
 	right_panel = status_column
 	right_panel.add_child(make_label("都市の状況", 18))
+	_simulation_delay_label = make_label("", 13)
+	_simulation_delay_label.add_theme_color_override("font_color", Color("#ffd166"))
+	_simulation_delay_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_simulation_delay_label.visible = false
+	right_panel.add_child(_simulation_delay_label)
 	_status_label = make_label("床・施設を建設して都市を作りましょう。", 14)
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right_panel.add_child(_status_label)
@@ -2203,13 +2245,13 @@ func _jump_to_notification(target: Dictionary) -> void:
 		var focus_definition: Dictionary = Game.sim.definitions[str(focus_facility.definitionId)]
 		_selected_facility_id = int(focus_facility.id)
 		var facility_x := center_x + (float(focus_facility.x) + float(focus_definition.widthCells) / 2.0 - 32.0) * 24.0
-		var facility_y := _floor_base_line(int(focus_facility.floor)) - float(focus_definition.heightFloors) * 32.0
+		var facility_y := _floor_base_line(int(focus_facility.floor)) - float(focus_definition.heightFloors) * _world_floor_step() * 0.5
 		focus = Vector2(facility_x, facility_y)
 	elif target.has("shaftId") and Game.sim.shafts.has(int(target.shaftId)):
 		var focus_shaft_id := int(target.shaftId)
 		var focus_shaft: Dictionary = Game.sim.shafts[focus_shaft_id]
 		var shaft_x := center_x + (float(focus_shaft.x) - 32.0) * 24.0 + 24.0
-		var shaft_y := _floor_base_line(int(focus_shaft.floor)) - 32.0
+		var shaft_y := _floor_base_line(int(focus_shaft.floor)) - _world_floor_step() * 0.5
 		focus = Vector2(shaft_x, shaft_y)
 		_bind_shafts()
 		for index in _shaft_selector.item_count:
@@ -2416,6 +2458,8 @@ func _on_world_replaced() -> void:
 	if is_instance_valid(_toast_panel):
 		_toast_panel.hide()
 	_facility_close_pending_id = 0
+	if _vc12_candidate_preview_requested and Game.sim != null and _vc12_candidate_textures.is_empty():
+		_load_vc12_candidate_textures()
 	if is_instance_valid(_facility_close_dialog):
 		_facility_close_dialog.hide()
 	_selected_facility_id = 0
@@ -2757,8 +2801,8 @@ func _on_world_input(event: InputEvent) -> void:
 	_selected_floor_cell = -1
 	for shaft in sim.shafts.values():
 		var shaft_x := center_x + (float(shaft.x) - 32.0) * 24.0
-		var shaft_top := _floor_base_line(int(shaft.top)) - 52.0
-		var shaft_bottom := _floor_base_line(int(shaft.bottom)) - 12.0
+		var shaft_top := _floor_base_line(int(shaft.top)) - (_world_floor_step() - _world_floor_thickness())
+		var shaft_bottom := _floor_base_line(int(shaft.bottom)) - _world_floor_thickness()
 		var shaft_rect := Rect2(Vector2(shaft_x, shaft_top), Vector2(48.0, shaft_bottom - shaft_top))
 		if shaft_rect.has_point(world_position):
 			_selected_transport_instance_id = int(shaft.id)
@@ -2767,9 +2811,10 @@ func _on_world_input(event: InputEvent) -> void:
 	if _selected_transport_instance_id == 0:
 		for stair in sim.stairs.values():
 			var stair_x := center_x + (float(stair.x) - 32.0) * 24.0 + 12.0
-			var stair_y1 := _floor_base_line(int(stair.lower)) - 12.0
-			var stair_y2 := _floor_base_line(int(stair.upper)) - 12.0
-			var stair_rect := Rect2(Vector2(stair_x - 8.0, minf(stair_y1, stair_y2) - 6.0), Vector2(16.0, absf(stair_y2 - stair_y1) + 12.0))
+			var stair_margin := _world_floor_step() * 0.09375
+			var stair_y1 := _floor_base_line(int(stair.lower)) - _world_floor_thickness()
+			var stair_y2 := _floor_base_line(int(stair.upper)) - _world_floor_thickness()
+			var stair_rect := Rect2(Vector2(stair_x - 8.0, minf(stair_y1, stair_y2) - stair_margin), Vector2(16.0, absf(stair_y2 - stair_y1) + stair_margin * 2.0))
 			if stair_rect.has_point(world_position):
 				_selected_transport_instance_id = int(stair.id)
 				_selected_transport_instance_kind = "stairs"
@@ -2783,8 +2828,8 @@ func _on_world_input(event: InputEvent) -> void:
 			var definition: Dictionary = sim.definitions[str(facility.definitionId)]
 			var x := center_x + (float(facility.x) - 32.0) * 24.0
 			var base_line := _floor_base_line(int(facility.floor))
-			var height := int(definition.heightFloors) * 64.0
-			var rect := Rect2(Vector2(x, base_line - height + 12.0), Vector2(float(definition.widthCells) * 24.0, height - 12.0))
+			var height := float(int(definition.heightFloors)) * _world_floor_step()
+			var rect := Rect2(Vector2(x, base_line - height + _world_floor_thickness()), Vector2(float(definition.widthCells) * 24.0, height - _world_floor_thickness()))
 			if rect.has_point(world_position):
 				_selected_facility_id = int(facility.id)
 				break
@@ -2793,7 +2838,7 @@ func _on_world_input(event: InputEvent) -> void:
 		for floor_number in sim.floors:
 			var line := _floor_base_line(int(floor_number))
 			var row: Array = sim.floors[floor_number]
-			if world_position.y >= line - 12.0 and world_position.y <= line and cell >= 0 and cell < sim.width and int(row[cell]) != 0:
+			if world_position.y >= line - _world_floor_thickness() and world_position.y <= line and cell >= 0 and cell < sim.width and int(row[cell]) != 0:
 				_selected_floor_cell = cell
 				_selected_floor_index = int(floor_number)
 				break
@@ -3006,11 +3051,13 @@ func _draw_world() -> void:
 	var daylight := _daylight_factor(int(sim.time_ms))
 	var night_amount := 1.0 - daylight
 	var ground_y := _floor_base_line(1)
-	_draw_sky_and_city(area, daylight, ground_y * _camera_zoom + _camera_offset.y)
+	var art_mode := not _color_vision_assist and not _vc12_candidate_components_preview and _vc12_candidate_textures.is_empty()
+	if not (art_mode and _world_renderer.draw_backdrop(self, area, ground_y * _camera_zoom + _camera_offset.y)):
+		_draw_sky_and_city(area, daylight, ground_y * _camera_zoom + _camera_offset.y)
 	_world_view.draw_set_transform(_camera_offset, 0.0, Vector2(_camera_zoom, _camera_zoom))
 	_draw_site(center_x, ground_y, daylight)
-	if not _color_vision_assist:
-		_paint_world_art(center_x, area, daylight, night_amount)
+	if art_mode:
+		_world_renderer.render(self, center_x, area, daylight, night_amount)
 		return
 	for floor_number in sim.floors:
 		var row: Array = sim.floors[floor_number]
@@ -3023,7 +3070,11 @@ func _draw_world() -> void:
 			if _color_vision_assist:
 				color = Color("#527ba4") if int(floor_number) > 0 else Color("#6f7785")
 			color = color.lerp(Color("#1d2a3c"), night_amount * 0.72)
-			_world_view.draw_rect(Rect2(Vector2(x, line - 12.0), Vector2(24.0, 12.0)), color)
+			var floor_texture: Texture2D = _vc12_candidate_component_textures.get("floor")
+			if _vc12_candidate_components_preview and floor_texture != null:
+				_world_view.draw_texture_rect(floor_texture, Rect2(Vector2(x, line - 3.0), Vector2(24.0, 3.0)), false)
+			else:
+				_world_view.draw_rect(Rect2(Vector2(x, line - _world_floor_thickness()), Vector2(24.0, _world_floor_thickness())), color)
 			if _selected_floor_cell == cell and _selected_floor_index == int(floor_number):
 				_world_view.draw_rect(Rect2(Vector2(x - 2.0, line - 14.0), Vector2(28.0, 16.0)), Color("#d19b4a"), false, 3.0)
 	var facility_ids: Array = sim.facilities.keys()
@@ -3034,8 +3085,9 @@ func _draw_world() -> void:
 		var line := _floor_base_line(int(facility.floor))
 		var x := center_x + (float(facility.x) - 32.0) * 24.0
 		var w := float(definition.widthCells) * 24.0
-		var h := float(definition.heightFloors) * 64.0 - 12.0
+		var h := float(definition.heightFloors) * _world_floor_step() - _world_floor_thickness()
 		var color := Color("#70a4aa") if str(facility.state) == "Operating" else Color("#aab7c2")
+		var candidate_texture: Texture2D = _vc12_candidate_textures.get(str(definition.get("assetId", "")))
 		if str(facility.state) == "BlockedAccess":
 			color = Color("#d6a15d")
 		if _color_vision_assist:
@@ -3043,9 +3095,18 @@ func _draw_world() -> void:
 			if str(facility.state) == "BlockedAccess":
 				color = Color("#f0c44e")
 		color = color.lerp(Color("#18263a"), night_amount * 0.74)
-		_world_view.draw_rect(Rect2(Vector2(x, line - h), Vector2(w, h)), color)
-		_world_view.draw_rect(Rect2(Vector2(x, line - h), Vector2(w, h)), Color("#365163"), false, 2.0)
-		if night_amount > 0.12 and not _color_vision_assist:
+		var facility_rect := Rect2(Vector2(x, line - h), Vector2(w, h))
+		if candidate_texture != null:
+			var candidate_rect := facility_rect
+			if _vc12_candidate_preserve_aspect:
+				var uniform_scale := w / float(candidate_texture.get_width())
+				candidate_rect.size.y = float(candidate_texture.get_height()) * uniform_scale
+				candidate_rect.position.y = line - candidate_rect.size.y
+			_world_view.draw_texture_rect(candidate_texture, candidate_rect, false)
+		else:
+			_world_view.draw_rect(facility_rect, color)
+			_world_view.draw_rect(facility_rect, Color("#365163"), false, 2.0)
+		if candidate_texture == null and night_amount > 0.12 and not _color_vision_assist:
 			var window_color := Color(1.0, 0.79, 0.43, 0.28 + night_amount * 0.58)
 			var window_y := line - h + 9.0
 			while window_y < line - 18.0:
@@ -3054,7 +3115,7 @@ func _draw_world() -> void:
 					_world_view.draw_rect(Rect2(Vector2(window_x, window_y), Vector2(6.0, 7.0)), window_color)
 					window_x += 14.0
 				window_y += 18.0
-		if _color_vision_assist:
+		if _color_vision_assist and candidate_texture == null:
 			var state_mark := "—"
 			if str(facility.state) == "Operating":
 				state_mark = "OK"
@@ -3064,29 +3125,75 @@ func _draw_world() -> void:
 		if int(facility.id) == _selected_facility_id:
 			_world_view.draw_rect(Rect2(Vector2(x - 2.0, line - h - 2.0), Vector2(w + 4.0, h + 4.0)), Color("#d19b4a"), false, 3.0)
 		var facility_label_color := Color("#122432").lerp(Color("#eff5fc"), night_amount * 0.9)
-		_world_view.draw_string(ThemeDB.fallback_font, Vector2(x + 5.0, line - 20.0), str(definition.get("name", "施設")), HORIZONTAL_ALIGNMENT_LEFT, w - 8.0, 12, facility_label_color)
+		if candidate_texture == null:
+			_world_view.draw_string(ThemeDB.fallback_font, Vector2(x + 5.0, line - 20.0), str(definition.get("name", "施設")), HORIZONTAL_ALIGNMENT_LEFT, w - 8.0, 12, facility_label_color)
 	for stair in sim.stairs.values():
 		var x := center_x + (float(stair.x) - 32.0) * 24.0 + 12.0
-		var y1 := _floor_base_line(int(stair.lower)) - 12.0
-		var y2 := _floor_base_line(int(stair.upper)) - 12.0
+		var y1 := _floor_base_line(int(stair.lower)) - _world_floor_thickness()
+		var y2 := _floor_base_line(int(stair.upper)) - _world_floor_thickness()
 		var stair_color := Color("#b26c39") if str(stair.get("lifecycle", "Operating")) == "Operating" else Color("#caa866")
-		_world_view.draw_line(Vector2(x, y1), Vector2(x, y2), stair_color, 6.0)
+		var stair_texture: Texture2D = _vc12_candidate_component_textures.get("stairs")
+		if _vc12_candidate_components_preview and stair_texture != null:
+			var source_scale := 24.0 / 128.0
+			var lower_line := _floor_base_line(int(stair.lower))
+			var stair_left := center_x + (float(stair.x) - 32.0) * 24.0 + 6.0
+			_world_view.draw_texture_rect(stair_texture, Rect2(Vector2(stair_left, lower_line - 304.0 * source_scale), Vector2(128.0 * source_scale, 320.0 * source_scale)), false)
+		else:
+			_world_view.draw_line(Vector2(x, y1), Vector2(x, y2), stair_color, 6.0)
 	var render_ms := float(sim.time_ms) + Game.interpolation_ms()
 	for shaft in sim.shafts.values():
 		var x := center_x + (float(shaft.x) - 32.0) * 24.0
-		var top := _floor_base_line(int(shaft.top)) - 52.0
-		var bottom := _floor_base_line(int(shaft.bottom)) - 12.0
-		_world_view.draw_rect(Rect2(Vector2(x, top), Vector2(48.0, bottom - top)), Color("#4f7d9a"), false, 3.0)
+		var top := _floor_base_line(int(shaft.top)) - (_world_floor_step() - _world_floor_thickness())
+		var bottom := _floor_base_line(int(shaft.bottom)) - _world_floor_thickness()
 		var car_index: float = sim.transport.car_position(shaft, render_ms)
-		var car_y: float = area.y - 90.0 - car_index * 64.0 - 42.0
-		var car_color := Color("#94bdc3") if str(shaft.lifecycle) == "Operating" else Color("#b7a67c")
-		_world_view.draw_rect(Rect2(Vector2(x + 4.0, car_y), Vector2(40.0, 30.0)), car_color)
+		var elevator_background: Texture2D = _vc12_candidate_component_textures.get("elevatorBackground")
+		var elevator_car: Texture2D = _vc12_candidate_component_textures.get("elevatorCar")
+		var elevator_doors_closed: Texture2D = _vc12_candidate_component_textures.get("elevatorDoorsClosed")
+		var elevator_doors_open: Texture2D = _vc12_candidate_component_textures.get("elevatorDoorsOpen")
+		if _vc12_candidate_components_preview and elevator_background != null and elevator_doors_closed != null and elevator_doors_open != null and elevator_car != null:
+			var source_scale := 24.0 / 128.0
+			for floor_number in range(int(shaft.bottom), int(shaft.top) + 1):
+				var floor_line := _floor_base_line(floor_number)
+				var module_rect := Rect2(Vector2(x, floor_line - 144.0 * source_scale), Vector2(256.0 * source_scale, 160.0 * source_scale))
+				_world_view.draw_texture_rect(elevator_background, module_rect, false)
+			var car_floor_line := area.y - _world_ground_height() - car_index * _world_floor_step()
+			var car_rect := Rect2(
+				Vector2(x + 128.0 * source_scale - 32.0 * source_scale, car_floor_line - 104.0 * source_scale),
+				Vector2(64.0 * source_scale, 104.0 * source_scale)
+			)
+			_world_view.draw_texture_rect(elevator_car, car_rect, false)
+			for floor_number in range(int(shaft.bottom), int(shaft.top) + 1):
+				var floor_line := _floor_base_line(floor_number)
+				var module_rect := Rect2(Vector2(x, floor_line - 144.0 * source_scale), Vector2(256.0 * source_scale, 160.0 * source_scale))
+				var doors_open := str(shaft.state) in ["Opening", "Boarding"] and floor_number == int(shaft.floor)
+				_world_view.draw_texture_rect(elevator_doors_open if doors_open else elevator_doors_closed, module_rect, false)
+		else:
+			_world_view.draw_rect(Rect2(Vector2(x, top), Vector2(48.0, bottom - top)), Color("#4f7d9a"), false, 3.0)
+			var car_height := 30.0
+			var car_y: float = area.y - _world_ground_height() - car_index * _world_floor_step() - (car_height + _world_floor_thickness())
+			var car_color := Color("#94bdc3") if str(shaft.lifecycle) == "Operating" else Color("#b7a67c")
+			_world_view.draw_rect(Rect2(Vector2(x + 4.0, car_y), Vector2(40.0, car_height)), car_color)
 	for person in sim.persons.values():
 		if str(person.state) in ["Outside", "Riding", "Boarding"]:
 			continue
 		var px := center_x + (float(person.x) - 32.0) * 24.0 + 12.0
 		var py := _floor_base_line(int(person.floor)) - 13.0
-		_world_view.draw_circle(Vector2(px, py), 4.0, Color("#bb5369") if str(person.kind) == "visitor" else Color("#365d96"))
+		if _vc12_candidate_components_preview and not _vc12_candidate_character_frames.is_empty():
+			var frame_index := posmod(floori(render_ms / 100.0), _vc12_candidate_character_frames.size())
+			var character_texture: Texture2D = _vc12_candidate_character_frames[frame_index]
+			var character_scale := 24.0 / 128.0
+			var person_floor_line := _floor_base_line(int(person.floor))
+			_world_view.draw_texture_rect(character_texture, Rect2(Vector2(px - 48.0 * character_scale, person_floor_line - 88.0 * character_scale), Vector2(96.0 * character_scale, 96.0 * character_scale)), false)
+		else:
+			_world_view.draw_circle(Vector2(px, py), 4.0, Color("#bb5369") if str(person.kind) == "visitor" else Color("#365d96"))
+	if _vc12_candidate_components_preview and not _vc12_candidate_character_frames.is_empty():
+		var preview_floor := 1
+		var preview_x := center_x + (23.5 - 32.0) * 24.0 + 12.0
+		var preview_floor_line := _floor_base_line(preview_floor)
+		var preview_scale := 24.0 / 128.0
+		var preview_frame_index := posmod(floori(render_ms / 100.0), _vc12_candidate_character_frames.size())
+		var preview_frame := _vc12_candidate_character_frames[preview_frame_index]
+		_world_view.draw_texture_rect(preview_frame, Rect2(Vector2(preview_x - 48.0 * preview_scale, preview_floor_line - 88.0 * preview_scale), Vector2(96.0 * preview_scale, 96.0 * preview_scale)), false)
 	_draw_build_preview(center_x)
 	var caption_color := Color("#526a79").lerp(Color("#d7e5f3"), night_amount * 0.9)
 	_world_view.draw_string(ThemeDB.fallback_font, Vector2(20.0, 28.0), "正面断面 / 1セル=4m", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, caption_color)
@@ -3094,6 +3201,11 @@ func _draw_world() -> void:
 	_draw_guide_callout()
 	_draw_ev_overlay()
 	_world_view.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if not _vc12_candidate_textures.is_empty():
+		_world_view.draw_rect(Rect2(Vector2(10.0, 8.0), Vector2(520.0, 28.0)), Color("#fff0d8"))
+		var scale_mode := "uniform source ratio + floor scale" if _vc12_candidate_match_floor_scale else ("uniform source ratio" if _vc12_candidate_preserve_aspect else "fit current floor slot")
+		var component_suffix := " / floor-stair-elevator-character" if _vc12_candidate_components_preview else ""
+		_world_view.draw_string(ThemeDB.fallback_font, Vector2(18.0, 27.0), "VC-12 ART PREVIEW / candidate only / %s%s" % [scale_mode, component_suffix], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#8b2e36"))
 
 
 func _daylight_factor(time_ms: int) -> float:
@@ -3125,7 +3237,7 @@ func _draw_build_preview(center_x: float) -> void:
 		var high := maxi(first, _preview_cell)
 		for cell in range(low, high + 1):
 			var x := center_x + float(cell - 32) * 24.0
-			var rect := Rect2(Vector2(x, floor_line - 12.0), Vector2(24.0, 12.0))
+			var rect := Rect2(Vector2(x, floor_line - _world_floor_thickness()), Vector2(24.0, _world_floor_thickness()))
 			_world_view.draw_rect(rect, color)
 			_world_view.draw_rect(rect, outline, false, 2.0)
 		var label := "¥%s" % _format_yen(int(_preview_result.get("cost", 0)))
@@ -3142,14 +3254,14 @@ func _draw_build_preview(center_x: float) -> void:
 		var lower_line := _floor_base_line(int(spec.lowerFloor))
 		var upper_line := _floor_base_line(int(spec.upperFloor))
 		if _selected_transport_id == "stairs":
-			_world_view.draw_line(Vector2(x + 12.0, lower_line - 12.0), Vector2(x + 12.0, upper_line - 12.0), outline, 8.0)
+			_world_view.draw_line(Vector2(x + 12.0, lower_line - _world_floor_thickness()), Vector2(x + 12.0, upper_line - _world_floor_thickness()), outline, maxf(2.0, _world_floor_step() * 0.125))
 		else:
-			var shaft_rect := Rect2(Vector2(x, upper_line - 52.0), Vector2(float(transport_definition.widthCells) * 24.0, lower_line - upper_line + 40.0))
+			var shaft_rect := Rect2(Vector2(x, upper_line - (_world_floor_step() - _world_floor_thickness())), Vector2(float(transport_definition.widthCells) * 24.0, lower_line - upper_line + _world_floor_step() - 2.0 * _world_floor_thickness()))
 			_world_view.draw_rect(shaft_rect, color)
 			_world_view.draw_rect(shaft_rect, outline, false, 3.0)
 		var mark := "OK" if valid else "!"
 		var transport_text := "%s %s / ¥%s" % [mark if _color_vision_assist else "", transport_definition.get("name", _selected_transport_id), _format_yen(int(_preview_result.get("cost", 0)))]
-		_world_view.draw_string(ThemeDB.fallback_font, Vector2(x, upper_line - 64.0), transport_text, HORIZONTAL_ALIGNMENT_LEFT, 200.0, 13, outline)
+		_world_view.draw_string(ThemeDB.fallback_font, Vector2(x, upper_line - _world_floor_step()), transport_text, HORIZONTAL_ALIGNMENT_LEFT, 200.0, 13, outline)
 		return
 	var definition_id := _selected_definition_id
 	var definition: Dictionary = Game.sim.definitions.get(definition_id, {})
@@ -3157,7 +3269,7 @@ func _draw_build_preview(center_x: float) -> void:
 		return
 	var x := center_x + float(_preview_cell - 32) * 24.0
 	var width := float(definition.widthCells) * 24.0
-	var height := float(definition.heightFloors) * 64.0 - 12.0
+	var height := float(definition.heightFloors) * _world_floor_step() - _world_floor_thickness()
 	var facility_rect := Rect2(Vector2(x, floor_line - height), Vector2(width, height))
 	_world_view.draw_rect(facility_rect, color)
 	_world_view.draw_rect(facility_rect, outline, false, 3.0)
@@ -3166,9 +3278,78 @@ func _draw_build_preview(center_x: float) -> void:
 	_world_view.draw_string(ThemeDB.fallback_font, Vector2(x, floor_line - height - 5.0), label_text, HORIZONTAL_ALIGNMENT_LEFT, maxf(width, 180.0), 13, outline)
 
 
+func _load_vc12_candidate_textures() -> void:
+	for facility_id in VC12_CANDIDATE_ART_PATHS:
+		if not Game.sim.definitions.has(facility_id):
+			continue
+		var path := str(VC12_CANDIDATE_ART_PATHS[facility_id])
+		var image := Image.new()
+		var load_error := image.load(ProjectSettings.globalize_path(path))
+		var definition: Dictionary = Game.sim.definitions[facility_id]
+		var expected_size := Vector2i(int(definition.widthCells) * 128, int(definition.heightFloors) * 160)
+		if load_error != OK or image.get_size() != expected_size:
+			push_warning("VC12 candidate preview skipped %s: size=%s expected=%s error=%s" % [facility_id, image.get_size(), expected_size, load_error])
+			continue
+		_vc12_candidate_textures[facility_id] = ImageTexture.create_from_image(image)
+	print("VC12 candidate art preview enabled for %d facilities; candidates are not runtime assets." % _vc12_candidate_textures.size())
+	if _vc12_candidate_components_preview:
+		_load_vc12_candidate_component_textures()
+
+
+func _load_vc12_candidate_component_textures() -> void:
+	var base_path := "res://mockups/art_candidates/vc12_method_a_v1/structure/"
+	var component_paths := {
+		"floor": base_path + "floor_slab_128x16.png",
+		"stairs": base_path + "stairs_two_floor_128x320.png",
+		"elevatorBackground": base_path + "elevator_shaft_bg_256x160.png",
+		"elevatorDoorsClosed": base_path + "elevator_doors_closed_256x160.png",
+		"elevatorDoorsOpen": base_path + "elevator_doors_open_256x160.png",
+		"elevatorCar": base_path + "elevator_car_64x104.png",
+	}
+	var expected_sizes := {
+		"floor": Vector2i(128, 16),
+		"stairs": Vector2i(128, 320),
+		"elevatorBackground": Vector2i(256, 160),
+		"elevatorDoorsClosed": Vector2i(256, 160),
+		"elevatorDoorsOpen": Vector2i(256, 160),
+		"elevatorCar": Vector2i(64, 104),
+	}
+	for component_id in component_paths:
+		var path := str(component_paths[component_id])
+		var image := Image.new()
+		var load_error := image.load(ProjectSettings.globalize_path(path))
+		var expected_size: Vector2i = expected_sizes[component_id]
+		if load_error != OK or image.get_size() != expected_size:
+			push_warning("VC12 component preview skipped %s: size=%s expected=%s error=%s" % [component_id, image.get_size(), expected_size, load_error])
+			continue
+		_vc12_candidate_component_textures[component_id] = ImageTexture.create_from_image(image)
+	var character_path := "res://mockups/art_candidates/vc12_method_a_v1/character_walk_candidate_v7/walk_right_sheet_8f.png"
+	var character_image := Image.new()
+	var character_error := character_image.load(ProjectSettings.globalize_path(character_path))
+	if character_error == OK and character_image.get_size() == Vector2i(768, 96):
+		for frame_index in 8:
+			var frame_image := character_image.get_region(Rect2i(frame_index * 96, 0, 96, 96))
+			_vc12_candidate_character_frames.append(ImageTexture.create_from_image(frame_image))
+	else:
+		push_warning("VC12 character preview skipped: size=%s expected=768×96 error=%s" % [character_image.get_size(), character_error])
+	print("VC12 structure preview loaded %d components and %d character frames; candidates are not runtime assets." % [_vc12_candidate_component_textures.size(), _vc12_candidate_character_frames.size()])
+
+
+func _refresh_simulation_delay_label() -> void:
+	if not is_instance_valid(_simulation_delay_label):
+		return
+	_simulation_delay_label.visible = Game.slowed
+	if Game.slowed:
+		_simulation_delay_label.text = _format_localized(
+			"処理遅延: ゲーム時間%d秒が未処理です",
+			[maxi(1, floori(float(Game.accumulator)))]
+		)
+
+
 func _refresh() -> void:
 	if Game.sim == null or not is_instance_valid(_clock_label):
 		return
+	_refresh_simulation_delay_label()
 	var sim = Game.sim
 	if is_instance_valid(_management_window) and _management_window.visible and sim.time_ms - _last_management_refresh_ms >= 60_000:
 		_refresh_management_window()
@@ -3324,16 +3505,28 @@ func _format_yen(value: int) -> String:
 
 func _floor_base_line(floor_number: int) -> float:
 	var level_offset: int = Game.sim.floor_index(floor_number)
-	return _world_view.size.y - 90.0 - float(level_offset) * 64.0
+	return _world_view.size.y - _world_ground_height() - float(level_offset) * _world_floor_step()
+
+
+func _world_floor_step() -> float:
+	return 64.0 if _vc12_legacy_floor_scale_preview else 30.0
+
+
+func _world_floor_thickness() -> float:
+	return 12.0 if _vc12_legacy_floor_scale_preview else 3.0
+
+
+func _world_ground_height() -> float:
+	return 90.0 * _world_floor_step() / 64.0
 
 
 func _zoom_at(screen_position: Vector2, factor: float) -> void:
 	var old_zoom := _camera_zoom
 	var next_zoom := _camera_zoom * factor
 	if old_zoom < 0.05:
-		_camera_zoom = minf(next_zoom, 2.0) if factor > 1.0 else old_zoom
+		_camera_zoom = minf(next_zoom, 4.0) if factor > 1.0 else old_zoom
 	else:
-		_camera_zoom = clampf(next_zoom, 0.05, 2.0)
+		_camera_zoom = clampf(next_zoom, 0.05, 4.0)
 	var world_position := (screen_position - _camera_offset) / old_zoom
 	_camera_offset = screen_position - world_position * _camera_zoom
 	_clamp_camera()
@@ -3345,8 +3538,8 @@ func _fit_building() -> void:
 		return
 	var center_x := _world_view.size.x / 2.0
 	var ground_y := _floor_base_line(1)
-	var top_y := ground_y - float(Game.sim.floor_index(Game.sim.max_floor) + 1) * 64.0
-	var bottom_y := ground_y - float(Game.sim.floor_index(Game.sim.min_floor)) * 64.0 + 90.0
+	var top_y := ground_y - float(Game.sim.floor_index(Game.sim.max_floor) + 1) * _world_floor_step()
+	var bottom_y := ground_y - float(Game.sim.floor_index(Game.sim.min_floor)) * _world_floor_step() + _world_ground_height()
 	var bounds := Rect2(
 		Vector2(center_x - float(Game.sim.width) * 12.0, top_y),
 		Vector2(float(Game.sim.width) * 24.0, bottom_y - top_y)
@@ -3364,7 +3557,7 @@ func _fit_selection() -> void:
 		var definition: Dictionary = Game.sim.definitions[str(facility.definitionId)]
 		var x := center_x + (float(facility.x) - 32.0) * 24.0
 		var floor_line := _floor_base_line(int(facility.floor))
-		var height := float(definition.heightFloors) * 64.0
+		var height := float(definition.heightFloors) * _world_floor_step()
 		bounds = Rect2(Vector2(x, floor_line - height), Vector2(float(definition.widthCells) * 24.0, height))
 	elif Game.sim.stairs.has(_selected_transport_instance_id):
 		var stair: Dictionary = Game.sim.stairs[_selected_transport_instance_id]
@@ -3373,7 +3566,7 @@ func _fit_selection() -> void:
 		var upper_line := _floor_base_line(int(stair.upper))
 		var top := minf(lower_line, upper_line)
 		var bottom := maxf(lower_line, upper_line)
-		bounds = Rect2(Vector2(x - 12.0, top - 64.0), Vector2(48.0, bottom - top + 64.0))
+		bounds = Rect2(Vector2(x - 12.0, top - _world_floor_step()), Vector2(48.0, bottom - top + _world_floor_step()))
 	elif Game.sim.shafts.has(_selected_transport_instance_id):
 		var shaft: Dictionary = Game.sim.shafts[_selected_transport_instance_id]
 		var x := center_x + (float(shaft.x) - 32.0) * 24.0
@@ -3381,22 +3574,22 @@ func _fit_selection() -> void:
 		var top_line := _floor_base_line(int(shaft.top))
 		var top := minf(bottom_line, top_line)
 		var bottom := maxf(bottom_line, top_line)
-		bounds = Rect2(Vector2(x, top - 64.0), Vector2(48.0, bottom - top + 64.0))
+		bounds = Rect2(Vector2(x, top - _world_floor_step()), Vector2(48.0, bottom - top + _world_floor_step()))
 	elif _selected_floor_cell >= 0:
 		var x := center_x + float(_selected_floor_cell - 32) * 24.0
 		var floor_line := _floor_base_line(_selected_floor_index)
-		bounds = Rect2(Vector2(x, floor_line - 64.0), Vector2(24.0, 64.0))
+		bounds = Rect2(Vector2(x, floor_line - _world_floor_step()), Vector2(24.0, _world_floor_step()))
 	else:
 		var floor_line := _floor_base_line(_selected_floor_index)
-		bounds = Rect2(Vector2(center_x - float(Game.sim.width) * 12.0, floor_line - 64.0), Vector2(float(Game.sim.width) * 24.0, 64.0))
+		bounds = Rect2(Vector2(center_x - float(Game.sim.width) * 12.0, floor_line - _world_floor_step()), Vector2(float(Game.sim.width) * 24.0, _world_floor_step()))
 	_fit_camera_to_rect(bounds)
 
 
 func _fit_camera_to_rect(bounds: Rect2) -> void:
-	var available := _world_view.size - Vector2(96.0, 96.0)
+	var available := _world_view.size - Vector2(48.0, 48.0)
 	if available.x <= 0.0 or available.y <= 0.0 or bounds.size.x <= 0.0 or bounds.size.y <= 0.0:
 		return
-	_camera_zoom = minf(minf(available.x / bounds.size.x, available.y / bounds.size.y), 2.0)
+	_camera_zoom = minf(minf(available.x / bounds.size.x, available.y / bounds.size.y), 4.0)
 	_camera_offset = _world_view.size / 2.0 - bounds.get_center() * _camera_zoom
 	_clamp_camera()
 	_world_view.queue_redraw()
@@ -3404,8 +3597,8 @@ func _fit_camera_to_rect(bounds: Rect2) -> void:
 
 func _clamp_camera() -> void:
 	var width_extent := float(Game.sim.width) * 24.0 * _camera_zoom * 0.5 + _world_view.size.x * 0.5
-	var top_extent := absf(float(Game.sim.floor_index(Game.sim.max_floor)) * 64.0 * _camera_zoom) + _world_view.size.y * 0.5
-	var bottom_extent := absf(float(Game.sim.floor_index(Game.sim.min_floor)) * 64.0 * _camera_zoom) + _world_view.size.y * 0.5
+	var top_extent := absf(float(Game.sim.floor_index(Game.sim.max_floor)) * _world_floor_step() * _camera_zoom) + _world_view.size.y * 0.5
+	var bottom_extent := absf(float(Game.sim.floor_index(Game.sim.min_floor)) * _world_floor_step() * _camera_zoom) + _world_view.size.y * 0.5
 	var horizontal_limit := maxf(_world_view.size.x * 1.5, width_extent)
 	var vertical_limit := maxf(_world_view.size.y * 1.5, maxf(top_extent, bottom_extent))
 	_camera_offset.x = clampf(_camera_offset.x, -horizontal_limit, horizontal_limit)
@@ -3590,7 +3783,7 @@ func _follow_cursor_floor(screen_position: Vector2) -> void:
 	if Game.sim == null:
 		return
 	var world_y := (screen_position.y - _camera_offset.y) / _camera_zoom
-	var level_offset := int(floor((_world_view.size.y - 90.0 - world_y) / 64.0))
+	var level_offset := int(floor((_world_view.size.y - _world_ground_height() - world_y) / _world_floor_step()))
 	var max_index: int = Game.sim.floor_index(Game.sim.max_floor)
 	var min_index: int = Game.sim.floor_index(Game.sim.min_floor)
 	level_offset = clampi(level_offset, min_index, max_index)
@@ -3604,7 +3797,7 @@ func _focus_floor(floor_number: int) -> void:
 		return
 	var center_x := _world_view.size.x / 2.0
 	var line := _floor_base_line(floor_number)
-	var bounds := Rect2(Vector2(center_x - 18.0 * 24.0, line - 64.0 * 3.0), Vector2(36.0 * 24.0, 64.0 * 4.0 + 40.0))
+	var bounds := Rect2(Vector2(center_x - 18.0 * 24.0, line - _world_floor_step() * 3.0), Vector2(36.0 * 24.0, _world_floor_step() * 4.0 + 40.0))
 	_fit_camera_to_rect(bounds)
 
 
@@ -3615,8 +3808,25 @@ func _fit_initial_site() -> void:
 		return
 	var center_x := _world_view.size.x / 2.0
 	var ground := _floor_base_line(1)
-	var bounds := Rect2(Vector2(center_x - 15.0 * 24.0, ground - 64.0 * 4.0), Vector2(30.0 * 24.0, 64.0 * 4.0 + 60.0))
-	_fit_camera_to_rect(bounds)
+	var step := _world_floor_step()
+	# Frame the built tower (at least 5 storeys above ground) so it fills the view, like the mockup.
+	var first := 32 - 8
+	var last := 32 + 7
+	var top_index := 4
+	var bottom_index := 0
+	for floor_number in Game.sim.floors:
+		var row: Array = Game.sim.floors[floor_number]
+		for cell in row.size():
+			if int(row[cell]) != 0:
+				first = mini(first, cell)
+				last = maxi(last, cell)
+				top_index = maxi(top_index, Game.sim.floor_index(int(floor_number)))
+				bottom_index = mini(bottom_index, Game.sim.floor_index(int(floor_number)))
+	var left := center_x + float(first - 32 - 1) * 24.0
+	var right := center_x + float(last - 32 + 2) * 24.0
+	var top := ground - float(top_index + 1) * step - step * 0.6
+	var bottom := ground - float(bottom_index) * step + _world_ground_height() * 0.6
+	_fit_camera_to_rect(Rect2(Vector2(left, top), Vector2(right - left, bottom - top)))
 
 
 ## Background: sky gradient and a distant skyline in screen space (decoration only, no game data).
@@ -3661,7 +3871,7 @@ func _draw_site(center_x: float, ground_y: float, daylight: float) -> void:
 	var sidewalk := Color("#2b3442").lerp(Color("#c3ccd5"), daylight)
 	var road := Color("#1c222c").lerp(Color("#59616e"), daylight)
 	var earth := Color("#171b22").lerp(Color("#6f6656"), daylight)
-	var below := float(maxi(0, -sim.floor_index(sim.min_floor))) * 64.0 + 240.0
+	var below := float(maxi(0, -sim.floor_index(sim.min_floor))) * _world_floor_step() + 240.0
 	_world_view.draw_rect(Rect2(Vector2(center_x - span, ground_y), Vector2(span * 2.0, below)), earth)
 	_world_view.draw_rect(Rect2(Vector2(center_x - span, ground_y), Vector2(span * 2.0, 12.0)), sidewalk)
 	_world_view.draw_rect(Rect2(Vector2(center_x - span, ground_y + 12.0), Vector2(span * 2.0, 36.0)), road)
@@ -3670,7 +3880,7 @@ func _draw_site(center_x: float, ground_y: float, daylight: float) -> void:
 		_world_view.draw_rect(Rect2(Vector2(dash, ground_y + 29.0), Vector2(18.0, 2.0)), Color(1, 1, 1, 0.45))
 		dash += 40.0
 	# Buildable lot: faint storey lines from the lowest to the highest allowed floor.
-	var top_line := _floor_base_line(sim.max_floor) - 64.0
+	var top_line := _floor_base_line(sim.max_floor) - _world_floor_step()
 	var bottom_line := _floor_base_line(sim.min_floor)
 	var grid := Color(1, 1, 1, 0.10 + 0.06 * daylight)
 	_world_view.draw_rect(Rect2(Vector2(lot_left, top_line), Vector2(lot_width, bottom_line - top_line)), Color(1, 1, 1, 0.03))
@@ -3685,8 +3895,8 @@ func _draw_site(center_x: float, ground_y: float, daylight: float) -> void:
 		var target := int(_floor_selector.value)
 		if target != 0 and target >= sim.min_floor and target <= sim.max_floor:
 			var target_line := _floor_base_line(target)
-			_world_view.draw_rect(Rect2(Vector2(lot_left, target_line - 64.0), Vector2(lot_width, 64.0)), Color(0.26, 0.73, 0.91, 0.14))
-			_world_view.draw_rect(Rect2(Vector2(lot_left, target_line - 64.0), Vector2(lot_width, 64.0)), Color(0.5, 0.85, 1.0, 0.55), false, 2.0)
+			_world_view.draw_rect(Rect2(Vector2(lot_left, target_line - _world_floor_step()), Vector2(lot_width, _world_floor_step())), Color(0.26, 0.73, 0.91, 0.14))
+			_world_view.draw_rect(Rect2(Vector2(lot_left, target_line - _world_floor_step()), Vector2(lot_width, _world_floor_step())), Color(0.5, 0.85, 1.0, 0.55), false, 2.0)
 
 
 ## Storey numbers pinned to the left edge of the view so they stay readable at any pan/zoom.
@@ -3697,7 +3907,7 @@ func _draw_floor_labels() -> void:
 	for floor_number in range(sim.min_floor, sim.max_floor + 1):
 		if floor_number == 0:
 			continue
-		var y := (_floor_base_line(floor_number) - 32.0) * _camera_zoom + _camera_offset.y
+		var y := (_floor_base_line(floor_number) - _world_floor_step() * 0.5) * _camera_zoom + _camera_offset.y
 		if y < 12.0 or y > _world_view.size.y - 4.0:
 			continue
 		var label := "%dF" % floor_number if floor_number > 0 else "B%d" % -floor_number
@@ -3744,7 +3954,7 @@ func _draw_guide_callout() -> void:
 	var to_screen := func(world: Vector2) -> Vector2: return world * _camera_zoom + _camera_offset
 	var left_world := center_x + (float(callout.from) - 32.0) * 24.0
 	var right_world := center_x + (float(callout.to) - 32.0 + 1.0) * 24.0
-	var top_left: Vector2 = to_screen.call(Vector2(left_world, line - 64.0))
+	var top_left: Vector2 = to_screen.call(Vector2(left_world, line - _world_floor_step()))
 	var bottom_right: Vector2 = to_screen.call(Vector2(right_world, line))
 	var band := Rect2(top_left, bottom_right - top_left)
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 260.0)
@@ -3923,6 +4133,16 @@ func _show_daily_report(day: int) -> void:
 ## because sim.reports is capped at 30). A load or new world only records the current day.
 func _refresh_overlay_panels() -> void:
 	var sim = Game.sim
+	if is_instance_valid(_assistant_panel):
+		_assistant_panel.visible = not (is_instance_valid(_guide_panel) and _guide_panel.visible)
+		if _assistant_panel.visible:
+			_assistant_panel.refresh()
+	if is_instance_valid(_facility_card):
+		var wanted := _selected_facility_id if sim.facilities.has(_selected_facility_id) else 0
+		if wanted != _facility_card.facility_id or _facility_card.visible != (wanted > 0):
+			_facility_card.show_facility(wanted)
+		else:
+			_facility_card.refresh()
 	if is_instance_valid(_ev_panel) and _ev_panel.visible and Time.get_ticks_msec() - _ev_refresh_ms >= 250:
 		_ev_refresh_ms = Time.get_ticks_msec()
 		_ev_panel.refresh()
@@ -3953,8 +4173,8 @@ func _draw_ev_overlay() -> void:
 	var center_x := _world_view.size.x / 2.0
 	var to_screen := func(world: Vector2) -> Vector2: return world * _camera_zoom + _camera_offset
 	var left := center_x + (float(shaft.x) - 32.0) * 24.0
-	var top_left: Vector2 = to_screen.call(Vector2(left - 4.0, _floor_base_line(int(shaft.top)) - 60.0))
-	var bottom_right: Vector2 = to_screen.call(Vector2(left + 52.0, _floor_base_line(int(shaft.bottom)) - 4.0))
+	var top_left: Vector2 = to_screen.call(Vector2(left - 4.0, _floor_base_line(int(shaft.top)) - _world_floor_step() + 4.0))
+	var bottom_right: Vector2 = to_screen.call(Vector2(left + 52.0, _floor_base_line(int(shaft.bottom)) - 1.0))
 	var column := Rect2(top_left, bottom_right - top_left)
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 300.0)
 	_world_view.draw_rect(column, Color(0.26, 0.73, 0.91, 0.1 + 0.06 * pulse))
@@ -3972,7 +4192,7 @@ func _draw_ev_overlay() -> void:
 	for floor_number in range(int(shaft.bottom), int(shaft.top) + 1):
 		if floor_number == 0:
 			continue
-		var mid: Vector2 = to_screen.call(Vector2(left + 24.0, _floor_base_line(floor_number) - 32.0))
+		var mid: Vector2 = to_screen.call(Vector2(left + 24.0, _floor_base_line(floor_number) - _world_floor_step() * 0.5))
 		if stops.has(floor_number):
 			_world_view.draw_circle(Vector2(column.end.x + 10.0, mid.y), 6.0, Color("#80D9FF"))
 			_world_view.draw_circle(Vector2(column.end.x + 10.0, mid.y), 3.0, Color.WHITE)
@@ -3991,130 +4211,3 @@ func _draw_ev_overlay() -> void:
 		_world_view.draw_colored_polygon(PackedVector2Array([Vector2(bubble.end.x, mid.y - 6.0), Vector2(bubble.end.x + 8.0, mid.y), Vector2(bubble.end.x, mid.y + 6.0)]), border)
 		Icons.paint(_world_view, "people", Rect2(bubble.position + Vector2(6, 5), Vector2(18, 18)), border, 1.5)
 		_world_view.draw_string(font, bubble.position + Vector2(28, 20), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
-
-
-## Default (non colour-assist) world rendering: procedural stand-in art from WorldPainter until VC-12 assets land.
-## Presentation only; reads Game.sim and never mutates it.
-func _paint_world_art(center_x: float, area: Vector2, daylight: float, night_amount: float) -> void:
-	var sim = Game.sim
-	var line_of := func(floor_number: int) -> float: return _floor_base_line(floor_number)
-	var covered := {}
-	for facility in sim.facilities.values():
-		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
-		for dx in int(definition.widthCells):
-			covered["%d:%d" % [int(facility.floor), int(facility.x) + dx]] = true
-	WorldPainter.paint_shell(_world_view, sim, center_x, line_of, night_amount, covered)
-	if _selected_floor_cell >= 0 and sim.floors.has(_selected_floor_index):
-		var sx := center_x + float(_selected_floor_cell - 32) * 24.0
-		var sline := _floor_base_line(_selected_floor_index)
-		_world_view.draw_rect(Rect2(Vector2(sx - 2.0, sline - 14.0), Vector2(28.0, 16.0)), Color("#d19b4a"), false, 3.0)
-	var facility_ids: Array = sim.facilities.keys()
-	facility_ids.sort()
-	var facility_rects := {}
-	for facility_id in facility_ids:
-		var facility: Dictionary = sim.facilities[facility_id]
-		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
-		var line := _floor_base_line(int(facility.floor))
-		var x := center_x + (float(facility.x) - 32.0) * 24.0
-		var w := float(definition.widthCells) * 24.0
-		var h := float(definition.heightFloors) * 64.0 - 12.0
-		var rect := Rect2(Vector2(x, line - h), Vector2(w, h))
-		facility_rects[int(facility_id)] = rect
-		WorldPainter.paint_facility(_world_view, facility, definition, rect, night_amount, daylight)
-		_world_view.draw_rect(Rect2(rect.position - Vector2(1, 1), rect.size + Vector2(2, 2)), Color(0.12, 0.17, 0.24, 0.9), false, 2.0)
-	for stair in sim.stairs.values():
-		var stair_x := center_x + (float(stair.x) - 32.0) * 24.0 + 12.0
-		WorldPainter.paint_stairs(_world_view, stair_x, _floor_base_line(int(stair.lower)), _floor_base_line(int(stair.upper)), str(stair.get("lifecycle", "Operating")) == "Operating", night_amount)
-	var render_ms := float(sim.time_ms) + Game.interpolation_ms()
-	for shaft in sim.shafts.values():
-		var shaft_x := center_x + (float(shaft.x) - 32.0) * 24.0
-		var car_index: float = sim.transport.car_position(shaft, render_ms)
-		var car_line: float = area.y - 90.0 - car_index * 64.0
-		var riders: int = shaft.get("passengers", []).size()
-		WorldPainter.paint_shaft(_world_view, shaft, shaft_x, line_of, car_line, night_amount, riders)
-	_paint_world_people(center_x, facility_rects, night_amount)
-	for facility_id in facility_ids:
-		var facility: Dictionary = sim.facilities[facility_id]
-		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
-		var rect: Rect2 = facility_rects[int(facility_id)]
-		var name_text := str(definition.get("name", "施設"))
-		var plate_w := minf(rect.size.x - 6.0, ThemeDB.fallback_font.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 10.0)
-		var plate := Rect2(rect.position + Vector2(3.0, 3.0), Vector2(plate_w, 14.0))
-		_world_view.draw_rect(plate, Color(0.06, 0.1, 0.17, 0.72))
-		_world_view.draw_string(ThemeDB.fallback_font, plate.position + Vector2(5.0, 11.0), name_text, HORIZONTAL_ALIGNMENT_LEFT, plate_w - 6.0, 11, Color("#f3f6fa"))
-		if int(facility.id) == _selected_facility_id:
-			_world_view.draw_rect(rect.grow(2.0), Color("#f2c96b"), false, 3.0)
-	_draw_build_preview(center_x)
-	var caption_color := Color("#526a79").lerp(Color("#d7e5f3"), night_amount * 0.9)
-	_world_view.draw_string(ThemeDB.fallback_font, Vector2(20.0, 28.0), "正面断面 / 1セル=4m", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, caption_color)
-	_draw_floor_labels()
-	_draw_guide_callout()
-	_draw_ev_overlay()
-	_world_view.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-
-## People: walkers interpolate toward their current leg, people inside a facility get a stable spot in the room.
-func _paint_world_people(center_x: float, facility_rects: Dictionary, night_amount: float) -> void:
-	var sim = Game.sim
-	var simple := _camera_zoom < 0.55
-	var interp := Game.interpolation_ms() / 1000.0
-	var clock := Time.get_ticks_msec() / 1000.0
-	var room_counts := {}
-	var ids: Array = sim.persons.keys()
-	ids.sort()
-	for person_id in ids:
-		var person: Dictionary = sim.persons[person_id]
-		var state := str(person.state)
-		if state in ["Outside", "Riding", "Boarding"]:
-			continue
-		var line := _floor_base_line(int(person.floor))
-		var foot_y := line - 12.0
-		var px := float(person.x)
-		var facing := 1.0 if (int(person_id) % 2) == 0 else -1.0
-		var pose := "stand"
-		var phase := 0.0
-		var facility_id := int(person.get("targetFacility", 0))
-		if state == "AtWork" and int(person.get("workId", 0)) != 0:
-			facility_id = int(person.workId)
-		elif state == "Home" and int(person.get("homeId", 0)) != 0:
-			facility_id = int(person.homeId)
-		if state in ["AtWork", "Home", "Using", "Arrived"] and facility_rects.has(facility_id):
-			var rect: Rect2 = facility_rects[facility_id]
-			var slot: int = room_counts.get(facility_id, 0)
-			room_counts[facility_id] = slot + 1
-			var definition_id := str(sim.facilities[facility_id].definitionId)
-			var seat_list: Array = WorldPainter.seats(definition_id, rect)
-			var can_sit := state in ["AtWork", "Using", "Home"]
-			var spot_x := 0.0
-			if can_sit and slot < seat_list.size():
-				spot_x = float(seat_list[slot].x)
-				facing = float(seat_list[slot].facing)
-				pose = "sit"
-			else:
-				var extra := slot - (seat_list.size() if can_sit else 0)
-				var standing_spots := maxi(1, int((rect.size.x - 16.0) / 13.0))
-				if extra >= standing_spots:
-					continue
-				spot_x = rect.position.x + 10.0 + fmod(float(WorldPainter._hash(int(person_id)) % 31) * 3.0 + float(extra) * 13.0, rect.size.x - 20.0)
-			WorldPainter.paint_person(_world_view, int(person_id), str(person.kind), Vector2(spot_x, rect.end.y - 4.0), pose, facing, 0.0, night_amount, simple)
-			continue
-		if state in ["AtWork", "Home", "Using", "Arrived"]:
-			continue
-		if state == "Walking":
-			var legs: Array = person.get("legs", [])
-			var leg_index := int(person.get("legIndex", 0))
-			if leg_index < legs.size() and legs[leg_index] is Dictionary and legs[leg_index].has("x"):
-				var dx := float(legs[leg_index].x) - px
-				if absf(dx) > 0.001:
-					facing = signf(dx)
-					px += signf(dx) * minf(absf(dx), sim.transport.WALK_CELLS_PER_SEC * interp)
-			pose = "walk"
-			phase = clock * 9.0 + float(int(person_id) % 7)
-		var screen_x := center_x + (px - 32.0) * 24.0 + 12.0
-		if pose != "walk":
-			# Spread people standing on the same spot (queues, waits) into a short line.
-			var spot_key := "%d:%d" % [int(person.floor), roundi(px * 2.0)]
-			var stacked: int = room_counts.get(spot_key, 0)
-			room_counts[spot_key] = stacked + 1
-			screen_x += float((stacked + 1) / 2) * 9.0 * (1.0 if stacked % 2 == 0 else -1.0)
-		WorldPainter.paint_person(_world_view, int(person_id), str(person.kind), Vector2(screen_x, foot_y), pose, facing, phase, night_amount, simple)

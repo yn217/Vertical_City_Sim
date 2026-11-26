@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "status": "candidate_scale_comparison_only",
+  "generator": "mockups/art_candidates/vc12_method_a_v1/build_game_grid_scale_comparison.py",
+  "output": "mockups/screenshots/vc12_main_view_candidate_art_3x3_scale_comparison_1584x674.png",
+  "outputSizePx": [
+    1584,
+    674
+  ],
+  "outputSha256": "e118a819e7bd3b1361c648cdbfaa4e9abe1a31644fa20a2151a115f79e22edfc",
+  "sources": [
+    {
+      "label": "30 px / floor (selected runtime scale)",
+      "path": "mockups/screenshots/vc12_main_view_candidate_art_3x3_1280x720.png",
+      "sha256": "34406b7b0cf5938665869138d4b7c883073e2569631f136252a8d3b9bba90221",
+      "sourceSizePx": [
+        1280,
+        720
+      ],
+      "cropRectPx": [
+        234,
+        56,
+        1006,
+        674
+      ],
+      "cropSizePx": [
+        772,
+        618
+      ]
+    },
+    {
+      "label": "64 px / floor (previous runtime baseline)",
+      "path": "mockups/screenshots/vc12_main_view_candidate_art_3x3_legacy_64px_floor_scale_1280x720.png",
+      "sha256": "b88608ebab2bc639eda283ddd0fd6edd2ba8ca2a3c5bc89f83be77dd8e856cd0",
+      "sourceSizePx": [
+        1280,
+        720
+      ],
+      "cropRectPx": [
+        234,
+        56,
+        1006,
+        674
+      ],
+      "cropSizePx": [
+        772,
+        618
+      ]
+    }
+  ],
+  "limitations": [
+    "Both panels crop the world viewport from actual Godot main-game captures using the same 3x3 simulation fixture.",
+    "The 30 px floor step was selected as the runtime design value; the 64 px panel is preserved as a comparison baseline.",
+    "Candidate art, construction completion, operational states, route reachability, occlusion, style approval, and distribution rights are not accepted by this image."
+  ]
+}

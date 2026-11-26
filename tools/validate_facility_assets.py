@@ -31,7 +31,13 @@ def fail(errors: list[str], location: str, message: str) -> None:
     errors.append(f"{location}: {message}")
 
 
-def validate_image(path: Path, expected_size: tuple[int, int], errors: list[str], location: str) -> None:
+def validate_image(
+    path: Path,
+    expected_size: tuple[int, int],
+    errors: list[str],
+    location: str,
+    require_transparent_pixels: bool = False,
+) -> None:
     if Image is None:
         fail(errors, location, "Pillow is required; install it with `python -m pip install Pillow`")
         return
@@ -45,6 +51,10 @@ def validate_image(path: Path, expected_size: tuple[int, int], errors: list[str]
                 fail(errors, location, f"image mode is {image.mode}; expected RGBA")
             if image.size != expected_size:
                 fail(errors, location, f"image size is {image.size}; expected {expected_size}")
+            if require_transparent_pixels and image.mode == "RGBA":
+                alpha_min, _alpha_max = image.getchannel("A").getextrema()
+                if alpha_min == 255:
+                    fail(errors, location, "foreground layer has no transparent pixels")
     except Exception as error:  # Pillow uses format-specific exceptions.
         fail(errors, location, f"image cannot be decoded: {error}")
 
@@ -132,7 +142,13 @@ def validate_manifest(
         if not image_path.is_file():
             fail(errors, label, f"layer {layer_name!r} file does not exist: {relative_path}")
             continue
-        validate_image(image_path, (expected_width, expected_height), errors, f"{label} [{layer_name}]")
+        validate_image(
+            image_path,
+            (expected_width, expected_height),
+            errors,
+            f"{label} [{layer_name}]",
+            require_transparent_pixels=(layer_name == "fg"),
+        )
 
 
 def validate_character_manifest(path: Path, manifest: dict[str, Any], errors: list[str]) -> None:

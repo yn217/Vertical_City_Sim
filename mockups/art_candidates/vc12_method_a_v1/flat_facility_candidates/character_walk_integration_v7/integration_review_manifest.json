@@ -1,0 +1,457 @@
+{
+  "reviewStatus": "candidate_only_visual_review_incomplete",
+  "runtimeRegistration": "not_registered",
+  "characterSourceDirectory": "character_walk_candidate_v7",
+  "facilityPreviewDirectory": "flat_facility_candidates",
+  "outputDirectory": "flat_facility_candidates/character_walk_integration_v7",
+  "characterSprite": "walk_right_00.png through walk_right_07.png",
+  "characterSpriteHashes": {
+    "walk_right_00.png": "2777a22acd05f4c82490de08e2b3bd94bcd8881a914c3f27be34ee2a0a759ae9",
+    "walk_right_01.png": "2a6a7e373d938349faa43300fb931af31a7411083c876b5ba53da5f881ce46f6",
+    "walk_right_02.png": "dee4b9589503d9dd55deb195ed491145a6b8307d8f5afe09244f99c1c7765322",
+    "walk_right_03.png": "e10371960d75eee9a7fc7aeca582c60c4256637259ae6cff0f64784356636046",
+    "walk_right_04.png": "dfa2deeed0a67eb6af79e208e833b19842b11039f4926ddad0ea9baf653b19b1",
+    "walk_right_05.png": "62d8c53bae5c11666e2f72fc540d8bd11969b3fbdc58da5fb4fada98e46a85cb",
+    "walk_right_06.png": "7715115888548144a26fbcf0105a559e1d9ab212fcaef6a3cd47aa4409b55610",
+    "walk_right_07.png": "87845413f921c853443ae482db274cb60520ea5585b4bbf31c673bb74f7b688f"
+  },
+  "characterAnchorPx": {
+    "x": 48,
+    "y": 88
+  },
+  "facilityFloorLinePx": 144,
+  "anchorChecks": {
+    "perFacilityScale": [
+      {
+        "facilityId": "lobby",
+        "scale": 1.0,
+        "projectedAnchorPx": [
+          192,
+          144
+        ],
+        "expectedEntranceFloorPx": [
+          192,
+          144
+        ],
+        "result": "pass"
+      },
+      {
+        "facilityId": "lobby",
+        "scale": 0.5,
+        "projectedAnchorPx": [
+          288,
+          72
+        ],
+        "expectedEntranceFloorPx": [
+          288,
+          72
+        ],
+        "result": "pass"
+      },
+      {
+        "facilityId": "lobby",
+        "scale": 0.25,
+        "projectedAnchorPx": [
+          336,
+          36
+        ],
+        "expectedEntranceFloorPx": [
+          336,
+          36
+        ],
+        "result": "pass"
+      },
+      {
+        "facilityId": "office",
+        "scale": 1.0,
+        "projectedAnchorPx": [
+          64,
+          144
+        ],
+        "expectedEntranceFloorPx": [
+          64,
+          144
+        ],
+        "result": "pass"
+      },
+      {
+        "facilityId": "office",
+        "scale": 0.5,
+        "projectedAnchorPx": [
+          224,
+          72
+        ],
+        "expectedEntranceFloorPx": [
+          224,
+          72
+        ],
+        "result": "pass"
+      },
+      {
+        "facilityId": "office",
+        "scale": 0.25,
+        "projectedAnchorPx": [
+          304,
+          36
+        ],
+        "expectedEntranceFloorPx": [
+          304,
+          36
+        ],
+        "result": "pass"
+      },
+      {
+        "facilityId": "apartment",
+        "scale": 1.0,
+        "projectedAnchorPx": [
+          128,
+          144
+        ],
+        "expectedEntranceFloorPx": [
+          128,
+          144
+        ],
+        "result": "pass"
+      },
+      {
+        "facilityId": "apartment",
+        "scale": 0.5,
+        "projectedAnchorPx": [
+          256,
+          72
+        ],
+        "expectedEntranceFloorPx": [
+          256,
+          72
+        ],
+        "result": "pass"
+      },
+      {
+        "facilityId": "apartment",
+        "scale": 0.25,
+        "projectedAnchorPx": [
+          320,
+          36
+        ],
+        "expectedEntranceFloorPx": [
+          320,
+          36
+        ],
+        "result": "pass"
+      },
+      {
+        "facilityId": "convenience",
+        "scale": 1.0,
+        "projectedAnchorPx": [
+          192,
+          144
+        ],
+        "expectedEntranceFloorPx": [
+          192,
+          144
+        ],
+        "result": "pass"
+      },
+      {
+        "facilityId": "convenience",
+        "scale": 0.5,
+        "projectedAnchorPx": [
+          288,
+          72
+        ],
+        "expectedEntranceFloorPx": [
+          288,
+          72
+        ],
+        "result": "pass"
+      },
+      {
+        "facilityId": "convenience",
+        "scale": 0.25,
+        "projectedAnchorPx": [
+          336,
+          36
+        ],
+        "expectedEntranceFloorPx": [
+          336,
+          36
+        ],
+        "result": "pass"
+      },
+      {
+        "facilityId": "cafe",
+        "scale": 1.0,
+        "projectedAnchorPx": [
+          128,
+          144
+        ],
+        "expectedEntranceFloorPx": [
+          128,
+          144
+        ],
+        "result": "pass"
+      },
+      {
+        "facilityId": "cafe",
+        "scale": 0.5,
+        "projectedAnchorPx": [
+          256,
+          72
+        ],
+        "expectedEntranceFloorPx": [
+          256,
+          72
+        ],
+        "result": "pass"
+      },
+      {
+        "facilityId": "cafe",
+        "scale": 0.25,
+        "projectedAnchorPx": [
+          320,
+          36
+        ],
+        "expectedEntranceFloorPx": [
+          320,
+          36
+        ],
+        "result": "pass"
+      }
+    ],
+    "threeByThree": [
+      {
+        "rowIndex": 0,
+        "facilityId": "lobby",
+        "projectedAnchorPx": [
+          256,
+          144
+        ],
+        "expectedEntranceFloorPx": [
+          256,
+          144
+        ],
+        "result": "pass"
+      },
+      {
+        "rowIndex": 0,
+        "facilityId": "lobby",
+        "projectedAnchorPx": [
+          763,
+          144
+        ],
+        "expectedEntranceFloorPx": [
+          763,
+          144
+        ],
+        "result": "pass"
+      },
+      {
+        "rowIndex": 0,
+        "facilityId": "lobby",
+        "projectedAnchorPx": [
+          1270,
+          144
+        ],
+        "expectedEntranceFloorPx": [
+          1270,
+          144
+        ],
+        "result": "pass"
+      },
+      {
+        "rowIndex": 1,
+        "facilityId": "lobby",
+        "projectedAnchorPx": [
+          64,
+          304
+        ],
+        "expectedEntranceFloorPx": [
+          64,
+          304
+        ],
+        "result": "pass"
+      },
+      {
+        "rowIndex": 1,
+        "facilityId": "office",
+        "projectedAnchorPx": [
+          571,
+          304
+        ],
+        "expectedEntranceFloorPx": [
+          571,
+          304
+        ],
+        "result": "pass"
+      },
+      {
+        "rowIndex": 1,
+        "facilityId": "apartment",
+        "projectedAnchorPx": [
+          1334,
+          304
+        ],
+        "expectedEntranceFloorPx": [
+          1334,
+          304
+        ],
+        "result": "pass"
+      },
+      {
+        "rowIndex": 2,
+        "facilityId": "convenience",
+        "projectedAnchorPx": [
+          64,
+          464
+        ],
+        "expectedEntranceFloorPx": [
+          64,
+          464
+        ],
+        "result": "pass"
+      },
+      {
+        "rowIndex": 2,
+        "facilityId": "cafe",
+        "projectedAnchorPx": [
+          571,
+          464
+        ],
+        "expectedEntranceFloorPx": [
+          571,
+          464
+        ],
+        "result": "pass"
+      },
+      {
+        "rowIndex": 2,
+        "facilityId": "office",
+        "projectedAnchorPx": [
+          1206,
+          464
+        ],
+        "expectedEntranceFloorPx": [
+          1206,
+          464
+        ],
+        "result": "pass"
+      }
+    ],
+    "result": "pass"
+  },
+  "facilities": [
+    {
+      "id": "lobby",
+      "file": "lobby_flat_candidate_v1_method_a.png",
+      "sizePx": [
+        512,
+        160
+      ],
+      "sha256": "7f10e6969bf2bdbd5e80583d97c447668f4c291f1fc886f8facbc37f52d841a0",
+      "reviewedScales": [
+        100,
+        50,
+        25
+      ]
+    },
+    {
+      "id": "office",
+      "file": "office_flat_candidate_v1.png",
+      "sizePx": [
+        768,
+        160
+      ],
+      "sha256": "53d2829469b49b973b481566284033f1f0b0a43183591c188bf49278e88dab7b",
+      "reviewedScales": [
+        100,
+        50,
+        25
+      ]
+    },
+    {
+      "id": "apartment",
+      "file": "apartment_flat_candidate_v1.png",
+      "sizePx": [
+        640,
+        160
+      ],
+      "sha256": "7c49efeb8e7c432903a34f24e26427057ae3e19a418d89edb7e5a800d47d5d4d",
+      "reviewedScales": [
+        100,
+        50,
+        25
+      ]
+    },
+    {
+      "id": "convenience",
+      "file": "convenience_flat_candidate_v1.png",
+      "sizePx": [
+        512,
+        160
+      ],
+      "sha256": "bc924b454f4d564460ab594673710fd2b3fede32b73396a34339687e0bd9408a",
+      "reviewedScales": [
+        100,
+        50,
+        25
+      ]
+    },
+    {
+      "id": "cafe",
+      "file": "cafe_flat_candidate_v1.png",
+      "sizePx": [
+        640,
+        160
+      ],
+      "sha256": "6a5c9df140ac756c2785cc776ecf693dc4ce735f164ecb41cfd8e2a7eaf1f788",
+      "reviewedScales": [
+        100,
+        50,
+        25
+      ]
+    }
+  ],
+  "scaleReviewFile": "facility_scale_integration_review.png",
+  "scaleReviewSha256": "fecc12e4ab515e740062c207fa7bab5cfa9de91be2ae90b381052b82c142460d",
+  "loopPreviewFile": "lobby_walk_loop_preview.gif",
+  "loopPreviewSha256": "c2424d662fa3942d663ab6ec1bf99fa8495bcf638b341debacf70c641723ab91",
+  "loopPreview": {
+    "frames": 8,
+    "fps": 10,
+    "background": "lobby_flat_candidate_v1_method_a.png",
+    "positionPx": [
+      160,
+      56
+    ]
+  },
+  "threeByThreeFile": "character_3x3_integration_review.png",
+  "threeByThreeSha256": "462bc4c3219c7543914a578aacb77fb44741be6f70f9eb90eb5fca7e3f9aa661",
+  "threeByThree": {
+    "background": "flat_facility_candidates/grid_review/same_mixed_three_floor_3x3.png",
+    "persons": 9,
+    "rows": 3,
+    "description": "same-type lobby row, mixed lobby/office/apartment row, convenience/cafe/office row"
+  },
+  "rightsReview": {
+    "animaModel": "model weights are licensed non-commercial; the model card says generated outputs may be used commercially; weights are not included in this repository",
+    "koharuRikka": "TOKYO6 guidelines allow non-commercial secondary works to be published/distributed; corporate or other commercial use requires separate permission",
+    "koharuCharacterLora": "exact license terms for the configured local LoRA have not been verified against its original source",
+    "sources": [
+      "https://huggingface.co/circlestone-labs/Anima",
+      "https://huggingface.co/kohya-ss/Anima-LLLite",
+      "https://tokyo6.tokyo/guidelines/"
+    ],
+    "candidateUse": "prototype only; commercial distribution of this Koharu Rikka character asset is not cleared"
+  },
+  "findings": [
+    "At 100%, sprite alpha bottom aligns with facility floorline at y=144.",
+    "At 25%, the character is small and fine detail is difficult to read.",
+    "v5 reduced style LoRA strength to 0.45 with only a modest reduction in surface detail.",
+    "v6 set style LoRA strength to 0.0 and appears flatter with lower texture density, closer to the furniture candidates; final art direction remains unapproved.",
+    "Hair/face consistency and game-speed loop timing have not been accepted.",
+    "Facility candidates do not have a separate foreground layer; occlusion order is not reviewed.",
+    "The 3x3 composition places sprites at visible doorway anchors but does not test logical walk-node connectivity.",
+    "The loop preview is a composition aid, not in-game playback or gait acceptance.",
+    "Anima output and TOKYO6 character-use conditions are recorded; exact Koharu LoRA terms remain unverified."
+  ]
+}

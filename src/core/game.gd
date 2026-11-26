@@ -58,7 +58,6 @@ func set_speed(value: int) -> void:
 		resume_speed = value
 	if sim != null:
 		sim.saved_speed = value
-	accumulator = 0.0
 	emit_signal("speed_changed")
 
 
@@ -129,6 +128,8 @@ func _replace_simulation(candidate) -> void:
 	if previous != null and previous.notification_raised.is_connected(_on_simulation_notification_raised):
 		previous.notification_raised.disconnect(_on_simulation_notification_raised)
 	sim = candidate
+	accumulator = 0.0
+	slowed = false
 	if previous != null and previous != candidate:
 		previous.dispose()
 	if sim != null:
@@ -543,9 +544,6 @@ func _process(delta: float) -> void:
 		sim.step_second()
 		steps += 1
 	slowed = accumulator >= 1.0
-	if slowed:
-		# Drop backlog instead of skipping simulation work: the game runs slower, results stay identical.
-		accumulator = minf(accumulator, float(speed) * 2.0)
 	if steps > 0:
 		last_step_usec = int((Time.get_ticks_usec() - started) / steps)
 		emit_signal("ticked")

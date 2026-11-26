@@ -1,0 +1,74 @@
+{
+	"captureSizePx": [
+		1920,
+		1080
+	],
+	"limitations": [
+		"Office artwork is a generated review candidate, not runtime facility art.",
+		"Seated v2 is one frame; the specified 4-frame sit/rest loop is not produced.",
+		"No dedicated chair foreground mask or facility furniture assignment is accepted.",
+		"Koharu Rikka and the exact character LoRA rights remain uncleared for distribution."
+	],
+	"output": "mockups/art_candidates/vc12_method_a_v1/character_sit_candidate_v2/sit_pose_office_godot_1920x1080.png",
+	"outputSha256": "4e35e4e29c3cbd648c40cd88946b574cd272f55b8271695dd42823ac5ebeace0",
+	"purpose": "Godot-rendered office context review for walk/sit candidates; candidate only",
+	"renderer": "Godot 4.7.2 2D renderer",
+	"rows": [
+		{
+			"characterCenterXPx": 198.0,
+			"displayScale": 1.8,
+			"facilityCandidate": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png",
+			"footlineWorldPx": 144.0,
+			"id": "walk_v7",
+			"layerOrder": [
+				"office_candidate_background_furniture",
+				"character_candidate"
+			],
+			"source": "res://mockups/art_candidates/vc12_method_a_v1/character_walk_candidate_v7/walk_right_00.png",
+			"sourceRoomSizePx": [
+				768,
+				160
+			],
+			"sourceSha256": "2777a22acd05f4c82490de08e2b3bd94bcd8881a914c3f27be34ee2a0a759ae9",
+			"spriteFootAnchorY": 88.0
+		},
+		{
+			"characterCenterXPx": 198.0,
+			"displayScale": 1.8,
+			"facilityCandidate": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png",
+			"footlineWorldPx": 144.0,
+			"id": "sit_v1",
+			"layerOrder": [
+				"office_candidate_background_furniture",
+				"character_candidate"
+			],
+			"source": "res://mockups/art_candidates/vc12_method_a_v1/character_sit_candidate_v1/koharu_sit_right_00.png",
+			"sourceRoomSizePx": [
+				768,
+				160
+			],
+			"sourceSha256": "cf84c340bbb3024547e3037705b184fe698628ab82051e15eb624bdde5c73372",
+			"spriteFootAnchorY": 88.0
+		},
+		{
+			"characterCenterXPx": 198.0,
+			"displayScale": 1.8,
+			"facilityCandidate": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png",
+			"footlineWorldPx": 144.0,
+			"id": "sit_v2",
+			"layerOrder": [
+				"office_candidate_background_furniture",
+				"character_candidate"
+			],
+			"source": "res://mockups/art_candidates/vc12_method_a_v1/character_sit_candidate_v2/koharu_sit_right_00.png",
+			"sourceRoomSizePx": [
+				768,
+				160
+			],
+			"sourceSha256": "c176b523dcfb2dbae686f5bc82a00e5cb60ab263884d79e298a0d26376d3ed0e",
+			"spriteFootAnchorY": 88.0
+		}
+	],
+	"schemaVersion": 1,
+	"status": "candidate_review_only"
+}

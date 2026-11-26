@@ -26,15 +26,39 @@
       "safetensorsMetadata": {
         "format": "pt",
         "author": null,
-        "license": null
+        "license": null,
+        "checkedOn": "2026-11-27",
+        "headerBytes": 119064,
+        "headerFields": ["format"]
       },
-      "license": "unidentified; local safetensors metadata has no model card, author, or license field",
-      "commercialPermission": "not_verified"
+      "license": "unidentified; local safetensors metadata has no model card, author, or license field; web search did not verify the exact file against a source listing",
+      "commercialPermission": "not_verified",
+      "sourceVerification": {
+        "checkedOn": "2026-11-27",
+        "exactFilenameSearch": "Repeated search on 2026-11-27 found no publicly indexed exact match for Koharu-Koharu-epoch100.safetensors or local content SHA-256 d7b8ffe2fb9a19f0a98a566301041e5d81b095138ae744bb6655c5aa1139616d.",
+        "candidateListing": "The PixAI page identifies a user LoRA for Koharu Rikka, lists the original creator as Itakko, shows trigger word rikkaPerson, links CivitAI model 153564, and displays permission for commercial use of generated images. The page labels the model type SD. The local file is configured with Anima, and no local SHA-256 match to the listing was found.",
+        "originalListingApiCheck": "A direct request to https://civitai.com/api/v1/models/153564 on 2026-11-27 returned 'No model with id 153564'. The linked CivitAI source could not be verified there.",
+        "disposition": "The PixAI page's permission is evidence about that hosted listing, not proof that the local file is the same model or covered by those permissions. Do not infer that it licenses or identifies the local file; original source and license remain unverified.",
+        "mirrorReference": "https://pixai.art/en/model/1688191279638345770",
+        "originalSourceReference": "https://civitai.com/models/153564/koharu-rikka-lora"
+      }
     },
     "distribution": "Do not treat as cleared for commercial release. Recheck character and LoRA terms before public asset redistribution or commercial use."
   },
   "source": "Generated locally with ComfyUI (tools/generate_koharu_assets.py). Character settings follow the reference image metadata; outfit changed to a city-operations uniform.",
   "referenceImage": "F:/Stable Diffusion/ComfyUI-Windows/ComfyUI_windows_portable/ComfyUI/output/town_game_specs/char_student_reaction_b_v002_00001_.png",
+  "referencePathVerification": {
+    "userProvidedPath": "F:/Stable Diffusion/ComfyUI-Windows/ComfyUI_windows_portable/ComfyUI/output/town_game_specs/char_student_reaction_b_v002_00001/_.png",
+    "userProvidedPathExists": false,
+    "usedComfyUiOutputPath": "F:/Stable Diffusion/ComfyUI-Windows/ComfyUI_windows_portable/ComfyUI/output/town_game_specs/char_student_reaction_b_v002_00001_.png",
+    "usedImageSha256": "6d8baf6afe573ce95dc6bf1d40bc7b042a93dcf84b41c07ea93e082679b9792b",
+    "usedImageSizePx": [
+      1024,
+      1024
+    ],
+    "embeddedWorkflowNodes": 15,
+    "embeddedWorkflowMatchesRecordedWorkflow": true
+  },
   "generatedOutputDir": "F:/Stable Diffusion/ComfyUI-Windows/ComfyUI_windows_portable/ComfyUI/output/vertical_city/characters",
   "variants": [
     {

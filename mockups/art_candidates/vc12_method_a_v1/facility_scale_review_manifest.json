@@ -1,0 +1,214 @@
+{
+  "schemaVersion": 1,
+  "purpose": "VC-12 offline facility scale-detail review; design candidates only",
+  "output": "facility_scale_review.png",
+  "outputSizePx": [
+    2400,
+    1016
+  ],
+  "outputSha256": "cb33abdab3dbabcb39d64fa76377e266fdfdb4c37006d092a9704727209973be",
+  "inspectionNote": "Each preview is downscaled to its labeled display size with bilinear filtering, then enlarged with nearest-neighbor solely to expose lost detail. This is not a Godot runtime screenshot and does not prove legibility or art acceptance.",
+  "facilities": [
+    {
+      "facilityId": "lobby",
+      "sourceSizePx": [
+        512,
+        160
+      ],
+      "sourceSha256": "0730b3df94392be83993feb78cba2a3b02fec25cb6c5ef163344723c37ac0fc1",
+      "scales": [
+        {
+          "label": "100%",
+          "gameDisplaySizePx": [
+            512,
+            160
+          ],
+          "inspectionEnlargement": 1,
+          "downscaleFilter": "Pillow bilinear approximation; not Godot capture",
+          "inspectionFilter": "nearest; inspection-only enlargement"
+        },
+        {
+          "label": "50%",
+          "gameDisplaySizePx": [
+            256,
+            80
+          ],
+          "inspectionEnlargement": 2,
+          "downscaleFilter": "Pillow bilinear approximation; not Godot capture",
+          "inspectionFilter": "nearest; inspection-only enlargement"
+        },
+        {
+          "label": "25%",
+          "gameDisplaySizePx": [
+            128,
+            40
+          ],
+          "inspectionEnlargement": 4,
+          "downscaleFilter": "Pillow bilinear approximation; not Godot capture",
+          "inspectionFilter": "nearest; inspection-only enlargement"
+        }
+      ]
+    },
+    {
+      "facilityId": "office",
+      "sourceSizePx": [
+        768,
+        160
+      ],
+      "sourceSha256": "a8ba350fca9736ff114cc628802548efcd8531ea91d974673c4525eac1220ea7",
+      "scales": [
+        {
+          "label": "100%",
+          "gameDisplaySizePx": [
+            768,
+            160
+          ],
+          "inspectionEnlargement": 1,
+          "downscaleFilter": "Pillow bilinear approximation; not Godot capture",
+          "inspectionFilter": "nearest; inspection-only enlargement"
+        },
+        {
+          "label": "50%",
+          "gameDisplaySizePx": [
+            384,
+            80
+          ],
+          "inspectionEnlargement": 2,
+          "downscaleFilter": "Pillow bilinear approximation; not Godot capture",
+          "inspectionFilter": "nearest; inspection-only enlargement"
+        },
+        {
+          "label": "25%",
+          "gameDisplaySizePx": [
+            192,
+            40
+          ],
+          "inspectionEnlargement": 4,
+          "downscaleFilter": "Pillow bilinear approximation; not Godot capture",
+          "inspectionFilter": "nearest; inspection-only enlargement"
+        }
+      ]
+    },
+    {
+      "facilityId": "apartment",
+      "sourceSizePx": [
+        640,
+        160
+      ],
+      "sourceSha256": "573024650224e83e9ca6229dd223ca29a7f5d0d61fe3169296a6374fc061afdc",
+      "scales": [
+        {
+          "label": "100%",
+          "gameDisplaySizePx": [
+            640,
+            160
+          ],
+          "inspectionEnlargement": 1,
+          "downscaleFilter": "Pillow bilinear approximation; not Godot capture",
+          "inspectionFilter": "nearest; inspection-only enlargement"
+        },
+        {
+          "label": "50%",
+          "gameDisplaySizePx": [
+            320,
+            80
+          ],
+          "inspectionEnlargement": 2,
+          "downscaleFilter": "Pillow bilinear approximation; not Godot capture",
+          "inspectionFilter": "nearest; inspection-only enlargement"
+        },
+        {
+          "label": "25%",
+          "gameDisplaySizePx": [
+            160,
+            40
+          ],
+          "inspectionEnlargement": 4,
+          "downscaleFilter": "Pillow bilinear approximation; not Godot capture",
+          "inspectionFilter": "nearest; inspection-only enlargement"
+        }
+      ]
+    },
+    {
+      "facilityId": "convenience",
+      "sourceSizePx": [
+        512,
+        160
+      ],
+      "sourceSha256": "891dfc5d062ba9b71d1e17845c01f5cc71a5014380aa339c06f3d99e5cd75f6f",
+      "scales": [
+        {
+          "label": "100%",
+          "gameDisplaySizePx": [
+            512,
+            160
+          ],
+          "inspectionEnlargement": 1,
+          "downscaleFilter": "Pillow bilinear approximation; not Godot capture",
+          "inspectionFilter": "nearest; inspection-only enlargement"
+        },
+        {
+          "label": "50%",
+          "gameDisplaySizePx": [
+            256,
+            80
+          ],
+          "inspectionEnlargement": 2,
+          "downscaleFilter": "Pillow bilinear approximation; not Godot capture",
+          "inspectionFilter": "nearest; inspection-only enlargement"
+        },
+        {
+          "label": "25%",
+          "gameDisplaySizePx": [
+            128,
+            40
+          ],
+          "inspectionEnlargement": 4,
+          "downscaleFilter": "Pillow bilinear approximation; not Godot capture",
+          "inspectionFilter": "nearest; inspection-only enlargement"
+        }
+      ]
+    },
+    {
+      "facilityId": "cafe",
+      "sourceSizePx": [
+        640,
+        160
+      ],
+      "sourceSha256": "bb5450da676779953e22155257be6acca7d06a631294cf7ffb9b33d5a590772d",
+      "scales": [
+        {
+          "label": "100%",
+          "gameDisplaySizePx": [
+            640,
+            160
+          ],
+          "inspectionEnlargement": 1,
+          "downscaleFilter": "Pillow bilinear approximation; not Godot capture",
+          "inspectionFilter": "nearest; inspection-only enlargement"
+        },
+        {
+          "label": "50%",
+          "gameDisplaySizePx": [
+            320,
+            80
+          ],
+          "inspectionEnlargement": 2,
+          "downscaleFilter": "Pillow bilinear approximation; not Godot capture",
+          "inspectionFilter": "nearest; inspection-only enlargement"
+        },
+        {
+          "label": "25%",
+          "gameDisplaySizePx": [
+            160,
+            40
+          ],
+          "inspectionEnlargement": 4,
+          "downscaleFilter": "Pillow bilinear approximation; not Godot capture",
+          "inspectionFilter": "nearest; inspection-only enlargement"
+        }
+      ]
+    }
+  ],
+  "acceptance": "not accepted; Godot display capture at 25/50/100 percent, user art-direction approval, and rights review remain open"
+}

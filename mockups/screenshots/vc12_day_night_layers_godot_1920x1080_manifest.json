@@ -1,0 +1,184 @@
+{
+	"captureSizePx": [
+		1920,
+		1080
+	],
+	"captureTool": "Godot 4.7.2 SceneTree viewport capture",
+	"facilities": [
+		{
+			"dayBackground": {
+				"path": "res://mockups/art_candidates/vc12_method_a_v1/layered_previews/lobby/bg.png",
+				"positionPx": [
+					36,
+					152
+				],
+				"sha256": "676f451b0d1b9842827b10517746acd84e5e715f10da246d4eb74638892abedf"
+			},
+			"facilityId": "lobby",
+			"nightBackground": {
+				"path": "res://mockups/art_candidates/vc12_method_a_v1/layered_previews/lobby/bg.png",
+				"positionPx": [
+					1000,
+					152
+				],
+				"sha256": "676f451b0d1b9842827b10517746acd84e5e715f10da246d4eb74638892abedf"
+			},
+			"nightMask": {
+				"path": "res://mockups/art_candidates/vc12_method_a_v1/layered_previews/lobby/night.png",
+				"sha256": "514f7c37c65b3201075a3d69b1bf84b18b0b70e7e156921f17bd177759287cf3"
+			},
+			"runtimeDefinition": "res://data/facilities/lobby.json",
+			"sameBackgroundHash": true,
+			"sizePx": [
+				512,
+				160
+			]
+		},
+		{
+			"dayBackground": {
+				"path": "res://mockups/art_candidates/vc12_method_a_v1/layered_previews/office/bg.png",
+				"positionPx": [
+					36,
+					332
+				],
+				"sha256": "1a7d28167e18764970b04d924aa6c26578000b8ae62f3f47bdd84775679895bc"
+			},
+			"facilityId": "office",
+			"nightBackground": {
+				"path": "res://mockups/art_candidates/vc12_method_a_v1/layered_previews/office/bg.png",
+				"positionPx": [
+					1000,
+					332
+				],
+				"sha256": "1a7d28167e18764970b04d924aa6c26578000b8ae62f3f47bdd84775679895bc"
+			},
+			"nightMask": {
+				"path": "res://mockups/art_candidates/vc12_method_a_v1/layered_previews/office/night.png",
+				"sha256": "96f2793cfd3d48ddb9cd6692eff8f102ec69b7256525177289ccf94ad71a33f1"
+			},
+			"runtimeDefinition": "res://data/facilities/office.json",
+			"sameBackgroundHash": true,
+			"sizePx": [
+				768,
+				160
+			]
+		},
+		{
+			"dayBackground": {
+				"path": "res://mockups/art_candidates/vc12_method_a_v1/layered_previews/apartment/bg.png",
+				"positionPx": [
+					36,
+					512
+				],
+				"sha256": "88bcfc4e4fde7c2703ba72d28be56600c68dd5c3a93c70af4987cbf3c3a82fcb"
+			},
+			"facilityId": "apartment",
+			"nightBackground": {
+				"path": "res://mockups/art_candidates/vc12_method_a_v1/layered_previews/apartment/bg.png",
+				"positionPx": [
+					1000,
+					512
+				],
+				"sha256": "88bcfc4e4fde7c2703ba72d28be56600c68dd5c3a93c70af4987cbf3c3a82fcb"
+			},
+			"nightMask": {
+				"path": "res://mockups/art_candidates/vc12_method_a_v1/layered_previews/apartment/night.png",
+				"sha256": "dc8143dc3062b50ebcc3169f7351d472f94396bc2273ac5c3e7a785fe859829d"
+			},
+			"runtimeDefinition": "res://data/facilities/apartment.json",
+			"sameBackgroundHash": true,
+			"sizePx": [
+				640,
+				160
+			]
+		},
+		{
+			"dayBackground": {
+				"path": "res://mockups/art_candidates/vc12_method_a_v1/layered_previews/convenience/bg.png",
+				"positionPx": [
+					36,
+					692
+				],
+				"sha256": "05f5757875906d7a6828e6c9e66e345aa3491dcdba16fd9040c31c76923015a2"
+			},
+			"facilityId": "convenience",
+			"nightBackground": {
+				"path": "res://mockups/art_candidates/vc12_method_a_v1/layered_previews/convenience/bg.png",
+				"positionPx": [
+					1000,
+					692
+				],
+				"sha256": "05f5757875906d7a6828e6c9e66e345aa3491dcdba16fd9040c31c76923015a2"
+			},
+			"nightMask": {
+				"path": "res://mockups/art_candidates/vc12_method_a_v1/layered_previews/convenience/night.png",
+				"sha256": "514f7c37c65b3201075a3d69b1bf84b18b0b70e7e156921f17bd177759287cf3"
+			},
+			"runtimeDefinition": "res://data/facilities/convenience.json",
+			"sameBackgroundHash": true,
+			"sizePx": [
+				512,
+				160
+			]
+		},
+		{
+			"dayBackground": {
+				"path": "res://mockups/art_candidates/vc12_method_a_v1/layered_previews/cafe/bg.png",
+				"positionPx": [
+					36,
+					872
+				],
+				"sha256": "1381024c740fc51df8f9991d6cbf46a52204bfdf2109cb42a2e9f3db6794201b"
+			},
+			"facilityId": "cafe",
+			"nightBackground": {
+				"path": "res://mockups/art_candidates/vc12_method_a_v1/layered_previews/cafe/bg.png",
+				"positionPx": [
+					1000,
+					872
+				],
+				"sha256": "1381024c740fc51df8f9991d6cbf46a52204bfdf2109cb42a2e9f3db6794201b"
+			},
+			"nightMask": {
+				"path": "res://mockups/art_candidates/vc12_method_a_v1/layered_previews/cafe/night.png",
+				"sha256": "dc8143dc3062b50ebcc3169f7351d472f94396bc2273ac5c3e7a785fe859829d"
+			},
+			"runtimeDefinition": "res://data/facilities/cafe.json",
+			"sameBackgroundHash": true,
+			"sizePx": [
+				640,
+				160
+			]
+		}
+	],
+	"layerManifest": "mockups/art_candidates/vc12_method_a_v1/layered_previews/manifest.json",
+	"layerOrder": [
+		"bg",
+		"night tint",
+		"night mask"
+	],
+	"limitations": [
+		"Standalone review board, not the main gameplay viewport or runtime asset registry.",
+		"Does not test switching by game clock, daytime/nighttime state, closed layers, or character occlusion.",
+		"The night transform is rendered by a Godot shader and is not claimed to be pixel-identical to the Pillow candidate composite.",
+		"Art approval and distribution rights remain open."
+	],
+	"nightTransform": {
+		"brightness": 0.9,
+		"tintRgb": [
+			24,
+			43,
+			76
+		],
+		"tintWeight": 0.4
+	},
+	"output": "mockups/screenshots/vc12_day_night_layers_godot_1920x1080.png",
+	"outputSha256": "a7bd6d00d8495933f99d1d7e1af507a97538556d76c2bf4dc133151e0324114d",
+	"purpose": "VC-12 Godot-rendered day/night candidate-layer comparison; not runtime assets or acceptance",
+	"renderer": {
+		"sameBackgroundForDayAndNight": true,
+		"textureFilter": "linear"
+	},
+	"schemaVersion": 1,
+	"status": "candidate_review_only"
+}

@@ -1,5 +1,13 @@
 {
   "sourceImage": "F:/Stable Diffusion/ComfyUI-Windows/ComfyUI_windows_portable/ComfyUI/output/town_game_specs/char_student_reaction_b_v002_00001_.png",
+  "requestedSourceImage": "F:/Stable Diffusion/ComfyUI-Windows/ComfyUI_windows_portable/ComfyUI/output/town_game_specs/char_student_reaction_b_v002_00001/_.png",
+  "sourceImageVerification": {
+    "requestedPathExists": false,
+    "resolvedComfyUiOutputExists": true,
+    "resolvedOutputSha256": "6d8baf6afe573ce95dc6bf1d40bc7b042a93dcf84b41c07ea93e082679b9792b",
+    "embeddedPromptMetadataRead": true,
+    "embeddedWorkflowMatchesThisRecord": true
+  },
   "referenceSize": [
     1024,
     1024

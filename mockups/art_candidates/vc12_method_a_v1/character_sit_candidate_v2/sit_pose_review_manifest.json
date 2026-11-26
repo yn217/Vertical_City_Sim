@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "purpose": "review-only comparison of two ComfyUI seated pose attempts",
+  "status": "candidate_review_only",
+  "generationTool": "ComfyUI local API via generate_koharu_seated_candidate.py",
+  "scale": 4,
+  "sheet": {
+    "file": "sit_pose_versions_review.png",
+    "sizePx": [
+      888,
+      508
+    ],
+    "sha256": "ad1bd66737bbe85486df0bf8b8643f278b3ee5505dff5bc817baaf6284676451"
+  },
+  "versions": [
+    {
+      "version": "v1",
+      "file": "character_sit_candidate_v1/koharu_sit_right_00.png",
+      "sha256": "cf84c340bbb3024547e3037705b184fe698628ab82051e15eb624bdde5c73372",
+      "sizePx": [
+        96,
+        96
+      ],
+      "finding": "Rejected: deep squat"
+    },
+    {
+      "version": "v2",
+      "file": "character_sit_candidate_v2/koharu_sit_right_00.png",
+      "sha256": "c176b523dcfb2dbae686f5bc82a00e5cb60ab263884d79e298a0d26376d3ed0e",
+      "sizePx": [
+        96,
+        96
+      ],
+      "finding": "Review candidate: upright chair pose"
+    }
+  ],
+  "decision": "v1 is rejected as a seated pose because it reads as a deep squat; v2 is a single-frame candidate, not an accepted sit/rest loop.",
+  "limitations": [
+    "No chair, desk, or furniture occlusion is included.",
+    "No 4-frame sit/rest loop or runtime state binding is implemented.",
+    "Koharu character and exact LoRA rights remain uncleared for distribution."
+  ]
+}

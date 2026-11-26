@@ -1,0 +1,142 @@
+{
+  "purpose": "VC-12 walk-candidate comparison only; not runtime registration or animation acceptance",
+  "versions": [
+    {
+      "label": "v1 / prompt only",
+      "directory": "character_walk_candidate",
+      "settings": {
+        "baseModel": "Anima-Base-v1.0.safetensors",
+        "characterLora": "Koharu-Koharu-epoch100.safetensors",
+        "characterLoraStrength": 0.8,
+        "styleLora": "anima-style-epoch35-lr5e5.safetensors",
+        "styleLoraStrength": 0.8,
+        "textEncoder": "qwen_3_06b_base.safetensors",
+        "textEncoderType": "qwen_image",
+        "vae": "qwen_image_vae.safetensors",
+        "steps": 24,
+        "cfg": 4.5,
+        "sampler": "euler",
+        "scheduler": "simple",
+        "denoise": 1.0,
+        "referenceWidth": 1024,
+        "referenceHeight": 1024
+      },
+      "visualReviewStatus": "rejected_for_animation_acceptance"
+    },
+    {
+      "label": "v2 / prompt only",
+      "directory": "character_walk_candidate_v2",
+      "settings": {
+        "baseModel": "Anima-Base-v1.0.safetensors",
+        "characterLora": "Koharu-Koharu-epoch100.safetensors",
+        "characterLoraStrength": 0.8,
+        "styleLora": "anima-style-epoch35-lr5e5.safetensors",
+        "styleLoraStrength": 0.8,
+        "textEncoder": "qwen_3_06b_base.safetensors",
+        "textEncoderType": "qwen_image",
+        "vae": "qwen_image_vae.safetensors",
+        "steps": 24,
+        "cfg": 4.5,
+        "sampler": "euler",
+        "scheduler": "simple",
+        "denoise": 1.0,
+        "referenceWidth": 1024,
+        "referenceHeight": 1024
+      },
+      "visualReviewStatus": "rejected_for_animation_acceptance"
+    },
+    {
+      "label": "v3 / prompt only",
+      "directory": "character_walk_candidate_v3",
+      "settings": {
+        "baseModel": "Anima-Base-v1.0.safetensors",
+        "characterLora": "Koharu-Koharu-epoch100.safetensors",
+        "characterLoraStrength": 0.8,
+        "styleLora": "anima-style-epoch35-lr5e5.safetensors",
+        "styleLoraStrength": 0.8,
+        "textEncoder": "qwen_3_06b_base.safetensors",
+        "textEncoderType": "qwen_image",
+        "vae": "qwen_image_vae.safetensors",
+        "steps": 24,
+        "cfg": 4.5,
+        "sampler": "euler",
+        "scheduler": "simple",
+        "denoise": 1.0,
+        "referenceWidth": 1024,
+        "referenceHeight": 1024
+      },
+      "visualReviewStatus": "rejected_for_animation_acceptance"
+    },
+    {
+      "label": "v4 / pose control",
+      "directory": "character_walk_candidate_v4",
+      "settings": {
+        "baseModel": "Anima-Base-v1.0.safetensors",
+        "characterLora": "Koharu-Koharu-epoch100.safetensors",
+        "characterLoraStrength": 0.8,
+        "styleLora": "anima-style-epoch35-lr5e5.safetensors",
+        "styleLoraStrength": 0.8,
+        "textEncoder": "qwen_3_06b_base.safetensors",
+        "textEncoderType": "qwen_image",
+        "vae": "qwen_image_vae.safetensors",
+        "steps": 24,
+        "cfg": 4.5,
+        "sampler": "euler",
+        "scheduler": "simple",
+        "denoise": 1.0,
+        "referenceWidth": 1024,
+        "referenceHeight": 1024
+      },
+      "visualReviewStatus": "visually_reviewed_candidate_pending_game_and_art_direction_acceptance"
+    },
+    {
+      "label": "v5 / pose control + reduced style LoRA",
+      "directory": "character_walk_candidate_v5",
+      "settings": {
+        "baseModel": "Anima-Base-v1.0.safetensors",
+        "characterLora": "Koharu-Koharu-epoch100.safetensors",
+        "characterLoraStrength": 0.8,
+        "styleLora": "anima-style-epoch35-lr5e5.safetensors",
+        "styleLoraStrength": 0.45,
+        "textEncoder": "qwen_3_06b_base.safetensors",
+        "textEncoderType": "qwen_image",
+        "vae": "qwen_image_vae.safetensors",
+        "steps": 24,
+        "cfg": 4.5,
+        "sampler": "euler",
+        "scheduler": "simple",
+        "denoise": 1.0,
+        "referenceWidth": 1024,
+        "referenceHeight": 1024
+      },
+      "visualReviewStatus": "visually_reviewed_candidate_pending_game_and_art_direction_acceptance"
+    },
+    {
+      "label": "v6 / pose control + style LoRA 0",
+      "directory": "character_walk_candidate_v6",
+      "settings": {
+        "baseModel": "Anima-Base-v1.0.safetensors",
+        "characterLora": "Koharu-Koharu-epoch100.safetensors",
+        "characterLoraStrength": 0.8,
+        "styleLora": "anima-style-epoch35-lr5e5.safetensors",
+        "styleLoraStrength": 0.0,
+        "textEncoder": "qwen_3_06b_base.safetensors",
+        "textEncoderType": "qwen_image",
+        "vae": "qwen_image_vae.safetensors",
+        "steps": 24,
+        "cfg": 4.5,
+        "sampler": "euler",
+        "scheduler": "simple",
+        "denoise": 1.0,
+        "referenceWidth": 1024,
+        "referenceHeight": 1024
+      },
+      "visualReviewStatus": "visually_reviewed_candidate_pending_game_and_art_direction_acceptance"
+    }
+  ],
+  "file": "character_walk_versions_review.png",
+  "sizePx": [
+    768,
+    672
+  ]
+}

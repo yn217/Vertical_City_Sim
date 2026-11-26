@@ -47,10 +47,23 @@ func _run() -> void:
 		while game.sim.reports.is_empty():
 			game.sim.step_second()
 		main._refresh()
-		for overlay in ["report", "ev", "dashboard"]:
+		# Facility detail card: a selected office in the right column.
+		game.submit_command("BuildFloor", {"floor": 2, "xStart": 24, "xEnd": 39})
+		var placed: Dictionary = game.submit_command("PlaceFacility", {"definitionId": "office", "x": 24, "floor": 2})
+		var office_id: int = int(placed.affectedIds[0]) if placed.get("success", false) else 0
+		for overlay in ["report", "ev", "dashboard", "facility"]:
 			main._daily_report.visible = overlay == "report"
 			main._ev_panel.visible = overlay == "ev"
 			main._dashboard.visible = overlay == "dashboard"
+			main._selected_facility_id = office_id if overlay == "facility" else 0
+			if overlay == "facility" and is_instance_valid(main._right_panel_scroll):
+				# Auto-fit collapses the right column when the world view gets narrow; keep the card's
+				# column open (left column folded) so its layout is actually checked.
+				main._left_panel_scroll.visible = false
+				main._right_panel_scroll.visible = true
+			main._refresh()
+			if overlay == "facility" and is_instance_valid(main._facility_card) and not main._facility_card.visible:
+				failures.append("facility card not shown for selected office %d" % office_id)
 			if overlay == "ev":
 				main._show_ev_panel()
 			elif overlay == "dashboard":
@@ -62,7 +75,7 @@ func _run() -> void:
 		case_prefix = ""
 	print("")
 	if failures.is_empty():
-		print("PASS UI-02 all %d cases" % (RESOLUTIONS.size() * SCALES.size() * (4 if main.has_method("_open_dashboard") else 1)))
+		print("PASS UI-02 all %d cases" % (RESOLUTIONS.size() * SCALES.size() * (5 if main.has_method("_open_dashboard") else 1)))
 	else:
 		print("FAIL UI-02 %d problems" % failures.size())
 		for entry in failures.slice(0, 60):

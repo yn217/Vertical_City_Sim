@@ -1,0 +1,149 @@
+extends VBoxContainer
+## Left-column assistant card (mockup: アシスタント + 経営目標). Read-only view of Game.sim.
+## The speech bubble shows the latest notification of the current day, or a hint derived from live state.
+## The goal list is the rank-2 promotion check in economy_system._evaluate_rank (population >= 50,
+## satisfaction >= 70, operating profit >= 0, severe waits <= 15 %, utilities >= 90 %, 2+ revenue categories,
+## three consecutive days). Nothing here is a mockup value; missing data shows "—".
+
+const UiTheme := preload("res://src/ui/ui_theme.gd")
+const Icons := preload("res://src/ui/icons.gd")
+const BUST_PATH := "res://assets/characters/koharu_rikka/title_present.png"
+
+var _bubble: Label
+var _goals_box: PanelContainer
+var _goals_title: Label
+var _goal_rows: VBoxContainer
+var _streak_label: Label
+var _last_key := ""
+
+
+func _ready() -> void:
+	add_theme_constant_override("separation", 8)
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UiTheme.box(Color(0.06, 0.11, 0.21, 0.82), Color(UiTheme.BORDER, 0.9), 14, 1, 8))
+	add_child(card)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	card.add_child(row)
+	var bust := TextureRect.new()
+	bust.custom_minimum_size = Vector2(92, 104)
+	bust.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bust.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	if ResourceLoader.exists(BUST_PATH):
+		var atlas := AtlasTexture.new()
+		atlas.atlas = load(BUST_PATH)
+		atlas.region = Rect2(150, 40, 620, 700)
+		bust.texture = atlas
+	row.add_child(bust)
+	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation", 4)
+	row.add_child(column)
+	var caption := Label.new()
+	caption.text = Locale.translate_text("アシスタント")
+	caption.add_theme_font_size_override("font_size", 14)
+	caption.add_theme_color_override("font_color", UiTheme.GOLD)
+	column.add_child(caption)
+	var bubble_box := PanelContainer.new()
+	bubble_box.add_theme_stylebox_override("panel", UiTheme.box(Color("#f4f7fb"), Color("#cfe0ef"), 12, 1, 8))
+	bubble_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(bubble_box)
+	_bubble = Label.new()
+	_bubble.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_bubble.add_theme_font_size_override("font_size", 14)
+	_bubble.add_theme_color_override("font_color", Color("#1c2c40"))
+	_bubble.custom_minimum_size.x = 150
+	bubble_box.add_child(_bubble)
+	_goals_box = PanelContainer.new()
+	_goals_box.add_theme_stylebox_override("panel", UiTheme.box(Color(0.06, 0.11, 0.21, 0.82), Color(UiTheme.BORDER, 0.9), 14, 1, 10))
+	add_child(_goals_box)
+	var goals_column := VBoxContainer.new()
+	goals_column.add_theme_constant_override("separation", 4)
+	_goals_box.add_child(goals_column)
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 6)
+	goals_column.add_child(header)
+	header.add_child(Icons.new("target", UiTheme.GOLD, 20.0))
+	_goals_title = Label.new()
+	_goals_title.add_theme_font_size_override("font_size", 16)
+	header.add_child(_goals_title)
+	_goal_rows = VBoxContainer.new()
+	_goal_rows.add_theme_constant_override("separation", 2)
+	goals_column.add_child(_goal_rows)
+	_streak_label = Label.new()
+	_streak_label.add_theme_font_size_override("font_size", 14)
+	_streak_label.add_theme_color_override("font_color", UiTheme.MUTED)
+	_streak_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	goals_column.add_child(_streak_label)
+
+
+func refresh() -> void:
+	var sim = Game.sim
+	if sim == null or _bubble == null:
+		return
+	var report: Dictionary = sim.reports[-1] if not sim.reports.is_empty() else {}
+	var key := "%d|%d|%d|%d|%d" % [sim.notifications.size(), sim.reports.size(), sim.population(), int(sim.rank), sim.facilities.size()]
+	if key == _last_key:
+		return
+	_last_key = key
+	_bubble.text = _message(sim)
+	var show_goals: bool = int(sim.rank) < 2 and not bool(sim.sandbox)
+	_goals_box.visible = show_goals
+	if not show_goals:
+		return
+	_goals_title.text = Locale.translate_text("ランク2への条件（3日連続）")
+	for child in _goal_rows.get_children():
+		child.queue_free()
+	var waits := int(report.get("waits", 0))
+	var severe := float(report.get("severeWaits", 0)) / float(waits) if waits > 0 else 0.0
+	var has_report := not report.is_empty()
+	_goal_row("人口 50人以上（%d/50）" % sim.population(), sim.population() >= 50)
+	_goal_row("満足度 70以上（%s）" % (str(int(float(report.satisfaction))) if has_report else "—"), has_report and float(report.satisfaction) >= 70.0)
+	_goal_row("営業利益 黒字（%s）" % (_yen(int(report.operatingProfit)) if has_report else "—"), has_report and int(report.operatingProfit) >= 0)
+	_goal_row("深刻な待ち 15%%以下（%s）" % ("%d%%" % roundi(severe * 100.0) if has_report else "—"), has_report and severe <= 0.15)
+	_goal_row("電力・水道 90%%以上（%s）" % ("%d%%" % roundi(float(report.utilityRatio) * 100.0) if has_report else "—"), has_report and float(report.utilityRatio) >= 0.9)
+	_goal_row("収益カテゴリ 2種類以上（%s）" % (str(int(report.revenueCategories)) if has_report else "—"), has_report and int(report.revenueCategories) >= 2)
+	_streak_label.text = Locale.translate_text("達成日数 %d/3日（前日の日報で判定）") % int(sim.rank_streak)
+
+
+func _goal_row(text: String, done: bool) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	row.add_child(Icons.new("check" if done else "grid", UiTheme.SUCCESS if done else Color(UiTheme.MUTED, 0.7), 16.0))
+	var label := Label.new()
+	label.text = Locale.translate_text(text)
+	label.add_theme_font_size_override("font_size", 14)
+	label.add_theme_color_override("font_color", UiTheme.SUCCESS if done else UiTheme.TEXT)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	_goal_rows.add_child(row)
+
+
+func _message(sim) -> String:
+	var today: int = sim.day_number()
+	for index in range(sim.notifications.size() - 1, -1, -1):
+		var entry: Dictionary = sim.notifications[index]
+		if int(entry.get("day", -1)) == today and not str(entry.get("text", "")).is_empty():
+			return Locale.translate_text(str(entry.text))
+	var vacant := []
+	for facility in sim.facilities.values():
+		if str(facility.state) == "Vacant":
+			vacant.append(facility)
+	if not vacant.is_empty():
+		var facility: Dictionary = vacant[0]
+		var name := str(sim.definitions[str(facility.definitionId)].get("name", "施設"))
+		return Locale.translate_text("%dFの%sが空室です。入居者が決まるまで賃料は入りません。") % [int(facility.floor), Locale.translate_text(name)]
+	if sim.facilities.is_empty():
+		return Locale.translate_text("まずは床を広げて、オフィスやカフェを建てましょう。")
+	return Locale.translate_text("ビルは順調です。混雑や満足度をチェックしていきましょう。")
+
+
+static func _yen(value: int) -> String:
+	var sign := "-" if value < 0 else "+"
+	var digits := str(absi(value))
+	var out := ""
+	while digits.length() > 3:
+		out = "," + digits.substr(digits.length() - 3) + out
+		digits = digits.substr(0, digits.length() - 3)
+	return sign + "¥" + digits + out
