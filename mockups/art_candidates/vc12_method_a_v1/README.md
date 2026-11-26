@@ -50,4 +50,6 @@ OpenAIの2026-01-01発効Terms of Useは、法令の許す範囲で利用者がO
 
 `generate_walk_candidate.py` は既存のComfyUI参照workflow設定（Anima Base、KoharuキャラクターLoRA、Anima style LoRA）を読み、別ディレクトリへ8フレームの96×96 RGBA右向き歩行シートを生成する。`generate_pose_controlled_walk.py` はさらにAnima LLLite pose controlとDWPose形式の手描きガイドを使う。v1〜v4は `character_walk_candidate*/` に比較用として保存し、各マニフェストにseed、prompt、設定、alpha範囲、SHA-256を記録する。全版で足元y=88・横中央アンカーを検査した。
 
-`character_walk_versions_review.png` は上からv1/v2/v3/v4。目視では、v1はポーズ重複、v2はしゃがみ/大きすぎる踏み出し、v3は向き・腕・歩幅の不連続が残った。v4は姿勢制御で脚の配置が改善した候補だが、顔の側面角度の揃い方、ループ再生時のタイミング、代表施設への重ね合わせは未確認。v4も未承認で、いずれも `assets/characters/` へは登録しない。キャラクター/LoRA/LLLiteモデルの配布権利も未確認。
+`character_walk_versions_review.png` は上からv1/v2/v3/v4。目視では、v1はポーズ重複、v2はしゃがみ/大きすぎる踏み出し、v3は向き・腕・歩幅の不連続が残った。v4は姿勢制御で脚の配置が改善した候補。代表施設への試験合成は行ったが、顔の側面角度、ループの自然さ、施設との画風統一は未承認。v4も未承認で、いずれも `assets/characters/` へは登録しない。キャラクター/LoRA/LLLiteモデルの配布権利も未確認。
+
+`character_walk_candidate_v4/build_integration_review.py` はv4を代表5施設へ重ねた25/50/100%縮尺比較、同一lobby上の8フレームGIF、および人物を各室に1人置いた3階×3室のプレビューを作る。画像寸法・ハッシュを `integration_review_manifest.json` に記録する。目視では床線y=144と足元は一致。25%縮尺は人物の細部が読みにくく、キャラクターと家具候補の線密度に差がある。施設画像に前景レイヤーがないため人物遮蔽順は確認できず、GIF/3×3画像もゲーム内動作・論理歩行接続・受入承認の証拠ではない。すべて候補で、runtime未登録。
