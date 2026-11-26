@@ -54,6 +54,7 @@ var _exit_dialog: Window
 var _exit_message: Label
 var _exit_save_button: Button
 var _clock_label: Label
+var _simulation_delay_label: Label
 var _cash_label: Label
 var _profit_label: Label
 var _population_label: Label
@@ -157,6 +158,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if Game.sim == null:
 		return
+	_refresh_simulation_delay_label()
 	_collect_notification_toasts()
 	if is_instance_valid(_toast_panel):
 		if _toast_panel.visible:
@@ -768,6 +770,11 @@ func _build_ui() -> void:
 	style_panel(right_panel, Color("#172438"))
 	_right_panel_scroll.add_child(right_panel)
 	right_panel.add_child(make_label("都市の状況", 18))
+	_simulation_delay_label = make_label("", 13)
+	_simulation_delay_label.add_theme_color_override("font_color", Color("#ffd166"))
+	_simulation_delay_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_simulation_delay_label.visible = false
+	right_panel.add_child(_simulation_delay_label)
 	_status_label = make_label("床・施設を建設して都市を作りましょう。", 14)
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right_panel.add_child(_status_label)
@@ -3000,9 +3007,21 @@ func _draw_build_preview(center_x: float) -> void:
 	_world_view.draw_string(ThemeDB.fallback_font, Vector2(x, floor_line - height - 5.0), label_text, HORIZONTAL_ALIGNMENT_LEFT, maxf(width, 180.0), 13, outline)
 
 
+func _refresh_simulation_delay_label() -> void:
+	if not is_instance_valid(_simulation_delay_label):
+		return
+	_simulation_delay_label.visible = Game.slowed
+	if Game.slowed:
+		_simulation_delay_label.text = _format_localized(
+			"処理遅延: ゲーム時間%d秒が未処理です",
+			[maxi(1, floori(float(Game.accumulator)))]
+		)
+
+
 func _refresh() -> void:
 	if Game.sim == null or not is_instance_valid(_clock_label):
 		return
+	_refresh_simulation_delay_label()
 	var sim = Game.sim
 	if is_instance_valid(_management_window) and _management_window.visible and sim.time_ms - _last_management_refresh_ms >= 60_000:
 		_refresh_management_window()
