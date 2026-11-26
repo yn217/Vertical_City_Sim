@@ -1,0 +1,388 @@
+{
+  "schemaVersion": 1,
+  "id": "koharu_rikka_office_f_walk_candidate",
+  "purpose": "prototype character walk candidate only; not a runtime or license-cleared asset",
+  "sourceWorkflow": "assets/characters/koharu_rikka/reference_workflow.json",
+  "sourceWorkflowSha256": "192b2e18b79cc421dd042b25068bc79c5fc0d352c84dee656f07bb8527384d96",
+  "generationTool": "ComfyUI local API",
+  "generationSettings": {
+    "baseModel": "Anima-Base-v1.0.safetensors",
+    "characterLora": "Koharu-Koharu-epoch100.safetensors",
+    "characterLoraStrength": 0.8,
+    "styleLora": "anima-style-epoch35-lr5e5.safetensors",
+    "styleLoraStrength": 0.8,
+    "textEncoder": "qwen_3_06b_base.safetensors",
+    "textEncoderType": "qwen_image",
+    "vae": "qwen_image_vae.safetensors",
+    "steps": 24,
+    "cfg": 4.5,
+    "sampler": "euler",
+    "scheduler": "simple",
+    "denoise": 1.0,
+    "referenceWidth": 1024,
+    "referenceHeight": 1024
+  },
+  "referencePositivePrompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, original fictional student customer, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, pale cream blouse, sage green cropped cardigan, raspberry ribbon at collar, chest-up portrait, medium framing, entire head and both hair buns fully inside frame, visible air above hair, leave at least ten percent blank margin above top of hair, face and shoulders centered, facing viewer, same head size, same face center, same shoulder position, plain white background, clean lineart, soft cel shading, visual novel reaction sprite, calm neutral expression, small polite smile, composed eyes",
+  "promptPrefix": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, adult office worker, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, tailored charcoal gray pantsuit, ivory blouse, muted teal neck ribbon, small gray tote bag held close at left side, professional office employee, full body miniature 2D side-view game sprite, strict side profile facing right, one figure only, entire head and both shoes visible, consistent body proportions, neutral lighting, clean lineart, soft cel shading, transparent background, feet touch one fixed horizontal baseline, no ground shadow",
+  "negativePrompt": "worst quality, low quality, blurry, photorealistic, 3d, front view, three-quarter view, school uniform, sailor collar, cardigan, skirt, long coat, high heels, multiple people, extra limbs, extra legs, merged legs, missing feet, cropped head, cropped shoes, motion blur, ground shadow, floor, background, text, letters, logo, watermark, collage, panels",
+  "seed": 78001,
+  "frameSizePx": [
+    96,
+    96
+  ],
+  "frames": 8,
+  "fps": 10,
+  "loop": true,
+  "direction": "right",
+  "anchor": {
+    "x": 48,
+    "y": 88
+  },
+  "spriteSheet": {
+    "file": "walk_right_sheet_8f.png",
+    "sizePx": [
+      768,
+      96
+    ],
+    "frameWidth": 96,
+    "frameHeight": 96,
+    "frames": 8,
+    "sha256": "e9809dfb9068fa3f1f474ba9278a66e88f781ba9d5b762f9bdfa1bb72406b329"
+  },
+  "framesManifest": [
+    {
+      "id": "walk_right_00",
+      "file": "walk_right_00.png",
+      "sha256": "0d38780f3e46e218b516a80b9bc4b331f8d0c4344045313d91190178b5e01b4c",
+      "promptId": "18f6765c-8232-4823-9f6e-e605bec4e0b2",
+      "comfyAlphaOutput": {
+        "filename": "koharu_rikka_office_f_walk_00_00001_.png",
+        "subfolder": "vertical_city\\candidates",
+        "type": "output",
+        "metadata": {
+          "kind": "image",
+          "width": 512,
+          "height": 512
+        },
+        "id": "05f909f3-55fe-4680-9fca-8489c724eeae"
+      },
+      "anchors": {
+        "footlineY": 88,
+        "centerX": 48
+      },
+      "alphaBoundsCheck": {
+        "sourceAlphaBounds": [
+          175,
+          15,
+          375,
+          496
+        ],
+        "fittedAlphaBounds": [
+          33,
+          16,
+          63,
+          88
+        ],
+        "fittedSubjectSizePx": [
+          30,
+          72
+        ]
+      },
+      "seed": 78001,
+      "prompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, adult office worker, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, tailored charcoal gray pantsuit, ivory blouse, muted teal neck ribbon, small gray tote bag held close at left side, professional office employee, full body miniature 2D side-view game sprite, strict side profile facing right, one figure only, entire head and both shoes visible, consistent body proportions, neutral lighting, clean lineart, soft cel shading, transparent background, feet touch one fixed horizontal baseline, no ground shadow, walk cycle contact pose, right foot forward and left foot behind, opposite arm swing"
+    },
+    {
+      "id": "walk_right_01",
+      "file": "walk_right_01.png",
+      "sha256": "28f98c547c04794da55de3761cc346b7839927ac4378e887796ae2931cd0032e",
+      "promptId": "cc7f7d33-2bad-4514-8421-29804dd5c303",
+      "comfyAlphaOutput": {
+        "filename": "koharu_rikka_office_f_walk_01_00001_.png",
+        "subfolder": "vertical_city\\candidates",
+        "type": "output",
+        "metadata": {
+          "kind": "image",
+          "width": 512,
+          "height": 512
+        },
+        "id": "f8f00a76-5cc3-466d-a60b-3cbee1c4be3d"
+      },
+      "anchors": {
+        "footlineY": 88,
+        "centerX": 48
+      },
+      "alphaBoundsCheck": {
+        "sourceAlphaBounds": [
+          168,
+          9,
+          402,
+          504
+        ],
+        "fittedAlphaBounds": [
+          31,
+          16,
+          65,
+          88
+        ],
+        "fittedSubjectSizePx": [
+          34,
+          72
+        ]
+      },
+      "seed": 78001,
+      "prompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, adult office worker, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, tailored charcoal gray pantsuit, ivory blouse, muted teal neck ribbon, small gray tote bag held close at left side, professional office employee, full body miniature 2D side-view game sprite, strict side profile facing right, one figure only, entire head and both shoes visible, consistent body proportions, neutral lighting, clean lineart, soft cel shading, transparent background, feet touch one fixed horizontal baseline, no ground shadow, walk cycle down pose, weight lowered, knees bent, feet separated, opposite arm swing"
+    },
+    {
+      "id": "walk_right_02",
+      "file": "walk_right_02.png",
+      "sha256": "7d54f058d04cf96bea199f7a780833d0672b301c92c109bfeeac51d4dd6d19bd",
+      "promptId": "7cc546e3-c450-47e4-af0c-55b5c757a7dc",
+      "comfyAlphaOutput": {
+        "filename": "koharu_rikka_office_f_walk_02_00001_.png",
+        "subfolder": "vertical_city\\candidates",
+        "type": "output",
+        "metadata": {
+          "kind": "image",
+          "width": 512,
+          "height": 512
+        },
+        "id": "3e638c1d-2c4a-4673-b93c-f54fcf7677b2"
+      },
+      "anchors": {
+        "footlineY": 88,
+        "centerX": 48
+      },
+      "alphaBoundsCheck": {
+        "sourceAlphaBounds": [
+          185,
+          4,
+          343,
+          508
+        ],
+        "fittedAlphaBounds": [
+          36,
+          16,
+          59,
+          88
+        ],
+        "fittedSubjectSizePx": [
+          23,
+          72
+        ]
+      },
+      "seed": 78001,
+      "prompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, adult office worker, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, tailored charcoal gray pantsuit, ivory blouse, muted teal neck ribbon, small gray tote bag held close at left side, professional office employee, full body miniature 2D side-view game sprite, strict side profile facing right, one figure only, entire head and both shoes visible, consistent body proportions, neutral lighting, clean lineart, soft cel shading, transparent background, feet touch one fixed horizontal baseline, no ground shadow, walk cycle passing pose, left foot passing beneath hips, right foot flat, compact arms"
+    },
+    {
+      "id": "walk_right_03",
+      "file": "walk_right_03.png",
+      "sha256": "3ae4ea026323b89f4e8e4271b8802d9d1cdc8e8c26797aea0f5175c05cfd3a9d",
+      "promptId": "00ccdbb4-8c30-4a36-8dfe-161a43fcbdaa",
+      "comfyAlphaOutput": {
+        "filename": "koharu_rikka_office_f_walk_03_00001_.png",
+        "subfolder": "vertical_city\\candidates",
+        "type": "output",
+        "metadata": {
+          "kind": "image",
+          "width": 512,
+          "height": 512
+        },
+        "id": "2e94fa10-fbb6-428f-973e-387fbef44070"
+      },
+      "anchors": {
+        "footlineY": 88,
+        "centerX": 48
+      },
+      "alphaBoundsCheck": {
+        "sourceAlphaBounds": [
+          174,
+          14,
+          374,
+          496
+        ],
+        "fittedAlphaBounds": [
+          33,
+          16,
+          63,
+          88
+        ],
+        "fittedSubjectSizePx": [
+          30,
+          72
+        ]
+      },
+      "seed": 78001,
+      "prompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, adult office worker, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, tailored charcoal gray pantsuit, ivory blouse, muted teal neck ribbon, small gray tote bag held close at left side, professional office employee, full body miniature 2D side-view game sprite, strict side profile facing right, one figure only, entire head and both shoes visible, consistent body proportions, neutral lighting, clean lineart, soft cel shading, transparent background, feet touch one fixed horizontal baseline, no ground shadow, walk cycle up pose, body lifted, left heel raised behind, opposite arm swing"
+    },
+    {
+      "id": "walk_right_04",
+      "file": "walk_right_04.png",
+      "sha256": "a1d3c0ada7a7fa67473169fc94b531cfa610a84ef1f8717201d59a91c0ee7243",
+      "promptId": "13261557-cd35-40be-bbc2-5d4e4c6cef41",
+      "comfyAlphaOutput": {
+        "filename": "koharu_rikka_office_f_walk_04_00001_.png",
+        "subfolder": "vertical_city\\candidates",
+        "type": "output",
+        "metadata": {
+          "kind": "image",
+          "width": 512,
+          "height": 512
+        },
+        "id": "e844b744-8421-4eeb-a2ba-270a8e713c0e"
+      },
+      "anchors": {
+        "footlineY": 88,
+        "centerX": 48
+      },
+      "alphaBoundsCheck": {
+        "sourceAlphaBounds": [
+          175,
+          15,
+          374,
+          496
+        ],
+        "fittedAlphaBounds": [
+          33,
+          16,
+          63,
+          88
+        ],
+        "fittedSubjectSizePx": [
+          30,
+          72
+        ]
+      },
+      "seed": 78001,
+      "prompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, adult office worker, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, tailored charcoal gray pantsuit, ivory blouse, muted teal neck ribbon, small gray tote bag held close at left side, professional office employee, full body miniature 2D side-view game sprite, strict side profile facing right, one figure only, entire head and both shoes visible, consistent body proportions, neutral lighting, clean lineart, soft cel shading, transparent background, feet touch one fixed horizontal baseline, no ground shadow, walk cycle contact pose, left foot forward and right foot behind, opposite arm swing"
+    },
+    {
+      "id": "walk_right_05",
+      "file": "walk_right_05.png",
+      "sha256": "28f98c547c04794da55de3761cc346b7839927ac4378e887796ae2931cd0032e",
+      "promptId": "6cddc3a3-afdf-42bb-b4c1-0e6d7fe12f47",
+      "comfyAlphaOutput": {
+        "filename": "koharu_rikka_office_f_walk_05_00001_.png",
+        "subfolder": "vertical_city\\candidates",
+        "type": "output",
+        "metadata": {
+          "kind": "image",
+          "width": 512,
+          "height": 512
+        },
+        "id": "663082b1-cac6-417d-b4ef-dc3eeab567c1"
+      },
+      "anchors": {
+        "footlineY": 88,
+        "centerX": 48
+      },
+      "alphaBoundsCheck": {
+        "sourceAlphaBounds": [
+          168,
+          9,
+          402,
+          504
+        ],
+        "fittedAlphaBounds": [
+          31,
+          16,
+          65,
+          88
+        ],
+        "fittedSubjectSizePx": [
+          34,
+          72
+        ]
+      },
+      "seed": 78001,
+      "prompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, adult office worker, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, tailored charcoal gray pantsuit, ivory blouse, muted teal neck ribbon, small gray tote bag held close at left side, professional office employee, full body miniature 2D side-view game sprite, strict side profile facing right, one figure only, entire head and both shoes visible, consistent body proportions, neutral lighting, clean lineart, soft cel shading, transparent background, feet touch one fixed horizontal baseline, no ground shadow, walk cycle down pose, weight lowered, knees bent, feet separated, opposite arm swing"
+    },
+    {
+      "id": "walk_right_06",
+      "file": "walk_right_06.png",
+      "sha256": "c2006fc27c0fb4a65201dd3ced9413c45e27666d4680882b9f29ab088924ebc6",
+      "promptId": "fee02fad-bc8b-4367-a376-b700bbd5d7ea",
+      "comfyAlphaOutput": {
+        "filename": "koharu_rikka_office_f_walk_06_00001_.png",
+        "subfolder": "vertical_city\\candidates",
+        "type": "output",
+        "metadata": {
+          "kind": "image",
+          "width": 512,
+          "height": 512
+        },
+        "id": "83d55ab9-9365-440b-a9d9-70b63849bbcd"
+      },
+      "anchors": {
+        "footlineY": 88,
+        "centerX": 48
+      },
+      "alphaBoundsCheck": {
+        "sourceAlphaBounds": [
+          185,
+          4,
+          343,
+          508
+        ],
+        "fittedAlphaBounds": [
+          36,
+          16,
+          59,
+          88
+        ],
+        "fittedSubjectSizePx": [
+          23,
+          72
+        ]
+      },
+      "seed": 78001,
+      "prompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, adult office worker, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, tailored charcoal gray pantsuit, ivory blouse, muted teal neck ribbon, small gray tote bag held close at left side, professional office employee, full body miniature 2D side-view game sprite, strict side profile facing right, one figure only, entire head and both shoes visible, consistent body proportions, neutral lighting, clean lineart, soft cel shading, transparent background, feet touch one fixed horizontal baseline, no ground shadow, walk cycle passing pose, right foot passing beneath hips, left foot flat, compact arms"
+    },
+    {
+      "id": "walk_right_07",
+      "file": "walk_right_07.png",
+      "sha256": "ea319af68ad85fea177b95dbdd8fa22b6087f0d0d18a69f13a176ca1ad74be82",
+      "promptId": "57ff7224-3041-46b7-80dd-184e5c7d1d11",
+      "comfyAlphaOutput": {
+        "filename": "koharu_rikka_office_f_walk_07_00001_.png",
+        "subfolder": "vertical_city\\candidates",
+        "type": "output",
+        "metadata": {
+          "kind": "image",
+          "width": 512,
+          "height": 512
+        },
+        "id": "f578ba63-5dbf-45f8-980d-0c4463849d27"
+      },
+      "anchors": {
+        "footlineY": 88,
+        "centerX": 48
+      },
+      "alphaBoundsCheck": {
+        "sourceAlphaBounds": [
+          174,
+          14,
+          374,
+          498
+        ],
+        "fittedAlphaBounds": [
+          33,
+          16,
+          63,
+          88
+        ],
+        "fittedSubjectSizePx": [
+          30,
+          72
+        ]
+      },
+      "seed": 78001,
+      "prompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, adult office worker, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, tailored charcoal gray pantsuit, ivory blouse, muted teal neck ribbon, small gray tote bag held close at left side, professional office employee, full body miniature 2D side-view game sprite, strict side profile facing right, one figure only, entire head and both shoes visible, consistent body proportions, neutral lighting, clean lineart, soft cel shading, transparent background, feet touch one fixed horizontal baseline, no ground shadow, walk cycle up pose, body lifted, right heel raised behind, opposite arm swing"
+    }
+  ],
+  "rights": "prototype_only; character and LoRA licensing/distribution clearance unresolved; not approved for runtime, distribution, or commercial release",
+  "review": "generated frames share one prompt seed but need visual consistency, 0px footline, silhouette, orientation, and loop-cycle approval; no animation approval claimed",
+  "visualReviewStatus": "rejected_for_animation_acceptance",
+  "visualReviewFindings": [
+    "Only about three distinct poses are visible; several contact/passing frames duplicate one another, so the walk loop is insufficient."
+  ]
+}
