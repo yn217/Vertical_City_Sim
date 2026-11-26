@@ -108,7 +108,7 @@
     "sampler": "euler",
     "scheduler": "simple",
     "outfit": "wearing a tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, small plain gold circular building insignia pin, narrow muted teal neck ribbon, professional friendly urban management assistant outfit, clearly not a school uniform, no cardigan",
-    "alphaProcessing": "BiRefNet RemoveBackground -> InvertMask -> JoinImageWithAlpha; full_front cropped to subject and proportionally fitted to 90% canvas height with bottom-center foot anchor",
+    "alphaProcessing": "BiRefNet RemoveBackground -> InvertMask -> JoinImageWithAlpha; reaction portraits cropped to subject and proportionally fitted to 80% canvas height centered; full_front fitted to 90% canvas height with bottom-center foot anchor",
     "textEncoderType": "qwen_image",
     "denoise": 1.0,
     "referenceWidth": 1024,
@@ -153,6 +153,162 @@
         "id": "04bd1f96-960f-4482-9d4a-09769fdc2649"
       },
       "assetPath": "F:/Cordex_OpenAI/ゲーム製作_タワービル/assets/characters/koharu_rikka/full_front.png"
+    },
+    "reaction_sss": {
+      "promptId": "05c07813-e5cb-481a-a316-4feaef35a27b",
+      "rawOutput": {
+        "filename": "koharu_rikka_coordinator_reaction_sss_v002_raw_00002_.png",
+        "subfolder": "vertical_city\\characters",
+        "type": "output",
+        "metadata": {
+          "kind": "image",
+          "width": 1024,
+          "height": 1024
+        },
+        "id": "54cf4331-c7dc-4f65-b27f-096dd6a67644"
+      },
+      "alphaOutput": {
+        "filename": "koharu_rikka_coordinator_reaction_sss_v002_00002_.png",
+        "subfolder": "vertical_city\\characters",
+        "type": "output",
+        "metadata": {
+          "kind": "image",
+          "width": 1024,
+          "height": 1024
+        },
+        "id": "1871d279-5b1c-4089-b8a0-98945e4a3a1f"
+      },
+      "assetPath": "F:/Cordex_OpenAI/ゲーム製作_タワービル/assets/characters/koharu_rikka/reaction_sss.png"
+    },
+    "reaction_s": {
+      "promptId": "bfe30954-d8d7-4971-853c-78dc7309322e",
+      "rawOutput": {
+        "filename": "koharu_rikka_coordinator_reaction_s_v002_raw_00002_.png",
+        "subfolder": "vertical_city\\characters",
+        "type": "output",
+        "metadata": {
+          "kind": "image",
+          "width": 1024,
+          "height": 1024
+        },
+        "id": "6b381a0f-459c-4541-9e48-3a58f38448b7"
+      },
+      "alphaOutput": {
+        "filename": "koharu_rikka_coordinator_reaction_s_v002_00002_.png",
+        "subfolder": "vertical_city\\characters",
+        "type": "output",
+        "metadata": {
+          "kind": "image",
+          "width": 1024,
+          "height": 1024
+        },
+        "id": "c4606cae-1b60-4618-a58d-f578f679ab75"
+      },
+      "assetPath": "F:/Cordex_OpenAI/ゲーム製作_タワービル/assets/characters/koharu_rikka/reaction_s.png"
+    },
+    "reaction_a": {
+      "promptId": "2659028e-20c3-4642-8837-d006dde00f57",
+      "rawOutput": {
+        "filename": "koharu_rikka_coordinator_reaction_a_v002_raw_00002_.png",
+        "subfolder": "vertical_city\\characters",
+        "type": "output",
+        "metadata": {
+          "kind": "image",
+          "width": 1024,
+          "height": 1024
+        },
+        "id": "d3566d86-069e-4b10-9c8c-d273440ddb2b"
+      },
+      "alphaOutput": {
+        "filename": "koharu_rikka_coordinator_reaction_a_v002_00002_.png",
+        "subfolder": "vertical_city\\characters",
+        "type": "output",
+        "metadata": {
+          "kind": "image",
+          "width": 1024,
+          "height": 1024
+        },
+        "id": "55bcd65e-7059-4c0c-b128-51debfebb989"
+      },
+      "assetPath": "F:/Cordex_OpenAI/ゲーム製作_タワービル/assets/characters/koharu_rikka/reaction_a.png"
+    },
+    "reaction_b": {
+      "promptId": "41a9508a-eda0-4e07-b40c-9fcc09c19fe6",
+      "rawOutput": {
+        "filename": "koharu_rikka_coordinator_reaction_b_v002_raw_00002_.png",
+        "subfolder": "vertical_city\\characters",
+        "type": "output",
+        "metadata": {
+          "kind": "image",
+          "width": 1024,
+          "height": 1024
+        },
+        "id": "ce7e3148-db4e-41c4-aac1-c8a980b48f6d"
+      },
+      "alphaOutput": {
+        "filename": "koharu_rikka_coordinator_reaction_b_v002_00002_.png",
+        "subfolder": "vertical_city\\characters",
+        "type": "output",
+        "metadata": {
+          "kind": "image",
+          "width": 1024,
+          "height": 1024
+        },
+        "id": "a13e9e2c-a539-4ea6-b1ff-dc6cfd41ecca"
+      },
+      "assetPath": "F:/Cordex_OpenAI/ゲーム製作_タワービル/assets/characters/koharu_rikka/reaction_b.png"
+    },
+    "reaction_c": {
+      "promptId": "117334de-3668-4fc6-9f15-c80ae5d2cdab",
+      "rawOutput": {
+        "filename": "koharu_rikka_coordinator_reaction_c_v002_raw_00002_.png",
+        "subfolder": "vertical_city\\characters",
+        "type": "output",
+        "metadata": {
+          "kind": "image",
+          "width": 1024,
+          "height": 1024
+        },
+        "id": "92c927c7-1bc0-4ca6-bcda-1fea7de2957b"
+      },
+      "alphaOutput": {
+        "filename": "koharu_rikka_coordinator_reaction_c_v002_00002_.png",
+        "subfolder": "vertical_city\\characters",
+        "type": "output",
+        "metadata": {
+          "kind": "image",
+          "width": 1024,
+          "height": 1024
+        },
+        "id": "a09a8378-20b7-4bc6-8350-32b9e4574293"
+      },
+      "assetPath": "F:/Cordex_OpenAI/ゲーム製作_タワービル/assets/characters/koharu_rikka/reaction_c.png"
+    },
+    "reaction_f": {
+      "promptId": "bdcfe17e-0ece-4c57-b311-d56fa0a1fa9c",
+      "rawOutput": {
+        "filename": "koharu_rikka_coordinator_reaction_f_v002_raw_00002_.png",
+        "subfolder": "vertical_city\\characters",
+        "type": "output",
+        "metadata": {
+          "kind": "image",
+          "width": 1024,
+          "height": 1024
+        },
+        "id": "a9ecdcf9-c33f-4c97-a3ca-1ab93ef648a5"
+      },
+      "alphaOutput": {
+        "filename": "koharu_rikka_coordinator_reaction_f_v002_00002_.png",
+        "subfolder": "vertical_city\\characters",
+        "type": "output",
+        "metadata": {
+          "kind": "image",
+          "width": 1024,
+          "height": 1024
+        },
+        "id": "5b028d04-413f-41da-9a76-d1c995f03b5f"
+      },
+      "assetPath": "F:/Cordex_OpenAI/ゲーム製作_タワービル/assets/characters/koharu_rikka/reaction_f.png"
     }
   }
 }

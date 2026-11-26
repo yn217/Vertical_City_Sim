@@ -164,21 +164,22 @@ def copy_alpha_output(host: str, image: dict, output_path: Path) -> None:
     temporary_path.replace(output_path)
 
 
-def normalize_full_body_anchor(output_path: Path) -> None:
-    """Fit the cutout with headroom while keeping the feet on the bottom-center anchor."""
+def fit_cutout(output_path: Path, target_height_ratio: float, anchor: str) -> None:
+    """Fit a transparent cutout while preserving proportions and its named vertical anchor."""
     with Image.open(output_path) as source:
         image = source.convert("RGBA")
     bounds = image.getchannel("A").getbbox()
     if bounds is None:
         raise ValueError(f"full-body cutout has no visible pixels: {output_path}")
     subject = image.crop(bounds)
-    target_height = round(image.height * 0.90)
+    target_height = round(image.height * target_height_ratio)
     max_width = round(image.width * 0.92)
     scale = min(target_height / subject.height, max_width / subject.width)
     size = (max(1, round(subject.width * scale)), max(1, round(subject.height * scale)))
     subject = subject.resize(size, Image.Resampling.LANCZOS)
     canvas = Image.new("RGBA", image.size, (0, 0, 0, 0))
-    canvas.alpha_composite(subject, ((image.width - subject.width) // 2, image.height - subject.height))
+    y = image.height - subject.height if anchor == "bottom" else (image.height - subject.height) // 2
+    canvas.alpha_composite(subject, ((image.width - subject.width) // 2, y))
     canvas.save(output_path, format="PNG", optimize=True)
 
 
@@ -220,8 +221,10 @@ def main() -> int:
             return 1
         output_path = args.asset_dir / f"{key}.png"
         copy_alpha_output(args.host, alpha_images[0], output_path)
-        if key == "full_front":
-            normalize_full_body_anchor(output_path)
+        if key.startswith("reaction_"):
+            fit_cutout(output_path, target_height_ratio=0.80, anchor="center")
+        elif key == "full_front":
+            fit_cutout(output_path, target_height_ratio=0.90, anchor="bottom")
         results[key] = {
             "promptId": prompt_id,
             "rawOutput": raw_images[0],
@@ -245,7 +248,7 @@ def main() -> int:
         existing_prompts.update(positive_prompts)
         generation["positivePrompts"] = existing_prompts
         generation["outfit"] = OUTFIT
-        generation["alphaProcessing"] = "BiRefNet RemoveBackground -> InvertMask -> JoinImageWithAlpha; full_front cropped to subject and proportionally fitted to 90% canvas height with bottom-center foot anchor"
+        generation["alphaProcessing"] = "BiRefNet RemoveBackground -> InvertMask -> JoinImageWithAlpha; reaction portraits cropped to subject and proportionally fitted to 80% canvas height centered; full_front fitted to 90% canvas height with bottom-center foot anchor"
         previous_outputs = manifest.get("latestGeneratedOutputs", {})
         if not isinstance(previous_outputs, dict):
             previous_outputs = {}
