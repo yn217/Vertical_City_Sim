@@ -56,4 +56,4 @@ OpenAIの2026-01-01発効Terms of Useは、法令の許す範囲で利用者がO
 
 `character_walk_candidate_v4/build_integration_review.py --candidate-name character_walk_candidate_v6` は選択版を代表5施設へ重ねた25/50/100%縮尺比較、lobby上の8フレームGIF、人物を各室に1人置いた3階×3室のプレビューを作る。画像寸法・ハッシュを `integration_review_manifest.json` に記録する。v4〜v6で床線y=144と足元は一致。25%縮尺は人物の細部が読みにくい。施設画像に前景レイヤーがないため人物遮蔽順は確認できず、GIF/3×3画像もゲーム内動作・論理歩行接続・受入承認の証拠ではない。すべて候補で、runtime未登録。
 
-権利確認（2026-11-26）: Anima/Anima-LLLiteのモデル重みは非商用ライセンスだが、Animaのモデルカードは生成出力の商用利用を認める。TOKYO6の公式ガイドラインは小春六花の非商用二次創作の公開/配布を認め、法人利用やその他の商用利用には別途許諾を求める。使用したKoharuキャラクターLoRAの正確な利用条件は配布元の原本で照合できていない。候補画像の商用採用は未承認とし、モデル重みはリポジトリ/ゲームへ含めない。
+権利確認（2026-11-26）: Anima/Anima-LLLiteのモデル重みは非商用ライセンスだが、Animaのモデルカードは生成出力の商用利用を認める。TOKYO6の公式ガイドラインは小春六花の非商用二次創作の公開/配布を認め、法人利用やその他の商用利用には別途許諾を求める。使用したKoharuキャラクターLoRAはローカルファイルのSHA-256/名称による公開検索で一致元を特定できなかった。第三者ミラーが示すCivitAI 153564はSD 1.5ベースと記載され、Anima用のローカルファイルと同一とは確認できないため、そのライセンスを転用しない。正確な利用条件は未確認。候補画像の商用採用は未承認とし、モデル重みはリポジトリ/ゲームへ含めない。詳細は `assets/characters/koharu_rikka/manifest.json` の `rightsReview.characterLora.sourceVerification` を参照。
