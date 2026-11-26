@@ -1,0 +1,128 @@
+{
+  "id": "koharu_rikka_coordinator",
+  "role": "management_assistant",
+  "version": "v002",
+  "alpha": true,
+  "license": "Prototype use only. Koharu Rikka commercial permission and Koharu LoRA terms remain unresolved; see rightsReview.",
+  "rightsReview": {
+    "status": "prototype_only_pending_character_and_lora_clearance",
+    "baseModel": {
+      "name": "Anima Base v1.0",
+      "license": "CircleStone Labs Non-Commercial License v1.0 applies to the model; the official model card says generated outputs may be used commercially. Do not redistribute or embed model weights.",
+      "source": "https://huggingface.co/circlestone-labs/Anima"
+    },
+    "character": {
+      "name": "Koharu Rikka / 小春六花",
+      "license": "TOKYO6 permits non-commercial individual or doujin derivative works. Corporate or other commercial use requires prior permission.",
+      "source": "https://tokyo6.tokyo/guidelines/",
+      "commercialPermission": "not_obtained"
+    },
+    "characterLora": {
+      "file": "Koharu-Koharu-epoch100.safetensors",
+      "sha256": "d7b8ffe2fb9a19f0a98a566301041e5d81b095138ae744bb6655c5aa1139616d",
+      "license": "unidentified; local safetensors metadata has no model card, author, or license field",
+      "commercialPermission": "not_verified"
+    },
+    "distribution": "Do not treat as cleared for commercial release. Recheck character and LoRA terms before public asset redistribution or commercial use."
+  },
+  "source": "Generated locally with ComfyUI (tools/generate_koharu_assets.py). Character settings follow the reference image metadata; outfit changed to a city-operations uniform.",
+  "referenceImage": "F:/Stable Diffusion/ComfyUI-Windows/ComfyUI_windows_portable/ComfyUI/output/town_game_specs/char_student_reaction_b_v002_00001_.png",
+  "generatedOutputDir": "F:/Stable Diffusion/ComfyUI-Windows/ComfyUI_windows_portable/ComfyUI/output/vertical_city/characters",
+  "variants": [
+    {
+      "file": "reaction_sss.png",
+      "expression": "overjoyed",
+      "useFor": "rank up, milestone CG",
+      "seed": 75100,
+      "pixelWidth": 1024,
+      "pixelHeight": 1024,
+      "anchor": "centered_shoulder_portrait"
+    },
+    {
+      "file": "reaction_s.png",
+      "expression": "very happy",
+      "useFor": "first contract, first profit",
+      "seed": 75101,
+      "pixelWidth": 1024,
+      "pixelHeight": 1024,
+      "anchor": "centered_shoulder_portrait"
+    },
+    {
+      "file": "reaction_a.png",
+      "expression": "satisfied",
+      "useFor": "positive info",
+      "seed": 75102,
+      "pixelWidth": 1024,
+      "pixelHeight": 1024,
+      "anchor": "centered_shoulder_portrait"
+    },
+    {
+      "file": "reaction_b.png",
+      "expression": "calm neutral",
+      "useFor": "default, tutorial",
+      "seed": 75103,
+      "pixelWidth": 1024,
+      "pixelHeight": 1024,
+      "anchor": "centered_shoulder_portrait"
+    },
+    {
+      "file": "reaction_c.png",
+      "expression": "concerned",
+      "useFor": "warnings (congestion, utilities, access)",
+      "seed": 75104,
+      "pixelWidth": 1024,
+      "pixelHeight": 1024,
+      "anchor": "centered_shoulder_portrait"
+    },
+    {
+      "file": "reaction_f.png",
+      "expression": "sad, apologetic",
+      "useFor": "serious alerts (stranded people, tenant left)",
+      "seed": 75105,
+      "pixelWidth": 1024,
+      "pixelHeight": 1024,
+      "anchor": "centered_shoulder_portrait"
+    },
+    {
+      "file": "full_front.png",
+      "expression": "friendly composed smile",
+      "useFor": "title screen, event CG",
+      "seed": 75110,
+      "pixelWidth": 832,
+      "pixelHeight": 1216,
+      "anchor": "feet_bottom_center"
+    }
+  ],
+  "generation": {
+    "baseModel": "Anima-Base-v1.0.safetensors",
+    "characterLora": "Koharu-Koharu-epoch100.safetensors",
+    "characterLoraStrength": 0.8,
+    "styleLora": "anima-style-epoch35-lr5e5.safetensors",
+    "styleLoraStrength": 0.8,
+    "textEncoder": "qwen_3_06b_base.safetensors",
+    "vae": "qwen_image_vae.safetensors",
+    "steps": 24,
+    "cfg": 4.5,
+    "sampler": "euler",
+    "scheduler": "simple",
+    "outfit": "wearing a tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, small plain gold circular building insignia pin, narrow muted teal neck ribbon, professional friendly urban management assistant outfit, clearly not a school uniform, no cardigan",
+    "alphaProcessing": "BiRefNet RemoveBackground -> InvertMask -> JoinImageWithAlpha",
+    "textEncoderType": "qwen_image",
+    "denoise": 1.0,
+    "referenceWidth": 1024,
+    "referenceHeight": 1024,
+    "referenceWorkflow": "reference_workflow.json",
+    "referencePositivePrompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, original fictional student customer, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, pale cream blouse, sage green cropped cardigan, raspberry ribbon at collar, chest-up portrait, medium framing, entire head and both hair buns fully inside frame, visible air above hair, leave at least ten percent blank margin above top of hair, face and shoulders centered, facing viewer, same head size, same face center, same shoulder position, plain white background, clean lineart, soft cel shading, visual novel reaction sprite, calm neutral expression, small polite smile, composed eyes",
+    "negativePrompt": "worst quality, low quality, blurry, photorealistic, 3d render, bad anatomy, extra fingers, missing fingers, extra limbs, duplicate girl, multiple girls, wrong hair color, school uniform, sailor collar, school blazer, cardigan, overalls, dungarees, denim, bib, apron, washed out colors, overexposure, brand logos, text, letters, watermark, signature, detailed background, cropped head, cropped hair, hair cut off by frame, inconsistent camera angle",
+    "positivePrompts": {
+      "reaction_sss": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, original fictional young city building coordinator, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, chest-up portrait, medium framing, entire head and both hair buns fully inside frame, visible air above hair, leave at least ten percent blank margin above top of hair, face and shoulders centered, facing viewer, same head size, same face center, same shoulder position, wearing a tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, small plain gold circular building insignia pin, narrow muted teal neck ribbon, professional friendly urban management assistant outfit, clearly not a school uniform, no cardigan, plain white background, clean lineart, soft cel shading, visual novel reaction sprite, overjoyed, radiant open smile, sparkling eyes, bright lifted brows, delighted reaction",
+      "reaction_s": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, original fictional young city building coordinator, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, chest-up portrait, medium framing, entire head and both hair buns fully inside frame, visible air above hair, leave at least ten percent blank margin above top of hair, face and shoulders centered, facing viewer, same head size, same face center, same shoulder position, wearing a tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, small plain gold circular building insignia pin, narrow muted teal neck ribbon, professional friendly urban management assistant outfit, clearly not a school uniform, no cardigan, plain white background, clean lineart, soft cel shading, visual novel reaction sprite, very happy, broad warm smile, lively eyes, cheerful reaction",
+      "reaction_a": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, original fictional young city building coordinator, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, chest-up portrait, medium framing, entire head and both hair buns fully inside frame, visible air above hair, leave at least ten percent blank margin above top of hair, face and shoulders centered, facing viewer, same head size, same face center, same shoulder position, wearing a tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, small plain gold circular building insignia pin, narrow muted teal neck ribbon, professional friendly urban management assistant outfit, clearly not a school uniform, no cardigan, plain white background, clean lineart, soft cel shading, visual novel reaction sprite, satisfied gentle smile, relaxed eyes, pleased reaction",
+      "reaction_b": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, original fictional young city building coordinator, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, chest-up portrait, medium framing, entire head and both hair buns fully inside frame, visible air above hair, leave at least ten percent blank margin above top of hair, face and shoulders centered, facing viewer, same head size, same face center, same shoulder position, wearing a tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, small plain gold circular building insignia pin, narrow muted teal neck ribbon, professional friendly urban management assistant outfit, clearly not a school uniform, no cardigan, plain white background, clean lineart, soft cel shading, visual novel reaction sprite, calm neutral expression, small polite smile, composed eyes",
+      "reaction_c": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, original fictional young city building coordinator, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, chest-up portrait, medium framing, entire head and both hair buns fully inside frame, visible air above hair, leave at least ten percent blank margin above top of hair, face and shoulders centered, facing viewer, same head size, same face center, same shoulder position, wearing a tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, small plain gold circular building insignia pin, narrow muted teal neck ribbon, professional friendly urban management assistant outfit, clearly not a school uniform, no cardigan, plain white background, clean lineart, soft cel shading, visual novel reaction sprite, slightly disappointed, softened brows, tentative small smile, concerned eyes",
+      "reaction_f": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, original fictional young city building coordinator, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, chest-up portrait, medium framing, entire head and both hair buns fully inside frame, visible air above hair, leave at least ten percent blank margin above top of hair, face and shoulders centered, facing viewer, same head size, same face center, same shoulder position, wearing a tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, small plain gold circular building insignia pin, narrow muted teal neck ribbon, professional friendly urban management assistant outfit, clearly not a school uniform, no cardigan, plain white background, clean lineart, soft cel shading, visual novel reaction sprite, sad but gentle, downcast eyes, subdued mouth, apologetic expression, not angry",
+      "full_front": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, original fictional young city building coordinator, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, wearing a tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, small plain gold circular building insignia pin, narrow muted teal neck ribbon, professional friendly urban management assistant outfit, clearly not a school uniform, no cardigan, full body standing, whole figure from head to shoes inside frame, blank margin above hair and below shoes, facing viewer, standing straight, holding a slim tablet at waist, navy knee-length pencil skirt, dark tights, simple black low heel shoes, friendly composed smile, plain white background, clean lineart, soft cel shading, character standing sprite"
+    }
+  },
+  "notes": "Crowd sprites (A3: office workers/residents/visitors with 6-8 frame walk cycles, 64-80px, fixed foot anchor) are not part of this LoRA portrait set and are not produced yet."
+}

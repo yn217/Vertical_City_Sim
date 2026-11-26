@@ -18,14 +18,22 @@
     "kind": {
       "enum": [
         "BuildFloor",
+        "RemoveFloor",
         "PlaceFacility",
+        "CloseFacility",
+        "OpenFacility",
         "BuildStairs",
         "BuildElevator",
+        "ExtendShaft",
         "SetStops",
         "SetRent",
         "RemoveFacility",
+        "RemoveTransport",
         "SetSpeed",
-        "Pause"
+        "Pause",
+        "ResolveEventChoice",
+        "TutorialProgress",
+        "RunTrafficChallengeTrial"
       ]
     },
     "payload": {

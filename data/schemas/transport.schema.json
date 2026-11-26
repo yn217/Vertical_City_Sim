@@ -3,6 +3,9 @@
   "title": "transport",
   "type": "object",
   "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
     "id": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*$"
@@ -67,6 +70,7 @@
     }
   },
   "required": [
+    "schemaVersion",
     "id",
     "kind",
     "widthCells",

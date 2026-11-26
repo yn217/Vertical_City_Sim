@@ -1,4 +1,5 @@
 {
+  "schemaVersion": 1,
   "id": "elevator_standard",
   "kind": "elevator",
   "widthCells": 2,

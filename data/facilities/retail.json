@@ -1,4 +1,5 @@
 {
+  "schemaVersion": 1,
   "id": "retail",
   "category": "retail",
   "lifecycleKind": "lease",

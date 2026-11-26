@@ -1,0 +1,9 @@
+# Godot editor/import cache
+.godot/
+
+# Local exports and editor backups
+/build/
+/exports/
+*.bak
+__pycache__/
+*.pyc

@@ -1,6 +1,7 @@
 # イベント・シナリオ仕様 v0.1
 ## 1. イベント共通
 イベントは日付・曜日・ランク・施設・状態・乱数条件で発火。EventDefinition(id, trigger, eligibility, weight, cooldownSec, durationSec, effect, notification, cgId?, choices)。EventInstance(id, definitionId, startTime, endTime, targets, state, choice, appliedEffectIds)。開始/終了/中断を明示し、同じ効果の二重適用を防ぐ。乱数は専用シード系列。通知には原因、影響範囲、残り時間、対策、関連施設へのジャンプ。必要時のみ一時停止（設定可能）。
+定義は `data/events/definitions.json`（schemaVersion 1）で管理する。既存の決定的な通知コードを `notificationCode` でイベント開始へ対応付け、任意の `endNotificationCode` は同じ対象の発生中インスタンスを終了する。`daily_weighted` は日次の対象条件・クールダウンを満たすイベントを重み付き抽選し、`activationProbability` で発火有無を決める。期間終了は整数ms時刻で処理する。効果は宣言型 `demand_multiplier` を実装し、対象カテゴリの来客需要へ期間中だけ掛ける。同じ効果を世界状態へ重複加算せず、イベント履歴から有効倍率を求める。イベント欄から選択肢を選び、定義済みの需要倍率を適用する仕組みと選択コストの台帳記録を実装した。選択待ちイベントの開始トーストからイベント欄を開ける。サンプルキャンペーンは地域向け無料広告と費用50万円の大型広告から選べる。他の効果種別、通知に対策候補・関連施設の具体的な誘導を表示する機能は未実装。
 ## 2. イベント例
 |イベント|条件|影響・プレイヤーの判断|段階|
 |---|---|---|---|

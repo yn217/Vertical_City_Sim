@@ -1,0 +1,167 @@
+{
+  "sourceImage": "F:/Stable Diffusion/ComfyUI-Windows/ComfyUI_windows_portable/ComfyUI/output/town_game_specs/char_student_reaction_b_v002_00001_.png",
+  "referenceSize": [
+    1024,
+    1024
+  ],
+  "workflow": {
+    "1": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "Anima-Base-v1.0.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    "2": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "qwen_3_06b_base.safetensors",
+        "type": "qwen_image"
+      }
+    },
+    "3": {
+      "class_type": "LoraLoaderModelOnly",
+      "inputs": {
+        "model": [
+          "1",
+          0
+        ],
+        "lora_name": "Koharu-Koharu-epoch100.safetensors",
+        "strength_model": 0.8
+      }
+    },
+    "4": {
+      "class_type": "LoraLoaderModelOnly",
+      "inputs": {
+        "model": [
+          "3",
+          0
+        ],
+        "lora_name": "anima-style-epoch35-lr5e5.safetensors",
+        "strength_model": 0.8
+      }
+    },
+    "5": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "clip": [
+          "2",
+          0
+        ],
+        "text": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, original fictional student customer, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, pale cream blouse, sage green cropped cardigan, raspberry ribbon at collar, chest-up portrait, medium framing, entire head and both hair buns fully inside frame, visible air above hair, leave at least ten percent blank margin above top of hair, face and shoulders centered, facing viewer, same head size, same face center, same shoulder position, plain white background, clean lineart, soft cel shading, visual novel reaction sprite, calm neutral expression, small polite smile, composed eyes"
+      }
+    },
+    "6": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "clip": [
+          "2",
+          0
+        ],
+        "text": "worst quality, low quality, blurry, photorealistic, 3d render, bad anatomy, extra fingers, missing fingers, extra limbs, duplicate girl, multiple girls, wrong hair color, overalls, dungarees, denim, bib, apron, washed out colors, overexposure, real brand logos, text, letters, watermark, signature, detailed background, cropped head, cropped hair, hair cut off by frame, inconsistent camera angle"
+      }
+    },
+    "7": {
+      "class_type": "EmptySD3LatentImage",
+      "inputs": {
+        "width": 1024,
+        "height": 1024,
+        "batch_size": 1
+      }
+    },
+    "8": {
+      "class_type": "KSampler",
+      "inputs": {
+        "model": [
+          "4",
+          0
+        ],
+        "positive": [
+          "5",
+          0
+        ],
+        "negative": [
+          "6",
+          0
+        ],
+        "latent_image": [
+          "7",
+          0
+        ],
+        "seed": 75103,
+        "steps": 24,
+        "cfg": 4.5,
+        "sampler_name": "euler",
+        "scheduler": "simple",
+        "denoise": 1.0
+      }
+    },
+    "9": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "qwen_image_vae.safetensors"
+      }
+    },
+    "10": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": [
+          "8",
+          0
+        ],
+        "vae": [
+          "9",
+          0
+        ]
+      }
+    },
+    "11": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": [
+          "10",
+          0
+        ],
+        "filename_prefix": "town_game_specs/char_student_reaction_b_v002"
+      }
+    },
+    "12": {
+      "class_type": "LoadBackgroundRemovalModel",
+      "inputs": {
+        "bg_removal_name": "birefnet.safetensors"
+      }
+    },
+    "13": {
+      "class_type": "RemoveBackground",
+      "inputs": {
+        "bg_removal_model": [
+          "12",
+          0
+        ],
+        "image": [
+          "10",
+          0
+        ]
+      }
+    },
+    "14": {
+      "class_type": "MaskToImage",
+      "inputs": {
+        "mask": [
+          "13",
+          0
+        ]
+      }
+    },
+    "15": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": [
+          "14",
+          0
+        ],
+        "filename_prefix": "town_game_specs/char_student_reaction_b_v002_mask"
+      }
+    }
+  }
+}

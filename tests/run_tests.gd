@@ -1,0 +1,532 @@
+extends SceneTree
+## Headless acceptance tests.
+## Run: Godot --headless --path . -s res://tests/run_tests.gd [-- test_name ...]
+
+const Simulation = preload("res://src/simulation/simulation.gd")
+const GameScript = preload("res://src/core/game.gd")
+
+var passed: Array = []
+var failed: Array = []
+var runtime_definitions: Dictionary = {}
+var simulations_to_dispose: Array = []
+
+
+func _init() -> void:
+	var definitions_result: Dictionary = Simulation.load_runtime_definitions()
+	if not str(definitions_result.get("error", "")).is_empty():
+		push_error(str(definitions_result.error))
+		quit(1)
+		return
+	runtime_definitions = definitions_result.document
+	var tests := [
+		"bld_01", "bld_02", "bld_03", "bld_05", "bld_06", "bld_07", "bld_04",
+		"trn_01", "trn_06", "trn_02_07", "trn_04", "trn_05", "trn_10",
+		"eco_03", "eco_04", "eco_05", "agt_01", "eco_01",
+		"sav_01", "sav_02", "det_01", "utl_02", "perf_01", "game_simulation_dispose",
+	]
+	# Optional filter: Godot ... -s res://tests/run_tests.gd -- utl_02 trn_05
+	var only := OS.get_cmdline_user_args()
+	for test_name in tests:
+		if not only.is_empty() and not only.has(test_name):
+			continue
+		var started := Time.get_ticks_msec()
+		call("test_" + test_name)
+		for simulation in simulations_to_dispose:
+			simulation.dispose()
+		simulations_to_dispose.clear()
+		print("  (%s %d ms)" % [test_name, Time.get_ticks_msec() - started])
+	print("")
+	print("PASSED %d / FAILED %d" % [passed.size(), failed.size()])
+	for entry in failed:
+		print("  FAIL ", entry)
+	quit(0 if failed.is_empty() else 1)
+
+
+func check(id: String, condition: bool, detail: String = "") -> void:
+	if condition:
+		passed.append(id)
+		print("PASS %s %s" % [id, detail])
+	else:
+		failed.append("%s %s" % [id, detail])
+		print("FAIL %s %s" % [id, detail])
+
+
+func _track_simulation(simulation):
+	simulations_to_dispose.append(simulation)
+	return simulation
+
+
+func new_sim(overrides: Dictionary = {}):
+	var sim = _track_simulation(Simulation.new())
+	var error: String = sim.setup_from_files("res://data/scenarios/freeplay_normal.json", overrides)
+	assert(error.is_empty(), error)
+	return sim
+
+
+func ok(sim, kind: String, payload: Dictionary) -> Dictionary:
+	var result: Dictionary = sim.submit(kind, payload)
+	if not result.success:
+		push_error("command %s failed: %s" % [kind, result.reasonCode])
+	return result
+
+
+func run_until(sim, predicate: Callable, max_seconds: int) -> bool:
+	for i in max_seconds:
+		if predicate.call():
+			return true
+		sim.step_second()
+	return predicate.call()
+
+
+func finish_construction(sim) -> void:
+	run_until(sim, func() -> bool:
+		for facility in sim.facilities.values():
+			if str(facility.state) == "Constructing":
+				return false
+		for shaft in sim.shafts.values():
+			if str(shaft.lifecycle) == "Constructing":
+				return false
+		for stair in sim.stairs.values():
+			if str(stair.get("lifecycle", "Operating")) == "Constructing":
+				return false
+		return true, 200_000)
+
+
+## Floors 1..top over cells 24..39 plus one general EV at x=30 serving all floors.
+func tower(top: int, elevators: Array = [30]):
+	var sim = new_sim()
+	for f in range(2, top + 1):
+		ok(sim, "BuildFloor", {"floor": f, "xStart": 24, "xEnd": 39})
+	for x in elevators:
+		var stops: Array = []
+		for f in range(1, top + 1):
+			stops.append(f)
+		ok(sim, "BuildElevator", {"x": x, "minFloor": 1, "maxFloor": top, "stops": stops})
+	finish_construction(sim)
+	return sim
+
+
+# ---------------------------------------------------------------- building
+
+func test_bld_01() -> void:
+	var sim = new_sim()
+	var cash: int = sim.cash
+	var next_id: int = sim.next_ids.facility
+	var result: Dictionary = sim.submit("PlaceFacility", {"definitionId": "office", "x": 2, "floor": 1})
+	check("BLD-01", not result.success and result.reasonCode == "NO_SUPPORT" and sim.cash == cash and sim.next_ids.facility == next_id, result.reasonCode)
+
+
+func test_bld_02() -> void:
+	var sim = new_sim()
+	var cash: int = sim.cash
+	var a: Dictionary = sim.submit("BuildFloor", {"floor": 3, "xStart": 24, "xEnd": 30})
+	var b: Dictionary = sim.submit("BuildFloor", {"floor": 1, "xStart": 60, "xEnd": 70})
+	ok(sim, "PlaceFacility", {"definitionId": "office", "x": 24, "floor": 1})
+	var cash_after: int = sim.cash
+	var c: Dictionary = sim.submit("PlaceFacility", {"definitionId": "cafe", "x": 26, "floor": 1})
+	var d: Dictionary = sim.submit("PlaceFacility", {"definitionId": "restaurant", "x": 30, "floor": 1})
+	check("BLD-02", a.reasonCode == "NO_SUPPORT" and b.reasonCode == "OUT_OF_BOUNDS" and c.reasonCode == "OCCUPIED" and d.reasonCode == "RANK_LOCKED" and sim.cash == cash_after and cash_after == cash - 6_000_000, "%s/%s/%s/%s" % [a.reasonCode, b.reasonCode, c.reasonCode, d.reasonCode])
+
+
+func test_bld_03() -> void:
+	var sim = new_sim()
+	var before: int = sim.cash
+	var preview: Dictionary = sim.preview("BuildFloor", {"floor": 2, "xStart": 35, "xEnd": 24})
+	var cash_after_preview: int = sim.cash
+	var result: Dictionary = sim.submit("BuildFloor", {"floor": 2, "xStart": 35, "xEnd": 24})
+	check("BLD-03", preview.ok and int(preview.cost) == 1_200_000 and cash_after_preview == before and result.costYen == 1_200_000 and sim.cash == before - 1_200_000 and int(sim.ledger[-1].amountYen) == -1_200_000 and result.affectedIds.size() == 12)
+
+
+func test_bld_05() -> void:
+	var sim = new_sim()
+	ok(sim, "BuildFloor", {"floor": 2, "xStart": 24, "xEnd": 39})
+	var placed: Dictionary = ok(sim, "PlaceFacility", {"definitionId": "office", "x": 30, "floor": 2})
+	var id: int = placed.affectedIds[0]
+	finish_construction(sim)
+	var blocked: String = sim.facilities[id].state
+	ok(sim, "BuildStairs", {"x": 26, "lowerFloor": 1})
+	finish_construction(sim)
+	var after: String = sim.facilities[id].state
+	check("BLD-05", placed.warnings.has("WARN_ACCESS_MISSING") and blocked == "BlockedAccess" and after == "Vacant", "%s -> %s" % [blocked, after])
+
+
+func test_bld_06() -> void:
+	var sim = new_sim()
+	var stale: int = sim.revision
+	ok(sim, "BuildFloor", {"floor": 1, "xStart": 40, "xEnd": 41})
+	var cash: int = sim.cash
+	var ids: Dictionary = sim.next_ids.duplicate()
+	var ledger_size: int = sim.ledger.size()
+	var result: Dictionary = sim.submit("PlaceFacility", {"definitionId": "office", "x": 24, "floor": 1, "expectedRevision": stale})
+	check("BLD-06", result.reasonCode == "STALE_REVISION" and sim.cash == cash and sim.next_ids == ids and sim.ledger.size() == ledger_size and sim.facilities.is_empty())
+
+
+func test_bld_07() -> void:
+	var sim = new_sim()
+	ok(sim, "BuildFloor", {"floor": -1, "xStart": 24, "xEnd": 39})
+	ok(sim, "BuildStairs", {"x": 30, "lowerFloor": -1})
+	finish_construction(sim)
+	var route: Dictionary = sim.transport.find_route(1, 32.0, -1, 36.0)
+	var floors_seen := {}
+	for leg in route.legs:
+		floors_seen[int(leg.get("floor", leg.get("to", 1)))] = true
+	var stair: Dictionary = sim.stairs.values()[0]
+	var diff: int = absi(Simulation.floor_index(1) - Simulation.floor_index(-1))
+	check("BLD-07", diff == 1 and int(stair.upper) == 1 and route.ok and not floors_seen.has(0) and int(sim.ledger[0].amountYen) == -3_200_000, "diff=%d legs=%d" % [diff, route.legs.size()])
+
+
+func test_bld_04() -> void:
+	var sim = new_sim()
+	ok(sim, "PlaceFacility", {"definitionId": "office", "x": 24, "floor": 1})
+	finish_construction(sim)
+	var office: Dictionary = sim.facilities.values()[0]
+	sim.economy.start_contract(office)
+	var refused: Dictionary = sim.submit("RemoveFacility", {"facilityId": int(office.id)})
+	sim.time_ms = 9 * 3_600_000
+	run_until(sim, func() -> bool: return int(office.present) >= 3, 7200)
+	var people_inside: int = office.present
+	var cash: int = sim.cash
+	var removal: Dictionary = sim.submit("RemoveFacility", {"facilityId": int(office.id), "confirmTermination": true})
+	# Evicted occupants leave at once; the facility is Closing until nobody is inside or using it.
+	var closing: bool = not sim.facilities.has(int(office.id)) or str(sim.facilities[int(office.id)].state) == "Closing"
+	run_until(sim, func() -> bool: return not sim.facilities.has(int(office.id)), 3600)
+	var dangling := 0
+	for person in sim.persons.values():
+		if int(person.workId) == int(office.id) or int(person.targetFacility) == int(office.id):
+			dangling += 1
+	check("BLD-04", refused.reasonCode == "CONTRACT_ACTIVE" and people_inside > 0 and removal.success and closing and sim.cash == cash - 300_000 and not sim.facilities.has(int(office.id)) and dangling == 0 and sim.contracts.is_empty() and sim.validate_invariants().is_empty(), "inside=%d dangling=%d" % [people_inside, dangling])
+
+
+# ---------------------------------------------------------------- transport
+
+func test_trn_01() -> void:
+	var sim = new_sim()
+	ok(sim, "BuildFloor", {"floor": -1, "xStart": 24, "xEnd": 39})
+	ok(sim, "BuildFloor", {"floor": 2, "xStart": 24, "xEnd": 39})
+	ok(sim, "BuildStairs", {"x": 26, "lowerFloor": -1})
+	ok(sim, "BuildStairs", {"x": 37, "lowerFloor": 1})
+	finish_construction(sim)
+	var down: Dictionary = sim.transport.find_route(2, 30.0, -1, 30.0)
+	var stair_floors: Array = []
+	for leg in down.legs:
+		if str(leg.type) == "stair":
+			stair_floors.append([int(leg.from), int(leg.to)])
+	check("TRN-01", down.ok and stair_floors == [[2, 1], [1, -1]], str(stair_floors))
+
+
+func test_trn_06() -> void:
+	var shaft := {"maxSpeed": 2.5, "acceleration": 1.0}
+	var sim = new_sim()
+	var a: int = sim.transport.travel_ms(shaft, 1, 2)
+	var b: int = sim.transport.travel_ms(shaft, 1, 11)
+	var c: int = sim.transport.travel_ms(shaft, 1, -1)
+	check("TRN-06", a == 4000 and b == 18500 and c == 4000, "1F->2F %dms, 1F->11F %dms" % [a, b])
+
+
+func spawn_trace(sim, count: int, from_floor: int, landing_x: float, to_floor: int) -> Array:
+	var ids: Array = []
+	for i in count:
+		var person: Dictionary = sim.agents.spawn("visitor")
+		person["state"] = "Walking"
+		person["floor"] = from_floor
+		person["x"] = landing_x
+		sim.agents.go(person, to_floor, 36.0, "hold")
+		ids.append(int(person.id))
+	return ids
+
+
+func test_trn_02_07() -> void:
+	var sim = tower(6)
+	var ids := spawn_trace(sim, 24, 1, 31.0, 6)
+	var shaft: Dictionary = sim.shafts.values()[0]
+	var first_trip: Array = []
+	var max_load := 0
+	var duplicates := false
+	for i in 1200:
+		sim.step_second()
+		max_load = maxi(max_load, shaft.passengers.size())
+		if first_trip.is_empty() and str(shaft.state) == "Moving" and not shaft.passengers.is_empty():
+			first_trip = shaft.passengers.duplicate()
+		var seen := {}
+		for person_id in shaft.passengers:
+			if seen.has(person_id):
+				duplicates = true
+			seen[person_id] = true
+	var arrived := 0
+	for id in ids:
+		if sim.persons.has(id) and str(sim.persons[id].state) == "Arrived" and int(sim.persons[id].floor) == 6:
+			arrived += 1
+	check("TRN-02", first_trip == ids.slice(0, 12) and max_load <= 12, "first trip %s" % str(first_trip))
+	check("TRN-07", arrived == 24 and not duplicates and sim.persons.size() == 24 and sim.queues.is_empty(), "arrived=%d" % arrived)
+
+
+func test_trn_04() -> void:
+	var sim = tower(3)
+	var office: Dictionary = ok(sim, "PlaceFacility", {"definitionId": "office", "x": 34, "floor": 2})
+	finish_construction(sim)
+	var shaft_id: int = sim.shafts.keys()[0]
+	var result: Dictionary = sim.submit("SetStops", {"shaftId": shaft_id, "stops": [1, 3]})
+	check("TRN-04", result.reasonCode == "WOULD_ISOLATE" and result.affectedIds.has(int(office.affectedIds[0])) and sim.shafts[shaft_id].stops == [1, 2, 3], str(result.affectedIds))
+
+
+func trace_p95(elevators: Array) -> Dictionary:
+	var sim = tower(6, elevators)
+	sim.stats.waitSamples.clear()
+	var ids := spawn_trace(sim, 24, 1, 31.0, 6)
+	run_until(sim, func() -> bool:
+		for id in ids:
+			if str(sim.persons[id].state) != "Arrived":
+				return false
+		return true, 3600)
+	var waits: Array = []
+	for sample in sim.stats.waitSamples:
+		waits.append(int(sample[4]))
+	var arrived := 0
+	for id in ids:
+		if str(sim.persons[id].state) == "Arrived":
+			arrived += 1
+	return {"p95": sim.transport.p95_sec(waits), "arrived": arrived}
+
+
+func test_trn_05() -> void:
+	var one := trace_p95([30])
+	var two := trace_p95([30, 34])
+	check("TRN-05", one.arrived == 24 and two.arrived == 24 and float(two.p95) < float(one.p95), "P95 1EV=%.1fs 2EV=%.1fs" % [one.p95, two.p95])
+
+
+func test_trn_10() -> void:
+	var sim = tower(4)
+	var shaft_id: int = sim.shafts.keys()[0]
+	spawn_trace(sim, 3, 1, 31.0, 4)
+	run_until(sim, func() -> bool: return not sim.shafts[shaft_id].passengers.is_empty() and str(sim.shafts[shaft_id].state) == "Moving", 120)
+	var result: Dictionary = sim.submit("SetStops", {"shaftId": shaft_id, "stops": [1, 4]})
+	var pending_before: Array = sim.shafts[shaft_id].pendingStops.duplicate()
+	run_until(sim, func() -> bool: return sim.shafts[shaft_id].pendingStops.is_empty(), 600)
+	check("TRN-10", result.success and result.get("pending", false) and pending_before == [1, 4] and sim.shafts[shaft_id].stops == [1, 4], str(sim.shafts[shaft_id].stops))
+
+
+# ---------------------------------------------------------------- economy
+
+func test_eco_03() -> void:
+	var sim = new_sim()
+	var cafe: Dictionary = sim.facilities[int(ok(sim, "PlaceFacility", {"definitionId": "cafe", "x": 24, "floor": 1}).affectedIds[0])]
+	sim.building._complete_facility(cafe)
+	cafe["completedAtMs"] = 0
+	for i in 103:
+		sim.economy.record_visit(cafe, 900)
+	sim.time_ms = sim.DAY_MS - 1000
+	sim.step_second()
+	var report: Dictionary = sim.reports[-1]
+	check("ECO-03", int(report.sales) == 92_700 and int(report.variableCost) == -32_445 and int(report.fixedCost) == -60_000 and int(report.operatingProfit) == 255, "sales=%d cost=%d fixed=%d profit=%d" % [report.sales, report.variableCost, report.fixedCost, report.operatingProfit])
+
+
+func test_eco_04() -> void:
+	var sim = new_sim()
+	var cafe: Dictionary = sim.facilities[int(ok(sim, "PlaceFacility", {"definitionId": "cafe", "x": 24, "floor": 1}).affectedIds[0])]
+	sim.time_ms = 12 * 3_600_000
+	sim.building._complete_facility(cafe)
+	sim.time_ms = sim.DAY_MS - 1000
+	sim.step_second()
+	check("ECO-04", int(sim.reports[-1].fixedCost) == -30_000, str(sim.reports[-1].fixedCost))
+
+
+func test_eco_05() -> void:
+	var sim = new_sim({"initialRank": 2})
+	var retail: Dictionary = sim.facilities[int(ok(sim, "PlaceFacility", {"definitionId": "retail", "x": 24, "floor": 1}).affectedIds[0])]
+	finish_construction(sim)
+	sim.economy.start_contract(retail)
+	var cash: int = sim.cash
+	for i in 10:
+		sim.economy.record_visit(retail, 1500)
+	check("ECO-05", sim.cash == cash and int(retail.referenceSales) == 15_000)
+
+
+func test_agt_01() -> void:
+	var sim = new_sim()
+	ok(sim, "BuildFloor", {"floor": 2, "xStart": 24, "xEnd": 39})
+	ok(sim, "BuildStairs", {"x": 26, "lowerFloor": 1})
+	var office: Dictionary = sim.facilities[int(ok(sim, "PlaceFacility", {"definitionId": "office", "x": 30, "floor": 2}).affectedIds[0])]
+	ok(sim, "PlaceFacility", {"definitionId": "cafe", "x": 33, "floor": 1})
+	finish_construction(sim)
+	sim.economy.start_contract(office)
+	var at_work_peak := 0
+	var lunch_sales := false
+	var all_out_evening := false
+	while sim.minute_of_day() < 21 * 60 + 30 and sim.day_number() == 1:
+		sim.step_second()
+		var at_work := 0
+		for person in sim.persons.values():
+			if str(person.state) == "AtWork":
+				at_work += 1
+		at_work_peak = maxi(at_work_peak, at_work)
+		if int(sim.day_report.sales) > 0:
+			lunch_sales = true
+	all_out_evening = true
+	for person in sim.persons.values():
+		if str(person.kind) == "worker" and str(person.state) != "Outside":
+			all_out_evening = false
+	check("AGT-01", at_work_peak == 24 and lunch_sales and all_out_evening, "peak=%d lunchSales=%s out=%s" % [at_work_peak, lunch_sales, all_out_evening])
+
+
+func test_eco_01() -> void:
+	var sim = new_sim()
+	ok(sim, "BuildFloor", {"floor": 2, "xStart": 24, "xEnd": 39})
+	ok(sim, "BuildFloor", {"floor": 3, "xStart": 24, "xEnd": 39})
+	ok(sim, "BuildElevator", {"x": 24, "minFloor": 1, "maxFloor": 3, "stops": [1, 2, 3]})
+	ok(sim, "PlaceFacility", {"definitionId": "office", "x": 30, "floor": 2})
+	ok(sim, "PlaceFacility", {"definitionId": "apartment", "x": 30, "floor": 3})
+	ok(sim, "PlaceFacility", {"definitionId": "cafe", "x": 33, "floor": 1})
+	ok(sim, "PlaceFacility", {"definitionId": "convenience", "x": 27, "floor": 1})
+	sim.advance_seconds(3 * 86_400)
+	var ledger_total := 0
+	var rent := 0
+	for entry in sim.ledger:
+		ledger_total += int(entry.amountYen)
+		if str(entry.category) == "rent":
+			rent += int(entry.amountYen)
+	var rent_reported := 0
+	for report in sim.reports:
+		rent_reported += int(report.rent)
+	check("ECO-01", sim.cash == sim.initial_cash + ledger_total and sim.validate_invariants().is_empty() and sim.reports.size() == 3 and rent == rent_reported, "contracts=%d people=%d rent=%d" % [sim.contracts.size(), sim.persons.size(), rent])
+
+
+# ---------------------------------------------------------------- save / determinism
+
+func round_trip(sim):
+	var text := JSON.stringify(sim.to_dict(), "", true, true)
+	var copy = _track_simulation(Simulation.new())
+	var error: String = copy.load_dict(JSON.parse_string(text), runtime_definitions)
+	return copy if error.is_empty() else error
+
+
+func test_sav_01() -> void:
+	var sim = tower(6)
+	spawn_trace(sim, 20, 1, 31.0, 6)
+	spawn_trace(sim, 4, 3, 31.0, 1)
+	var shaft: Dictionary = sim.shafts.values()[0]
+	run_until(sim, func() -> bool: return str(shaft.state) == "Moving" and not shaft.passengers.is_empty() and not sim.queues.is_empty(), 300)
+	var copy = round_trip(sim)
+	if copy is String:
+		check("SAV-01", false, copy)
+		return
+	var same_now: bool = copy.state_hash() == sim.state_hash()
+	var route_ok: bool = copy.transport.find_route(1, 31.0, 6, 36.0).ok
+	sim.advance_seconds(900)
+	copy.advance_seconds(900)
+	check("SAV-01", same_now and route_ok and copy.state_hash() == sim.state_hash(), "hash@save=%s hash@+900s=%s" % [same_now, copy.state_hash() == sim.state_hash()])
+	check("TRN-09", same_now and copy.shafts.values()[0].passengers == sim.shafts.values()[0].passengers)
+
+
+func test_sav_02() -> void:
+	var sim = tower(3)
+	spawn_trace(sim, 1, 1, 31.0, 3)
+	if not run_until(sim, func() -> bool: return not sim.queues.is_empty(), 120):
+		check("SAV-02 queue fixture", false, "visitor did not reach the elevator queue")
+		return
+	var doc: Dictionary = JSON.parse_string(JSON.stringify(sim.to_dict(), "", true, true))
+	var future := doc.duplicate(true)
+	future["schemaVersion"] = 99
+	var broken := doc.duplicate(true)
+	broken.erase("persons")
+	var cheat := doc.duplicate(true)
+	cheat["cashYen"] = int(cheat.cashYen) + 1
+	var queue_ref := doc.duplicate(true)
+	var queue_key: String = str(queue_ref.queues.keys()[0])
+	var queued_id: int = int(queue_ref.queues[queue_key][0])
+	for person in queue_ref.persons:
+		if int(person.id) == queued_id:
+			person["queueKey"] = "999:1:1"
+			break
+	var hash_before: String = sim.state_hash()
+	var results: Array = []
+	for candidate_doc in [future, broken, cheat, queue_ref]:
+		var candidate = _track_simulation(Simulation.new())
+		results.append(candidate.load_dict(candidate_doc, runtime_definitions))
+	check("SAV-02", results[0] == "SAVE_SCHEMA_UNSUPPORTED" and str(results[1]).begins_with("SAVE_FIELD_MISSING") and results[2] == "INVARIANT_CASH_LEDGER" and results[3] == "INVARIANT_QUEUE_PERSON_REF" and sim.state_hash() == hash_before, str(results))
+	check("SAV-03", sim.state_hash() == hash_before)
+
+
+func test_game_simulation_dispose() -> void:
+	var game = GameScript.new()
+	var first_error: String = game.new_game()
+	var previous = game.sim
+	var second_error: String = game.new_game()
+	var replaced_and_disposed: bool = first_error.is_empty() and second_error.is_empty() and game.sim != previous and previous.building == null and previous.transport == null
+	check("GAME-SIM-DISPOSE", replaced_and_disposed)
+	if game.sim != null:
+		game.sim.dispose()
+		game.sim = null
+	game.free()
+
+
+func scripted_world(chunk: int):
+	var sim = new_sim()
+	ok(sim, "BuildFloor", {"floor": 2, "xStart": 24, "xEnd": 39})
+	ok(sim, "BuildElevator", {"x": 24, "minFloor": 1, "maxFloor": 2, "stops": [1, 2]})
+	var office: int = ok(sim, "PlaceFacility", {"definitionId": "office", "x": 30, "floor": 2}).affectedIds[0]
+	ok(sim, "PlaceFacility", {"definitionId": "cafe", "x": 33, "floor": 1})
+	sim.advance_seconds(7200)
+	sim.economy.start_contract(sim.facilities[office])
+	var remaining := 86_400
+	while remaining > 0:
+		var n := mini(chunk, remaining)
+		sim.advance_seconds(n)
+		remaining -= n
+	return sim
+
+
+func test_det_01() -> void:
+	var a = scripted_world(1)
+	var b = scripted_world(480)
+	check("DET-01", a.state_hash() == b.state_hash() and a.persons.size() > 0, "persons=%d" % a.persons.size())
+
+
+func test_utl_02() -> void:
+	# Spec: life-safety/transport/utility load has top priority, so the water plant is only
+	# under-supplied when that priority tier alone exceeds supply. 9 EVs (90 kW) + water (5 kW)
+	# against the 50 kW base grid -> water plant power rate ~0.53, and water capacity follows it
+	# (power -> water, no circular solve).
+	var sim = new_sim()
+	ok(sim, "BuildFloor", {"floor": 1, "xStart": 4, "xEnd": 23})
+	ok(sim, "BuildFloor", {"floor": 2, "xStart": 4, "xEnd": 39})
+	ok(sim, "PlaceFacility", {"definitionId": "water", "x": 4, "floor": 1})
+	for i in range(9):
+		ok(sim, "BuildElevator", {"x": 8 + i * 3, "minFloor": 1, "maxFloor": 2, "stops": [1, 2]})
+	finish_construction(sim)
+	sim.economy.evaluate_utilities()
+	var u: Dictionary = sim.utility
+	var water_id := -1
+	for facility in sim.facilities.values():
+		if str(facility.definitionId) == "water":
+			water_id = int(facility.id)
+	var plant_rate := float(u.powerRates.get(water_id, 1.0))
+	var expected_water := 20.0 + 100.0 * plant_rate
+	check("UTL-02", plant_rate < 0.6 and plant_rate > 0.45 and absf(float(u.waterSupply) - expected_water) < 0.001, "plantPowerRate=%.3f water=%.1f" % [plant_rate, u.waterSupply])
+
+
+func test_perf_01() -> void:
+	var sim = new_sim({"sandbox": true, "floorLimits": {"minimum": -3, "maximum": 25}})
+	ok(sim, "BuildFloor", {"floor": 1, "xStart": 0, "xEnd": 23})
+	ok(sim, "BuildFloor", {"floor": 1, "xStart": 40, "xEnd": 63})
+	for f in range(2, 26):
+		ok(sim, "BuildFloor", {"floor": f, "xStart": 0, "xEnd": 63})
+	for x in [10, 30, 50]:
+		var stops: Array = []
+		for f in range(1, 26):
+			stops.append(f)
+		ok(sim, "BuildElevator", {"x": x, "minFloor": 1, "maxFloor": 25, "stops": stops})
+	var offices: Array = []
+	for f in range(2, 26):
+		for x in [2, 13, 22, 33, 42, 53]:
+			if offices.size() < 42:
+				offices.append(ok(sim, "PlaceFacility", {"definitionId": "office", "x": x, "floor": f}).affectedIds[0])
+	finish_construction(sim)
+	for id in offices:
+		sim.economy.start_contract(sim.facilities[id])
+	run_until(sim, func() -> bool: return sim.day_number() == 2 and sim.minute_of_day() >= 450, 200_000)
+	var started := Time.get_ticks_usec()
+	sim.advance_seconds(2 * 3600)
+	var usec := float(Time.get_ticks_usec() - started) / 7200.0
+	var inside: int = sim.people_in_building()
+	var info: Dictionary = sim.transport.shaft_stats(sim.shafts.keys()[0])
+	check("PERF-01", sim.persons.size() >= 1000 and sim.validate_invariants().is_empty(), "people=%d inside=%d avg step=%.0fus (8x needs <=2083us) EV1 p95=%.0fs" % [sim.persons.size(), inside, usec, info.p95Sec])

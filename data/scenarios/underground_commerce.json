@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "underground_commerce",
+  "mode": "freeplay",
+  "name": "地下商業ビル",
+  "seed": 580217,
+  "width": 64,
+  "aboveGroundLimit": 25,
+  "basementLimit": 3,
+  "initialRank": 1,
+  "initialCashYen": 100000000,
+  "startMinute": 360,
+  "initialFloorSpans": [
+    { "floor": -1, "xStart": 24, "length": 16 },
+    { "floor": 1, "xStart": 24, "length": 16 }
+  ],
+  "entry": { "floor": 1, "xCell": 32 },
+  "basePowerKw": 50,
+  "baseWaterUnitsPerDay": 20,
+  "regionDemand": 80,
+  "flags": { "unlimitedCash": false, "allUnlocked": false, "disasters": false, "logistics": false }
+}

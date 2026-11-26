@@ -1,6 +1,6 @@
 # データ・API・テスト契約 v0.2
 ## 1. ファイル・定義
-data/facilities/*.json, data/transport/*.json, data/scenarios/*.json, data/events/*.json, data/localization/ja.json。定義ファイルは schemaVersion を持つ。施設IDは英小文字snake_case、重複禁止。読み込み順の差でID採番・シミュレーション結果を変えない。価格は円、時間ms（営業時間のみ分単位0..1440）、座標は整数セル、電力kW、水容量単位/日。浮動小数は計算内部に限定、状態ハッシュ用の正規化で丸め規則を固定。
+data/facilities/*.json, data/transport/*.json, data/scenarios/*.json, data/events/*.json, data/localization/<locale>.json。各定義は schemaVersion を持つ。ロケール表は schemaVersion, locale, messages（原文文字列から訳文文字列への対応）を持ち、未訳キーは原文表示とする。施設IDは英小文字snake_case、重複禁止。読み込み順の差でID採番・シミュレーション結果を変えない。価格は円、時間ms（営業時間のみ分単位0..1440）、座標は整数セル、電力kW、水容量単位/日。浮動小数は計算内部に限定、状態ハッシュ用の正規化で丸め規則を固定。
 FacilityDefinition: id, category, lifecycleKind, widthCells, heightFloors, entrances[], buildCostYen, buildDurationMs, fixedCostYenPerDay, contractCapacity, visitorCapacity, openingIntervals[], baseRentYenPerDay, ticketPriceYen, serviceDurationMs, variableCostRate, powerKw, waterUnitsPerDay, noiseEmission, noiseTolerance, unlockRank, assetId。該当しない値は0、営業時間終日は[0,1440)。entrances は xOffsetCells（0..widthCells）と floorOffset（下端階基準0..heightFloors-1）。画像manifestとの変換時は上下基準の差を明示する。
 ## 2. システム境界
 WorldState/Clockは正規状態。建築、人物、交通、経営、設備、イベントは決定的更新。Rendererは Snapshot を読み取るだけ。UI→CommandBus.submit(command)→CommandResult。Previewは read-only。施設状態・会計・経路をUIから直接変更しない。

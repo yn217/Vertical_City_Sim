@@ -1,4 +1,5 @@
 {
+  "schemaVersion": 1,
   "id": "lobby",
   "category": "public",
   "lifecycleKind": "public",

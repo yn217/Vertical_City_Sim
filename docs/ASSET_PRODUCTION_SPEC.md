@@ -17,7 +17,9 @@ A0〜A2の代表画像を先に作り、3×3接続検査と縮小表示確認後
 ```
 実ファイル作成時に source/license を確定。TBDは公開ビルド不可。ゲームの施設定義と assetId を一致。入口xは例であり個別画像と同時に確定する。
 ## 画像検査
-自動: 解像度・RGBA・透明境界・必須レイヤー・manifest参照・足アンカー範囲・ID重複。目視: 床線連続、壁境界、人物足浮き、出入口が家具で塞がれない、パース・照明・画風統一。確認画像は100%・50%・25%・遠景。基準色は代表アセット完成後に確定。
+自動: 解像度・RGBA・必須レイヤー・manifest参照・寸法/入口/床アンカー整合・ID重複。目視: 透明境界の白縁、床線連続、壁境界、人物足浮き、出入口が家具で塞がれない、パース・照明・画風統一。確認画像は100%・50%・25%・遠景。基準色は代表アセット完成後に確定。
+施設manifestとカタログ定義、画像ファイルの寸法/形式/色モードを照合し、キャラクターmanifestの画像寸法・透明画素・中央/足元アンカーを確認するには `python tools/validate_facility_assets.py` を実行する。Pillowは `python -m pip install -r tools/requirements.txt` で導入する。全施設の画像登録を配布ゲートとして確認する場合は `--require-all-catalog-assets` を付ける。
+管理キャラクター生成は `tools/generate_koharu_assets.py` を使用する。参照PNGのComfyUI `prompt` メタデータから抽出した `assets/characters/koharu_rikka/reference_workflow.json` を読み、モデル/LoRA/サンプラー設定を使って服装変更後の画像を生成し、透過出力を同じmanifestの画像として配置する。正負プロンプト、設定、ComfyUI出力名をmanifestへ記録する。
 ## 生成プロンプトの共通条件
 front-facing orthographic architectural cutaway, straight horizontal floor, consistent vertical walls, miniature detailed interior, no perspective convergence, no people, no text, no logos, same floor baseline and scale as reference. 個別施設の家具と営業内容のみ変更。生成結果は寸法・アルファ・接続を検査し加工、未加工生成画像の直接採用を避ける。
 ## 性能

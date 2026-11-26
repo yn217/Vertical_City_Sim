@@ -1,4 +1,5 @@
 {
+  "schemaVersion": 1,
   "id": "security",
   "category": "service",
   "lifecycleKind": "utility",
