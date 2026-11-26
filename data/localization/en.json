@@ -527,6 +527,15 @@
     "飲食カテゴリから店を選んで、床の上に置いてください。": "Pick a shop from the Food category and place it on a floor.",
     "建てたい階で左ドラッグすると床ができます。右クリックで取消。": "Left-drag on the storey you want to build. Right-click to cancel.",
     "%s: 床の上をクリックして配置します。右クリックで取消。": "%s: click a floor to place it. Right-click to cancel.",
-    "下の階の床の上をクリックすると、上の階とつながります。": "Click the lower floor to connect it with the floor above."
+    "下の階の床の上をクリックすると、上の階とつながります。": "Click the lower floor to connect it with the floor above.",
+    "タワー経営シミュレーション": "Tower Management Simulation",
+    "前日利益": "Prev. day profit",
+    "ドラッグで範囲指定": "Drag to set range",
+    "いま何をすればいい？": "What should I do now?",
+    "スキップ": "Skip",
+    "ガイドを終了する": "End guide",
+    "チュートリアル %d/%d": "Tutorial %d/%d",
+    "チュートリアル完了": "Tutorial complete",
+    "サービス": "Service"
   }
 }

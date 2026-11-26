@@ -86,17 +86,25 @@ static func build() -> Theme:
 	return theme
 
 
-## A chip with a small muted caption above a value, as in the HUD ("資金 / ¥100,000,000").
-static func hud_chip(caption: String, value_label: Label) -> PanelContainer:
+## A chip with an optional line icon and a small muted caption above a value ("資金 / ¥100,000,000").
+static func hud_chip(caption: String, value_label: Label, icon: String = "") -> PanelContainer:
 	var chip := PanelContainer.new()
-	chip.add_theme_stylebox_override("panel", box(Color(PANEL, 0.92), BORDER, 8, 1, 10))
+	chip.add_theme_stylebox_override("panel", box(Color(0.06, 0.11, 0.21, 0.92), Color(BORDER, 0.9), 8, 1, 7))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	if not icon.is_empty():
+		var glyph: Control = load("res://src/ui/icons.gd").new(icon, GOLD, 20.0)
+		glyph.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(glyph)
 	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation", 0)
+	stack.add_theme_constant_override("separation", -2)
 	var caption_label := Label.new()
 	caption_label.text = Locale.translate_text(caption)
 	caption_label.add_theme_font_size_override("font_size", 14)
 	caption_label.add_theme_color_override("font_color", MUTED)
 	stack.add_child(caption_label)
+	value_label.add_theme_font_size_override("font_size", 16)
 	stack.add_child(value_label)
-	chip.add_child(stack)
+	row.add_child(stack)
+	chip.add_child(row)
 	return chip

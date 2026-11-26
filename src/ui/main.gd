@@ -1,6 +1,7 @@
 extends Control
 
 const UiTheme := preload("res://src/ui/ui_theme.gd")
+const Icons := preload("res://src/ui/icons.gd")
 
 const TUTORIAL_STEPS: Array[Dictionary] = [
 	{"id": "T01", "title": "2Fに連続16セルの床を作る", "help": "床ツールで2Fの空き位置をドラッグします。床を置くセルは支持条件を満たす必要があります。"},
@@ -121,6 +122,7 @@ var _load_dialog: ConfirmationDialog
 var _load_dialog_resume_speed: int = 0
 var _tutorial_window: Window
 var _guide_panel: PanelContainer
+var _hint_panel: PanelContainer
 var _build_bar: PanelContainer
 var _advanced_tools: VBoxContainer
 var _advanced_toggle: Button
@@ -170,6 +172,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if Game.sim == null:
 		return
+	if is_instance_valid(_guide_panel) and _guide_panel.visible and not _guide_panel.current_callout.is_empty() and is_instance_valid(_world_view):
+		_world_view.queue_redraw()
 	_collect_notification_toasts()
 	if is_instance_valid(_toast_panel):
 		if _toast_panel.visible:
@@ -710,40 +714,60 @@ func _auto_fit_panels() -> void:
 
 
 func _build_ui() -> void:
+	var holder := Control.new()
+	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(holder)
+	_game_root = holder
+	var backdrop := TextureRect.new()
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	if ResourceLoader.exists("res://assets/ui/title/background.png"):
+		backdrop.texture = load("res://assets/ui/title/background.png")
+	backdrop.modulate = Color(0.42, 0.48, 0.66)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(backdrop)
 	var root := VBoxContainer.new()
-	_game_root = root
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_theme_constant_override("separation", 0)
-	add_child(root)
+	holder.add_child(root)
 	_build_notification_toast()
 	# UI-02: a flow container wraps the header onto a second line at 1280x720 / UI scale 125-150 %
 	# instead of pushing the speed buttons off-screen.
 	var header := HFlowContainer.new()
-	header.custom_minimum_size.y = 56
-	header.add_theme_constant_override("h_separation", 18)
+	header.custom_minimum_size.y = 60
+	header.add_theme_constant_override("h_separation", 6)
 	header.add_theme_constant_override("v_separation", 4)
-	style_panel(header, UiTheme.BACKGROUND)
-	root.add_child(header)
+	var header_style := UiTheme.box(Color(0.03, 0.06, 0.13, 0.9), Color(UiTheme.GOLD, 0.35), 0, 1, 8)
+	header_style.border_width_top = 0
+	header_style.border_width_left = 0
+	header_style.border_width_right = 0
+	header.add_theme_stylebox_override("panel", header_style)
+	var header_panel := PanelContainer.new()
+	header_panel.add_theme_stylebox_override("panel", header_style)
+	header_panel.add_child(header)
+	root.add_child(header_panel)
+	header.add_child(_logo_block())
 	_clock_label = make_label("Day 1 平日 06:00", 20)
 	_cash_label = make_label("¥100,000,000", 18)
 	_profit_label = make_label("日次利益 —", 15)
 	_population_label = make_label("人口 0 / 館内 0", 15)
 	_rank_label = make_label("RANK 1", 15)
-	header.add_child(UiTheme.hud_chip("日時", _clock_label))
-	header.add_child(UiTheme.hud_chip("資金", _cash_label))
-	header.add_child(UiTheme.hud_chip("前日の利益", _profit_label))
-	header.add_child(UiTheme.hud_chip("人口", _population_label))
-	header.add_child(UiTheme.hud_chip("ランク", _rank_label))
+	header.add_child(UiTheme.hud_chip("日時", _clock_label, "calendar"))
+	header.add_child(UiTheme.hud_chip("資金", _cash_label, "coins"))
+	header.add_child(UiTheme.hud_chip("前日利益", _profit_label, "chart"))
+	header.add_child(UiTheme.hud_chip("人口", _population_label, "people"))
+	header.add_child(UiTheme.hud_chip("ランク", _rank_label, "star"))
 	_left_panel_toggle = Button.new()
-	_left_panel_toggle.text = "建設を隠す"
 	_left_panel_toggle.tooltip_text = "建設パネルを折りたたむ"
-	_left_panel_toggle.custom_minimum_size.y = 40
+	_left_panel_toggle.custom_minimum_size = Vector2(40, 40)
+	_left_panel_toggle.add_child(_panel_toggle_icon("left"))
 	_left_panel_toggle.pressed.connect(_toggle_left_panel)
 	header.add_child(_left_panel_toggle)
 	_right_panel_toggle = Button.new()
-	_right_panel_toggle.text = "状況を隠す"
 	_right_panel_toggle.tooltip_text = "状況パネルを折りたたむ"
-	_right_panel_toggle.custom_minimum_size.y = 40
+	_right_panel_toggle.custom_minimum_size = Vector2(40, 40)
+	_right_panel_toggle.add_child(_panel_toggle_icon("right"))
 	_right_panel_toggle.pressed.connect(_toggle_right_panel)
 	header.add_child(_right_panel_toggle)
 	var spacer := Control.new()
@@ -752,8 +776,10 @@ func _build_ui() -> void:
 	for value in Game.SPEEDS:
 		var button := Button.new()
 		button.text = "停止" if value == 0 else "%d×" % value
-		button.custom_minimum_size = Vector2(44, 40)  # main controls >= 40 px (SCREEN_FLOW_SPEC 5)
+		button.custom_minimum_size = Vector2(40, 40)  # main controls >= 40 px (SCREEN_FLOW_SPEC 5)
 		button.toggle_mode = true
+		button.add_theme_stylebox_override("pressed", UiTheme.box(Color("#155f80"), Color("#80D9FF"), 8, 2, 10))
+		button.add_theme_stylebox_override("hover_pressed", UiTheme.box(Color("#1a6f94"), Color("#80D9FF"), 8, 2, 10))
 		button.pressed.connect(func() -> void: Game.submit_command("SetSpeed", {"speed": value}))
 		header.add_child(button)
 		_speed_buttons[value] = button
@@ -761,16 +787,16 @@ func _build_ui() -> void:
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(body)
 	_left_panel_scroll = ScrollContainer.new()
-	_left_panel_scroll.custom_minimum_size.x = 230
+	_left_panel_scroll.custom_minimum_size.x = 300
 	# Content must fit the panel width; otherwise long help text widens the VBox and centred button
 	# labels scroll out of view (UI-02).
 	_left_panel_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_left_panel_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(_left_panel_scroll)
 	var left_panel := VBoxContainer.new()
-	left_panel.custom_minimum_size.x = 230
+	left_panel.custom_minimum_size.x = 300
 	left_panel.add_theme_constant_override("separation", 8)
-	style_panel(left_panel, Color("#172438"))
+	left_panel.add_theme_stylebox_override("panel", UiTheme.box(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 0, 8))
 	_left_panel_scroll.add_child(left_panel)
 	_guide_panel = load("res://src/ui/guide_panel.gd").new()
 	_guide_panel.try_requested.connect(_on_guide_try)
@@ -845,14 +871,24 @@ func _build_ui() -> void:
 	_world_view.gui_input.connect(_on_world_input)
 	body.add_child(_world_view)
 	_right_panel_scroll = ScrollContainer.new()
-	_right_panel_scroll.custom_minimum_size.x = 270
+	_right_panel_scroll.custom_minimum_size.x = 310
 	_right_panel_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(_right_panel_scroll)
 	var right_panel := VBoxContainer.new()
-	right_panel.custom_minimum_size.x = 270
+	right_panel.custom_minimum_size.x = 310
 	right_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	style_panel(right_panel, Color("#172438"))
+	right_panel.add_theme_constant_override("separation", 8)
 	_right_panel_scroll.add_child(right_panel)
+	_hint_panel = load("res://src/ui/hint_panel.gd").new()
+	_hint_panel.visible = false
+	right_panel.add_child(_hint_panel)
+	var status_box := PanelContainer.new()
+	status_box.add_theme_stylebox_override("panel", UiTheme.box(Color(0.06, 0.11, 0.21, 0.85), Color(UiTheme.BORDER, 0.9), 14, 1, 12))
+	right_panel.add_child(status_box)
+	var status_column := VBoxContainer.new()
+	status_column.add_theme_constant_override("separation", 6)
+	status_box.add_child(status_column)
+	right_panel = status_column
 	right_panel.add_child(make_label("都市の状況", 18))
 	_status_label = make_label("床・施設を建設して都市を作りましょう。", 14)
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -883,22 +919,20 @@ func _build_ui() -> void:
 	_build_bar = load("res://src/ui/build_bar.gd").new()
 	_build_bar.pick.connect(_on_build_pick)
 	root.add_child(_build_bar)
-	var footer: HBoxContainer = _build_bar.nav
-	_add_action(footer, "経営", func() -> void: _open_management_tab(0))
-	_add_action(footer, "交通", _open_elevator_editor)
-	_add_action(footer, "設備", func() -> void: _open_management_tab(1))
-	_add_action(footer, "分析", func() -> void: _open_management_tab(3))
-	_add_action(footer, "イベント", func() -> void: _open_management_tab(5))
-	_add_action(footer, "遊び方", _open_help)
-	_add_action(footer, "設定", _open_settings)
-	_add_action(footer, "終了", _confirm_exit)
+	_build_bar.add_nav("経営", "chart", func() -> void: _open_management_tab(0))
+	_build_bar.add_nav("交通", "elevator", _open_elevator_editor)
+	_build_bar.add_nav("分析", "eye", func() -> void: _open_management_tab(3))
+	_build_bar.add_nav("イベント", "star", func() -> void: _open_management_tab(5))
+	_build_bar.add_nav("遊び方", "book", _open_help)
+	_build_bar.add_nav("設定", "gear", _open_settings)
+	_build_bar.add_nav("終了", "power", _confirm_exit)
 
 
 func _toggle_left_panel() -> void:
 	if not is_instance_valid(_left_panel_scroll):
 		return
 	_left_panel_scroll.visible = not _left_panel_scroll.visible
-	_left_panel_toggle.text = "建設を隠す" if _left_panel_scroll.visible else "建設を表示"
+	_left_panel_toggle.modulate = Color.WHITE if _left_panel_scroll.visible else Color(1, 1, 1, 0.5)
 	_left_panel_toggle.tooltip_text = "建設パネルを折りたたむ" if _left_panel_scroll.visible else "建設パネルを展開する"
 
 
@@ -906,7 +940,7 @@ func _toggle_right_panel() -> void:
 	if not is_instance_valid(_right_panel_scroll):
 		return
 	_right_panel_scroll.visible = not _right_panel_scroll.visible
-	_right_panel_toggle.text = "状況を隠す" if _right_panel_scroll.visible else "状況を表示"
+	_right_panel_toggle.modulate = Color.WHITE if _right_panel_scroll.visible else Color(1, 1, 1, 0.5)
 	_right_panel_toggle.tooltip_text = "状況パネルを折りたたむ" if _right_panel_scroll.visible else "状況パネルを展開する"
 
 
@@ -3024,6 +3058,7 @@ func _draw_world() -> void:
 	var caption_color := Color("#526a79").lerp(Color("#d7e5f3"), night_amount * 0.9)
 	_world_view.draw_string(ThemeDB.fallback_font, Vector2(20.0, 28.0), "正面断面 / 1セル=4m", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, caption_color)
 	_draw_floor_labels()
+	_draw_guide_callout()
 	_world_view.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -3437,9 +3472,14 @@ func _refresh_guide() -> void:
 	var enabled := bool(progress.get("enabled", false))
 	_guide_panel.visible = enabled
 	if not enabled:
+		if is_instance_valid(_hint_panel):
+			_hint_panel.visible = false
 		return
 	_update_tutorial_world_steps(progress)
 	_guide_panel.refresh(TUTORIAL_STEPS, Game.tutorial_progress())
+	if is_instance_valid(_hint_panel):
+		_hint_panel.visible = not _guide_panel.current_hints.is_empty()
+		_hint_panel.show_hints(_guide_panel.current_hints)
 
 
 ## "やってみる": prepare the tool, floor and camera for the current step. Completion is still judged
@@ -3629,3 +3669,117 @@ func _draw_floor_labels() -> void:
 		var active := floor_number == target
 		_world_view.draw_rect(chip, Color("#42b9e8") if active else Color(0.06, 0.1, 0.17, 0.78))
 		_world_view.draw_string(ThemeDB.fallback_font, Vector2(6.0, y + 6.0), label, HORIZONTAL_ALIGNMENT_CENTER, 44.0, 16, Color.WHITE)
+
+
+func _logo_block() -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.add_child(Icons.new("skyline", UiTheme.GOLD, 40.0))
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", -4)
+	stack.alignment = BoxContainer.ALIGNMENT_CENTER
+	var title := Label.new()
+	title.text = "VERTICAL CITY SIM"
+	title.add_theme_font_override("font", load("res://src/ui/title_screen.gd").serif_font())
+	title.add_theme_font_size_override("font_size", 18)
+	title.add_theme_color_override("font_color", Color("#F4D58D"))
+	stack.add_child(title)
+	var subtitle := Label.new()
+	subtitle.text = Locale.translate_text("タワー経営シミュレーション")
+	subtitle.add_theme_font_size_override("font_size", 14)
+	subtitle.add_theme_color_override("font_color", Color("#C9D8E6"))
+	stack.add_child(subtitle)
+	row.add_child(stack)
+	return row
+
+
+## World overlay for the current guide step: highlighted target cells, a callout bubble and, for
+## drag steps, an animated arrow along the drag path. Drawn in screen space for crisp text.
+func _draw_guide_callout() -> void:
+	if not is_instance_valid(_guide_panel) or not _guide_panel.visible:
+		return
+	var callout: Dictionary = _guide_panel.current_callout
+	if callout.is_empty() or Game.sim == null:
+		return
+	_world_view.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var center_x := _world_view.size.x / 2.0
+	var floor_number := int(callout.floor)
+	var line := _floor_base_line(floor_number)
+	var to_screen := func(world: Vector2) -> Vector2: return world * _camera_zoom + _camera_offset
+	var left_world := center_x + (float(callout.from) - 32.0) * 24.0
+	var right_world := center_x + (float(callout.to) - 32.0 + 1.0) * 24.0
+	var top_left: Vector2 = to_screen.call(Vector2(left_world, line - 64.0))
+	var bottom_right: Vector2 = to_screen.call(Vector2(right_world, line))
+	var band := Rect2(top_left, bottom_right - top_left)
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 260.0)
+	_world_view.draw_rect(band, Color(0.26, 0.73, 0.91, 0.16 + 0.1 * pulse))
+	var cell_w := 24.0 * _camera_zoom
+	var x := band.position.x + cell_w
+	while x < band.end.x - 1.0:
+		_world_view.draw_line(Vector2(x, band.position.y + 4.0), Vector2(x, band.end.y - 4.0), Color(0.6, 0.9, 1.0, 0.25), 1.0)
+		x += cell_w
+	_draw_dashed_rect(band, Color(0.62, 0.92, 1.0, 0.9), 2.0)
+	var bubble_text := Locale.translate_text(str(callout.text))
+	var font := ThemeDB.fallback_font
+	var text_size := font.get_string_size(bubble_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18)
+	var bubble_size := Vector2(text_size.x + 64.0, 46.0)
+	var arrow_top := band.position.y - 18.0 - 46.0 * 0.0
+	var bubble_pos := Vector2(band.get_center().x - bubble_size.x / 2.0, band.position.y - bubble_size.y - 46.0)
+	bubble_pos.x = clampf(bubble_pos.x, 56.0, _world_view.size.x - bubble_size.x - 8.0)
+	bubble_pos.y = maxf(bubble_pos.y, 6.0)
+	if bool(callout.get("drag", false)):
+		var start := Vector2(band.position.x + cell_w * 0.5, band.get_center().y)
+		var finish := Vector2(band.end.x - cell_w * 0.5, band.get_center().y)
+		var control := Vector2((start.x + finish.x) / 2.0, band.position.y - 40.0)
+		var points := PackedVector2Array()
+		for i in 25:
+			var tt := i / 24.0
+			points.append(start.lerp(control, tt).lerp(control.lerp(finish, tt), tt))
+		_world_view.draw_polyline(points, Color("#F2C96B"), 3.0, true)
+		var tail := points[points.size() - 2]
+		var direction := (finish - tail).normalized()
+		var normal := Vector2(-direction.y, direction.x)
+		_world_view.draw_colored_polygon(PackedVector2Array([finish + direction * 4.0, finish - direction * 12.0 + normal * 7.0, finish - direction * 12.0 - normal * 7.0]), Color("#F2C96B"))
+		_world_view.draw_circle(start, 7.0, Color("#F2C96B"))
+		_world_view.draw_circle(start, 4.0, Color("#fff6dc"))
+		var phase := fmod(Time.get_ticks_msec() / 1400.0, 1.0)
+		var moving: Vector2 = start.lerp(control, phase).lerp(control.lerp(finish, phase), phase)
+		_world_view.draw_circle(moving, 6.0, Color(1, 1, 1, 0.9))
+	else:
+		var target := Vector2(band.get_center().x, band.position.y - 4.0)
+		_world_view.draw_colored_polygon(PackedVector2Array([target, target + Vector2(-9, -14 - 6 * pulse), target + Vector2(9, -14 - 6 * pulse)]), Color("#F2C96B"))
+	var bubble := Rect2(bubble_pos, bubble_size)
+	var bubble_style := UiTheme.box(Color(0.05, 0.1, 0.2, 0.95), Color("#F2C96B"), 12, 2, 0)
+	bubble_style.shadow_color = Color(1.0, 0.8, 0.35, 0.3)
+	bubble_style.shadow_size = 6
+	_world_view.draw_style_box(bubble_style, bubble)
+	var tip := Vector2(clampf(band.get_center().x, bubble.position.x + 16.0, bubble.end.x - 16.0), bubble.end.y)
+	_world_view.draw_colored_polygon(PackedVector2Array([tip + Vector2(-9, -1), tip + Vector2(9, -1), tip + Vector2(0, 11)]), Color("#F2C96B"))
+	Icons.paint(_world_view, "mouse", Rect2(bubble.position + Vector2(12, 9), Vector2(28, 28)), Color.WHITE, 2.0)
+	_world_view.draw_string(font, bubble.position + Vector2(48, 30), bubble_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE)
+
+
+func _draw_dashed_rect(rect: Rect2, color: Color, width: float) -> void:
+	var corners := [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]
+	for i in 4:
+		var a: Vector2 = corners[i]
+		var b: Vector2 = corners[(i + 1) % 4]
+		var length := a.distance_to(b)
+		var direction := (b - a) / maxf(length, 0.001)
+		var d := 0.0
+		while d < length:
+			_world_view.draw_line(a + direction * d, a + direction * minf(d + 8.0, length), color, width)
+			d += 14.0
+
+
+## Small glyph for the side-panel toggles: a panel outline with the left or right column filled.
+func _panel_toggle_icon(side: String) -> Control:
+	var glyph := Control.new()
+	glyph.custom_minimum_size = Vector2(40, 40)
+	glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	glyph.draw.connect(func() -> void:
+		var frame := Rect2(Vector2(10, 11), Vector2(20, 18))
+		glyph.draw_rect(frame, Color("#CFEAF8"), false, 2.0)
+		var column := Rect2(frame.position, Vector2(7, 18)) if side == "left" else Rect2(Vector2(frame.end.x - 7, frame.position.y), Vector2(7, 18))
+		glyph.draw_rect(column, Color("#CFEAF8")))
+	return glyph

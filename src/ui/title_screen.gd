@@ -1,8 +1,11 @@
 extends Control
-## Title screen (UI_DESIGN_SYSTEM "title": full-screen building background, logo, vertical menu).
-## Text is drawn by Controls, never baked into images. Art files are prototype candidates.
+## Title screen (UI_DESIGN_SYSTEM "title"): full-screen tower background, assistant, emblem + logo,
+## chevron menu (新しいゲーム/続きから/設定/遊び方/クレジット/終了). Text is drawn by Controls,
+## never baked into images. Art files are prototype candidates.
 
 const UiTheme := preload("res://src/ui/ui_theme.gd")
+const Icons := preload("res://src/ui/icons.gd")
+const HexButton := preload("res://src/ui/hex_button.gd")
 
 signal new_game_requested
 signal continue_requested
@@ -29,6 +32,13 @@ func _texture(path: String) -> Texture2D:
 	return load(path) if ResourceLoader.exists(path) else null
 
 
+static func serif_font(bold: bool = true) -> Font:
+	var font := SystemFont.new()
+	font.font_names = PackedStringArray(["Cinzel", "Trajan Pro", "Optima", "Georgia", "Times New Roman", "serif"])
+	font.font_weight = 700 if bold else 400
+	return font
+
+
 func _build() -> void:
 	var base := ColorRect.new()
 	base.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -40,15 +50,14 @@ func _build() -> void:
 	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	background.texture = _texture(BACKGROUND_PATH)
 	add_child(background)
-	# Left-to-right shade keeps the menu readable over any background.
 	var shade := TextureRect.new()
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	shade.stretch_mode = TextureRect.STRETCH_SCALE
 	var gradient := Gradient.new()
-	gradient.set_color(0, Color(0.03, 0.06, 0.12, 0.82))
-	gradient.set_color(1, Color(0.03, 0.06, 0.12, 0.05))
-	gradient.add_point(0.55, Color(0.03, 0.06, 0.12, 0.55))
+	gradient.set_color(0, Color(0.02, 0.05, 0.14, 0.35))
+	gradient.set_color(1, Color(0.02, 0.05, 0.14, 0.0))
+	gradient.add_point(0.45, Color(0.02, 0.05, 0.16, 0.55))
 	var gradient_texture := GradientTexture2D.new()
 	gradient_texture.gradient = gradient
 	gradient_texture.fill_from = Vector2(0, 0)
@@ -57,10 +66,10 @@ func _build() -> void:
 	add_child(shade)
 
 	var character := TextureRect.new()
-	character.anchor_left = 0.0
-	character.anchor_right = 0.34
-	character.anchor_top = 0.08
-	character.anchor_bottom = 1.0
+	character.anchor_left = -0.02
+	character.anchor_right = 0.4
+	character.anchor_top = 0.04
+	character.anchor_bottom = 1.06
 	character.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	character.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	var character_texture := _texture(CHARACTER_PATH)
@@ -69,103 +78,87 @@ func _build() -> void:
 	add_child(character)
 
 	var column := VBoxContainer.new()
-	column.anchor_left = 0.30
-	column.anchor_right = 0.72
+	column.anchor_left = 0.33
+	column.anchor_right = 0.78
 	column.anchor_top = 0.0
 	column.anchor_bottom = 1.0
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.add_theme_constant_override("separation", 10)
+	column.add_theme_constant_override("separation", 8)
 	add_child(column)
+
+	var emblem_holder := CenterContainer.new()
+	column.add_child(emblem_holder)
+	emblem_holder.add_child(Icons.new("skyline", UiTheme.GOLD, 74.0))
 
 	var logo := Label.new()
 	logo.text = "VERTICAL CITY"
 	logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	logo.add_theme_font_size_override("font_size", 56)
-	logo.add_theme_color_override("font_color", UiTheme.GOLD)
-	logo.add_theme_color_override("font_outline_color", Color("#2a1d08"))
-	logo.add_theme_constant_override("outline_size", 8)
-	logo.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
-	logo.add_theme_constant_override("shadow_offset_y", 4)
+	logo.add_theme_font_override("font", serif_font())
+	logo.add_theme_font_size_override("font_size", 64)
+	logo.add_theme_color_override("font_color", Color("#F4D58D"))
+	logo.add_theme_color_override("font_outline_color", Color("#3a2608"))
+	logo.add_theme_constant_override("outline_size", 6)
+	logo.add_theme_color_override("font_shadow_color", Color(1.0, 0.8, 0.4, 0.35))
+	logo.add_theme_constant_override("shadow_offset_y", 0)
+	logo.add_theme_constant_override("shadow_outline_size", 14)
 	column.add_child(logo)
-	var subtitle := Label.new()
-	subtitle.text = Locale.translate_text("バーティカルシティ ― タワー経営シミュレーション")
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.add_theme_font_size_override("font_size", 20)
-	subtitle.add_theme_color_override("font_color", UiTheme.TEXT)
-	subtitle.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	subtitle.add_theme_constant_override("outline_size", 4)
-	column.add_child(subtitle)
-	var tagline := Label.new()
-	tagline.text = Locale.translate_text("一本のビルに、ひとつの都市を。")
-	tagline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tagline.add_theme_font_size_override("font_size", 18)
-	tagline.add_theme_color_override("font_color", Color("#dbe8f5"))
-	tagline.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	tagline.add_theme_constant_override("outline_size", 4)
+
+	column.add_child(_ruled_label("バーティカルシティ ― タワー経営シミュレーション", 20))
+	var tagline := _plain_label("一本のビルに、ひとつの都市を。", 20)
 	column.add_child(tagline)
 	var gap := Control.new()
-	gap.custom_minimum_size.y = 14
+	gap.custom_minimum_size.y = 12
 	column.add_child(gap)
 	if not message.is_empty():
-		var message_label := Label.new()
-		message_label.text = message
+		var message_label := _plain_label(message, 15)
 		message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		message_label.add_theme_font_size_override("font_size", 15)
 		message_label.add_theme_color_override("font_color", UiTheme.WARNING)
 		column.add_child(message_label)
 
-	_menu_button(column, "新しいゲーム", "はじめから建設を始める", new_game_requested, true)
-	continue_button = _menu_button(column, "続きから", "最後のセーブから再開", continue_requested, false)
+	_menu(column, "新しいゲーム", "play", new_game_requested, true, 500.0, 60.0)
+	continue_button = _menu(column, "続きから", "folder", continue_requested, false, 470.0, 52.0)
 	continue_button.disabled = not continue_enabled
-	_menu_button(column, "設定", "画面・音量・言語", settings_requested, false)
-	_menu_button(column, "終了", "ゲームを閉じる", exit_requested, false)
-	var small_row := HBoxContainer.new()
-	small_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	small_row.add_theme_constant_override("separation", 16)
-	_small_button(small_row, "遊び方", help_requested)
-	_small_button(small_row, "クレジット", credits_requested)
-	column.add_child(small_row)
-	var version := Label.new()
-	version.text = Locale.translate_text("試作版 / 数値・画像は調整中")
-	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	version.add_theme_font_size_override("font_size", 14)
-	version.add_theme_color_override("font_color", Color(UiTheme.MUTED, 0.85))
+	_menu(column, "設定", "gear", settings_requested, false, 462.0, 52.0)
+	_menu(column, "遊び方", "book", help_requested, false, 454.0, 52.0)
+	_menu(column, "クレジット", "credits", credits_requested, false, 446.0, 52.0)
+	_menu(column, "終了", "power", exit_requested, false, 438.0, 52.0)
+	var version := _plain_label("試作版 / 数値・画像は調整中", 14)
+	version.add_theme_color_override("font_color", Color(UiTheme.MUTED, 0.8))
 	column.add_child(version)
 
 
-func _menu_button(parent: Control, title: String, hint: String, signal_ref: Signal, primary: bool) -> Button:
+func _plain_label(text: String, size: int) -> Label:
+	var label := Label.new()
+	label.text = Locale.translate_text(text)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_color_override("font_color", Color("#E9F1FA"))
+	label.add_theme_color_override("font_outline_color", Color(0, 0, 0.05, 0.8))
+	label.add_theme_constant_override("outline_size", 4)
+	return label
+
+
+func _ruled_label(text: String, size: int) -> Control:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	for side in 2:
+		var rule := ColorRect.new()
+		rule.custom_minimum_size = Vector2(56, 1)
+		rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		rule.color = Color(UiTheme.GOLD, 0.7)
+		row.add_child(rule)
+		if side == 0:
+			row.add_child(_plain_label(text, size))
+	return row
+
+
+func _menu(parent: Control, title: String, icon: String, signal_ref: Signal, primary: bool, width: float, height: float) -> Button:
 	var holder := CenterContainer.new()
 	parent.add_child(holder)
-	var button := Button.new()
-	button.text = "%s   ›" % Locale.translate_text(title)
-	button.tooltip_text = Locale.translate_text(hint)
-	button.custom_minimum_size = Vector2(380, 58 if primary else 50)
-	button.add_theme_font_size_override("font_size", 24 if primary else 20)
-	var normal := UiTheme.box(Color(0.06, 0.12, 0.24, 0.86), UiTheme.GOLD if primary else Color(UiTheme.GOLD, 0.55), 26, 2, 16)
-	var hover := UiTheme.box(Color(0.12, 0.22, 0.40, 0.95), UiTheme.GOLD, 26, 3, 16)
-	var pressed := UiTheme.box(Color(0.20, 0.30, 0.48, 0.95), Color.WHITE, 26, 3, 16)
-	var disabled := UiTheme.box(Color(0.06, 0.10, 0.18, 0.6), Color(UiTheme.MUTED, 0.3), 26, 1, 16)
-	if primary:
-		normal.shadow_color = Color(UiTheme.GOLD, 0.35)
-		normal.shadow_size = 10
-	button.add_theme_stylebox_override("normal", normal)
-	button.add_theme_stylebox_override("hover", hover)
-	button.add_theme_stylebox_override("pressed", pressed)
-	button.add_theme_stylebox_override("focus", hover)
-	button.add_theme_stylebox_override("disabled", disabled)
-	button.add_theme_color_override("font_color", Color("#fff6df") if primary else UiTheme.TEXT)
+	var button: Button = HexButton.new(title, icon, primary, Color("#5CC8F0"), height)
+	button.custom_minimum_size.x = width
+	button.font_px = 26 if primary else 22
 	button.pressed.connect(func() -> void: signal_ref.emit())
 	holder.add_child(button)
 	return button
-
-
-func _small_button(parent: Control, title: String, signal_ref: Signal) -> void:
-	var button := Button.new()
-	button.text = Locale.translate_text(title)
-	button.custom_minimum_size = Vector2(150, 40)
-	button.add_theme_stylebox_override("normal", UiTheme.box(Color(0.06, 0.12, 0.24, 0.8), Color(UiTheme.GOLD, 0.45), 20, 1, 12))
-	button.add_theme_stylebox_override("hover", UiTheme.box(Color(0.12, 0.22, 0.40, 0.95), UiTheme.GOLD, 20, 2, 12))
-	button.add_theme_stylebox_override("pressed", UiTheme.box(Color(0.20, 0.30, 0.48, 0.95), Color.WHITE, 20, 2, 12))
-	button.pressed.connect(func() -> void: signal_ref.emit())
-	parent.add_child(button)
