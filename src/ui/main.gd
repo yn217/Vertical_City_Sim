@@ -162,7 +162,7 @@ func _ready() -> void:
 	get_window().close_requested.connect(_confirm_exit)
 	_load_display_settings()
 	var command_line_args := OS.get_cmdline_user_args()
-	_vc12_candidate_components_preview = command_line_args.has("--vc12-art-preview-components")
+	_vc12_candidate_components_preview = command_line_args.has("--vc12-art-preview-components") or command_line_args.has("--vc12-art-preview-walk-sequence")
 	_vc12_candidate_match_floor_scale = command_line_args.has("--vc12-art-preview-match-floor-scale") or _vc12_candidate_components_preview
 	_vc12_candidate_preserve_aspect = command_line_args.has("--vc12-art-preview-preserve-aspect") or _vc12_candidate_match_floor_scale
 	_vc12_candidate_preview_requested = command_line_args.has("--vc12-art-preview") or _vc12_candidate_preserve_aspect or _vc12_candidate_components_preview
@@ -179,6 +179,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if Game.sim == null:
 		return
+	if _vc12_candidate_components_preview and Game.speed > 0 and is_instance_valid(_world_view):
+		_world_view.queue_redraw()
 	_refresh_simulation_delay_label()
 	_collect_notification_toasts()
 	if is_instance_valid(_toast_panel):
@@ -3000,7 +3002,7 @@ func _draw_world() -> void:
 		var px := center_x + (float(person.x) - 32.0) * 24.0 + 12.0
 		var py := _floor_base_line(int(person.floor)) - 13.0
 		if _vc12_candidate_components_preview and not _vc12_candidate_character_frames.is_empty():
-			var frame_index := posmod(floori(float(sim.time_ms) / 100.0), _vc12_candidate_character_frames.size())
+			var frame_index := posmod(floori(render_ms / 100.0), _vc12_candidate_character_frames.size())
 			var character_texture: Texture2D = _vc12_candidate_character_frames[frame_index]
 			var character_scale := 24.0 / 128.0
 			var person_floor_line := _floor_base_line(int(person.floor))
@@ -3012,7 +3014,8 @@ func _draw_world() -> void:
 		var preview_x := center_x + (23.5 - 32.0) * 24.0 + 12.0
 		var preview_floor_line := _floor_base_line(preview_floor)
 		var preview_scale := 24.0 / 128.0
-		var preview_frame := _vc12_candidate_character_frames[0]
+		var preview_frame_index := posmod(floori(render_ms / 100.0), _vc12_candidate_character_frames.size())
+		var preview_frame := _vc12_candidate_character_frames[preview_frame_index]
 		_world_view.draw_texture_rect(preview_frame, Rect2(Vector2(preview_x - 48.0 * preview_scale, preview_floor_line - 88.0 * preview_scale), Vector2(96.0 * preview_scale, 96.0 * preview_scale)), false)
 	_draw_build_preview(center_x)
 	var caption_color := Color("#526a79").lerp(Color("#d7e5f3"), night_amount * 0.9)

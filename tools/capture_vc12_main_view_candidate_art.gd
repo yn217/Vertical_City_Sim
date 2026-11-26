@@ -10,6 +10,8 @@ const OUTPUT_MATCH_PATH := "res://mockups/screenshots/vc12_main_view_candidate_a
 const MANIFEST_MATCH_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_match_floor_scale_1280x720_manifest.json"
 const OUTPUT_COMPONENTS_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_components_1280x720.png"
 const MANIFEST_COMPONENTS_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_components_1280x720_manifest.json"
+const OUTPUT_WALK_SEQUENCE_PATH := "res://mockups/screenshots/vc12_character_walk_candidate_v7_game_render_sequence_760x427.png"
+const MANIFEST_WALK_SEQUENCE_PATH := "res://mockups/screenshots/vc12_character_walk_candidate_v7_game_render_sequence_760x427_manifest.json"
 const EXPECTED_SIZE := Vector2i(1280, 720)
 const FACILITIES := [
 	{"id": "lobby", "floor": 1, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v1_method_a.png"},
@@ -29,7 +31,8 @@ func _initialize() -> void:
 
 func _capture() -> void:
 	var command_line_args := OS.get_cmdline_user_args()
-	var components_preview := command_line_args.has("--vc12-art-preview-components")
+	var walk_sequence_preview := command_line_args.has("--vc12-art-preview-walk-sequence")
+	var components_preview := command_line_args.has("--vc12-art-preview-components") or walk_sequence_preview
 	var match_floor_scale := command_line_args.has("--vc12-art-preview-match-floor-scale") or components_preview
 	var preserve_aspect := command_line_args.has("--vc12-art-preview-preserve-aspect") or match_floor_scale
 	var preview_requested := command_line_args.has("--vc12-art-preview") or preserve_aspect or components_preview
@@ -108,6 +111,7 @@ func _capture() -> void:
 			preview_window.hide()
 	if is_instance_valid(main_ui._toast_panel):
 		main_ui._toast_panel.hide()
+	main_ui._refresh()
 	var center_x: float = main_ui._world_view.size.x / 2.0
 	var top_line: float = main_ui._floor_base_line(2)
 	var floor_step: float = main_ui._world_floor_step()
@@ -155,6 +159,7 @@ func _capture() -> void:
 		"runtimeAssetRegistryChanged": false,
 		"scaleMode": "preserve_source_aspect_ratio_and_match_floor_step" if match_floor_scale else ("preserve_source_aspect_ratio" if preserve_aspect else "fit_current_floor_slot"),
 		"componentsPreview": components_preview,
+		"walkSequencePreview": walk_sequence_preview,
 		"captureOutput": output_path,
 		"captureSha256": FileAccess.get_sha256(absolute_output),
 		"scene": SCENE_PATH,
@@ -164,7 +169,7 @@ func _capture() -> void:
 			"floorCells": ["20..39 on 1F and 2F"],
 			"elevator": {"xCell": 20, "floors": [1, 2], "sourceLayers": ["elevator_shaft_bg_256x160.png", "elevator_doors_closed_256x160.png", "elevator_doors_open_256x160.png", "elevator_car_64x104.png"]},
 			"stairs": {"xCell": 22, "lowerFloor": 1, "upperFloor": 2, "source": "stairs_two_floor_128x320.png"},
-			"previewCharacter": {"xCell": 23.5, "floor": 1, "source": "character_walk_candidate_v7/walk_right_sheet_8f.png", "framesLoaded": 8, "drawnSizePx": [18, 18], "footAnchorPx": [48, 88]},
+			"previewCharacter": {"xCell": 23.5, "floor": 1, "source": "character_walk_candidate_v7/walk_right_sheet_8f.png", "framesLoaded": 8, "fps": 10, "loop": true, "drawnSizePx": [18, 18], "footAnchorPx": [48, 88], "renderOnly": true},
 		} if components_preview else {},
 		"limitations": [
 			"Uses the main game UI and world drawing callback with unapproved candidate textures loaded only for this review mode.",
@@ -183,10 +188,126 @@ func _capture() -> void:
 	manifest_file.store_string(JSON.stringify(manifest, "\t") + "\n")
 	manifest_file.close()
 	print("Captured actual game UI with %d opt-in VC12 candidate textures: %s" % [FACILITIES.size(), output_path])
+	if walk_sequence_preview:
+		await _capture_walk_sequence(simulation)
 	main_ui.queue_free()
 	game._replace_simulation(null)
 	await process_frame
 	quit()
+
+
+func _capture_walk_sequence(simulation) -> void:
+	const FRAME_COUNT := 8
+	const FRAME_INTERVAL_MS := 100
+	const CROP_SIZE := 64
+	const MAGNIFIED_SIZE := 128
+	const CELL_WIDTH := 180
+	const CELL_HEIGHT := 176
+	var base_time_ms := int(simulation.time_ms)
+	var source_path := "res://mockups/art_candidates/vc12_method_a_v1/character_walk_candidate_v7/walk_right_sheet_8f.png"
+	var frames: Array[Image] = []
+	var crop_records: Array[Dictionary] = []
+	var center_x: float = main_ui._world_view.size.x / 2.0 + (23.5 - 32.0) * 24.0 + 12.0
+	var floor_line: float = main_ui._floor_base_line(1)
+	var source_scale := 24.0 / 128.0
+	var center_world := Vector2(center_x, floor_line - 88.0 * source_scale + 48.0 * source_scale)
+	for frame_index in FRAME_COUNT:
+		simulation.time_ms = base_time_ms + frame_index * FRAME_INTERVAL_MS
+		main_ui._world_view.queue_redraw()
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var full_capture := root.get_texture().get_image()
+		var local_capture_point: Vector2 = main_ui._camera_offset + center_world * main_ui._camera_zoom
+		var capture_center: Vector2 = main_ui._world_view.get_global_transform_with_canvas() * local_capture_point
+		var crop_origin := Vector2i(roundi(capture_center.x) - CROP_SIZE / 2, roundi(capture_center.y) - CROP_SIZE / 2)
+		var crop_rect := Rect2i(crop_origin, Vector2i(CROP_SIZE, CROP_SIZE))
+		if not Rect2i(Vector2i.ZERO, full_capture.get_size()).encloses(crop_rect):
+			_fail("Character frame crop outside captured game viewport: %s" % crop_rect)
+			return
+		var crop := Image.create(CROP_SIZE, CROP_SIZE, false, Image.FORMAT_RGBA8)
+		crop.blit_rect(full_capture, crop_rect, Vector2i.ZERO)
+		frames.append(crop)
+		crop_records.append({
+			"frameIndex": frame_index,
+			"simulationTimeMs": int(simulation.time_ms),
+			"captureCropPx": [crop_rect.position.x, crop_rect.position.y, crop_rect.size.x, crop_rect.size.y],
+			"sheetCell": [frame_index % 4, floori(float(frame_index) / 4.0)],
+		})
+	main_ui.hide()
+	root.size = Vector2i(760, 440)
+	var board := Control.new()
+	board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(board)
+	var background := ColorRect.new()
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.color = Color("#f4f1ea")
+	board.add_child(background)
+	var heading := Label.new()
+	heading.position = Vector2(16, 10)
+	heading.text = "VC-12 / candidate walk frames rendered by the main game scene (2× crop)"
+	heading.add_theme_color_override("font_color", Color("#20343c"))
+	heading.add_theme_font_size_override("font_size", 17)
+	board.add_child(heading)
+	for frame_index in FRAME_COUNT:
+		var cell_x := 12.0 + float(frame_index % 4) * CELL_WIDTH
+		var cell_y := 44.0 + floori(float(frame_index) / 4.0) * CELL_HEIGHT
+		var tile := Image.new()
+		tile.copy_from(frames[frame_index])
+		tile.resize(MAGNIFIED_SIZE, MAGNIFIED_SIZE, Image.INTERPOLATE_NEAREST)
+		var preview := TextureRect.new()
+		preview.position = Vector2(cell_x, cell_y)
+		preview.size = Vector2(MAGNIFIED_SIZE, MAGNIFIED_SIZE)
+		preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		preview.texture = ImageTexture.create_from_image(tile)
+		board.add_child(preview)
+		var index_label := Label.new()
+		index_label.position = Vector2(cell_x, cell_y + MAGNIFIED_SIZE + 2.0)
+		index_label.text = "Frame %d / %d ms" % [frame_index, frame_index * FRAME_INTERVAL_MS]
+		index_label.add_theme_color_override("font_color", Color("#314c58"))
+		index_label.add_theme_font_size_override("font_size", 12)
+		board.add_child(index_label)
+	await process_frame
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var board_image := root.get_texture().get_image()
+	var output_absolute := ProjectSettings.globalize_path(OUTPUT_WALK_SEQUENCE_PATH)
+	var save_error := board_image.save_png(output_absolute)
+	if save_error != OK:
+		_fail("Could not save game-rendered walk sequence board: %s" % save_error)
+		return
+	var manifest := {
+		"schemaVersion": 1,
+		"status": "candidate_animation_review_only",
+		"captureTool": "tools/capture_vc12_main_view_candidate_art.gd",
+		"output": OUTPUT_WALK_SEQUENCE_PATH,
+		"outputSizePx": [board_image.get_width(), board_image.get_height()],
+		"outputSha256": FileAccess.get_sha256(output_absolute),
+		"sourceGameCaptureSizePx": [EXPECTED_SIZE.x, EXPECTED_SIZE.y],
+		"sourceCandidateSheet": source_path,
+		"sourceCandidateSheetSha256": FileAccess.get_sha256(ProjectSettings.globalize_path(source_path)),
+		"sourceFrameManifest": "res://mockups/art_candidates/vc12_method_a_v1/character_walk_candidate_v7/manifest.json",
+		"frameCount": FRAME_COUNT,
+		"fps": 1000.0 / float(FRAME_INTERVAL_MS),
+		"loop": true,
+		"sequenceOrder": "row-major frame 0 through 7",
+		"cropSizePx": [CROP_SIZE, CROP_SIZE],
+		"magnifiedTileSizePx": [MAGNIFIED_SIZE, MAGNIFIED_SIZE],
+		"frames": crop_records,
+		"limitations": [
+			"Each tile is a crop from the actual main game drawing callback with the render-only character sample; the crop is enlarged 2x for review.",
+			"Simulation time advances by 100 ms per captured frame; the character remains a render-only sample, not a simulated agent.",
+			"The sequence does not verify walk-cycle quality, movement logic, passenger occlusion, rights, or final art approval.",
+		],
+	}
+	var manifest_absolute := ProjectSettings.globalize_path(MANIFEST_WALK_SEQUENCE_PATH)
+	var manifest_file := FileAccess.open(manifest_absolute, FileAccess.WRITE)
+	if manifest_file == null:
+		_fail("Could not write walk sequence manifest: %s" % MANIFEST_WALK_SEQUENCE_PATH)
+		return
+	manifest_file.store_string(JSON.stringify(manifest, "\t") + "\n")
+	manifest_file.close()
+	print("Captured eight candidate walk frames from the game renderer: %s" % OUTPUT_WALK_SEQUENCE_PATH)
 
 
 func _fail(message: String) -> void:

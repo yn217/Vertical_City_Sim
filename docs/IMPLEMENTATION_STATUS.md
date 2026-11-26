@@ -137,3 +137,9 @@ OpenAIの[利用規約](https://openai.com/policies/terms-of-use/)（2026-01-01�
 続けて、5施設の候補をGodot 4.7.2の2Dレンダラーで100/50/25%表示する独立キャプチャを追加した（`mockups/screenshots/vc12_flat_candidates_godot_1920x1080.png`）。実行はGodot portableの `--path . --script res://tools/capture_vc12_flat_candidate_review.gd --resolution 1920x1080`。画像寸法はランタイム定義と照合し、manifestに15配置の元/表示寸法と画像hashを記録した。目視で全5施設と3倍率の表示を確認した。これはGodotのテクスチャfilterを使う候補レビューで、メインゲーム画面のズーム・LOD・人物の遮蔽・昼夜切替を確認していない。候補のruntime登録、画風/権利承認、ART-08受入は未完了。
 
 さらに、manifest座標を使って同種3連結/異種3連結/3階積層の9施設を個別テクスチャとしてGodotへ配置するcaptureを追加した（`mockups/screenshots/vc12_flat_candidate_grid_godot_1920x1080.png`）。実行は `--path . --script res://tools/capture_vc12_flat_grid_review.gd --resolution 1920x1080`。100%表示の共有壁816pxと床線42pxは基準色に一致し、50%表示も目視した。Pillow合成画像との全体pixel比較には最大1/255のレンダラー丸め差がある。個別png候補の並べ直しによる描画検査であり、ゲーム内施設接続、経路/衝突、ART-05/VC-12の受入証拠とはしない。
+
+### 2026-11-27 VC-12 Anima歩行候補のゲーム描画確認
+
+候補歩行シートの8フレームを、Godot 4.7.2の実ゲーム描画callbackから100ms間隔でキャプチャし、4×2のレビューシートを作成した（`mockups/screenshots/vc12_character_walk_candidate_v7_game_render_sequence_760x427.png` とmanifest）。目視で8ポーズの差、キャラクター切り出し位置、床線と足元の整合を確認した。`src/ui/main.gd` のフレーム切替と再描画は `--vc12-art-preview-walk-sequence` を含むレビュー用フラグのときだけ有効で、通常ゲームの候補アセット読込・registryは変更しない。統合captureは12:00時点のHUD表示を再更新する。
+
+この確認は固定位置のrender-only見本であり、Simの人物移動、ループ品質、乗降、動的遮蔽、画風/権利承認、runtime登録を受け入れない。確認範囲は当該captureの実行、component captureの再生成、画像/manifest寸法・hash、8フレームシートの目視、`git diff --check`に限定し、全体テストは実施していない。

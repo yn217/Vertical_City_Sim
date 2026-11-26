@@ -1,6 +1,6 @@
 {
 	"captureOutput": "res://mockups/screenshots/vc12_main_view_candidate_art_components_1280x720.png",
-	"captureSha256": "96e1777f98fd7fee8ae5a537c082eab7d93583bd406b57d0f0fde1786685a62f",
+	"captureSha256": "800c2e505c27bd9357ba457050374775f0302308b5de145c7160732f767fef3c",
 	"captureSizePx": [
 		1280,
 		720
@@ -33,7 +33,10 @@
 				48,
 				88
 			],
+			"fps": 10,
 			"framesLoaded": 8,
+			"loop": true,
+			"renderOnly": true,
 			"source": "character_walk_candidate_v7/walk_right_sheet_8f.png",
 			"xCell": 23.5
 		},
@@ -170,5 +173,6 @@
 		"speed": 0,
 		"timeMs": 43200000
 	},
-	"status": "candidate_preview_not_approved"
+	"status": "candidate_preview_not_approved",
+	"walkSequencePreview": true
 }
