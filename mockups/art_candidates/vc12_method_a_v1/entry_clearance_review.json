@@ -284,5 +284,14 @@
       "allRenderedFurnitureAlphaOutsideReservedEntranceBand": true,
       "renderedPreviewSha256": "bb5450da676779953e22155257be6acca7d06a631294cf7ffb9b33d5a590772d"
     }
-  ]
+  ],
+  "reviewSheet": {
+    "path": "entry_clearance_review.png",
+    "sizePx": [
+      1576,
+      1888
+    ],
+    "sha256": "006e896eac9856a83cf50da6eb5a0765643726baecfcf81e819b88a86a02b51a",
+    "overlayLegend": "amber: x=0..95 reserve; blue: SVG door frame; red: nearest projected source-alpha x"
+  }
 }

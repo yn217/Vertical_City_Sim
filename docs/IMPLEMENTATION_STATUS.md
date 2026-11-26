@@ -56,4 +56,4 @@
 - v0.8の追加24枚は画像制作計画で、ゲームルールを追加しない。先行5枚の画風/比較ペア承認が済むまで量産しない。追加24枚の生成・接続・画面受入は未実施。既存7候補も品質・権利確認待ちで、未承認画像を配布しない。
 
 ### VC-12 入口・家具座標の追加確認
-`mockups/art_candidates/vc12_method_a_v1/review_entry_clearance.py` で代表5施設の入口x=64と仕様歩行ノードの一致、仕様歩行グラフから活動位置への到達、家具矩形/合成配置枠/切り抜き元alpha境界の配置倍率への投影が候補入口予約帯x=0..95を避けることを照合。5施設すべて設計座標条件を通過し、最短alpha境界も入口枠右端から30.4px離れる。`entry_clearance_review.json` に結果を記録した。ランタイム経路と奥行き遮蔽は未確認。ART-04/VC-12の完了とは扱わない。実行: `python mockups/art_candidates/vc12_method_a_v1/review_entry_clearance.py`。
+`mockups/art_candidates/vc12_method_a_v1/review_entry_clearance.py` で代表5施設の入口x=64と仕様歩行ノードの一致、仕様歩行グラフから活動位置への到達、家具矩形/合成配置枠/切り抜き元alpha境界の配置倍率への投影が候補入口予約帯x=0..95を避けることを照合。5施設すべて設計座標条件を通過し、最短alpha境界も入口枠右端から30.4px離れる。結果JSONと注記付き比較PNGを出力した。ランタイム経路と奥行き遮蔽は未確認。ART-04/VC-12の完了とは扱わない。実行: `python mockups/art_candidates/vc12_method_a_v1/review_entry_clearance.py`。
