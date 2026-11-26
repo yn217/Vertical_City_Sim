@@ -112,3 +112,5 @@ ART_ASSEMBLY_SPECは前景家具を含む描画順を求めるが、配置する
 ### 2026-11-27 ChatGPT ImageGen候補の利用条件確認
 
 OpenAIの[利用規約](https://openai.com/policies/terms-of-use/)（2026-01-01発効、2026-11-27確認）は、利用者とOpenAIの間では法令の許す範囲でOutputを利用者に帰属させる一方、入力について必要な権利・許諾を利用者が持つこと、Outputが他者の出力と類似する可能性、共有前に適切性を評価する責任を明記する。施設家具候補は施設LoRAなしで生成した記録があり、この規約確認を候補の出力帰属情報として記録できる。ただし第三者権利の非侵害保証や一意性を示すものではない。Koharu/Anima LoRA、キャラクター、他の入力素材の権利確認は別途未完了であり、正式アセット採用・配布許可・ART-10合格の根拠にはしない。
+
+続けて、5施設の候補をGodot 4.7.2の2Dレンダラーで100/50/25%表示する独立キャプチャを追加した（`mockups/screenshots/vc12_flat_candidates_godot_1920x1080.png`）。実行はGodot portableの `--path . --script res://tools/capture_vc12_flat_candidate_review.gd --resolution 1920x1080`。画像寸法はランタイム定義と照合し、manifestに15配置の元/表示寸法と画像hashを記録した。目視で全5施設と3倍率の表示を確認した。これはGodotのテクスチャfilterを使う候補レビューで、メインゲーム画面のズーム・LOD・人物の遮蔽・昼夜切替を確認していない。候補のruntime登録、画風/権利承認、ART-08受入は未完了。
