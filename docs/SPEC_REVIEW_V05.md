@@ -111,3 +111,6 @@ Godot 4.7.2の通常ウィンドウでタイトルから新規ゲームを開始
 そのv2を基準に4フレームのsit/rest候補を追加した。96×96、4fps、足元y=88、中心x=47.5〜48pxを各画像で確認し、4コマsheet/GIFと、同じオフィス候補へ同位置で重ねたGodot 4.7.2 captureを目視した。顔・脚には独立生成由来の差が残るため、ループ品質は未受入。これは仕様寸法を満たす候補生成までであり、椅子前景mask/Using状態・runtime・権利を受け入れない。ART-03/08/VC-12は未完了。
 
 独立seed版ではalpha幅が26〜37pxに変動したため、同seed/同promptでpose guideだけを変えるv2を追加した。全4枚でalpha bboxが `[29,30,66,88]` と一致し、同一オフィスに重ねたGodot 4.7.2 captureでも姿勢と床位置が揃うことを確認。動作は小さく、4fpsでのループ品質や正式アニメ採用は未承認。前景椅子mask、Sim連携、権利も未受入であり、ART-03/08/VC-12は未完了。
+
+### 2026-11-27 ART-01 ロビーフラット家具候補v2
+ChatGPT ImageGen built-inで透過のロビーカウンター/ソファ/観葉植物シートを新規生成し、既存固定SVGシェルに配置したv2を `mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/` に保存した。1983×793 RGBA、完全透明背景画素あり。previewは512×160、入口アンカー(64,144)、床線y=144を維持し、投影家具alphaの入口予約帯と床領域への重なりは0px。現行法A・Flat候補v1・v2を同倍率で比較できる。v2は輪郭と色面が読みやすい一方、カウンター前面の明色パネルを含む家具構成は個別承認されていない。施設LoRAなし。再生成は `python mockups/art_candidates/vc12_method_a_v1/build_lobby_flat_candidate_v2_preview.py`。個別候補品質、他施設との統一、意味的な家具mask、runtime表示、権利確認が未完了であり、ART-01/VC-12を完了扱いしない。

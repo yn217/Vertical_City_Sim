@@ -178,3 +178,6 @@ v2着席姿勢を基準に、呼吸/上半身の小さな差分を付けた4枚�
 独立seedのv1は足元が揃う一方、胴体alpha幅が26〜37pxに変動したため、同じseed 75113・同じpromptでpose guideだけを変えるv2を追加した。v2の4枚はalpha bbox `[29,30,66,88]` が一致。4fps GIFと384×96 sheetを生成し、Godot 4.7.2 capture `character_sit_loop_candidate_v2/sit_loop_office_godot_1920x1080.png` で同じオフィス・椅子・足位置に重ねて目視した。揺れは抑えられたが動作は小さく、owner acceptance/loop品質は未完了。
 
 v2の再生成: `python mockups/art_candidates/vc12_method_a_v1/generate_koharu_sit_loop_candidate.py --output mockups/art_candidates/vc12_method_a_v1/character_sit_loop_candidate_v2 --same-seed`。全frameの同一性、動作の読みやすさ、chair foreground、runtime `Using`接続、配布権利は未受入。runtime未登録でVC-12/ART-03/08は未完了。
+
+### 2026-11-27 VC-12 ロビーカウンターFlat 2D候補v2
+ChatGPT ImageGen built-inで透過家具シートを新規生成し、既存ロビー固定SVGシェルにカウンター、ソファ、観葉植物を配置した比較候補を追加した。`mockups/art_candidates/vc12_method_a_v1/build_lobby_flat_candidate_v2_preview.py` が生成シート、512×160 preview、現行/Flat候補v1/v2の比較画像、manifestを出力する。元シートは1983×793 RGBAで完全透明画素を含み、施設LoRAは未使用。ロビー床線y=144、入口アンカー(64,144)を維持し、画像上のalpha投影で入口予約帯と床占有は各0px。比較では輪郭と色面が明瞭で光彩/背景がない一方、カウンター前面の明色パネルは家具シート候補v1と構成が異なる。候補PNGは `lobby_flat_candidate_v2/` に保持し、runtime登録しない。個別画風/家具内容の承認、他施設との統一、意味的な前景mask、ゲーム本編表示、配布権利は未完了。確認範囲は生成画像目視、再配置スクリプト実行、寸法/alpha/床・入口占有検査、`git diff --check`。Godot全体試験は実施していない。
