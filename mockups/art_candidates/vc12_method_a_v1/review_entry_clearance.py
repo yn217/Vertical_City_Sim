@@ -5,9 +5,12 @@ from __future__ import annotations
 
 import json
 import hashlib
+import base64
+from io import BytesIO
 from collections import deque
 from pathlib import Path
 
+import cairosvg
 from PIL import Image, ImageDraw, ImageFont
 
 
@@ -20,6 +23,57 @@ SHEET = ROOT / "entry_clearance_review.png"
 ROOM_IDS = ("lobby", "office", "apartment", "convenience", "cafe")
 RESERVED_X_END = 96  # Half-open x band stated in the candidate prompts/layout.
 DOOR_RECT = (45, 108, 38, 36)  # Fixed-shell SVG entry frame.
+
+
+def render_furniture_alpha(room: dict, sheet_path: Path) -> Image.Image:
+    """Render only the furniture crops with the compositor's SVG transforms."""
+    width, height = room["targetSizePx"]
+    with Image.open(sheet_path) as opened:
+        source = opened.convert("RGBA")
+    source_width, source_height = source.size
+    data_uri = "data:image/png;base64," + base64.b64encode(sheet_path.read_bytes()).decode("ascii")
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
+        f'<defs><image id="furniture-sheet" width="{source_width}" height="{source_height}" href="{data_uri}"/></defs>',
+    ]
+    for index, item in enumerate(room["layout"]):
+        crop = item["sourceCropPx"]
+        target = item["targetBoxPx"]
+        sx, sy = crop["x"], crop["y"]
+        sw, sh = crop["width"], crop["height"]
+        x, y = target["x"], target["y"]
+        box_width, box_height = target["width"], target["height"]
+        scale = min(box_width / sw, box_height / sh)
+        rendered_width, rendered_height = sw * scale, sh * scale
+        tx = x + (box_width - rendered_width) / 2 - sx * scale
+        ty = y + box_height - rendered_height - sy * scale
+        parts.append(
+            f'<defs><clipPath id="crop-{index}" clipPathUnits="userSpaceOnUse">'
+            f'<rect x="{sx}" y="{sy}" width="{sw}" height="{sh}"/>'
+            "</clipPath></defs>"
+        )
+        parts.append(
+            f'<g transform="translate({tx:.4f} {ty:.4f}) scale({scale:.6f})" clip-path="url(#crop-{index})">'
+            '<use href="#furniture-sheet"/></g>'
+        )
+    parts.append("</svg>")
+    source.close()
+    image_bytes = cairosvg.svg2png(
+        bytestring="\n".join(parts).encode("utf-8"),
+        output_width=width,
+        output_height=height,
+    )
+    with Image.open(BytesIO(image_bytes)) as rendered:
+        return rendered.getchannel("A").copy()
+
+
+def alpha_pixels_in_rect(alpha: Image.Image, rect: tuple[int, int, int, int]) -> int:
+    left, top, width, height = rect
+    region = alpha.crop((left, top, left + width, top + height))
+    try:
+        return sum(region.histogram()[1:])
+    finally:
+        region.close()
 
 
 def reachable_nodes(entrance_id: str, links: list[dict]) -> set[str]:
@@ -46,7 +100,7 @@ def main() -> None:
     assets = {asset["id"]: asset for asset in spec["assets"]}
     rooms = {room["id"]: room for room in manifest["rooms"]}
     results = []
-    previews: list[tuple[str, Image.Image, float]] = []
+    previews: list[tuple[str, Image.Image, Image.Image, int]] = []
 
     for room_id in ROOM_IDS:
         asset, room = assets[room_id], rooms[room_id]
@@ -60,43 +114,21 @@ def main() -> None:
         reached = reachable_nodes(entry_node["id"], asset["walkLinks"])
         furniture_min_x = min(zone["rectPx"][0] for zone in asset["furnitureZones"])
         target_min_x = min(item["targetBoxPx"]["x"] for item in room["layout"])
-        source_sheet = Image.open(ROOT / room["sourceSheet"]).convert("RGBA")
-        alpha_bounds = []
-        for item in room["layout"]:
-            crop = item["sourceCropPx"]
-            target = item["targetBoxPx"]
-            source_alpha_box = source_sheet.getchannel("A").crop(
-                (
-                    crop["x"],
-                    crop["y"],
-                    crop["x"] + crop["width"],
-                    crop["y"] + crop["height"],
-                )
-            ).getbbox()
-            if source_alpha_box is None:
-                raise ValueError(f"Furniture crop has no alpha pixels: {room_id}")
-            scale = min(
-                target["width"] / crop["width"],
-                target["height"] / crop["height"],
-            )
-            rendered_width = crop["width"] * scale
-            rendered_height = crop["height"] * scale
-            tx = target["x"] + (target["width"] - rendered_width) / 2 - crop["x"] * scale
-            ty = target["y"] + target["height"] - rendered_height - crop["y"] * scale
-            alpha_bounds.append(
-                [
-                    round(tx + (crop["x"] + source_alpha_box[0]) * scale, 3),
-                    round(ty + (crop["y"] + source_alpha_box[1]) * scale, 3),
-                    round(tx + (crop["x"] + source_alpha_box[2]) * scale, 3),
-                    round(ty + (crop["y"] + source_alpha_box[3]) * scale, 3),
-                ]
-            )
-        source_sheet.close()
-        alpha_min_x = min(bounds[0] for bounds in alpha_bounds)
+        source_path = ROOT / room["sourceSheet"]
+        furniture_alpha = render_furniture_alpha(room, source_path)
+        furniture_alpha_bounds = furniture_alpha.getbbox()
+        if furniture_alpha_bounds is None:
+            raise ValueError(f"Furniture layout has no rendered alpha pixels: {room_id}")
+        alpha_min_x = furniture_alpha_bounds[0]
+        alpha_in_reserved = alpha_pixels_in_rect(
+            furniture_alpha,
+            (0, 0, RESERVED_X_END, furniture_alpha.height),
+        )
+        alpha_in_door = alpha_pixels_in_rect(furniture_alpha, DOOR_RECT)
         door_right = DOOR_RECT[0] + DOOR_RECT[2]
         preview_path = ROOT / f"{room_id}_method_a.png"
         preview = Image.open(preview_path).convert("RGB")
-        previews.append((room_id, preview, alpha_min_x))
+        previews.append((room_id, preview, furniture_alpha, alpha_min_x))
         results.append(
             {
                 "facilityId": room_id,
@@ -106,7 +138,9 @@ def main() -> None:
                 "doorFrameRectPx": list(DOOR_RECT),
                 "minimumFurnitureZoneX": furniture_min_x,
                 "minimumRenderedFurnitureTargetX": target_min_x,
-                "furnitureAlphaBoundsPx": alpha_bounds,
+                "renderedFurnitureAlphaPixelBoundsPx": list(furniture_alpha_bounds),
+                "renderedFurnitureAlphaPixelsInReservedEntranceBand": alpha_in_reserved,
+                "renderedFurnitureAlphaPixelsInDoorFrame": alpha_in_door,
                 "minimumRenderedFurnitureAlphaX": alpha_min_x,
                 "minimumGapFromDoorFrameRightPx": furniture_min_x - door_right,
                 "minimumAlphaGapFromDoorFrameRightPx": round(alpha_min_x - door_right, 3),
@@ -122,9 +156,8 @@ def main() -> None:
                     item["targetBoxPx"]["x"] >= RESERVED_X_END
                     for item in room["layout"]
                 ),
-                "allRenderedFurnitureAlphaOutsideReservedEntranceBand": all(
-                    bounds[0] >= RESERVED_X_END for bounds in alpha_bounds
-                ),
+                "allRenderedFurnitureAlphaPixelsOutsideReservedEntranceBand": alpha_in_reserved == 0,
+                "renderedFurnitureAlphaPixelsClearDoorFrame": alpha_in_door == 0,
                 "renderedPreviewSha256": room["previewPngSha256"],
             }
         )
@@ -133,20 +166,22 @@ def main() -> None:
         room["activitySlotsReachableInSpecWalkGraph"]
         and room["allFurnitureZonesOutsideReservedEntranceBand"]
         and room["allRenderedFurnitureTargetsOutsideReservedEntranceBand"]
-        and room["allRenderedFurnitureAlphaOutsideReservedEntranceBand"]
+        and room["allRenderedFurnitureAlphaPixelsOutsideReservedEntranceBand"]
+        and room["renderedFurnitureAlphaPixelsClearDoorFrame"]
         and room["minimumGapFromDoorFrameRightPx"] > 0
         and room["minimumAlphaGapFromDoorFrameRightPx"] > 0
         for room in results
     )
     evidence = {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "purpose": "VC-12 ART-04 design-space evidence for non-runtime prototypes",
+        "alphaInspection": "CairoSVG rasterization of each source furniture crop using the compositor crop and transform; any alpha value above zero counts as an occupied pixel",
         "result": "pass_design_coordinates_only" if passed else "fail",
         "interpretation": (
             "The entrance anchor matches a spec walk node and all activity slots are reachable "
-            "in the spec graph; furniture guide rectangles and rendered target boxes stay to the "
-            "right of the candidate's 0..96px entrance reserve. This does not prove rendered "
-            "alpha-pixel clearance, game runtime pathing, front-depth occlusion, or ART-04 acceptance."
+            "in the spec graph; rendered source alpha has no pixels in the candidate's 0..96px "
+            "entrance reserve or door frame. This does not prove game runtime pathing, front-depth "
+            "occlusion, or ART-04 acceptance."
         ),
         "facilities": results,
     }
@@ -156,7 +191,7 @@ def main() -> None:
     draw = ImageDraw.Draw(sheet)
     font = ImageFont.load_default()
     draw.text((16, 12), "VC-12 entrance reserve review | candidate overlay, not game capture", fill="#263238", font=font)
-    for index, (room_id, preview, alpha_min_x) in enumerate(previews):
+    for index, (room_id, preview, furniture_alpha, alpha_min_x) in enumerate(previews):
         y = 40 + index * row_height
         draw.text((16, y + 10), f"{room_id} | doorway x=45..83 | furniture alpha starts x={alpha_min_x:.1f}px", fill="#263238", font=font)
         enlarged = preview.resize((preview.width * scale, preview.height * scale), Image.Resampling.LANCZOS)
@@ -185,12 +220,13 @@ def main() -> None:
         # The contact sheet is a review overlay, not a modified source asset.
         sheet.paste(overlay, (px, py), overlay)
         preview.close()
+        furniture_alpha.close()
     sheet.save(SHEET)
     evidence["reviewSheet"] = {
         "path": SHEET.name,
         "sizePx": list(sheet.size),
         "sha256": hashlib.sha256(SHEET.read_bytes()).hexdigest(),
-        "overlayLegend": "amber: x=0..95 reserve; blue: SVG door frame; red: nearest projected source-alpha x",
+        "overlayLegend": "amber: x=0..95 reserve; blue: SVG door frame; red: nearest rendered alpha pixel x",
     }
     sheet.close()
     OUTPUT.write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
