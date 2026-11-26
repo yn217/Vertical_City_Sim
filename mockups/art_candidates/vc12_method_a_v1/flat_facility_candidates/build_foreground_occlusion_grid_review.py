@@ -127,7 +127,10 @@ def build_room(room_id: str, config: dict) -> dict:
     person_layer.alpha_composite(person, (px, py))
 
     back_composite = Image.alpha_composite(bg, upper_item)
-    without_fg = Image.alpha_composite(back_composite, person_layer)
+    full_background = Image.alpha_composite(bg, full_item)
+    # The current design data puts every furniture zone in bg, with the
+    # walking lane and character drawn in front. Keep that as the baseline.
+    without_fg = Image.alpha_composite(full_background, person_layer)
     with_fg = Image.alpha_composite(without_fg, foreground)
 
     foreground_alpha = foreground.getchannel("A").tobytes()
@@ -145,9 +148,11 @@ def build_room(room_id: str, config: dict) -> dict:
 
     without_path = OUTPUT / f"{room_id}_walker_without_foreground.png"
     with_path = OUTPUT / f"{room_id}_walker_with_foreground.png"
+    full_background_path = OUTPUT / f"{room_id}_full_background_furniture.png"
     background_path = OUTPUT / f"{room_id}_background_for_character.png"
     foreground_path = OUTPUT / f"{room_id}_foreground_candidate.png"
     person_path = OUTPUT / f"{room_id}_character_layer.png"
+    full_background.save(full_background_path, optimize=True)
     back_composite.save(background_path, optimize=True)
     without_fg.save(without_path, optimize=True)
     with_fg.save(with_path, optimize=True)
@@ -165,7 +170,8 @@ def build_room(room_id: str, config: dict) -> dict:
         "foregroundCandidateBand": {"startY": split_y, "endYExclusive": 144},
         "characterAnchorPx": [int(config["characterX"]), 144],
         "characterTopLeftPx": [px, py],
-        "layerOrder": ["shell_and_other_background_furniture", "selected_furniture_back_part", "character", "selected_furniture_foreground_part"],
+        "baselineLayerOrder": ["shell_and_all_furniture_bg", "front_walking_lane_character"],
+        "candidateLayerOrder": ["shell_and_other_background_furniture", "selected_furniture_back_part", "character", "selected_furniture_foreground_part"],
         "checks": {
             "foregroundAlphaPixels": sum(a > 0 for a in foreground_alpha),
             "foregroundOverlapsCharacterAlphaPixels": overlaps,
@@ -176,7 +182,7 @@ def build_room(room_id: str, config: dict) -> dict:
         },
         "outputs": {
             path.name: {"sha256": sha256(path), "sizePx": list(Image.open(path).size)}
-            for path in (background_path, without_path, with_path, foreground_path, person_path)
+            for path in (full_background_path, background_path, without_path, with_path, foreground_path, person_path)
         },
         "limitations": [
             "Foreground split line and furniture assignment are review candidates, not approved masks or data-spec changes.",
@@ -224,7 +230,8 @@ def main() -> None:
         "sheet": {"path": sheet_path.name, "sha256": sha256(sheet_path), "sizePx": list(Image.open(sheet_path).size)},
         "facilities": rows,
         "limitations": [
-            "Current design furnitureZones mark all zones bg; this does not modify data/spec.",
+            "The baseline renders every furnitureZone as bg with the walker in the front lane; this does not modify data/spec.",
+            "Only the comparison candidate splits one selected furniture item into bg and fg.",
             "Horizontal split lines are illustrative review inputs, not final semantic masks.",
             "An upright walking sprite is used for each comparison; seated animation remains unresolved.",
             "This is static compositor evidence, not runtime occlusion or ART-08/VC-12 acceptance.",

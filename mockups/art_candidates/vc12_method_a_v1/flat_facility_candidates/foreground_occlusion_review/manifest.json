@@ -6,7 +6,7 @@
   "sourceImageGenerationTool": "ChatGPT ImageGen",
   "sheet": {
     "path": "five_facility_foreground_occlusion_review.png",
-    "sha256": "6748da6e32445817e1df042b4c8d8f346eb763688f50a45b8f377fddd2ed4965",
+    "sha256": "879c2d8ed0aa14bad1d37044f4bbcb20a9adc8ee2b28aed201f70f11006c3750",
     "sizePx": [
       3132,
       1860
@@ -62,7 +62,11 @@
         312,
         56
       ],
-      "layerOrder": [
+      "baselineLayerOrder": [
+        "shell_and_all_furniture_bg",
+        "front_walking_lane_character"
+      ],
+      "candidateLayerOrder": [
         "shell_and_other_background_furniture",
         "selected_furniture_back_part",
         "character",
@@ -71,12 +75,19 @@
       "checks": {
         "foregroundAlphaPixels": 2215,
         "foregroundOverlapsCharacterAlphaPixels": 321,
-        "compositeChangedPixels": 2214,
+        "compositeChangedPixels": 1944,
         "entranceReservationOverlapPixels": 0,
         "floorSlabOverlapPixels": 0,
         "foregroundHasTransparentPixels": true
       },
       "outputs": {
+        "lobby_full_background_furniture.png": {
+          "sha256": "3169b825997be53a319e0c1f84a5a02d2b514aec7920ef87a339d876ba14e771",
+          "sizePx": [
+            512,
+            160
+          ]
+        },
         "lobby_background_for_character.png": {
           "sha256": "6a56b15cfe78d1286ada0f25d3942ab03fb0eb231768b4eda7afa19d02959819",
           "sizePx": [
@@ -85,14 +96,14 @@
           ]
         },
         "lobby_walker_without_foreground.png": {
-          "sha256": "4a2328a04843e52632eed4890a46ca4356d2da5e1434662d289fe35f9f04df50",
+          "sha256": "d7aa9a1eac64c1b0d17f28775c8669854cf145a705489240e7b194f9c06df86e",
           "sizePx": [
             512,
             160
           ]
         },
         "lobby_walker_with_foreground.png": {
-          "sha256": "8b1fa32e43acd1b78a6a6ebe606d55afa0d8fa7a883ae852fd9c3c97ba1885ac",
+          "sha256": "79fac1ff150408a727249ec9f046a10b72d450a2a8ce1a50ec69571c6f6ed0ab",
           "sizePx": [
             512,
             160
@@ -169,7 +180,11 @@
         179,
         56
       ],
-      "layerOrder": [
+      "baselineLayerOrder": [
+        "shell_and_all_furniture_bg",
+        "front_walking_lane_character"
+      ],
+      "candidateLayerOrder": [
         "shell_and_other_background_furniture",
         "selected_furniture_back_part",
         "character",
@@ -178,12 +193,19 @@
       "checks": {
         "foregroundAlphaPixels": 2507,
         "foregroundOverlapsCharacterAlphaPixels": 358,
-        "compositeChangedPixels": 2498,
+        "compositeChangedPixels": 2295,
         "entranceReservationOverlapPixels": 0,
         "floorSlabOverlapPixels": 0,
         "foregroundHasTransparentPixels": true
       },
       "outputs": {
+        "office_full_background_furniture.png": {
+          "sha256": "fd9beca90002f2522483d28d1cdfd9b0eeafb88dc19c225992c23a4145a56cb5",
+          "sizePx": [
+            768,
+            160
+          ]
+        },
         "office_background_for_character.png": {
           "sha256": "246454992690b3924e921cdc16a1d964d8b1dc92f7a424ac926820878a4936ed",
           "sizePx": [
@@ -192,14 +214,14 @@
           ]
         },
         "office_walker_without_foreground.png": {
-          "sha256": "784a28de1f6e26e122d133dc75c4a8591bbdb4bdc54598f67e8d346ca526de72",
+          "sha256": "215dfaa144529ac557878d8944cc89953863a985f02346bd72e35cd0f3e8712a",
           "sizePx": [
             768,
             160
           ]
         },
         "office_walker_with_foreground.png": {
-          "sha256": "4a6df854b9a6f74a37786b0f3c7591dc3768b0273c8346174e62323c6cf449b7",
+          "sha256": "f810d00592c9fc7d706c3f703cb8d30cc1ab19d5fa48efa879dc4587d01b8ad5",
           "sizePx": [
             768,
             160
@@ -276,7 +298,11 @@
         131,
         56
       ],
-      "layerOrder": [
+      "baselineLayerOrder": [
+        "shell_and_all_furniture_bg",
+        "front_walking_lane_character"
+      ],
+      "candidateLayerOrder": [
         "shell_and_other_background_furniture",
         "selected_furniture_back_part",
         "character",
@@ -285,12 +311,19 @@
       "checks": {
         "foregroundAlphaPixels": 2207,
         "foregroundOverlapsCharacterAlphaPixels": 309,
-        "compositeChangedPixels": 2205,
+        "compositeChangedPixels": 902,
         "entranceReservationOverlapPixels": 0,
         "floorSlabOverlapPixels": 0,
         "foregroundHasTransparentPixels": true
       },
       "outputs": {
+        "apartment_full_background_furniture.png": {
+          "sha256": "3043963376e38d4cf7bef2f41d0cf3ba423b80d36fa6687c69a64d8a059e10ef",
+          "sizePx": [
+            640,
+            160
+          ]
+        },
         "apartment_background_for_character.png": {
           "sha256": "00aea3a4b72051f9bd9ffe2e0d82d14fcb9b6734137ef3daee2f27e2414f53ab",
           "sizePx": [
@@ -299,14 +332,14 @@
           ]
         },
         "apartment_walker_without_foreground.png": {
-          "sha256": "3a33c8751f899ccf59c5077d3977b3d958a22110e6ccd08052f30df01ceae8f4",
+          "sha256": "a70ecfb710198f27777ddf98705cbaa75c315e1ecb24654b12d6f7bfb89ff4e7",
           "sizePx": [
             640,
             160
           ]
         },
         "apartment_walker_with_foreground.png": {
-          "sha256": "ea996a71b297d0f2595007a080066ff3af2a1b87741f80571027780f23e8f57d",
+          "sha256": "1f8dbba4bd4d6b2123a1fd147d84bd6626d47dd6676f081396bb246c596f55b8",
           "sizePx": [
             640,
             160
@@ -383,7 +416,11 @@
         244,
         56
       ],
-      "layerOrder": [
+      "baselineLayerOrder": [
+        "shell_and_all_furniture_bg",
+        "front_walking_lane_character"
+      ],
+      "candidateLayerOrder": [
         "shell_and_other_background_furniture",
         "selected_furniture_back_part",
         "character",
@@ -392,12 +429,19 @@
       "checks": {
         "foregroundAlphaPixels": 2691,
         "foregroundOverlapsCharacterAlphaPixels": 430,
-        "compositeChangedPixels": 2691,
+        "compositeChangedPixels": 2164,
         "entranceReservationOverlapPixels": 0,
         "floorSlabOverlapPixels": 0,
         "foregroundHasTransparentPixels": true
       },
       "outputs": {
+        "convenience_full_background_furniture.png": {
+          "sha256": "de9e092f741fca28ded6d87947c51cdd5cf69df6c9cfdaf745a761f53f7c8903",
+          "sizePx": [
+            512,
+            160
+          ]
+        },
         "convenience_background_for_character.png": {
           "sha256": "e5fc919e6c674b0b3290f65764c450e000bd86db760c5231241166d9ccdbcc52",
           "sizePx": [
@@ -406,14 +450,14 @@
           ]
         },
         "convenience_walker_without_foreground.png": {
-          "sha256": "b0e4de40f766a66ce284213f5d1ec3be115566e70b75a6810c958c3a76226a93",
+          "sha256": "e18eff31596ce22765a3aaa8e71a5d1802bdf192d9bafdcb6cfa973b73aa23b6",
           "sizePx": [
             512,
             160
           ]
         },
         "convenience_walker_with_foreground.png": {
-          "sha256": "ab85d2d4d83ce51fe29befbd562b9cd5b31d7882781eff5b0bfda4e615ef564a",
+          "sha256": "7e1f92bc864e46c18b8fb453563349005af7a00a6c14286e91e867aa04ce02ec",
           "sizePx": [
             512,
             160
@@ -490,7 +534,11 @@
         154,
         56
       ],
-      "layerOrder": [
+      "baselineLayerOrder": [
+        "shell_and_all_furniture_bg",
+        "front_walking_lane_character"
+      ],
+      "candidateLayerOrder": [
         "shell_and_other_background_furniture",
         "selected_furniture_back_part",
         "character",
@@ -499,12 +547,19 @@
       "checks": {
         "foregroundAlphaPixels": 2992,
         "foregroundOverlapsCharacterAlphaPixels": 449,
-        "compositeChangedPixels": 2992,
+        "compositeChangedPixels": 2875,
         "entranceReservationOverlapPixels": 0,
         "floorSlabOverlapPixels": 0,
         "foregroundHasTransparentPixels": true
       },
       "outputs": {
+        "cafe_full_background_furniture.png": {
+          "sha256": "a1fb9863efaaa7bf348e4b1b7ed068b67a1840b80918f0c3a2e81a31907479b9",
+          "sizePx": [
+            640,
+            160
+          ]
+        },
         "cafe_background_for_character.png": {
           "sha256": "49265aed223871b17fd902ad9cdee7f5b479229d29bf17414cdef67b3c17612a",
           "sizePx": [
@@ -513,14 +568,14 @@
           ]
         },
         "cafe_walker_without_foreground.png": {
-          "sha256": "24e204cfcd790509114ca8d80b5da7146e2f4ab7c03245cfe8d938931e8a9b20",
+          "sha256": "2a49edfb3823c16b7fa2a3d9b8797ecfb75d82da1c37cb7748ea02786a23d9a0",
           "sizePx": [
             640,
             160
           ]
         },
         "cafe_walker_with_foreground.png": {
-          "sha256": "768a0a6cc49030a1ddb07ae6bb099d1bc16557acfcf21a8b56d0e0e7616aeb85",
+          "sha256": "8d77e1a44a2062422adc79984b95e5a45d9c4ffa467d9e400cc76cedf95f0f36",
           "sizePx": [
             640,
             160
@@ -550,7 +605,8 @@
     }
   ],
   "limitations": [
-    "Current design furnitureZones mark all zones bg; this does not modify data/spec.",
+    "The baseline renders every furnitureZone as bg with the walker in the front lane; this does not modify data/spec.",
+    "Only the comparison candidate splits one selected furniture item into bg and fg.",
     "Horizontal split lines are illustrative review inputs, not final semantic masks.",
     "An upright walking sprite is used for each comparison; seated animation remains unresolved.",
     "This is static compositor evidence, not runtime occlusion or ART-08/VC-12 acceptance."

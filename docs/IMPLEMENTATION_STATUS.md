@@ -162,3 +162,5 @@ OpenAIの[利用規約](https://openai.com/policies/terms-of-use/)（2026-01-01�
 水平帯で切り分けた検討用マスクであり、家具ごとの正確な意味マスクや座り姿勢ではない。既存の `data/spec` は編集せず、foreground家具割当て、runtime遮蔽、キャラクター/家具の配布条件を未受入として保持する。確認は候補生成スクリプトの実行と画像目視に限定し、Godot全体試験は実施していない。
 
 候補5施設を別レイヤーとしてGodot 4.7.2の非headless 2Dレンダラーへ読み込み、背景→キャラクター→前景の左右比較を1920×1080でcaptureした。`tools/capture_vc12_foreground_occlusion_godot.gd` は背景・人物・前景PNGの各寸法をランタイム施設定義と照合し、入力hash、配置、出力hashを `mockups/screenshots/vc12_foreground_occlusion_godot_1920x1080_manifest.json` に記録する。出力は `mockups/screenshots/vc12_foreground_occlusion_godot_1920x1080.png`。5行すべてで前景描画後の重なりを目視した。headless captureはframe_post_draw待ちで停止したため当該プロセスだけを終了し、非headless rendererで完了。静的fixtureなので、Sim人物の動き、ゲーム本編の遮蔽、正式マスク/データ契約の受入とは扱わない。
+
+再確認時に、旧Godot比較の基準側が対象家具の下部を除外していたため比較を修正した。左側は現行の `furnitureZones[].layer=bg` に従い全家具を描画してから歩行レーンの人物を重ね、右側だけで対象家具をbg/fgに分割する。新しいcaptureとmanifestを再生成して目視し、施設寸法・hashを再照合した。これで現行契約と未承認候補の差を同じ画像内で比較できるが、水平マスクと家具割当ての意味的妥当性は依然未受入。

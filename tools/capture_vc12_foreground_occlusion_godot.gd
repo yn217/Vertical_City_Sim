@@ -32,12 +32,13 @@ func _capture() -> void:
 	root.add_child(board)
 	_add_color_rect(board, Rect2(Vector2.ZERO, Vector2(OUTPUT_SIZE)), Color("#f4f1ea"))
 	_add_label(board, "VC-12 foreground occlusion candidates | Godot 2D renderer", Vector2(36, 20), 28, Color("#1d2b31"))
-	_add_label(board, "Left: background + character  |  Right: background + character + candidate foreground", Vector2(36, 58), 15, Color("#526a79"))
+	_add_label(board, "Left: current data (all furniture bg) + walker in front  |  Right: proposed bg -> walker -> fg split", Vector2(36, 58), 15, Color("#526a79"))
 
 	var records: Array[Dictionary] = []
 	for index in FACILITY_IDS.size():
 		var facility_id: String = FACILITY_IDS[index]
 		var row_y := TOP_Y + float(index) * ROW_STEP
+		var full_bg_path := "%s/%s_full_background_furniture.png" % [SOURCE_DIR, facility_id]
 		var bg_path := "%s/%s_background_for_character.png" % [SOURCE_DIR, facility_id]
 		var person_path := "%s/%s_character_layer.png" % [SOURCE_DIR, facility_id]
 		var fg_path := "%s/%s_foreground_candidate.png" % [SOURCE_DIR, facility_id]
@@ -48,16 +49,17 @@ func _capture() -> void:
 			quit(1)
 			return
 		var expected_size := Vector2i(int(parsed.get("widthCells", 0)) * 128, int(parsed.get("heightFloors", 0)) * 160)
+		var full_bg := _load_layer(full_bg_path, expected_size)
 		var bg := _load_layer(bg_path, expected_size)
 		var person := _load_layer(person_path, expected_size)
 		var foreground := _load_layer(fg_path, expected_size)
-		if bg == null or person == null or foreground == null:
+		if full_bg == null or bg == null or person == null or foreground == null:
 			quit(1)
 			return
 
-		_add_label(board, "%s / before foreground" % LABELS[facility_id], Vector2(LEFT_X, row_y - 22.0), 14, Color("#526a79"))
-		_add_label(board, "%s / with candidate foreground" % LABELS[facility_id], Vector2(RIGHT_X, row_y - 22.0), 14, Color("#526a79"))
-		_add_layer(board, bg, Vector2(LEFT_X, row_y))
+		_add_label(board, "%s / current bg furniture + front walker" % LABELS[facility_id], Vector2(LEFT_X, row_y - 22.0), 14, Color("#526a79"))
+		_add_label(board, "%s / candidate bg + walker + fg" % LABELS[facility_id], Vector2(RIGHT_X, row_y - 22.0), 14, Color("#526a79"))
+		_add_layer(board, full_bg, Vector2(LEFT_X, row_y))
 		_add_layer(board, person, Vector2(LEFT_X, row_y))
 		_add_layer(board, bg, Vector2(RIGHT_X, row_y))
 		_add_layer(board, person, Vector2(RIGHT_X, row_y))
@@ -68,8 +70,10 @@ func _capture() -> void:
 			"sourceSizePx": [expected_size.x, expected_size.y],
 			"beforeOriginPx": [roundi(LEFT_X), roundi(row_y)],
 			"afterOriginPx": [roundi(RIGHT_X), roundi(row_y)],
-			"layerOrder": ["background_for_character", "character_layer", "foreground_candidate"],
+			"baselineLayerOrder": ["full_background_including_all_furniture", "character_in_front_walking_lane"],
+			"candidateLayerOrder": ["background_for_character", "character_layer", "foreground_candidate"],
 			"sources": [
+				{"path": full_bg_path, "sha256": FileAccess.get_sha256(ProjectSettings.globalize_path(full_bg_path))},
 				{"path": bg_path, "sha256": FileAccess.get_sha256(ProjectSettings.globalize_path(bg_path))},
 				{"path": person_path, "sha256": FileAccess.get_sha256(ProjectSettings.globalize_path(person_path))},
 				{"path": fg_path, "sha256": FileAccess.get_sha256(ProjectSettings.globalize_path(fg_path))},
@@ -108,6 +112,7 @@ func _capture() -> void:
 		"rows": records,
 		"limitations": [
 			"Standalone review board, not the main gameplay viewport or runtime asset registry.",
+			"The left baseline follows current furnitureZones bg assignments; only the right panel hypothesizes fg furniture.",
 			"Foreground split lines and furniture assignments remain unapproved candidates.",
 			"Character layer is a static walking-frame fixture, not a simulated agent or seated pose.",
 			"Does not verify pathfinding, collisions, daylight transitions, character or source-model rights.",

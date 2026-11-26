@@ -6,12 +6,13 @@
 	"captureTool": "Godot 4.7.2 SceneTree viewport capture",
 	"limitations": [
 		"Standalone review board, not the main gameplay viewport or runtime asset registry.",
+		"The left baseline follows current furnitureZones bg assignments; only the right panel hypothesizes fg furniture.",
 		"Foreground split lines and furniture assignments remain unapproved candidates.",
 		"Character layer is a static walking-frame fixture, not a simulated agent or seated pose.",
 		"Does not verify pathfinding, collisions, daylight transitions, character or source-model rights."
 	],
 	"output": "mockups/screenshots/vc12_foreground_occlusion_godot_1920x1080.png",
-	"outputSha256": "ff2b3991f3b7ce480be26d1c0c7c3bf08736fc7083d43428dc5e30d15501576c",
+	"outputSha256": "0a0b99820bbfe82c1b45bf6697a2d41891d137f149ccaec8b3fe6cb34e307fb1",
 	"purpose": "Godot-rendered VC-12 foreground layer ordering review; candidate only",
 	"rows": [
 		{
@@ -19,22 +20,30 @@
 				900,
 				104
 			],
+			"baselineLayerOrder": [
+				"full_background_including_all_furniture",
+				"character_in_front_walking_lane"
+			],
 			"beforeOriginPx": [
 				36,
 				104
 			],
-			"facilityId": "lobby",
-			"layerOrder": [
+			"candidateLayerOrder": [
 				"background_for_character",
 				"character_layer",
 				"foreground_candidate"
 			],
+			"facilityId": "lobby",
 			"runtimeDefinition": "res://data/facilities/lobby.json",
 			"sourceSizePx": [
 				512,
 				160
 			],
 			"sources": [
+				{
+					"path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/foreground_occlusion_review/lobby_full_background_furniture.png",
+					"sha256": "3169b825997be53a319e0c1f84a5a02d2b514aec7920ef87a339d876ba14e771"
+				},
 				{
 					"path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/foreground_occlusion_review/lobby_background_for_character.png",
 					"sha256": "6a56b15cfe78d1286ada0f25d3942ab03fb0eb231768b4eda7afa19d02959819"
@@ -54,22 +63,30 @@
 				900,
 				288
 			],
+			"baselineLayerOrder": [
+				"full_background_including_all_furniture",
+				"character_in_front_walking_lane"
+			],
 			"beforeOriginPx": [
 				36,
 				288
 			],
-			"facilityId": "office",
-			"layerOrder": [
+			"candidateLayerOrder": [
 				"background_for_character",
 				"character_layer",
 				"foreground_candidate"
 			],
+			"facilityId": "office",
 			"runtimeDefinition": "res://data/facilities/office.json",
 			"sourceSizePx": [
 				768,
 				160
 			],
 			"sources": [
+				{
+					"path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/foreground_occlusion_review/office_full_background_furniture.png",
+					"sha256": "fd9beca90002f2522483d28d1cdfd9b0eeafb88dc19c225992c23a4145a56cb5"
+				},
 				{
 					"path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/foreground_occlusion_review/office_background_for_character.png",
 					"sha256": "246454992690b3924e921cdc16a1d964d8b1dc92f7a424ac926820878a4936ed"
@@ -89,22 +106,30 @@
 				900,
 				472
 			],
+			"baselineLayerOrder": [
+				"full_background_including_all_furniture",
+				"character_in_front_walking_lane"
+			],
 			"beforeOriginPx": [
 				36,
 				472
 			],
-			"facilityId": "apartment",
-			"layerOrder": [
+			"candidateLayerOrder": [
 				"background_for_character",
 				"character_layer",
 				"foreground_candidate"
 			],
+			"facilityId": "apartment",
 			"runtimeDefinition": "res://data/facilities/apartment.json",
 			"sourceSizePx": [
 				640,
 				160
 			],
 			"sources": [
+				{
+					"path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/foreground_occlusion_review/apartment_full_background_furniture.png",
+					"sha256": "3043963376e38d4cf7bef2f41d0cf3ba423b80d36fa6687c69a64d8a059e10ef"
+				},
 				{
 					"path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/foreground_occlusion_review/apartment_background_for_character.png",
 					"sha256": "00aea3a4b72051f9bd9ffe2e0d82d14fcb9b6734137ef3daee2f27e2414f53ab"
@@ -124,22 +149,30 @@
 				900,
 				656
 			],
+			"baselineLayerOrder": [
+				"full_background_including_all_furniture",
+				"character_in_front_walking_lane"
+			],
 			"beforeOriginPx": [
 				36,
 				656
 			],
-			"facilityId": "convenience",
-			"layerOrder": [
+			"candidateLayerOrder": [
 				"background_for_character",
 				"character_layer",
 				"foreground_candidate"
 			],
+			"facilityId": "convenience",
 			"runtimeDefinition": "res://data/facilities/convenience.json",
 			"sourceSizePx": [
 				512,
 				160
 			],
 			"sources": [
+				{
+					"path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/foreground_occlusion_review/convenience_full_background_furniture.png",
+					"sha256": "de9e092f741fca28ded6d87947c51cdd5cf69df6c9cfdaf745a761f53f7c8903"
+				},
 				{
 					"path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/foreground_occlusion_review/convenience_background_for_character.png",
 					"sha256": "e5fc919e6c674b0b3290f65764c450e000bd86db760c5231241166d9ccdbcc52"
@@ -159,22 +192,30 @@
 				900,
 				840
 			],
+			"baselineLayerOrder": [
+				"full_background_including_all_furniture",
+				"character_in_front_walking_lane"
+			],
 			"beforeOriginPx": [
 				36,
 				840
 			],
-			"facilityId": "cafe",
-			"layerOrder": [
+			"candidateLayerOrder": [
 				"background_for_character",
 				"character_layer",
 				"foreground_candidate"
 			],
+			"facilityId": "cafe",
 			"runtimeDefinition": "res://data/facilities/cafe.json",
 			"sourceSizePx": [
 				640,
 				160
 			],
 			"sources": [
+				{
+					"path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/foreground_occlusion_review/cafe_full_background_furniture.png",
+					"sha256": "a1fb9863efaaa7bf348e4b1b7ed068b67a1840b80918f0c3a2e81a31907479b9"
+				},
 				{
 					"path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/foreground_occlusion_review/cafe_background_for_character.png",
 					"sha256": "49265aed223871b17fd902ad9cdee7f5b479229d29bf17414cdef67b3c17612a"
