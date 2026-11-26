@@ -12,6 +12,9 @@ const DEFAULT_WAIT_SEC: float = 30.0
 const FLOOR_METERS: float = 4.0
 const WINDOW_MS: int = 1_800_000
 const SAMPLE_RETENTION_MS: int = 86_400_000
+const ROUTE_WALK: int = 0
+const ROUTE_STAIR: int = 1
+const ROUTE_ELEVATOR: int = 2
 
 var sim
 var dirty: bool = true
@@ -19,6 +22,7 @@ var seg_rows: Dictionary = {}
 var reachable: Dictionary = {}
 var points: Array = []
 var point_floors := PackedInt32Array()
+var point_floor_indices := PackedInt32Array()
 var point_xs := PackedFloat64Array()
 var point_segments := PackedInt32Array()
 var point_kinds := PackedStringArray()
@@ -117,6 +121,7 @@ func _add_point(floor_number: int, x: float, kind: String, ref: int) -> int:
 func _rebuild_point_arrays() -> void:
 	var count := points.size()
 	point_floors.resize(count)
+	point_floor_indices.resize(count)
 	point_xs.resize(count)
 	point_segments.resize(count)
 	point_kinds.resize(count)
@@ -124,6 +129,7 @@ func _rebuild_point_arrays() -> void:
 	for i in count:
 		var point: Dictionary = points[i]
 		point_floors[i] = int(point.floor)
+		point_floor_indices[i] = sim.floor_index(int(point.floor))
 		point_xs[i] = float(point.x)
 		point_segments[i] = int(point.seg)
 		point_kinds[i] = str(point.kind)
@@ -289,8 +295,15 @@ func find_route(from_floor: int, from_x: float, to_floor: int, to_x: float, excl
 	var dist := PackedFloat64Array()
 	dist.resize(n + 1)
 	dist.fill(INF)
-	var prev: Array = []
-	prev.resize(n + 1)
+	var prev_from := PackedInt32Array()
+	prev_from.resize(n + 1)
+	prev_from.fill(-1)
+	var prev_kind := PackedByteArray()
+	prev_kind.resize(n + 1)
+	prev_kind.fill(ROUTE_WALK)
+	var prev_ref := PackedInt32Array()
+	prev_ref.resize(n + 1)
+	prev_ref.fill(0)
 	var last_transport := PackedInt32Array()
 	last_transport.resize(n + 1)
 	last_transport.fill(-1)
@@ -311,7 +324,9 @@ func find_route(from_floor: int, from_x: float, to_floor: int, to_x: float, excl
 		var cost := walk_seconds(from_x, point_xs[index])
 		if cost < float(dist[index]):
 			dist[index] = cost
-			prev[index] = {"from": -1, "kind": "walk", "ref": 0}
+			prev_from[index] = -1
+			prev_kind[index] = ROUTE_WALK
+			prev_ref[index] = 0
 	while true:
 		var u := -1
 		var best := INF
@@ -330,26 +345,29 @@ func find_route(from_floor: int, from_x: float, to_floor: int, to_x: float, excl
 		var point_ref := int(point_refs[u])
 		for v in seg_points.get(point_seg, []):
 			if v != u:
-				_relax(dist, prev, last_transport, u, v, walk_seconds(point_x, point_xs[v]), "walk", 0, last_transport[u])
+				_relax(dist, prev_from, prev_kind, prev_ref, last_transport, u, v, walk_seconds(point_x, point_xs[v]), ROUTE_WALK, 0, last_transport[u])
 		if point_seg == dest_seg:
-			_relax(dist, prev, last_transport, u, dest, walk_seconds(point_x, to_x), "walk", 0, last_transport[u])
+			_relax(dist, prev_from, prev_kind, prev_ref, last_transport, u, dest, walk_seconds(point_x, to_x), ROUTE_WALK, 0, last_transport[u])
 		var transfer := 0.0
 		if int(last_transport[u]) >= 0 and int(last_transport[u]) != point_ref:
 			transfer = TRANSFER_SEC
 		if point_kind == "stair" and stair_partner.has(u):
-			_relax(dist, prev, last_transport, u, int(stair_partner[u]), stair_travel_sec() + transfer, "stair", point_ref, point_ref)
+			_relax(dist, prev_from, prev_kind, prev_ref, last_transport, u, int(stair_partner[u]), stair_travel_sec() + transfer, ROUTE_STAIR, point_ref, point_ref)
 		elif point_kind == "landing":
 			var shaft: Dictionary = sim.shafts.get(point_ref, {})
 			if shaft.is_empty() or point_ref == excluded_shaft_id or bool(shaft.get("powerRestricted", false)):
 				continue
 			var landing: Dictionary = shaft_points.get(point_ref, {})
+			var wait_up := predicted_wait(shaft, point_floor, 1)
+			var wait_down := predicted_wait(shaft, point_floor, -1)
 			for stop in landing:
 				var v: int = landing[stop]
 				if v == u:
 					continue
-				var direction := signi(sim.floor_index(int(stop)) - sim.floor_index(point_floor))
-				var cost := predicted_wait(shaft, point_floor, direction) + travel_ms(shaft, point_floor, int(stop)) / 1000.0 + (DOOR_OPEN_MS + DOOR_CLOSE_MS + PER_PERSON_MS * 2) / 1000.0 + transfer
-				_relax(dist, prev, last_transport, u, v, cost, "ev", point_ref, point_ref)
+				var direction := signi(point_floor_indices[v] - point_floor_indices[u])
+				var wait := wait_up if direction > 0 else wait_down
+				var cost := wait + travel_ms_by_index(shaft, point_floor_indices[u], point_floor_indices[v]) / 1000.0 + (DOOR_OPEN_MS + DOOR_CLOSE_MS + PER_PERSON_MS * 2) / 1000.0 + transfer
+				_relax(dist, prev_from, prev_kind, prev_ref, last_transport, u, v, cost, ROUTE_ELEVATOR, point_ref, point_ref)
 	if float(dist[dest]) == INF:
 		var no_route := {"ok": false, "reason": "NO_ROUTE", "legs": [], "cost": INF}
 		_cache_route(cache_key, no_route)
@@ -357,24 +375,23 @@ func find_route(from_floor: int, from_x: float, to_floor: int, to_x: float, excl
 	var chain: Array = []
 	var cursor := dest
 	while cursor != -1:
-		var entry: Dictionary = prev[cursor]
-		chain.push_front({"to": cursor, "kind": entry.kind, "ref": entry.ref, "from": entry.from})
-		cursor = int(entry.from)
+		chain.push_front({"to": cursor, "kind": int(prev_kind[cursor]), "ref": int(prev_ref[cursor]), "from": int(prev_from[cursor])})
+		cursor = int(prev_from[cursor])
 	var legs: Array = []
 	var floor_now := from_floor
 	for step in chain:
 		var target_x: float = to_x if int(step.to) == dest else float(points[int(step.to)].x)
 		var target_floor: int = to_floor if int(step.to) == dest else int(points[int(step.to)].floor)
-		match str(step.kind):
-			"walk":
+		match int(step.kind):
+			ROUTE_WALK:
 				if not legs.is_empty() and str(legs[-1].type) == "walk":
 					legs[-1]["x"] = target_x
 				else:
 					legs.append({"type": "walk", "floor": floor_now, "x": target_x})
-			"stair":
+			ROUTE_STAIR:
 				legs.append({"type": "stair", "ref": int(step.ref), "from": floor_now, "to": target_floor, "x": target_x})
 				floor_now = target_floor
-			"ev":
+			ROUTE_ELEVATOR:
 				legs.append({"type": "ev", "ref": int(step.ref), "from": floor_now, "to": target_floor, "x": target_x})
 				floor_now = target_floor
 	var result := {"ok": true, "reason": "", "legs": legs, "cost": float(dist[dest])}
@@ -446,8 +463,15 @@ func find_route_costs(from_floor: int, from_x: float, destinations: Dictionary) 
 	var dist := PackedFloat64Array()
 	dist.resize(n)
 	dist.fill(INF)
-	var prev: Array = []
-	prev.resize(n)
+	var prev_from := PackedInt32Array()
+	prev_from.resize(n)
+	prev_from.fill(-1)
+	var prev_kind := PackedByteArray()
+	prev_kind.resize(n)
+	prev_kind.fill(ROUTE_WALK)
+	var prev_ref := PackedInt32Array()
+	prev_ref.resize(n)
+	prev_ref.fill(0)
 	var last_transport := PackedInt32Array()
 	last_transport.resize(n)
 	last_transport.fill(-1)
@@ -477,34 +501,39 @@ func find_route_costs(from_floor: int, from_x: float, destinations: Dictionary) 
 			costs[id] = minf(float(costs[id]), candidate_cost)
 		for v in seg_points.get(point_seg, []):
 			if v != u:
-				_relax(dist, prev, last_transport, u, v, walk_seconds(point_x, point_xs[v]), "walk", 0, last_transport[u])
+				_relax(dist, prev_from, prev_kind, prev_ref, last_transport, u, v, walk_seconds(point_x, point_xs[v]), ROUTE_WALK, 0, last_transport[u])
 		var transfer := 0.0
 		if int(last_transport[u]) >= 0 and int(last_transport[u]) != point_ref:
 			transfer = TRANSFER_SEC
 		if point_kind == "stair" and stair_partner.has(u):
-			_relax(dist, prev, last_transport, u, int(stair_partner[u]), stair_travel_sec() + transfer, "stair", point_ref, point_ref)
+			_relax(dist, prev_from, prev_kind, prev_ref, last_transport, u, int(stair_partner[u]), stair_travel_sec() + transfer, ROUTE_STAIR, point_ref, point_ref)
 		elif point_kind == "landing":
 			var shaft: Dictionary = sim.shafts.get(point_ref, {})
 			if shaft.is_empty() or bool(shaft.get("powerRestricted", false)):
 				continue
+			var wait_up := predicted_wait(shaft, point_floor, 1)
+			var wait_down := predicted_wait(shaft, point_floor, -1)
 			for stop in shaft_points.get(point_ref, {}):
 				var v: int = shaft_points[point_ref][stop]
 				if v == u:
 					continue
-				var direction := signi(sim.floor_index(int(stop)) - sim.floor_index(point_floor))
-				var route_cost := predicted_wait(shaft, point_floor, direction) + travel_ms(shaft, point_floor, int(stop)) / 1000.0 + (DOOR_OPEN_MS + DOOR_CLOSE_MS + PER_PERSON_MS * 2) / 1000.0 + transfer
-				_relax(dist, prev, last_transport, u, v, route_cost, "ev", point_ref, point_ref)
+				var direction := signi(point_floor_indices[v] - point_floor_indices[u])
+				var wait := wait_up if direction > 0 else wait_down
+				var route_cost := wait + travel_ms_by_index(shaft, point_floor_indices[u], point_floor_indices[v]) / 1000.0 + (DOOR_OPEN_MS + DOOR_CLOSE_MS + PER_PERSON_MS * 2) / 1000.0 + transfer
+				_relax(dist, prev_from, prev_kind, prev_ref, last_transport, u, v, route_cost, ROUTE_ELEVATOR, point_ref, point_ref)
 	for id in costs:
 		if float(costs[id]) == INF:
 			costs[id] = -1.0
 	return costs
 
 
-func _relax(dist: Variant, prev: Array, last_transport: Variant, u: int, v: int, cost: float, kind: String, ref: int, transport_tag: int) -> void:
+func _relax(dist: PackedFloat64Array, prev_from: PackedInt32Array, prev_kind: PackedByteArray, prev_ref: PackedInt32Array, last_transport: PackedInt32Array, u: int, v: int, cost: float, kind: int, ref: int, transport_tag: int) -> void:
 	var total := float(dist[u]) + cost
 	if total < float(dist[v]) - 0.000001:
 		dist[v] = total
-		prev[v] = {"from": u, "kind": kind, "ref": ref}
+		prev_from[v] = u
+		prev_kind[v] = kind
+		prev_ref[v] = ref
 		last_transport[v] = transport_tag
 
 
@@ -590,7 +619,11 @@ func release_reservation(person: Dictionary) -> void:
 # ---------------------------------------------------------------- elevator motion
 
 func travel_ms(shaft: Dictionary, from_floor: int, to_floor: int) -> int:
-	var d := absf(float(sim.floor_index(to_floor) - sim.floor_index(from_floor))) * FLOOR_METERS
+	return travel_ms_by_index(shaft, sim.floor_index(from_floor), sim.floor_index(to_floor))
+
+
+func travel_ms_by_index(shaft: Dictionary, from_index: int, to_index: int) -> int:
+	var d := absf(float(to_index - from_index)) * FLOOR_METERS
 	if d <= 0.0:
 		return 0
 	var v := float(shaft.maxSpeed)
