@@ -1,5 +1,5 @@
-# 詳細仕様 v0.4（2026-11-26）
-v0.4は制作・実装仕様。競合する場合は明記された v0.4→v0.3→v0.2→v0.1 の順に優先する。MVPの範囲は維持する。既存仕様は基本方針として保持。実装・実測は未実施。
+# 詳細仕様 v0.5（2026-11-26）
+v0.5は不足補完・境界仕様。競合する場合は明記された v0.5→v0.4→v0.3→v0.2→v0.1 の順に優先する。MVPの範囲は維持する。既存仕様は基本方針として保持。実装・実測は未実施。
 ## 実装詳細
 - [建築・コマンド・接続](BUILDING_IMPLEMENTATION.md)
 - [施設カタログとパラメータ](FACILITY_CATALOG.md)
@@ -47,3 +47,13 @@ P0～P4でMVPを完成させ、交通の面白さを検証してから施設数�
 - [実装バックログ](IMPLEMENTATION_BACKLOG.md)
 
 入口座標は整数占有セルと区別し、小数セルを許容。アセット配置は設計座標、正式画像検査は未実施。MVP実行用データは12施設+2交通。価格やUIトークン等は暫定。設計用データの自動ロードは禁止。
+
+## v0.5 不足補完
+- [SPEC_REVIEW_V05.md](SPEC_REVIEW_V05.md)
+- [BUILDING_LIFECYCLE_EDGE_SPEC.md](BUILDING_LIFECYCLE_EDGE_SPEC.md)
+- [PLAY_BALANCE_AND_TENANT_SPEC.md](PLAY_BALANCE_AND_TENANT_SPEC.md)
+- [SAVE_RECOVERY_SPEC.md](SAVE_RECOVERY_SPEC.md)
+- [UX_ACCEPTANCE_SPEC.md](UX_ACCEPTANCE_SPEC.md)
+- [ART_ASSEMBLY_SPEC.md](ART_ASSEMBLY_SPEC.md)
+- [VERIFICATION_EVIDENCE_SPEC.md](VERIFICATION_EVIDENCE_SPEC.md)
+MVPの床即時建設、契約・日次按分、複数セーブ、操作境界、固定構造合成、試験証拠を明確化。既存のMVP機能範囲を維持し、PR #26と関連Issueで差分を検証する。

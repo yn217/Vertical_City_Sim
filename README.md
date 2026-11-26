@@ -5,6 +5,15 @@
 ## コンセプト
 一本のビルの中に一つの都市を作る。建設→集客→混雑・経営課題→改善→成長を繰り返す。エレベーターの輸送能力、施設間の相互作用、人物の生活感を中核とする。
 
+## 仕様レビュー・不足補完 v0.5
+- [SPEC_REVIEW_V05.md](docs/SPEC_REVIEW_V05.md)
+- [BUILDING_LIFECYCLE_EDGE_SPEC.md](docs/BUILDING_LIFECYCLE_EDGE_SPEC.md)
+- [PLAY_BALANCE_AND_TENANT_SPEC.md](docs/PLAY_BALANCE_AND_TENANT_SPEC.md)
+- [SAVE_RECOVERY_SPEC.md](docs/SAVE_RECOVERY_SPEC.md)
+- [UX_ACCEPTANCE_SPEC.md](docs/UX_ACCEPTANCE_SPEC.md)
+- [ART_ASSEMBLY_SPEC.md](docs/ART_ASSEMBLY_SPEC.md)
+- [VERIFICATION_EVIDENCE_SPEC.md](docs/VERIFICATION_EVIDENCE_SPEC.md)
+
 ## 制作・実装仕様 v0.4
 - [個別施設アセット・座標](docs/FACILITY_ASSET_LAYOUT_SPEC.md)
 - [UI統一](docs/UI_DESIGN_SYSTEM.md)
@@ -47,7 +56,7 @@
 - [開発ロードマップ・受入テスト](docs/ROADMAP.md)
 
 ## 状態
-仕様 v0.4。ゲーム本体・正式アセット・実測性能は未作成。モックアップ候補は別途生成済み、画像のGitHub登録・正式承認は未完了。価格・容量・需要は初期調整値であり、プレイテストで変更する。仕様優先順は明記された v0.4→v0.3→v0.2→v0.1。
+仕様 v0.5。ゲーム本体・正式アセット・実測性能は未作成。モックアップ候補は別途生成済み、画像のGitHub登録・正式承認は未完了。価格・容量・需要は初期調整値であり、プレイテストで変更する。仕様優先順は明記された v0.5→v0.4→v0.3→v0.2→v0.1。
 
 ## 開発方針
 Windows PC / Godot 4系 / 2D。日本語を初期言語とし、UI文言は外部化する。既存作品の画像・音声・名称・画面を流用せず、独自の素材とUIを制作する。
