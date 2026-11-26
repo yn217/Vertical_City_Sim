@@ -54,8 +54,8 @@ LAYOUTS = {
 }
 
 
-def render_room(room_id: str, width: int, height: int) -> tuple[str, dict]:
-    sheet = ROOT / f"{room_id}_furniture_sheet.png"
+def render_room(room_id: str, width: int, height: int, sheet_override: Path | None = None) -> tuple[str, dict]:
+    sheet = sheet_override if sheet_override is not None else ROOT / f"{room_id}_furniture_sheet.png"
     sheet_image = Image.open(sheet)
     source_width, source_height = sheet_image.size
     uri = sheet.name

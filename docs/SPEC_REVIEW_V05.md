@@ -27,6 +27,11 @@ PR #26報告では P0〜P4のプロトタイプ、10枚モックアップ登録�
 
 証拠: `mockups/art_candidates/vc12_method_a_v1/method_comparison/method_comparison.png` / `method_comparison_manifest.json`。Issue #12、PR #26に記録済み。
 
+### ART-01 ロビーFlat 2D家具候補（2026-11-27）
+ChatGPT ImageGen（施設LoRAなし）でロビー家具6種の透過シートを生成/編集し、既存固定SVGへ家具cropだけ差し替えた512×160候補を作成した。構造、床線、入口は既存案と同じ。比較画像で見ると、既存家具より輪郭と色面が単純で指定された正面フラット2Dに近い一方、家具の表示幅が小さく、原シートには半透明光彩が残る。
+
+`build_lobby_flat_candidate_preview.py` と `lobby_furniture_flat_candidate_v1_manifest.json` にprompt、source hash、alpha、candidate crop/配置を記録。これは一施設のスタイル候補であり、方式A/全室生成の選定、画風承認、正式manifest、配布権利、runtime採用の証拠とはしない。ART-01/VC-12は未完了。
+
 ### ART-04 候補入口と正規ランタイム定義の静的照合（2026-11-27）
 `review_entry_clearance.py` を拡張し、代表5施設の視覚仕様と家具配置だけでなく、`data/facilities/<id>.json` のassetId、`widthCells×128`/`heightFloors×160`、入口x/floorを照合した。runtime入口の床基準は `floorOffset` から視覚仕様の上端基準 `floorTopIndex` へ変換する。5施設の寸法/入口が一致し、入口予約帯・ドア枠に投影家具alphaは0px、活動位置31点は仕様歩行グラフ上で到達可能。結果は `entry_clearance_review.json` schemaVersion 3、`pass_static_geometry_crosscheck` として再生成した。
 
