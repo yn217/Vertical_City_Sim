@@ -1,0 +1,74 @@
+{
+	"captureSizePx": [
+		1920,
+		1080
+	],
+	"limitations": [
+		"Office art is a generated candidate, not runtime facility art.",
+		"The character sprites are independently generated; identity, costume and animation-loop continuity remain unaccepted.",
+		"No chair foreground mask or simulated Using-state is shown.",
+		"Character and LoRA distribution rights remain unresolved."
+	],
+	"officeCandidate": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png",
+	"officeCandidateSha256": "53d2829469b49b973b481566284033f1f0b0a43183591c188bf49278e88dab7b",
+	"output": "mockups/art_candidates/vc12_method_a_v1/character_sit_loop_candidate_v1/sit_loop_office_godot_1920x1080.png",
+	"outputSha256": "59f807ca7d5864bd1b8adee6755863c143d1e825362dd7d6e2e4ccb999af021a",
+	"purpose": "Godot-rendered office context review of the 4-frame sit/rest candidate",
+	"renderer": "Godot 4.7.2 2D renderer",
+	"rows": [
+		{
+			"activityCenterXPx": 198.0,
+			"displayScale": 1.3,
+			"facilityFootlineYPx": 144.0,
+			"frame": 0,
+			"layerOrder": [
+				"office_candidate_background_furniture",
+				"seated_character_candidate"
+			],
+			"sprite": "res://mockups/art_candidates/vc12_method_a_v1/character_sit_loop_candidate_v1/sit_right_00.png",
+			"spriteFootAnchorY": 88.0,
+			"spriteSha256": "c176b523dcfb2dbae686f5bc82a00e5cb60ab263884d79e298a0d26376d3ed0e"
+		},
+		{
+			"activityCenterXPx": 198.0,
+			"displayScale": 1.3,
+			"facilityFootlineYPx": 144.0,
+			"frame": 1,
+			"layerOrder": [
+				"office_candidate_background_furniture",
+				"seated_character_candidate"
+			],
+			"sprite": "res://mockups/art_candidates/vc12_method_a_v1/character_sit_loop_candidate_v1/sit_right_01.png",
+			"spriteFootAnchorY": 88.0,
+			"spriteSha256": "73f5389e2ef5ab97192f08657bce4ff5528367cb09db0050809ae719294f5dc6"
+		},
+		{
+			"activityCenterXPx": 198.0,
+			"displayScale": 1.3,
+			"facilityFootlineYPx": 144.0,
+			"frame": 2,
+			"layerOrder": [
+				"office_candidate_background_furniture",
+				"seated_character_candidate"
+			],
+			"sprite": "res://mockups/art_candidates/vc12_method_a_v1/character_sit_loop_candidate_v1/sit_right_02.png",
+			"spriteFootAnchorY": 88.0,
+			"spriteSha256": "9da7c72959cd8e7e8ac968e0d0b41ad3b5ad2258310b3fdab28824a710cf8097"
+		},
+		{
+			"activityCenterXPx": 198.0,
+			"displayScale": 1.3,
+			"facilityFootlineYPx": 144.0,
+			"frame": 3,
+			"layerOrder": [
+				"office_candidate_background_furniture",
+				"seated_character_candidate"
+			],
+			"sprite": "res://mockups/art_candidates/vc12_method_a_v1/character_sit_loop_candidate_v1/sit_right_03.png",
+			"spriteFootAnchorY": 88.0,
+			"spriteSha256": "fc44583a13dd1c1802cbb23b604607fa30d1738cd198b0ea0031aa9acdacaf6b"
+		}
+	],
+	"schemaVersion": 1,
+	"status": "candidate_review_only"
+}

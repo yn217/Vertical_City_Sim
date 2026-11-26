@@ -1,0 +1,464 @@
+{
+  "schemaVersion": 1,
+  "id": "koharu_rikka_office_f_sit_rest_loop_candidate_v1",
+  "purpose": "4-frame sit/rest loop candidate for visual review; not runtime registered or approved",
+  "generationTool": "ComfyUI local API with Anima LLLite pose control",
+  "sourceWorkflow": "assets/characters/koharu_rikka/reference_workflow.json",
+  "sourceWorkflowSha256": "e73efe83a5405f1482faf8cbb9e2ca8bd1be72c048cb4404aa6b8958c9879108",
+  "settings": {
+    "baseModel": "Anima-Base-v1.0.safetensors",
+    "characterLora": "Koharu-Koharu-epoch100.safetensors",
+    "characterLoraStrength": 0.8,
+    "styleLora": "anima-style-epoch35-lr5e5.safetensors",
+    "styleLoraStrength": 0.8,
+    "textEncoder": "qwen_3_06b_base.safetensors",
+    "textEncoderType": "qwen_image",
+    "vae": "qwen_image_vae.safetensors",
+    "steps": 24,
+    "cfg": 4.5,
+    "sampler": "euler",
+    "scheduler": "simple",
+    "denoise": 1.0,
+    "referenceWidth": 1024,
+    "referenceHeight": 1024
+  },
+  "characterLoraRights": "exact Koharu LoRA terms remain unverified; candidate is not cleared for distribution",
+  "poseControl": {
+    "node": "AnimaLLLiteApply_sdscripts",
+    "model": "anima-lllite-pose-1.safetensors",
+    "strength": 0.9
+  },
+  "frameSizePx": [
+    96,
+    96
+  ],
+  "frames": 4,
+  "fps": 4,
+  "loop": true,
+  "direction": "right",
+  "anchor": {
+    "x": 48,
+    "y": 88
+  },
+  "frameManifest": [
+    {
+      "index": 0,
+      "phase": "neutral seated pose from v2",
+      "seed": 75113,
+      "sourceCandidate": "character_sit_candidate_v2/koharu_sit_right_00.png",
+      "sprite": {
+        "file": "sit_right_00.png",
+        "sha256": "c176b523dcfb2dbae686f5bc82a00e5cb60ab263884d79e298a0d26376d3ed0e",
+        "sizePx": [
+          96,
+          96
+        ]
+      }
+    },
+    {
+      "index": 1,
+      "phase": "breath_in",
+      "seed": 75114,
+      "prompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, adult city operations assistant, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, narrow muted teal neck ribbon, small plain gold circular building insignia pin, navy knee-length pencil skirt, dark tights, simple black low heel shoes, full body miniature 2D side-view game sprite, strict side profile facing right, sitting upright on an invisible chair, hips supported at chair-seat height, thighs almost horizontal, knees bent forward, both shoes flat on the ground, hands relaxed together on lap, calm professional expression, consistent body proportions, clean lineart, soft cel shading, transparent background, entire head and both shoes visible, no chair, no desk, no floor, no ground shadow, subtle seated rest animation, frame 2 of 4, breath_in, slight upper-body breathing motion, legs and feet stay planted",
+      "comfyPromptId": "e902f49a-d545-4d42-9129-5c37122d91c1",
+      "guide": {
+        "file": "sit_pose_01.png",
+        "sha256": "1109f853e43a47af038392b614a412ad844bbcbde7dbfc7e20290c59bbb7a00c",
+        "openPose18PointsPx": [
+          [
+            278,
+            75
+          ],
+          [
+            256,
+            126
+          ],
+          [
+            244,
+            139
+          ],
+          [
+            236,
+            182
+          ],
+          [
+            255,
+            228
+          ],
+          [
+            268,
+            139
+          ],
+          [
+            278,
+            182
+          ],
+          [
+            283,
+            228
+          ],
+          [
+            246,
+            252
+          ],
+          [
+            292,
+            272
+          ],
+          [
+            292,
+            405
+          ],
+          [
+            264,
+            252
+          ],
+          [
+            322,
+            272
+          ],
+          [
+            322,
+            405
+          ],
+          [
+            273,
+            73
+          ],
+          [
+            284,
+            74
+          ],
+          [
+            264,
+            80
+          ],
+          [
+            290,
+            81
+          ]
+        ]
+      },
+      "raw": {
+        "file": "sit_01_raw.png",
+        "sha256": "e7612011c1a2fb833ff391222fd5660064ded281fa3bfd9dbcb2d11cccd8f815",
+        "sizePx": [
+          512,
+          512
+        ]
+      },
+      "alpha": {
+        "file": "sit_01_alpha.png",
+        "sha256": "81a4a9e94c928482f86f93599bb6fee25f8acf468d92aef8b7e2680504db72e5",
+        "sizePx": [
+          512,
+          512
+        ]
+      },
+      "sprite": {
+        "file": "sit_right_01.png",
+        "sha256": "73f5389e2ef5ab97192f08657bce4ff5528367cb09db0050809ae719294f5dc6",
+        "sizePx": [
+          96,
+          96
+        ],
+        "fitChecks": {
+          "sourceAlphaBounds": [
+            132,
+            5,
+            427,
+            510
+          ],
+          "fittedAlphaBounds": [
+            31,
+            30,
+            65,
+            88
+          ],
+          "fittedSubjectSizePx": [
+            34,
+            58
+          ]
+        }
+      }
+    },
+    {
+      "index": 2,
+      "phase": "relax",
+      "seed": 75115,
+      "prompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, adult city operations assistant, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, narrow muted teal neck ribbon, small plain gold circular building insignia pin, navy knee-length pencil skirt, dark tights, simple black low heel shoes, full body miniature 2D side-view game sprite, strict side profile facing right, sitting upright on an invisible chair, hips supported at chair-seat height, thighs almost horizontal, knees bent forward, both shoes flat on the ground, hands relaxed together on lap, calm professional expression, consistent body proportions, clean lineart, soft cel shading, transparent background, entire head and both shoes visible, no chair, no desk, no floor, no ground shadow, subtle seated rest animation, frame 3 of 4, relax, slight upper-body breathing motion, legs and feet stay planted",
+      "comfyPromptId": "a53e3512-6010-4bfe-9fba-4c9a6dd7ee02",
+      "guide": {
+        "file": "sit_pose_02.png",
+        "sha256": "8f05e7be4ec81929ad633d2efcfe0569086c2cff90a09b6d88d252a46d3cc57d",
+        "openPose18PointsPx": [
+          [
+            278,
+            77
+          ],
+          [
+            256,
+            130
+          ],
+          [
+            244,
+            141
+          ],
+          [
+            236,
+            182
+          ],
+          [
+            250,
+            232
+          ],
+          [
+            268,
+            141
+          ],
+          [
+            278,
+            182
+          ],
+          [
+            280,
+            232
+          ],
+          [
+            246,
+            252
+          ],
+          [
+            292,
+            272
+          ],
+          [
+            292,
+            405
+          ],
+          [
+            264,
+            252
+          ],
+          [
+            322,
+            272
+          ],
+          [
+            322,
+            405
+          ],
+          [
+            273,
+            73
+          ],
+          [
+            284,
+            74
+          ],
+          [
+            264,
+            80
+          ],
+          [
+            290,
+            81
+          ]
+        ]
+      },
+      "raw": {
+        "file": "sit_02_raw.png",
+        "sha256": "cabae081928b99fae33d7bf8233b802dbdd4206e0a813cf75d0c1596061c1baf",
+        "sizePx": [
+          512,
+          512
+        ]
+      },
+      "alpha": {
+        "file": "sit_02_alpha.png",
+        "sha256": "60ac86ef1a6bf9b8638988e26654a3529663dc2c013fe13a4a7b37fbba883db3",
+        "sizePx": [
+          512,
+          512
+        ]
+      },
+      "sprite": {
+        "file": "sit_right_02.png",
+        "sha256": "9da7c72959cd8e7e8ac968e0d0b41ad3b5ad2258310b3fdab28824a710cf8097",
+        "sizePx": [
+          96,
+          96
+        ],
+        "fitChecks": {
+          "sourceAlphaBounds": [
+            132,
+            4,
+            361,
+            512
+          ],
+          "fittedAlphaBounds": [
+            35,
+            30,
+            61,
+            88
+          ],
+          "fittedSubjectSizePx": [
+            26,
+            58
+          ]
+        }
+      }
+    },
+    {
+      "index": 3,
+      "phase": "return",
+      "seed": 75116,
+      "prompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, adult city operations assistant, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, narrow muted teal neck ribbon, small plain gold circular building insignia pin, navy knee-length pencil skirt, dark tights, simple black low heel shoes, full body miniature 2D side-view game sprite, strict side profile facing right, sitting upright on an invisible chair, hips supported at chair-seat height, thighs almost horizontal, knees bent forward, both shoes flat on the ground, hands relaxed together on lap, calm professional expression, consistent body proportions, clean lineart, soft cel shading, transparent background, entire head and both shoes visible, no chair, no desk, no floor, no ground shadow, subtle seated rest animation, frame 4 of 4, return, slight upper-body breathing motion, legs and feet stay planted",
+      "comfyPromptId": "ebbbb5db-06fc-4d7d-9e46-78ce863eb69d",
+      "guide": {
+        "file": "sit_pose_03.png",
+        "sha256": "9de131a10cc0dc66be8efae8956d4ba2c7fcd47511cdce70a9e147785de18450",
+        "openPose18PointsPx": [
+          [
+            278,
+            76
+          ],
+          [
+            256,
+            129
+          ],
+          [
+            244,
+            140
+          ],
+          [
+            236,
+            182
+          ],
+          [
+            254,
+            231
+          ],
+          [
+            268,
+            140
+          ],
+          [
+            278,
+            182
+          ],
+          [
+            283,
+            231
+          ],
+          [
+            246,
+            252
+          ],
+          [
+            292,
+            272
+          ],
+          [
+            292,
+            405
+          ],
+          [
+            264,
+            252
+          ],
+          [
+            322,
+            272
+          ],
+          [
+            322,
+            405
+          ],
+          [
+            273,
+            73
+          ],
+          [
+            284,
+            74
+          ],
+          [
+            264,
+            80
+          ],
+          [
+            290,
+            81
+          ]
+        ]
+      },
+      "raw": {
+        "file": "sit_03_raw.png",
+        "sha256": "5b0399a73f61b7634917363d9f5c216d07b1eb2600066bce06466cd3fac8437e",
+        "sizePx": [
+          512,
+          512
+        ]
+      },
+      "alpha": {
+        "file": "sit_03_alpha.png",
+        "sha256": "4545d19f96c2fd244a9affde855b029f991d7481918a148e99f2eaca4d50f0d3",
+        "sizePx": [
+          512,
+          512
+        ]
+      },
+      "sprite": {
+        "file": "sit_right_03.png",
+        "sha256": "fc44583a13dd1c1802cbb23b604607fa30d1738cd198b0ea0031aa9acdacaf6b",
+        "sizePx": [
+          96,
+          96
+        ],
+        "fitChecks": {
+          "sourceAlphaBounds": [
+            159,
+            5,
+            419,
+            511
+          ],
+          "fittedAlphaBounds": [
+            33,
+            30,
+            63,
+            88
+          ],
+          "fittedSubjectSizePx": [
+            30,
+            58
+          ]
+        }
+      }
+    }
+  ],
+  "spriteSheet": {
+    "file": "sit_right_sheet_4f.png",
+    "sizePx": [
+      384,
+      96
+    ],
+    "sha256": "d98bbd8d1e20cf9b14da7233d56b5e2305bf1baa05afaf2547dd5e051626f098"
+  },
+  "previewGif": {
+    "file": "sit_right_preview_4f.gif",
+    "durationMsPerFrame": 250,
+    "sha256": "44973020722025ff167a0527c4547b25e379665867299959044a6ada06271ab3"
+  },
+  "limitations": [
+    "Frames 1-3 are independently generated and may have identity/costume variation; manual review is required.",
+    "The chair foreground mask and runtime Using-state integration are not implemented.",
+    "Koharu Rikka and exact character-LoRA distribution rights remain uncleared."
+  ],
+  "status": "candidate_requires_iteration",
+  "visualReview": {
+    "reviewed": true,
+    "status": "requires_iteration",
+    "finding": "Independent seeds produced visible body-width variation from 26px to 37px at the same footline; candidate retained as a comparison and superseded for follow-up."
+  }
+}

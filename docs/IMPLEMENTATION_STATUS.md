@@ -169,3 +169,12 @@ OpenAIの[利用規約](https://openai.com/policies/terms-of-use/)（2026-01-01�
 ユーザー指定のAnima + Koharu character LoRA、参照workflowのサンプラー/LoRA重み、変更済み都市運営制服でComfyUIから単一の着席候補を生成した。最初の姿勢制御結果は深いしゃがみに見えたため不採用。膝を曲げ、足を床線へ置くよう骨格ガイドを変更したv2を候補として残し、96×96 RGBA、alpha bbox下端y=88、中央x=47.5、bbox 37×58pxを確認。既存オフィス家具候補へ歩行v7/v1/v2を同じx=198、床線y=144で合成したGodot 4.7.2 captureも追加し、v2は椅子に座る姿勢として読めることを目視した。
 
 証拠は `mockups/art_candidates/vc12_method_a_v1/character_sit_candidate_v2/` のComfyUI prompt guide、raw/alpha出力、sprite、hash manifest、版比較、Godot capture。再生成は `generate_koharu_seated_candidate.py`、比較captureは `tools/capture_vc12_sit_pose_candidate_godot.gd`。v2は1フレームだけで、指定のsit/rest 4フレーム、椅子前景mask、Sim `Using`状態連携、権利確認は未完了。Koharu LoRAの原本ライセンスも未特定で、候補のまま保管しruntime登録しない。VC-12/ART-03/08受入とは扱わない。
+
+### ART-03 sit/rest 4フレーム候補
+v2着席姿勢を基準に、呼吸/上半身の小さな差分を付けた4枚をComfyUI Anima/Koharu workflowで生成し、96×96・4fps・loop候補としてまとめた。全フレームalpha bbox下端はy=88、中央xは47.5〜48.0px。生成版は独立サンプルのため、目視では服装と着席姿勢は保たれるが、顔・脚の形に揺れがあり、正式なアニメーション連続性は未承認。GIF、384×96 sprite sheet、Godot 4.7.2のオフィス合成4行captureを追加した。出力hashとcapture manifestを照合。
+
+証拠/再生成: `mockups/art_candidates/vc12_method_a_v1/character_sit_loop_candidate_v1/`、`generate_koharu_sit_loop_candidate.py`、`tools/capture_vc12_sit_loop_candidate_godot.gd`。これは仕様に沿う4枚候補の存在/足位置確認であり、4-frame loop品質、椅子前景mask、Sim `Using`連携、Koharu/LoRA権利が承認済みという意味ではない。runtime登録せず、VC-12/ART-03/08は未完了。
+
+独立seedのv1は足元が揃う一方、胴体alpha幅が26〜37pxに変動したため、同じseed 75113・同じpromptでpose guideだけを変えるv2を追加した。v2の4枚はalpha bbox `[29,30,66,88]` が一致。4fps GIFと384×96 sheetを生成し、Godot 4.7.2 capture `character_sit_loop_candidate_v2/sit_loop_office_godot_1920x1080.png` で同じオフィス・椅子・足位置に重ねて目視した。揺れは抑えられたが動作は小さく、owner acceptance/loop品質は未完了。
+
+v2の再生成: `python mockups/art_candidates/vc12_method_a_v1/generate_koharu_sit_loop_candidate.py --output mockups/art_candidates/vc12_method_a_v1/character_sit_loop_candidate_v2 --same-seed`。全frameの同一性、動作の読みやすさ、chair foreground、runtime `Using`接続、配布権利は未受入。runtime未登録でVC-12/ART-03/08は未完了。

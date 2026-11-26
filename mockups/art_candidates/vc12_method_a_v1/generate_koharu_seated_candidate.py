@@ -87,6 +87,10 @@ POSES = {
 def create_sit_guide(path: Path, pose_variant: str) -> list[tuple[int, int]]:
     # OpenPose-18 order; upright_chair_v2 keeps thighs level and shins vertical.
     points = POSES[pose_variant]
+    return create_sit_guide_points(path, points)
+
+
+def create_sit_guide_points(path: Path, points: list[tuple[int, int]]) -> list[tuple[int, int]]:
     image = Image.new("RGB", GUIDE_SIZE, (0, 0, 0))
     draw = ImageDraw.Draw(image)
     for edge_index, (a, b) in enumerate(BODY_EDGES):
@@ -139,6 +143,9 @@ def fit_sprite(source_path: Path, output_path: Path) -> dict:
     with Image.open(output_path) as result:
         alpha_bounds = result.getchannel("A").getbbox()
     assert result.size == SPRITE_SIZE and alpha_bounds and alpha_bounds[3] == FOOTLINE_Y
+    center_x = (alpha_bounds[0] + alpha_bounds[2]) / 2
+    if abs(center_x - 48) > 0.5:
+        raise ValueError(f"seated sprite center anchor drifted: {center_x}")
     return {"sourceAlphaBounds": list(bounds), "fittedAlphaBounds": list(alpha_bounds), "fittedSubjectSizePx": list(size)}
 
 
