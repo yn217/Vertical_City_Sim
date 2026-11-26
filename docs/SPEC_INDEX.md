@@ -76,6 +76,7 @@ MVPの床即時建設、契約・日次按分、複数セーブ、操作境界�
 
 ## v0.8 イベントCG制作
 - [追加24枚の個別制作仕様](EVENT_CG_PRODUCTION_SPEC.md)
+- [v0.8仕様レビュー](SPEC_REVIEW_V08.md)
 - [制作データ](../data/spec/event_cg_production_v08.json)
 - [ComfyUI向けプロンプトリスト](../data/spec/event_cg_prompts_v08.txt)
 イベント一枚絵はキャラ込み、会話用背景とは別種。既存7候補と追加24枚は制作計画であって正式素材ではない。ゲーム効果・MVP範囲は維持。
