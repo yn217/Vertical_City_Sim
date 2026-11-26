@@ -13,6 +13,7 @@ import sys
 import time
 from urllib.parse import urlencode
 import urllib.request
+from PIL import Image
 
 OUTFIT = (
     "wearing a tailored deep navy city-operations blazer with subtle teal piping, "
@@ -49,8 +50,11 @@ EXPRESSIONS = {
     "reaction_f": (75105, "sad but gentle, downcast eyes, subdued mouth, apologetic expression, not angry"),
 }
 FULL_BODY = (
-    75110,
-    "full body standing, whole figure from head to shoes inside frame, blank margin above hair and below shoes, "
+    75111,
+    "full body standing, centered figure occupying about eighty-eight percent of the canvas height, "
+    "entire hairstyle and both hair buns fully inside the frame, at least ten percent clear space above the hair, "
+    "entire shoes and soles visible, feet aligned to a fixed bottom-center baseline touching the bottom edge, "
+    "no cropping at head or shoes, "
     "facing viewer, standing straight, holding a slim tablet at waist, navy knee-length pencil skirt, "
     "dark tights, simple black low heel shoes, friendly composed smile",
 )
@@ -160,27 +164,51 @@ def copy_alpha_output(host: str, image: dict, output_path: Path) -> None:
     temporary_path.replace(output_path)
 
 
+def fit_cutout(output_path: Path, target_height_ratio: float, anchor: str) -> None:
+    """Fit a transparent cutout while preserving proportions and its named vertical anchor."""
+    with Image.open(output_path) as source:
+        image = source.convert("RGBA")
+    bounds = image.getchannel("A").getbbox()
+    if bounds is None:
+        raise ValueError(f"full-body cutout has no visible pixels: {output_path}")
+    subject = image.crop(bounds)
+    target_height = round(image.height * target_height_ratio)
+    max_width = round(image.width * 0.92)
+    scale = min(target_height / subject.height, max_width / subject.width)
+    size = (max(1, round(subject.width * scale)), max(1, round(subject.height * scale)))
+    subject = subject.resize(size, Image.Resampling.LANCZOS)
+    canvas = Image.new("RGBA", image.size, (0, 0, 0, 0))
+    y = image.height - subject.height if anchor == "bottom" else (image.height - subject.height) // 2
+    canvas.alpha_composite(subject, ((image.width - subject.width) // 2, y))
+    canvas.save(output_path, format="PNG", optimize=True)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--host", default="http://127.0.0.1:8189")
     parser.add_argument("--reference-workflow", type=Path, default=REFERENCE_WORKFLOW_PATH)
     parser.add_argument("--asset-dir", type=Path, default=ASSET_DIR)
+    parser.add_argument("--only", choices=[*EXPRESSIONS.keys(), "full_front"], nargs="+", help="generate only selected variants")
     args = parser.parse_args()
     try:
         settings, reference_positive = load_reference_settings(args.reference_workflow)
     except (OSError, json.JSONDecodeError, KeyError, StopIteration, ValueError) as error:
         print(f"Cannot load reference ComfyUI workflow: {error}", file=sys.stderr)
         return 2
+    selected = set(args.only) if args.only else {*EXPRESSIONS.keys(), "full_front"}
     jobs = []
     positive_prompts = {}
     for key, (seed, expression) in EXPRESSIONS.items():
+        if key not in selected:
+            continue
         positive = ", ".join([CHARACTER, PORTRAIT_FRAME, OUTFIT, STYLE, expression])
         positive_prompts[key] = positive
         jobs.append((key, build_graph(f"vertical_city/characters/koharu_rikka_coordinator_{key}_{VERSION}", positive, seed, 1024, 1024, settings)))
-    seed, pose = FULL_BODY
-    positive = ", ".join([CHARACTER, OUTFIT, pose, "plain white background, clean lineart, soft cel shading, character standing sprite"])
-    positive_prompts["full_front"] = positive
-    jobs.append(("full_front", build_graph(f"vertical_city/characters/koharu_rikka_coordinator_full_front_{VERSION}", positive, seed, 832, 1216, settings)))
+    if "full_front" in selected:
+        seed, pose = FULL_BODY
+        positive = ", ".join([CHARACTER, OUTFIT, pose, "plain white background, clean lineart, soft cel shading, character standing sprite"])
+        positive_prompts["full_front"] = positive
+        jobs.append(("full_front", build_graph(f"vertical_city/characters/koharu_rikka_coordinator_full_front_{VERSION}", positive, seed, 1024, 1536, settings)))
     queued = [(key, post(args.host, graph)) for key, graph in jobs]
     results = {}
     for key, prompt_id in queued:
@@ -193,6 +221,10 @@ def main() -> int:
             return 1
         output_path = args.asset_dir / f"{key}.png"
         copy_alpha_output(args.host, alpha_images[0], output_path)
+        if key.startswith("reaction_"):
+            fit_cutout(output_path, target_height_ratio=0.80, anchor="center")
+        elif key == "full_front":
+            fit_cutout(output_path, target_height_ratio=0.90, anchor="bottom")
         results[key] = {
             "promptId": prompt_id,
             "rawOutput": raw_images[0],
@@ -210,10 +242,18 @@ def main() -> int:
         generation["referenceWorkflow"] = args.reference_workflow.name
         generation["referencePositivePrompt"] = reference_positive
         generation["negativePrompt"] = NEGATIVE
-        generation["positivePrompts"] = positive_prompts
+        existing_prompts = generation.get("positivePrompts", {})
+        if not isinstance(existing_prompts, dict):
+            existing_prompts = {}
+        existing_prompts.update(positive_prompts)
+        generation["positivePrompts"] = existing_prompts
         generation["outfit"] = OUTFIT
-        generation["alphaProcessing"] = "BiRefNet RemoveBackground -> InvertMask -> JoinImageWithAlpha"
-        manifest["latestGeneratedOutputs"] = results
+        generation["alphaProcessing"] = "BiRefNet RemoveBackground -> InvertMask -> JoinImageWithAlpha; reaction portraits cropped to subject and proportionally fitted to 80% canvas height centered; full_front fitted to 90% canvas height with bottom-center foot anchor"
+        previous_outputs = manifest.get("latestGeneratedOutputs", {})
+        if not isinstance(previous_outputs, dict):
+            previous_outputs = {}
+        previous_outputs.update(results)
+        manifest["latestGeneratedOutputs"] = previous_outputs
         temporary_path = manifest_path.with_suffix(".json.tmp")
         temporary_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         temporary_path.replace(manifest_path)
