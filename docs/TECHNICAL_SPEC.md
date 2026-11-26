@@ -6,7 +6,7 @@ Godot 4系、Windows PCを暫定採用。初期はGDScriptでUIとプロトタ�
 WorldStateは唯一の正規ゲーム状態。UIは読み取りスナップショットとCommandBus経由のコマンドのみ。BuildingSystem（構造・占有）、FacilitySystem（ライフサイクル）、TransportSystem（経路・EV・待ち行列）、AgentSystem（予定・状態）、EconomySystem（会計・需要・契約）、UtilitySystem（容量）、EventSystem（条件・効果）、SimulationClock（時刻・速度）、SaveSystem（永続化）、RenderSystem（補間・LOD）。
 各システムは他システムの内部データを直接変更せず、公開された操作とイベントを使用。Stable IDは種類別単調増加64bit整数、セーブにも次IDを記録。定義IDは文字列で不変。
 ## 3. コマンド・更新順
-Command: id, submittedTick, kind, payload。CommandResult: success, reasonCode, affectedIds, costYen。BuildFloor/PlaceFacility/RemoveFacility/ExtendShaft/SetStops/SetRent/SetSpeed/Pause/ResolveEventChoice/TutorialProgress/RunTrafficChallengeTrial 等。payloadはkind別に検査し、Previewは同じ検査とrevision確認を行う。Validate→Commitの原子的処理。操作ごとに監査ログ。ゲーム停止中も建築コマンド処理可、時刻や人物は進めない。
+Command: id, submittedTick, kind, payload。CommandResult: success, reasonCode, affectedIds, costYen。BuildFloor/PlaceFacility/RemoveFacility/ExtendShaft/SetStops/SetRent/SetSpeed/Pause 等。Validate→Commitの原子的処理。操作ごとに監査ログ。ゲーム停止中も建築コマンド処理可、時刻や人物は進めない。
 内部時間整数ms、交通・人物の基準ステップ1ゲーム秒。EV移動・扉・行動完了は予定時刻をイベントキューで処理、同時刻は優先度→stable ID→連番順。初期実装は固定ステップ＋期限イベント。実時間1秒あたり60ステップ（8倍で480）。高速時に処理を省略して結果を変えない。負荷超過時は速度低下をUI表示し、描画頻度を先に落とす。
 同時刻更新: コマンド→建設完了→グラフ更新→設備→入退居・需要→EV降車→乗車→人物行動→取引→統計→イベント。日次集計は00:00、直前日の取引を先に確定。設備10分、募集毎日8時、経路推定5分。日次条件判定後に翌日処理。乱数はシード別系列で保持。
 ## 4. データ
