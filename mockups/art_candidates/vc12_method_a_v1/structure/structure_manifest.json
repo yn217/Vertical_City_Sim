@@ -63,7 +63,7 @@
       "y": 88
     }
   },
-  "acceptance": "not accepted; no moving elevator animation, 3x3 seam review, scaling review, or style approval",
+  "acceptance": "not accepted; candidate seam/scale/motion previews exist, but logical connectivity, simulation-driven EV movement, passenger occlusion, art direction, rights, and runtime manifests remain unaccepted",
   "layers": [
     {
       "id": "floor_slab_128x16",
@@ -142,5 +142,19 @@
       "sha256": "60274822ca285e513ce2f4e2a10326684edc0787fbf5e4355cba629eb34bea2d",
       "mode": "RGB"
     }
-  ]
+  ],
+  "motionReview": {
+    "manifest": "elevator_motion_review_manifest.json",
+    "gif": "elevator_three_floor_motion_review.gif",
+    "keyframes": "elevator_motion_keyframes.png",
+    "sequenceStates": 31,
+    "fps": 10,
+    "checks": {
+      "allStopCarBottomMatchesFloorLine": true,
+      "doorsOpenOnlyAtArrivals": true,
+      "arrivalCarVisibleThroughOpenDoors": true,
+      "runtimeAcceptance": "not assessed; candidate art only"
+    },
+    "status": "illustrative candidate only; not runtime animation or acceptance"
+  }
 }

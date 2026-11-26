@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "purpose": "VC-12 elevator motion and door-layer review candidate only; no runtime registration or acceptance",
+  "moduleSizePx": [
+    256,
+    160
+  ],
+  "floors": 3,
+  "floorLinesY": [
+    144,
+    304,
+    464
+  ],
+  "carSizePx": [
+    64,
+    104
+  ],
+  "carX": 96,
+  "carBottomAnchorY": 104,
+  "stopOrderTopIndex": [
+    2,
+    1,
+    0,
+    1,
+    2
+  ],
+  "sequenceStateCount": 31,
+  "gifEncodedFrameCount": 21,
+  "fps": 10,
+  "displayScale": 2,
+  "inputs": {
+    "elevator_shaft_bg_256x160.png": {
+      "sizePx": [
+        256,
+        160
+      ],
+      "sha256": "ab64981e61696e5cb3873e1cb87e14fb32a93b96caf106045e250796d11b6467"
+    },
+    "elevator_doors_closed_256x160.png": {
+      "sizePx": [
+        256,
+        160
+      ],
+      "sha256": "8703ad29c6758a687311b6a745e2f808407d63257ffce0f655628544fe976ce8"
+    },
+    "elevator_doors_open_256x160.png": {
+      "sizePx": [
+        256,
+        160
+      ],
+      "sha256": "3b242a43d53d55eef5b6d88c1096fe8b4a39d5497479b9da62a556e2520f424d"
+    },
+    "elevator_car_64x104.png": {
+      "sizePx": [
+        64,
+        104
+      ],
+      "sha256": "1a60eaccc1b8c7a425c839cb3327db489968b6a922c31f7078ceb5fa0ee3c5dc"
+    },
+    "floor_slab_128x16.png": {
+      "sizePx": [
+        128,
+        16
+      ],
+      "sha256": "8291072cb9d3e88f5f0e4ee7e688875b1a40d772224eccf86f8d4d67a9adc36c"
+    }
+  },
+  "outputs": {
+    "elevator_three_floor_motion_review.gif": {
+      "sha256": "37c88ffe601aad777f3071bcf4f3bfbcd5544ceb58065a1eaaa4c27d8bf0ff98",
+      "sizePx": [
+        512,
+        960
+      ]
+    },
+    "elevator_motion_keyframes.png": {
+      "sha256": "cfa2eb5e60a13ad1d7ca1915d1dccbad15e8d752c0f25761d7518a2fd426621c",
+      "sizePx": [
+        1088,
+        1008
+      ]
+    }
+  },
+  "checks": {
+    "allStopCarBottomMatchesFloorLine": true,
+    "doorsOpenOnlyAtArrivals": true,
+    "arrivalCarVisibleThroughOpenDoors": true,
+    "runtimeAcceptance": "not assessed; candidate art only"
+  },
+  "limitations": [
+    "Elevator path timing is illustrative and is not read from simulation state.",
+    "The fixed car image does not prove in-game interpolation, stop timing, or passenger occlusion.",
+    "The review does not prove logical graph connectivity or floor-anchor acceptance.",
+    "Elevator and facility candidates are not registered in runtime manifests."
+  ]
+}
