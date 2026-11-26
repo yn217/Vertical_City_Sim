@@ -48,6 +48,8 @@ OpenAIの2026-01-01発効Terms of Useは、法令の許す範囲で利用者がO
 
 `build_grid_review.py` は3室連結を3階分並べた `grid_review/same_mixed_three_floor_3x3.png` を生成する。1階は同一lobbyの3連結、2階はlobby/office/apartment、3階はconvenience/cafe/officeで、部屋はカタログ寸法のまま隣接境界柱を5px重ねる。共有柱816pxと床線をピクセル検査する。追加で、各配置モジュールの仕様入口からwalkLinksを探索し、各階の仮想公開通路へ入口を接続した設計グラフ上で、9配置/31活動位置すべての到達可能性を確認しmanifestへ記録する。この検査は候補の論理グラフに限られ、実画面の歩行経路/衝突、25/50/100%視認、画風承認を含むART-05合格証拠ではない。
 
+`build_facility_scale_review.py` は代表5施設を100/50/25%へbilinear縮小し、実表示サイズをnearestで拡大して細部を比較する。25%では小物の描き分けが弱くなるが、主要な家具シルエットは見分けられる。これはオフラインの候補比較で、Godotの画面captureやART-08の受入ではない。
+
 ## 会社員歩行サイクル候補
 
 `generate_walk_candidate.py` は既存のComfyUI参照workflow設定（Anima Base、KoharuキャラクターLoRA、Anima style LoRA）を読み、別ディレクトリへ8フレームの96×96 RGBA右向き歩行シートを生成する。`generate_pose_controlled_walk.py` はさらにAnima LLLite pose controlとDWPose形式の手描きガイドを使う。v1〜v4は `character_walk_candidate*/` に比較用として保存し、各マニフェストにseed、prompt、設定、alpha範囲、SHA-256を記録する。全版で足元y=88・横中央アンカーを検査した。

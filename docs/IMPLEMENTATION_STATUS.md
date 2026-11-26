@@ -63,6 +63,9 @@
 ### VC-03 既存コードの受入前監査
 VC-02 #2 がOPENのため実装変更は開始せず、既存実装とBLD試験を静的照合した。BLD-01〜07の試験関数は存在する。`RemoveFloor` は `_validate_remove_floor` に占有物・入口・上下支持・孤立の判定があるが、`tests/run_tests.gd` に当該コマンドを直接実行する試験がない。`TRN-04` はEV停止階変更の孤立検査であり、床撤去の `removedCells` 経路を検証しない。VC-02受入後、VC-03の受入試験として床撤去の成功、構造物/支持床拒否、入口保護、唯一経路の孤立拒否と副作用なしを追加・確認する。
 
+### VC-12 施設候補の縮小表示レビュー
+`build_facility_scale_review.py` で代表5施設を100/50/25%へオフライン縮小し、実表示サイズと確認用nearest拡大を並べた。目視では主要な家具群は各倍率で見分けられるが、25%ではカウンター上の小物や椅子周りの細部が失われ/まとまる。縮小にはPillow bilinearを使った比較用画像であり、Godot実画面・samplingと同一ではない。ゲーム内capture、画風・権利承認は未実施のためART-08/VC-12受入には数えない。
+
 ### VC-12 入口・家具座標の追加確認
 `mockups/art_candidates/vc12_method_a_v1/review_entry_clearance.py` で代表5施設の入口x=64と仕様歩行ノードの一致、仕様歩行グラフから活動位置への到達を照合。さらに、方法A合成器と同じSVG切り抜き/倍率/位置合わせで家具のalphaを再ラスタライズし、半開区間x=0..95の入口予約帯とドア枠 `(45,108,38,36)` の占有ピクセル数を調べた。5施設すべて0ピクセルで、最も近いalphaピクセルもドア枠右端から30px以上離れた。結果JSONはschemaVersion 2、比較PNGは候補 overlay として出力。設計座標と候補画像の局所検査であり、ランタイム経路、前景による奥行き遮蔽、画風/権利受入は未確認。ART-04/VC-12の完了とは扱わない。実行: `python mockups/art_candidates/vc12_method_a_v1/review_entry_clearance.py`。
 
