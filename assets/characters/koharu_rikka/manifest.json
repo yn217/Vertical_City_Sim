@@ -99,6 +99,98 @@
       "pixelWidth": 1024,
       "pixelHeight": 1536,
       "anchor": "feet_bottom_center"
+    },
+    {
+      "file": "standing_normal.png",
+      "expression": "通常",
+      "useFor": "default, tutorial, routine advice",
+      "seed": 75201,
+      "variantPass": null,
+      "pixelWidth": 1024,
+      "pixelHeight": 1536,
+      "anchor": "feet_bottom_center",
+      "version": "v003",
+      "generator": "tools/generate_koharu_standing_cg.py"
+    },
+    {
+      "file": "standing_smile.png",
+      "expression": "笑顔",
+      "useFor": "positive info, first tenant",
+      "seed": 75201,
+      "variantPass": {
+        "fromLatent": "standing_normal",
+        "denoise": 0.62,
+        "seed": 75202
+      },
+      "pixelWidth": 1024,
+      "pixelHeight": 1536,
+      "anchor": "feet_bottom_center",
+      "version": "v003",
+      "generator": "tools/generate_koharu_standing_cg.py"
+    },
+    {
+      "file": "standing_joy.png",
+      "expression": "喜び",
+      "useFor": "first profit, event success",
+      "seed": 75201,
+      "variantPass": {
+        "fromLatent": "standing_normal",
+        "denoise": 0.62,
+        "seed": 75202
+      },
+      "pixelWidth": 1024,
+      "pixelHeight": 1536,
+      "anchor": "feet_bottom_center",
+      "version": "v003",
+      "generator": "tools/generate_koharu_standing_cg.py"
+    },
+    {
+      "file": "standing_confused.png",
+      "expression": "困惑",
+      "useFor": "congestion, stockout, access problems",
+      "seed": 75201,
+      "variantPass": {
+        "fromLatent": "standing_normal",
+        "denoise": 0.62,
+        "seed": 75202
+      },
+      "pixelWidth": 1024,
+      "pixelHeight": 1536,
+      "anchor": "feet_bottom_center",
+      "version": "v003",
+      "generator": "tools/generate_koharu_standing_cg.py"
+    },
+    {
+      "file": "standing_warning.png",
+      "expression": "警告",
+      "useFor": "utility shortage, faults, critical alerts",
+      "seed": 75201,
+      "variantPass": {
+        "fromLatent": "standing_normal",
+        "denoise": 0.62,
+        "seed": 75202
+      },
+      "pixelWidth": 1024,
+      "pixelHeight": 1536,
+      "anchor": "feet_bottom_center",
+      "version": "v003",
+      "generator": "tools/generate_koharu_standing_cg.py"
+    },
+    {
+      "file": "standing_achievement.png",
+      "expression": "達成",
+      "useFor": "rank up, milestones, master_complete",
+      "seed": 75201,
+      "variantPass": {
+        "fromLatent": "standing_normal",
+        "denoise": 0.62,
+        "seed": 75202
+      },
+      "pixelWidth": 1024,
+      "pixelHeight": 1536,
+      "anchor": "feet_bottom_center",
+      "version": "v003",
+      "generator": "tools/generate_koharu_standing_cg.py"
     }
   ],
   "generation": {
@@ -132,7 +224,7 @@
       "full_front": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, original fictional young city building coordinator, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, wearing a tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, small plain gold circular building insignia pin, narrow muted teal neck ribbon, professional friendly urban management assistant outfit, clearly not a school uniform, no cardigan, full body standing, centered figure occupying about eighty-eight percent of the canvas height, entire hairstyle and both hair buns fully inside the frame, at least ten percent clear space above the hair, entire shoes and soles visible, feet aligned to a fixed bottom-center baseline touching the bottom edge, no cropping at head or shoes, facing viewer, standing straight, holding a slim tablet at waist, navy knee-length pencil skirt, dark tights, simple black low heel shoes, friendly composed smile, plain white background, clean lineart, soft cel shading, character standing sprite"
     }
   },
-  "notes": "Crowd sprites (A3: office workers/residents/visitors with 6-8 frame walk cycles, 64-80px, fixed foot anchor) are not part of this LoRA portrait set and are not produced yet.",
+  "notes": "Crowd sprites (A3: office workers/residents/visitors with 6-8 frame walk cycles, 64-80px, fixed foot anchor) are not part of this LoRA portrait set and are not produced yet. v003 standing set (CHARACTER_ANIMATION_SPEC 管理アシスタント): six expressions share one base latent, alpha bbox top=154/bottom=1536 for all; hands/props differ only slightly; the heart hairpin renders as a bead clip in the five variant passes. Prototype candidates pending design/outfit/style approval.",
   "latestGeneratedOutputs": {
     "full_front": {
       "promptId": "cdea3c6b-a1b0-4b79-84ab-3b3f101d89e8",
