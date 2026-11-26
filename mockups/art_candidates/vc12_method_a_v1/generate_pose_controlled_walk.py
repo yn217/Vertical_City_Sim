@@ -242,7 +242,7 @@ def main() -> None:
         "anchor": {"x": 48, "y": FOOTLINE_Y},
         "spriteSheet": {"file": sheet_path.name, "sizePx": list(sheet.size), "sha256": hashlib.sha256(sheet_path.read_bytes()).hexdigest()},
         "frameManifest": frames,
-        "rights": "prototype_only; character, LoRA, and pose-control model redistribution/commercial clearance unresolved",
+        "rights": "candidate_only; Anima model weights are non-commercial, Anima model card permits commercial use of outputs; Koharu Rikka commercial use requires separate TOKYO6 permission; exact character-LoRA terms are unverified; model weights are not included",
         "reviewStatus": "probe_pending_manual_visual_review",
     }
     (output / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

@@ -110,6 +110,17 @@
     "rows": 3,
     "description": "same-type lobby row, mixed lobby/office/apartment row, convenience/cafe/office row"
   },
+  "rightsReview": {
+    "animaModel": "model weights are licensed non-commercial; the model card says generated outputs may be used commercially; weights are not included in this repository",
+    "koharuRikka": "TOKYO6 guidelines allow non-commercial secondary works to be published/distributed; corporate or other commercial use requires separate permission",
+    "koharuCharacterLora": "exact license terms for the configured local LoRA have not been verified against its original source",
+    "sources": [
+      "https://huggingface.co/circlestone-labs/Anima",
+      "https://huggingface.co/kohya-ss/Anima-LLLite",
+      "https://tokyo6.tokyo/guidelines/"
+    ],
+    "candidateUse": "prototype only; commercial distribution of this Koharu Rikka character asset is not cleared"
+  },
   "findings": [
     "At 100%, sprite alpha bottom aligns with facility floorline at y=144.",
     "At 25%, the character is small and fine detail is difficult to read.",

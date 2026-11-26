@@ -287,7 +287,7 @@
       }
     }
   ],
-  "rights": "prototype_only; character, LoRA, and pose-control model redistribution/commercial clearance unresolved",
+  "rights": "candidate_only; Anima model weights are non-commercial, Anima model card permits commercial use of outputs; Koharu Rikka commercial use requires separate TOKYO6 permission; exact character-LoRA terms are unverified; model weights are not included",
   "reviewStatus": "improved_pose_candidate_pending_animation_acceptance",
   "visualReviewFindings": [
     "Pose-controlled frame silhouettes and fixed feet are more consistent than v1-v3.",
