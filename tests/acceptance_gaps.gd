@@ -11,7 +11,7 @@ var simulations_to_dispose: Array = []
 
 
 func _init() -> void:
-	var tests := ["trn_03", "trn_08", "agt_02_replan", "agt_02_stranded", "ui_04", "eco_02", "utl_01", "stress_recovery", "perf_02"]
+	var tests := ["trn_03", "trn_08", "agt_02_replan", "agt_02_stranded", "ui_04", "eco_02", "utl_01", "stress_recovery", "perf_02", "play_01_rank2"]
 	var only := OS.get_cmdline_user_args()
 	for test_name in tests:
 		if not only.is_empty() and not only.has(test_name):
@@ -436,3 +436,48 @@ func test_perf_02() -> void:
 	stable = stable and not noticed
 	var at_midnight_inside := 0 if day_samples.is_empty() else int(day_samples[-1].inside)
 	check("PERF-02", stable and max_queue < 200 and sim.validate_invariants().is_empty(), "days=%s maxQueue=%d insideAtMidnight=%d" % [str(day_samples), max_queue, at_midnight_inside])
+
+
+# ---------------------------------------------------------------- progression
+
+## PLAY-01 / VC-09 (reachability half): from the default start (¥100M, rank 1) a plain build using only
+## rank-1 player commands reaches rank 2 within 30 game days with contracts arriving naturally.
+## Whether a new player understands the loop still needs a human playtest.
+func test_play_01_rank2() -> void:
+	var sim = new_sim()
+	var results: Array = []
+	results.append(sim.submit("BuildFloor", {"floor": 1, "xStart": 4, "xEnd": 23}))
+	results.append(sim.submit("BuildFloor", {"floor": 1, "xStart": 40, "xEnd": 55}))
+	for f in range(2, 6):
+		results.append(sim.submit("BuildFloor", {"floor": f, "xStart": 20, "xEnd": 43}))
+	results.append(sim.submit("PlaceFacility", {"definitionId": "power", "x": 4, "floor": 1}))
+	results.append(sim.submit("PlaceFacility", {"definitionId": "power", "x": 8, "floor": 1}))
+	results.append(sim.submit("PlaceFacility", {"definitionId": "water", "x": 12, "floor": 1}))
+	results.append(sim.submit("PlaceFacility", {"definitionId": "cafe", "x": 40, "floor": 1}))
+	results.append(sim.submit("PlaceFacility", {"definitionId": "convenience", "x": 45, "floor": 1}))
+	for f in range(2, 5):
+		results.append(sim.submit("PlaceFacility", {"definitionId": "office", "x": 20, "floor": f}))
+		results.append(sim.submit("PlaceFacility", {"definitionId": "office", "x": 36, "floor": f}))
+	results.append(sim.submit("PlaceFacility", {"definitionId": "apartment", "x": 20, "floor": 5}))
+	results.append(sim.submit("PlaceFacility", {"definitionId": "apartment", "x": 37, "floor": 5}))
+	for x in [28, 31]:
+		results.append(sim.submit("BuildElevator", {"x": x, "minFloor": 1, "maxFloor": 5, "stops": [1, 2, 3, 4, 5]}))
+	var rejected: Array = []
+	for result in results:
+		if not result.success:
+			rejected.append(result.reasonCode)
+	var start_day: int = sim.day_number()
+	var rank_day := -1
+	var daily: Array = []
+	var last_reports := 0
+	while sim.day_number() < start_day + 30 and rank_day < 0:
+		sim.step_second()
+		if sim.reports.size() != last_reports:
+			last_reports = sim.reports.size()
+			var r: Dictionary = sim.reports[-1]
+			daily.append("D%d pop=%d sat=%.0f profit=%d util=%.2f cats=%d" % [int(r.get("day", 0)), sim.population(), float(r.satisfaction), int(r.operatingProfit), float(r.utilityRatio), int(r.revenueCategories)])
+		if sim.rank >= 2:
+			rank_day = sim.day_number() - start_day
+	for line in daily:
+		print("    ", line)
+	check("PLAY-01-RANK2", rejected.is_empty() and rank_day >= 0 and sim.cash > 0 and sim.validate_invariants().is_empty(), "rejected=%s rankUpAfterDays=%d cash=%d" % [str(rejected), rank_day, sim.cash])
