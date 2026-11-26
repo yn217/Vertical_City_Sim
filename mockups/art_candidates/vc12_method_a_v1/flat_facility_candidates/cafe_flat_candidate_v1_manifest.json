@@ -25,6 +25,25 @@
     }
   },
   "renderer": "existing fixed SVG shell and candidate-only crops",
+  "runtimeDefinitionCrosscheck": {
+    "path": "data/facilities/cafe.json",
+    "previewSizePx": [
+      640,
+      160
+    ],
+    "runtimeDerivedSizePx": [
+      640,
+      160
+    ],
+    "previewEntranceAnchorPx": {
+      "x": 64,
+      "y": 144
+    },
+    "runtimeDerivedEntranceAnchorPx": {
+      "x": 64.0,
+      "y": 144
+    }
+  },
   "layout": [
     {
       "sourceCropPx": {
@@ -87,6 +106,23 @@
       "scaling": "uniform-meet-bottom-aligned"
     }
   ],
+  "projectedGeometryInspection": {
+    "projectedFurnitureAlphaPixels": 14134,
+    "projectedFurnitureBoundsPx": [
+      146,
+      76,
+      618,
+      144
+    ],
+    "entranceReservationAlphaPixelsX0To95": 0,
+    "doorFrameAlphaPixels": 0,
+    "floorSlabAlphaPixelsY144AndBelow": 0,
+    "floorTopY": 144,
+    "entranceAnchorPx": {
+      "x": 64,
+      "y": 144
+    }
+  },
   "outputs": {
     "cafe_flat_candidate_v1.png": {
       "sizePx": [

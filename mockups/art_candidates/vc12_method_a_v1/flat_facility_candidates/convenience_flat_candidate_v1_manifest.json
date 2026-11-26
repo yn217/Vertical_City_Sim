@@ -25,6 +25,25 @@
     }
   },
   "renderer": "existing fixed SVG shell and candidate-only crops",
+  "runtimeDefinitionCrosscheck": {
+    "path": "data/facilities/convenience.json",
+    "previewSizePx": [
+      512,
+      160
+    ],
+    "runtimeDerivedSizePx": [
+      512,
+      160
+    ],
+    "previewEntranceAnchorPx": {
+      "x": 64,
+      "y": 144
+    },
+    "runtimeDerivedEntranceAnchorPx": {
+      "x": 64.0,
+      "y": 144
+    }
+  },
   "layout": [
     {
       "sourceCropPx": {
@@ -72,6 +91,23 @@
       "scaling": "uniform-meet-bottom-aligned"
     }
   ],
+  "projectedGeometryInspection": {
+    "projectedFurnitureAlphaPixels": 12160,
+    "projectedFurnitureBoundsPx": [
+      124,
+      76,
+      440,
+      144
+    ],
+    "entranceReservationAlphaPixelsX0To95": 0,
+    "doorFrameAlphaPixels": 0,
+    "floorSlabAlphaPixelsY144AndBelow": 0,
+    "floorTopY": 144,
+    "entranceAnchorPx": {
+      "x": 64,
+      "y": 144
+    }
+  },
   "outputs": {
     "convenience_flat_candidate_v1.png": {
       "sizePx": [

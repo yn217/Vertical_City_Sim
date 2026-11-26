@@ -14,6 +14,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path(__file__).resolve().parent
+PROJECT_ROOT = ROOT.parents[2]
 sys.path.insert(0, str(ROOT))
 
 from build_previews import LAYOUTS, TARGETS, render_room
@@ -68,6 +69,43 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def inspect_projected_alpha(sheet: Image.Image, room_id: str) -> dict:
+    """Project source alpha through the candidate crop/placement guides."""
+    width, height = TARGETS[room_id]
+    projected = Image.new("L", (width, height), 0)
+    source_alpha = sheet.convert("RGBA").getchannel("A")
+    for source_box, target_box in CANDIDATE_LAYOUTS[room_id]:
+        sx, sy, sw, sh = source_box
+        tx, ty, tw, th = target_box
+        crop = source_alpha.crop((sx, sy, sx + sw, sy + sh))
+        scale = min(tw / sw, th / sh)
+        rendered_width = max(1, round(sw * scale))
+        rendered_height = max(1, round(sh * scale))
+        rendered = crop.resize((rendered_width, rendered_height), Image.Resampling.LANCZOS)
+        x = round(tx + (tw - rendered_width) / 2)
+        y = round(ty + th - rendered_height)
+        projected.paste(rendered, (x, y))
+
+    entrance_reservation = projected.crop((0, 0, min(96, width), min(144, height)))
+    door_frame = projected.crop((45, 108, min(83, width), min(144, height)))
+    floor_region = projected.crop((0, min(144, height), width, height))
+    alpha_pixels = projected.tobytes()
+    report = {
+        "projectedFurnitureAlphaPixels": sum(value > 0 for value in alpha_pixels),
+        "projectedFurnitureBoundsPx": list(projected.getbbox()) if projected.getbbox() else None,
+        "entranceReservationAlphaPixelsX0To95": sum(value > 0 for value in entrance_reservation.tobytes()),
+        "doorFrameAlphaPixels": sum(value > 0 for value in door_frame.tobytes()),
+        "floorSlabAlphaPixelsY144AndBelow": sum(value > 0 for value in floor_region.tobytes()),
+        "floorTopY": 144,
+        "entranceAnchorPx": {"x": 64, "y": 144},
+    }
+    if report["entranceReservationAlphaPixelsX0To95"] or report["doorFrameAlphaPixels"]:
+        raise ValueError(f"candidate furniture overlaps the entrance reservation: {room_id}: {report}")
+    if report["floorSlabAlphaPixelsY144AndBelow"]:
+        raise ValueError(f"candidate furniture overlaps the floor slab: {room_id}: {report}")
+    return report
+
+
 def render_candidate(room_id: str) -> dict:
     sheet = OUT / f"{room_id}_furniture_flat_candidate_v1.png"
     svg_path = OUT / f"{room_id}_flat_candidate_v1.svg"
@@ -108,6 +146,18 @@ def render_candidate(room_id: str) -> dict:
             "sha256": sha256(sheet),
             "alpha": alpha_meta,
         }
+        clearance = inspect_projected_alpha(source_rgba, room_id)
+    runtime_definition = json.loads((PROJECT_ROOT / "data" / "facilities" / f"{room_id}.json").read_text(encoding="utf-8"))
+    runtime_size = [runtime_definition["widthCells"] * 128, runtime_definition["heightFloors"] * 160]
+    if runtime_size != list(TARGETS[room_id]):
+        raise ValueError(f"preview size {TARGETS[room_id]} does not match runtime {room_id} size {runtime_size}")
+    runtime_entrance = runtime_definition["entrances"][0]
+    runtime_anchor = {
+        "x": runtime_entrance["xOffsetCells"] * 128,
+        "y": 144 - runtime_entrance["floorOffset"] * 160,
+    }
+    if runtime_anchor != {"x": 64, "y": 144}:
+        raise ValueError(f"preview shell anchor does not match runtime {room_id} entrance {runtime_anchor}")
     with Image.open(png_path) as candidate, Image.open(ROOT / f"{room_id}_method_a.png") as original:
         if candidate.size != TARGETS[room_id]:
             raise ValueError(f"unexpected preview size: {candidate.size}")
@@ -131,7 +181,15 @@ def render_candidate(room_id: str) -> dict:
         "generationOutputPath": f"C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/{GENERATION_OUTPUTS[room_id]}",
         "sourceImage": source_meta,
         "renderer": "existing fixed SVG shell and candidate-only crops",
+        "runtimeDefinitionCrosscheck": {
+            "path": f"data/facilities/{room_id}.json",
+            "previewSizePx": [width, height],
+            "runtimeDerivedSizePx": runtime_size,
+            "previewEntranceAnchorPx": {"x": 64, "y": 144},
+            "runtimeDerivedEntranceAnchorPx": runtime_anchor,
+        },
         "layout": room_meta["layout"],
+        "projectedGeometryInspection": clearance,
         "outputs": {
             png_path.name: {"sizePx": [width, height], "sha256": sha256(png_path)},
             comparison_path.name: {"sha256": sha256(comparison_path)},
