@@ -179,6 +179,9 @@ v2着席姿勢を基準に、呼吸/上半身の小さな差分を付けた4枚�
 
 v2の再生成: `python mockups/art_candidates/vc12_method_a_v1/generate_koharu_sit_loop_candidate.py --output mockups/art_candidates/vc12_method_a_v1/character_sit_loop_candidate_v2 --same-seed`。全frameの同一性、動作の読みやすさ、chair foreground、runtime `Using`接続、配布権利は未受入。runtime未登録でVC-12/ART-03/08は未完了。
 
+### 2026-11-27 VC-12 ロビーv2メイン画面fixture
+`--vc12-art-preview-3x3-lobby-v2` を追加し、3階×3室の正規Sim配置をGodotメインUI描画経路から1280×720で撮影する。ロビー2箇所だけFlat 2D v2へ差し替え、他7室は候補v1を使用。manifestへ配置ごとの元画像hash、寸法、30px/階・床帯3pxを記録し、候補はプレビュー限定でruntime registryを変更しない。初回表示で地面帯がサイドUIへはみ出す問題を見つけ、カメラ変換後の表示範囲に地面描画幅を制限した。再captureでゲーム領域内に収まることを目視確認。これは静止fixtureで、経路/工事完了/衝突/アート・権利/VC-12受入ではない。確認はGodot capture再実行、画像/manifest/hash確認、`git diff --check`に限定し、全体テストは実施していない。
+
 ### 2026-11-27 VC-12 ロビーカウンターFlat 2D候補v2
 ChatGPT ImageGen built-inで透過家具シートを新規生成し、既存ロビー固定SVGシェルにカウンター、ソファ、観葉植物を配置した比較候補を追加した。`mockups/art_candidates/vc12_method_a_v1/build_lobby_flat_candidate_v2_preview.py` が生成シート、512×160 preview、現行/Flat候補v1/v2の比較画像、manifestを出力する。元シートは1983×793 RGBAで完全透明画素を含み、施設LoRAは未使用。ロビー床線y=144、入口アンカー(64,144)を維持し、画像上のalpha投影で入口予約帯と床占有は各0px。さらに `tools/capture_vc12_lobby_flat_v2_godot.gd` で3候補をGodot 4.7.2の2Dレンダラーに同じ175%で描画した1920×720 captureを作成。capture寸法/出力SHAと、入力3画像の各512×160寸法/hashはmanifestと一致した。比較では輪郭と色面が明瞭で光彩/背景がない一方、カウンター前面の明色パネルは家具シート候補v1と構成が異なる。候補PNGは `lobby_flat_candidate_v2/` に保持し、runtime登録しない。個別画風/家具内容の承認、他施設との統一、意味的な前景mask、ゲーム本編表示、配布権利は未完了。確認範囲は生成画像目視、再配置スクリプト実行、寸法/alpha/床・入口占有検査、Godot独立描画、hash照合、`git diff --check`。Godot全体試験は実施していない。
 

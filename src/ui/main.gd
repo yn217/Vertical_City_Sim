@@ -18,6 +18,7 @@ const VC12_CANDIDATE_ART_PATHS := {
 	"convenience": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/convenience_flat_candidate_v1.png",
 	"cafe": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/cafe_flat_candidate_v1.png",
 }
+const VC12_LOBBY_FLAT_V2_CANDIDATE_PATH := "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/lobby_flat_candidate_v2.png"
 
 var _title_root: Control
 var _game_root: Control
@@ -148,6 +149,7 @@ var _preview_cell: int = -1
 var _preview_result: Dictionary = {}
 var _vc12_candidate_textures: Dictionary = {}
 var _vc12_candidate_preview_requested: bool = false
+var _vc12_candidate_lobby_v2_preview: bool = false
 var _vc12_candidate_preserve_aspect: bool = false
 var _vc12_candidate_match_floor_scale: bool = false
 var _vc12_candidate_components_preview: bool = false
@@ -163,8 +165,9 @@ func _ready() -> void:
 	get_window().close_requested.connect(_confirm_exit)
 	_load_display_settings()
 	var command_line_args := OS.get_cmdline_user_args()
+	_vc12_candidate_lobby_v2_preview = command_line_args.has("--vc12-art-preview-3x3-lobby-v2")
 	_vc12_legacy_floor_scale_preview = command_line_args.has("--vc12-art-preview-3x3-64px-baseline")
-	_vc12_candidate_components_preview = command_line_args.has("--vc12-art-preview-components") or command_line_args.has("--vc12-art-preview-walk-sequence") or command_line_args.has("--vc12-art-preview-3x3")
+	_vc12_candidate_components_preview = command_line_args.has("--vc12-art-preview-components") or command_line_args.has("--vc12-art-preview-walk-sequence") or command_line_args.has("--vc12-art-preview-3x3") or _vc12_candidate_lobby_v2_preview
 	_vc12_candidate_components_preview = _vc12_candidate_components_preview or _vc12_legacy_floor_scale_preview
 	_vc12_candidate_match_floor_scale = command_line_args.has("--vc12-art-preview-match-floor-scale") or (_vc12_candidate_components_preview and not _vc12_legacy_floor_scale_preview)
 	_vc12_candidate_preserve_aspect = command_line_args.has("--vc12-art-preview-preserve-aspect") or _vc12_candidate_match_floor_scale or _vc12_candidate_components_preview
@@ -783,6 +786,7 @@ func _build_ui() -> void:
 	_world_view = Control.new()
 	_world_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_world_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_world_view.clip_contents = true
 	_world_view.draw.connect(_draw_world)
 	_world_view.gui_input.connect(_on_world_input)
 	body.add_child(_world_view)
@@ -2884,7 +2888,9 @@ func _draw_world() -> void:
 	_world_view.draw_set_transform(_camera_offset, 0.0, Vector2(_camera_zoom, _camera_zoom))
 	var ground_y := _floor_base_line(1)
 	var ground_color := Color("#202a36").lerp(Color("#c6d3df"), daylight)
-	_world_view.draw_rect(Rect2(Vector2(0, ground_y), Vector2(area.x, _world_ground_height())), ground_color)
+	var ground_left_world := -_camera_offset.x / _camera_zoom
+	var ground_right_world := (area.x - _camera_offset.x) / _camera_zoom
+	_world_view.draw_rect(Rect2(Vector2(ground_left_world, ground_y), Vector2(ground_right_world - ground_left_world, _world_ground_height())), ground_color)
 	for floor_number in sim.floors:
 		var row: Array = sim.floors[floor_number]
 		var line := _floor_base_line(int(floor_number))
@@ -3028,7 +3034,8 @@ func _draw_world() -> void:
 		_world_view.draw_rect(Rect2(Vector2(10.0, 8.0), Vector2(520.0, 28.0)), Color("#fff0d8"))
 		var scale_mode := "uniform source ratio + floor scale" if _vc12_candidate_match_floor_scale else ("uniform source ratio" if _vc12_candidate_preserve_aspect else "fit current floor slot")
 		var component_suffix := " / floor-stair-elevator-character" if _vc12_candidate_components_preview else ""
-		_world_view.draw_string(ThemeDB.fallback_font, Vector2(18.0, 27.0), "VC-12 ART PREVIEW / candidate only / %s%s" % [scale_mode, component_suffix], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#8b2e36"))
+		var candidate_variant_suffix := " / lobby flat v2" if _vc12_candidate_lobby_v2_preview else ""
+		_world_view.draw_string(ThemeDB.fallback_font, Vector2(18.0, 27.0), "VC-12 ART PREVIEW / candidate only / %s%s%s" % [scale_mode, component_suffix, candidate_variant_suffix], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#8b2e36"))
 
 
 func _daylight_factor(time_ms: int) -> float:
@@ -3105,7 +3112,7 @@ func _load_vc12_candidate_textures() -> void:
 	for facility_id in VC12_CANDIDATE_ART_PATHS:
 		if not Game.sim.definitions.has(facility_id):
 			continue
-		var path := str(VC12_CANDIDATE_ART_PATHS[facility_id])
+		var path := VC12_LOBBY_FLAT_V2_CANDIDATE_PATH if facility_id == "lobby" and _vc12_candidate_lobby_v2_preview else str(VC12_CANDIDATE_ART_PATHS[facility_id])
 		var image := Image.new()
 		var load_error := image.load(ProjectSettings.globalize_path(path))
 		var definition: Dictionary = Game.sim.definitions[facility_id]

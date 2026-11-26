@@ -16,6 +16,9 @@ const OUTPUT_GRID_PATH := "res://mockups/screenshots/vc12_main_view_candidate_ar
 const MANIFEST_GRID_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_1280x720_manifest.json"
 const OUTPUT_GRID_LEGACY_64PX_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_legacy_64px_floor_scale_1280x720.png"
 const MANIFEST_GRID_LEGACY_64PX_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_legacy_64px_floor_scale_1280x720_manifest.json"
+const OUTPUT_GRID_LOBBY_V2_PATH := "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/main_view_3x3_1280x720.png"
+const MANIFEST_GRID_LOBBY_V2_PATH := "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/main_view_3x3_1280x720_manifest.json"
+const LOBBY_FLAT_V2_PATH := "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/lobby_flat_candidate_v2.png"
 const EXPECTED_SIZE := Vector2i(1280, 720)
 const FACILITIES := [
 	{"id": "lobby", "floor": 1, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v1_method_a.png"},
@@ -48,7 +51,8 @@ func _capture() -> void:
 	var command_line_args := OS.get_cmdline_user_args()
 	var walk_sequence_preview := command_line_args.has("--vc12-art-preview-walk-sequence")
 	var legacy_64px_grid_preview := command_line_args.has("--vc12-art-preview-3x3-64px-baseline")
-	var grid_preview := command_line_args.has("--vc12-art-preview-3x3") or legacy_64px_grid_preview
+	var lobby_v2_grid_preview := command_line_args.has("--vc12-art-preview-3x3-lobby-v2")
+	var grid_preview := command_line_args.has("--vc12-art-preview-3x3") or legacy_64px_grid_preview or lobby_v2_grid_preview
 	var components_preview := command_line_args.has("--vc12-art-preview-components") or walk_sequence_preview or grid_preview
 	var match_floor_scale := command_line_args.has("--vc12-art-preview-match-floor-scale") or (components_preview and not legacy_64px_grid_preview)
 	var preserve_aspect := command_line_args.has("--vc12-art-preview-preserve-aspect") or match_floor_scale or components_preview
@@ -117,6 +121,7 @@ func _capture() -> void:
 			_fail("Could not place %s: %s" % [record.id, str(result.get("reasonCode", "unknown"))])
 			return
 		var definition: Dictionary = simulation.definitions[str(record.id)]
+		var source_path := LOBBY_FLAT_V2_PATH if lobby_v2_grid_preview and str(record.id) == "lobby" else str(record.path)
 		var source_size := Vector2i(int(definition.widthCells) * 128, int(definition.heightFloors) * 160)
 		var slot_size := Vector2i(int(definition.widthCells) * 24, roundi(float(definition.heightFloors) * main_ui._world_floor_step() - main_ui._world_floor_thickness()))
 		var drawn_size := slot_size
@@ -127,8 +132,8 @@ func _capture() -> void:
 			"facilityId": str(record.id),
 			"floor": int(record.floor),
 			"xCell": int(record.x),
-			"sourceImage": str(record.path),
-			"sourceSha256": FileAccess.get_sha256(ProjectSettings.globalize_path(str(record.path))),
+			"sourceImage": source_path,
+			"sourceSha256": FileAccess.get_sha256(ProjectSettings.globalize_path(source_path)),
 			"sourceSizePx": [source_size.x, source_size.y],
 			"gameViewportSlotSizePx": [slot_size.x, slot_size.y],
 			"drawnSizePx": [drawn_size.x, drawn_size.y],
@@ -165,8 +170,8 @@ func _capture() -> void:
 		await process_frame
 		quit()
 		return
-	var output_path := OUTPUT_GRID_LEGACY_64PX_PATH if legacy_64px_grid_preview else (OUTPUT_GRID_PATH if grid_preview else (OUTPUT_COMPONENTS_PATH if components_preview else (OUTPUT_MATCH_PATH if match_floor_scale else (OUTPUT_PRESERVE_PATH if preserve_aspect else OUTPUT_FIT_PATH))))
-	var manifest_path := MANIFEST_GRID_LEGACY_64PX_PATH if legacy_64px_grid_preview else (MANIFEST_GRID_PATH if grid_preview else (MANIFEST_COMPONENTS_PATH if components_preview else (MANIFEST_MATCH_PATH if match_floor_scale else (MANIFEST_PRESERVE_PATH if preserve_aspect else MANIFEST_FIT_PATH))))
+	var output_path := OUTPUT_GRID_LOBBY_V2_PATH if lobby_v2_grid_preview else (OUTPUT_GRID_LEGACY_64PX_PATH if legacy_64px_grid_preview else (OUTPUT_GRID_PATH if grid_preview else (OUTPUT_COMPONENTS_PATH if components_preview else (OUTPUT_MATCH_PATH if match_floor_scale else (OUTPUT_PRESERVE_PATH if preserve_aspect else OUTPUT_FIT_PATH)))))
+	var manifest_path := MANIFEST_GRID_LOBBY_V2_PATH if lobby_v2_grid_preview else (MANIFEST_GRID_LEGACY_64PX_PATH if legacy_64px_grid_preview else (MANIFEST_GRID_PATH if grid_preview else (MANIFEST_COMPONENTS_PATH if components_preview else (MANIFEST_MATCH_PATH if match_floor_scale else (MANIFEST_PRESERVE_PATH if preserve_aspect else MANIFEST_FIT_PATH)))))
 	await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
 	if image.get_size() != EXPECTED_SIZE:
@@ -193,6 +198,7 @@ func _capture() -> void:
 		"componentsPreview": components_preview,
 		"walkSequencePreview": walk_sequence_preview,
 		"gridPreview": grid_preview,
+		"lobbyCandidate": "flat_v2" if lobby_v2_grid_preview else ("flat_v1" if grid_preview else "not_applicable"),
 		"gridFloorScalePreview": "previous_runtime_64px_baseline" if legacy_64px_grid_preview else ("approved_runtime_30px" if grid_preview else "not_applicable"),
 		"gridFixtureNotes": [
 			"Upper stair placed at xCell 23 because the simulator rejects overlapping consecutive stair spans at the same x; visual stair design is not approved.",
