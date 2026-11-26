@@ -93,3 +93,10 @@ ART_ASSEMBLY_SPECは前景家具を含む描画順を求めるが、配置する
 
 ### VC-12 歩行衣装合わせ v7
 歩行v6はチャコール色のパンツスーツで、候補全身立ち絵の紺色都市運営 blazer と服装が合わなかったため、生成指示を合わせたv7をComfyUIで生成した。Anima Base、KoharuキャラクターLoRA 0.8、style LoRA 0、Anima-LLLite pose control 0.9。8フレーム、各96×96、足元y=88、横中央x=48のチェックは生成時に通過。`character_walk_candidate_v4/build_integration_review.py --candidate-name character_walk_candidate_v7` で代表5施設の25/50/100%合成、8フレームGIF、3階×3室レビューを生成し、目視した。服装は立ち絵案へ近づいたが、25%表示では人物が小さい。ループ品質、髪/顔一貫性、ランタイム描画/遮蔽、画風/権利は未受入。全アセット候補のままでruntime未登録。
+
+### 2026-11-27 VC-12 代表施設Flat 2D家具候補の拡張
+ロビー候補に続き、ChatGPT ImageGen（施設LoRAなし）でオフィス/アパート/コンビニ/カフェの家具シート候補を各1点新規生成した。各シートは1536×1024 RGBA。既存の固定SVGシェルに候補用source cropで合成し、元の方法A候補との同解像度比較画像を作成した。各previewは施設定義に対応する512×160〜768×160、床線y=144、入口アンカーx=64を維持する。
+
+再生成スクリプト `mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/build_candidate_preview.py`、生成prompt/source SHA-256/alpha統計/crop/preview hashを記録する各manifest、および4施設の比較PNGを同ディレクトリに保存した。入力4シートはいずれもalpha範囲0〜254、完全不透明画素0。比較画像では単純化した色面と輪郭が表示寸法でも識別できるが、家具の相対サイズ/配置や半透明エッジはレビュー候補の状態である。
+
+候補画像は正規runtimeに登録していない。背景/家具の正式分離、ART-08前景マスク、夜/閉店表示、ゲーム内描画、画風承認、配布権利確認は未完了であり、ART-01/VC-12の受入証拠とはしない。確認は候補生成スクリプト再実行、Python `py_compile`、PNG寸法/alphaの読取、比較画像の目視、`git diff --check`に限定した。Godot全体試験は実施していない。

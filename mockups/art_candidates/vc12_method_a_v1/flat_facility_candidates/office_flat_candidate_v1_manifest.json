@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "purpose": "VC-12 office flat facility-art candidate review; not runtime art or approval",
+  "status": "candidate_review_only",
+  "generationTool": "ChatGPT ImageGen",
+  "facilityLoRA": "none",
+  "generationPrompt": "Create a new isolated office furniture sprite sheet for a 2D management simulation. Canvas 3:2 landscape with transparent background. Six separated groups: (1) one long warm oak office desk with two teal swivel chairs, two blank dark monitors, books and pencil cup; (2) one shorter matching desk with one chair, one blank monitor, books and pencil cup; (3) cream two-drawer filing cabinet; (4) small meeting table with four teal chairs; (5) simple potted green indoor plant; (6) framed abstract teal-and-cream geometric print with no text. Arrange desk groups upper-left, cabinet upper-right, meeting group lower-left, plant lower-middle, framed print lower-right. Generous transparent gaps; no overlap. Strict front elevation, orthographic, clean flat 2D game illustration, bold consistent dark outlines, solid muted wood, teal, cream and navy fills, minimal cel shading. No wall/floor, glow, shadow, gradient, blur, texture, 3D, people, text, logo or watermark.",
+  "generationOutputPath": "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/exec-9c66fe30-5577-4ea8-ba47-4b811770a3ba.png",
+  "sourceImage": {
+    "path": "office_furniture_flat_candidate_v1.png",
+    "sizePx": [
+      1536,
+      1024
+    ],
+    "mode": "RGBA",
+    "sha256": "b2498e0b9adb1dbdab448f9813036298ca41a279dbfd905fe2b0b17f173fde2e",
+    "alpha": {
+      "extrema": [
+        0,
+        254
+      ],
+      "transparentPixels": 872049,
+      "partialAlphaPixels": 700815,
+      "opaquePixels": 0
+    }
+  },
+  "renderer": "existing fixed SVG shell and candidate-only crops",
+  "layout": [
+    {
+      "sourceCropPx": {
+        "x": 50,
+        "y": 90,
+        "width": 680,
+        "height": 410
+      },
+      "targetBoxPx": {
+        "x": 112,
+        "y": 77,
+        "width": 230,
+        "height": 67
+      },
+      "scaling": "uniform-meet-bottom-aligned"
+    },
+    {
+      "sourceCropPx": {
+        "x": 1260,
+        "y": 160,
+        "width": 220,
+        "height": 360
+      },
+      "targetBoxPx": {
+        "x": 365,
+        "y": 87,
+        "width": 74,
+        "height": 57
+      },
+      "scaling": "uniform-meet-bottom-aligned"
+    },
+    {
+      "sourceCropPx": {
+        "x": 70,
+        "y": 590,
+        "width": 610,
+        "height": 380
+      },
+      "targetBoxPx": {
+        "x": 494,
+        "y": 92,
+        "width": 185,
+        "height": 52
+      },
+      "scaling": "uniform-meet-bottom-aligned"
+    }
+  ],
+  "outputs": {
+    "office_flat_candidate_v1.png": {
+      "sizePx": [
+        768,
+        160
+      ],
+      "sha256": "53d2829469b49b973b481566284033f1f0b0a43183591c188bf49278e88dab7b"
+    },
+    "office_flat_candidate_v1_comparison.png": {
+      "sha256": "ab4977892db6f17399bd2914dcd3b71278d734e53cbd032660d43cf8a4a97840"
+    },
+    "office_flat_candidate_v1.svg": {
+      "sha256": "783db2a27b5d637d8266f625edef7daa49cdcaa40172491a87fa78caf0b95a65"
+    }
+  },
+  "limitations": [
+    "Generated illustration contains semi-transparent antialiased/soft-edge pixels; alpha and visual style need review.",
+    "Only the furniture groups selected by this candidate layout appear in the room preview.",
+    "No runtime registration, art-style approval, rights acceptance, or VC-12 acceptance is implied."
+  ],
+  "rightsStatus": "unreviewed for distribution; generated with no facility LoRA; candidate only"
+}

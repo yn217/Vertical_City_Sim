@@ -66,3 +66,10 @@ EV構造候補GIFも `data/transport/elevator_standard.json` の速度/加速度
 
 検査ツール `tools/validate_facility_assets.py` は、`fg` PNG/WebPがRGBAであることに加え、少なくとも一画素の透明度を要求するよう強化した。全透明の `fg` は許容する。これにより全面不透明な疑似overlayを拒否できるが、代表施設で実際に前景へ置く椅子/ソファの位置・マスクは未定義のままなのでART-08は未受入。
 追加回帰 `python tools/test_validate_facility_assets.py` は、不透明fgの拒否、部分透明fgの許可、全透明fgの許可、およびmanifest経由の不透明拒否/透明許可を5/5確認した。
+
+### ART-01 Flat 2D家具候補の代表施設比較（2026-11-27）
+既存ロビー候補に加え、オフィス/アパート/コンビニ/カフェの家具シートをChatGPT ImageGen（施設LoRAなし）で新規作成した。候補専用cropで既存SVGシェルへ合成し、4施設それぞれの元候補/Flat 2D候補比較を保存。床線y=144、入口x=64、施設ごとの正規定義寸法に対応するpreview出力寸法は維持される。
+
+生成物は各1536×1024 RGBAで、alpha値範囲0〜254、完全不透明画素0。prompt、入力画像SHA-256、alpha統計、crop座標、出力hashは `mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/` 以下の施設別manifestに記録し、`build_candidate_preview.py` で再生成できる。目視では縮小後も大きな家具群を識別できる一方、細部の単純化、余白、半透明エッジ、施設間の線密度は受入前の確認が必要。
+
+この比較は画風候補の提示であり、正式画風の承認・権利受入・ART-01/08・VC-12の完了を示さない。runtime画像や正規寸法値としては使用していない。ゲーム画面描画、前景遮蔽、夜/閉店差分、3×3接続、権利確認は未完了。
