@@ -1,5 +1,7 @@
 extends Control
 
+const UiTheme := preload("res://src/ui/ui_theme.gd")
+
 const TUTORIAL_STEPS: Array[Dictionary] = [
 	{"id": "T01", "title": "2Fに連続16セルの床を作る", "help": "床ツールで2Fの空き位置をドラッグします。床を置くセルは支持条件を満たす必要があります。"},
 	{"id": "T02", "title": "一般オフィスを完成させる", "help": "施設カードから一般オフィスを選び、完成まで時間を進めます。"},
@@ -118,6 +120,13 @@ var _remove_dialog: ConfirmationDialog
 var _load_dialog: ConfirmationDialog
 var _load_dialog_resume_speed: int = 0
 var _tutorial_window: Window
+var _guide_panel: PanelContainer
+var _build_bar: PanelContainer
+var _advanced_tools: VBoxContainer
+var _advanced_toggle: Button
+var _new_game_tutorial: CheckBox
+var _help_dialog: AcceptDialog
+var _credits_dialog: AcceptDialog
 var _tutorial_heading: Label
 var _tutorial_help: Label
 var _tutorial_portrait: TextureRect
@@ -143,6 +152,7 @@ var _preview_result: Dictionary = {}
 
 
 func _ready() -> void:
+	get_window().theme = UiTheme.build()
 	Game.world_replaced.connect(_on_world_replaced)
 	Game.ticked.connect(_refresh)
 	Game.speed_changed.connect(_refresh)
@@ -213,48 +223,52 @@ func _show_next_notification_toast() -> void:
 
 
 func _show_title(message: String = "") -> void:
-	_title_root = Control.new()
-	_title_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(_title_root)
-	var background := ColorRect.new()
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	background.color = Color("#101c2d")
-	_title_root.add_child(background)
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_title_root.add_child(center)
-	var content := HBoxContainer.new()
-	content.custom_minimum_size = Vector2(900.0, 520.0)
-	content.add_theme_constant_override("separation", 28)
-	center.add_child(content)
-	var portrait := TextureRect.new()
-	portrait.custom_minimum_size = Vector2(320.0, 420.0)
-	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	portrait.texture = load("res://assets/characters/koharu_rikka/reaction_b.png")
-	content.add_child(portrait)
-	var menu := VBoxContainer.new()
-	menu.custom_minimum_size.x = 480
-	menu.add_theme_constant_override("separation", 14)
-	content.add_child(menu)
-	var title := make_label("VERTICAL CITY SIM\nバーティカルシティ", 30)
-	title.custom_minimum_size.y = 130
-	menu.add_child(title)
-	menu.add_child(make_label("一本のビルに、ひとつの都市を。", 17))
-	if not message.is_empty():
-		var message_label := make_label(message, 13)
-		message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		menu.add_child(message_label)
-	var new_game_button := _add_action(menu, "新しいゲーム", _start_new_game)
-	new_game_button.custom_minimum_size.y = 46
-	var continue_button := _add_action(menu, "続きから", _continue_game)
-	continue_button.custom_minimum_size.y = 46
-	continue_button.disabled = not Game.has_save()
-	var settings_button := _add_action(menu, "設定", _open_settings)
-	settings_button.custom_minimum_size.y = 42
-	var exit_button := _add_action(menu, "終了", _confirm_exit)
-	exit_button.custom_minimum_size.y = 42
-	menu.add_child(make_label("Godot 4.7 prototype", 12))
+	var title_screen: Control = load("res://src/ui/title_screen.gd").new()
+	title_screen.message = message
+	title_screen.continue_enabled = Game.has_save()
+	title_screen.new_game_requested.connect(_start_new_game)
+	title_screen.continue_requested.connect(_continue_game)
+	title_screen.settings_requested.connect(_open_settings)
+	title_screen.exit_requested.connect(_confirm_exit)
+	title_screen.help_requested.connect(_open_help)
+	title_screen.credits_requested.connect(_open_credits)
+	_title_root = title_screen
+	add_child(title_screen)
+
+
+const HELP_TEXT := "【このゲームの目的】\n一本のビルに床・お店・オフィス・住宅を建てて、人が住み・働き・訪れる「縦の街」を育てます。\n\n【基本の流れ】\n1. 床を作る — 下の建設バー「基本」→「床を作る」。建てたい階で横にドラッグします。\n2. 施設を置く — オフィスや飲食店のカードを選び、床の上をクリックします。\n3. つなぐ — 階段かエレベーターで1Fの入口と各階をつなぎます。つながっていない施設は営業できません。\n4. 時間を進める — 右上の 1×/2×/4× で時間が進み、入居・出勤・売上が発生します。\n5. 改善する — エレベーターが混んだら増やす、赤字なら施設を見直す。ランクが上がると新しい施設が解放されます。\n\n【操作】\n左クリック: 選択・配置 / 右クリック・Esc: 配置の取消\nホイール: ズーム / 中ボタンまたは Space+ドラッグ: 画面の移動 / Home: 全体表示\n\n迷ったら左の六花のガイドで「やってみる」を押してください。"
+
+const CREDITS_TEXT := "Vertical City Sim（試作版）\n\nエンジン: Godot Engine 4.7 (MIT License)\nキャラクター: 小春六花（TOKYO6 ガイドラインに基づく非商用の試作利用。商用許諾は未取得）\n画像生成: ComfyUI / Anima Base v1.0 / 小春六花 LoRA / anima-style LoRA（試作候補。画風・権利は確認中）\n\n数値・画像・文言は調整中であり、正式版とは異なります。"
+
+
+func _open_help() -> void:
+	if not is_instance_valid(_help_dialog):
+		_help_dialog = _make_text_dialog("遊び方", HELP_TEXT)
+	_help_dialog.popup_centered(Vector2i(640, 520))
+
+
+func _open_credits() -> void:
+	if not is_instance_valid(_credits_dialog):
+		_credits_dialog = _make_text_dialog("クレジット", CREDITS_TEXT)
+	_credits_dialog.popup_centered(Vector2i(600, 360))
+
+
+func _make_text_dialog(title_text: String, body: String) -> AcceptDialog:
+	var dialog := AcceptDialog.new()
+	dialog.visible = false
+	dialog.title = Locale.translate_text(title_text)
+	dialog.ok_button_text = Locale.translate_text("閉じる")
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(580, 300)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var label := make_label(body, 16)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	scroll.add_child(label)
+	dialog.add_child(scroll)
+	add_child(dialog)
+	return dialog
 
 
 func _clear_title() -> void:
@@ -309,6 +323,10 @@ func _build_new_game_window() -> void:
 	_new_game_sandbox = CheckBox.new()
 	_new_game_sandbox.text = Locale.translate_text("サンドボックス（資金・ランク制限なし）")
 	panel.add_child(_new_game_sandbox)
+	_new_game_tutorial = CheckBox.new()
+	_new_game_tutorial.text = Locale.translate_text("最初の手順ガイドを表示する（おすすめ）")
+	_new_game_tutorial.button_pressed = true
+	panel.add_child(_new_game_tutorial)
 	panel.add_child(make_label("難易度", 13))
 	_new_game_difficulty = OptionButton.new()
 	_add_option_item(_new_game_difficulty, "Easy（資金1.5億・建設費0.8倍・需要1.15倍）")
@@ -352,6 +370,16 @@ func _launch_new_game() -> void:
 	if not error.is_empty():
 		_clear_game_ui()
 		_show_title(_format_localized("ゲームを開始できませんでした: %s", [error]))
+		return
+	_after_new_game(not is_instance_valid(_new_game_tutorial) or _new_game_tutorial.button_pressed)
+
+
+## First-play setup after a new game: start the docked guide (unless declined) and frame the site.
+func _after_new_game(with_guide: bool = true) -> void:
+	if with_guide and str(Game.sim.scenario.get("id", "")) not in ["traffic_challenge", "employment_tutorial"]:
+		Game.start_tutorial()
+	_refresh_guide()
+	_fit_initial_site.call_deferred()
 
 
 func _difficulty_parameters(difficulty_id: String) -> Dictionary:
@@ -694,18 +722,18 @@ func _build_ui() -> void:
 	header.custom_minimum_size.y = 56
 	header.add_theme_constant_override("h_separation", 18)
 	header.add_theme_constant_override("v_separation", 4)
-	style_panel(header, Color("#111c2d"))
+	style_panel(header, UiTheme.BACKGROUND)
 	root.add_child(header)
 	_clock_label = make_label("Day 1 平日 06:00", 20)
 	_cash_label = make_label("¥100,000,000", 18)
 	_profit_label = make_label("日次利益 —", 15)
 	_population_label = make_label("人口 0 / 館内 0", 15)
 	_rank_label = make_label("RANK 1", 15)
-	header.add_child(_clock_label)
-	header.add_child(_cash_label)
-	header.add_child(_profit_label)
-	header.add_child(_population_label)
-	header.add_child(_rank_label)
+	header.add_child(UiTheme.hud_chip("日時", _clock_label))
+	header.add_child(UiTheme.hud_chip("資金", _cash_label))
+	header.add_child(UiTheme.hud_chip("前日の利益", _profit_label))
+	header.add_child(UiTheme.hud_chip("人口", _population_label))
+	header.add_child(UiTheme.hud_chip("ランク", _rank_label))
 	_left_panel_toggle = Button.new()
 	_left_panel_toggle.text = "建設を隠す"
 	_left_panel_toggle.tooltip_text = "建設パネルを折りたたむ"
@@ -744,13 +772,29 @@ func _build_ui() -> void:
 	left_panel.add_theme_constant_override("separation", 8)
 	style_panel(left_panel, Color("#172438"))
 	_left_panel_scroll.add_child(left_panel)
-	left_panel.add_child(make_label("建設・操作", 18))
+	_guide_panel = load("res://src/ui/guide_panel.gd").new()
+	_guide_panel.try_requested.connect(_on_guide_try)
+	_guide_panel.skip_requested.connect(_on_guide_skip)
+	_guide_panel.finish_requested.connect(_on_guide_finish)
+	_guide_panel.visible = false
+	left_panel.add_child(_guide_panel)
 	_tool_label = make_label("ツール: 選択・調査", 13)
+	_tool_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	left_panel.add_child(_tool_label)
-	_add_action(left_panel, "チュートリアルを開く", _open_tutorial)
-	_add_action(left_panel, "選択・調査", func() -> void: _set_tool("select"))
-	_add_action(left_panel, "床をドラッグ建設", func() -> void: _set_tool("floor"))
-	_add_action(left_panel, "施設をプレビュー配置", func() -> void: _set_tool("facility"))
+	_advanced_toggle = Button.new()
+	_advanced_toggle.text = Locale.translate_text("詳細ツール ▸")
+	_advanced_toggle.custom_minimum_size.y = 36
+	_advanced_toggle.pressed.connect(_toggle_advanced_tools)
+	left_panel.add_child(_advanced_toggle)
+	_advanced_tools = VBoxContainer.new()
+	_advanced_tools.add_theme_constant_override("separation", 8)
+	_advanced_tools.visible = false
+	left_panel.add_child(_advanced_tools)
+	var advanced := _advanced_tools
+	_add_action(advanced, "チュートリアルを開く", _open_tutorial)
+	_add_action(advanced, "選択・調査", func() -> void: _set_tool("select"))
+	_add_action(advanced, "床をドラッグ建設", func() -> void: _set_tool("floor"))
+	_add_action(advanced, "施設をプレビュー配置", func() -> void: _set_tool("facility"))
 	var floor_row := HBoxContainer.new()
 	floor_row.add_child(make_label("対象階", 12))
 	_floor_selector = SpinBox.new()
@@ -761,42 +805,43 @@ func _build_ui() -> void:
 	_floor_selector.custom_minimum_size.x = 92
 	_floor_selector.value_changed.connect(_on_floor_selector_changed)
 	floor_row.add_child(_floor_selector)
-	left_panel.add_child(floor_row)
+	advanced.add_child(floor_row)
 	_facility_category_option = OptionButton.new()
 	_facility_category_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_facility_category_option.item_selected.connect(func(_index: int) -> void: _refresh_facility_cards())
-	left_panel.add_child(_facility_category_option)
+	advanced.add_child(_facility_category_option)
 	_facility_search = LineEdit.new()
 	_facility_search.placeholder_text = "施設名・IDで検索"
 	_facility_search.text_changed.connect(_on_facility_search_changed)
-	left_panel.add_child(_facility_search)
-	left_panel.add_child(make_label("交通設備", 12))
+	advanced.add_child(_facility_search)
+	advanced.add_child(make_label("交通設備", 12))
 	_transport_option = OptionButton.new()
 	_transport_option.item_selected.connect(_on_transport_option_selected)
-	left_panel.add_child(_transport_option)
-	_add_action(left_panel, "交通設備をプレビュー配置", _activate_transport_tool)
+	advanced.add_child(_transport_option)
+	_add_action(advanced, "交通設備をプレビュー配置", _activate_transport_tool)
 	var facility_cards_scroll := ScrollContainer.new()
 	facility_cards_scroll.custom_minimum_size.y = 250
 	facility_cards_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left_panel.add_child(facility_cards_scroll)
+	advanced.add_child(facility_cards_scroll)
 	_facility_cards = VBoxContainer.new()
 	_facility_cards.add_theme_constant_override("separation", 5)
 	facility_cards_scroll.add_child(_facility_cards)
-	_add_action(left_panel, "1F床を40～51セル拡張", _build_sample_floor)
-	_add_action(left_panel, "1Fにオフィスを建設", func() -> void: _build_office_on_floor(1))
-	_add_action(left_panel, "2F床を40～51セル建設", func() -> void: _build_floor_at(2, 40, 51))
-	_add_action(left_panel, "2Fにオフィスを建設", func() -> void: _build_office_on_floor(2))
-	_add_action(left_panel, "EV管理・停止階", _open_elevator_editor)
-	_add_action(left_panel, "B1床を24～39セル建設", func() -> void: _build_floor_at(-1, 24, 39))
-	_add_action(left_panel, "保存", _save_game)
-	_add_action(left_panel, "読み込み", _load_game)
+	_add_action(advanced, "1F床を40～51セル拡張", _build_sample_floor)
+	_add_action(advanced, "1Fにオフィスを建設", func() -> void: _build_office_on_floor(1))
+	_add_action(advanced, "2F床を40～51セル建設", func() -> void: _build_floor_at(2, 40, 51))
+	_add_action(advanced, "2Fにオフィスを建設", func() -> void: _build_office_on_floor(2))
+	_add_action(advanced, "EV管理・停止階", _open_elevator_editor)
+	_add_action(advanced, "B1床を24～39セル建設", func() -> void: _build_floor_at(-1, 24, 39))
+	_add_action(advanced, "保存", _save_game)
+	_add_action(advanced, "読み込み", _load_game)
 	var controls_help := make_label("床: 左ドラッグで範囲指定。施設/交通: 対象位置を左クリックで配置。交通は階段または一般EVを選び、対象階の隣階と接続します。既設EVは選択後に上下階へ延長できます。右クリック/Escでプレビュー解除。\nホイール:ズーム / 中ボタンまたはSpace+ドラッグ:パン", 12)
 	controls_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	left_panel.add_child(controls_help)
+	advanced.add_child(controls_help)
 	_world_view = Control.new()
 	_world_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_world_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_world_view.draw.connect(_draw_world)
+	_world_view.clip_contents = true  # background art must not paint under the side panels
 	_world_view.gui_input.connect(_on_world_input)
 	body.add_child(_world_view)
 	_right_panel_scroll = ScrollContainer.new()
@@ -835,17 +880,16 @@ func _build_ui() -> void:
 	_facility_close_dialog.confirmed.connect(_confirm_close_selected_facility)
 	add_child(_facility_close_dialog)
 	_build_elevator_editor()
-	var footer := HBoxContainer.new()
-	footer.custom_minimum_size.y = 46
-	footer.add_theme_constant_override("separation", 24)
-	style_panel(footer, Color("#111c2d"))
-	root.add_child(footer)
-	_add_action(footer, "建設", func() -> void: _set_tool("select"))
+	_build_bar = load("res://src/ui/build_bar.gd").new()
+	_build_bar.pick.connect(_on_build_pick)
+	root.add_child(_build_bar)
+	var footer: HBoxContainer = _build_bar.nav
 	_add_action(footer, "経営", func() -> void: _open_management_tab(0))
 	_add_action(footer, "交通", _open_elevator_editor)
 	_add_action(footer, "設備", func() -> void: _open_management_tab(1))
 	_add_action(footer, "分析", func() -> void: _open_management_tab(3))
 	_add_action(footer, "イベント", func() -> void: _open_management_tab(5))
+	_add_action(footer, "遊び方", _open_help)
 	_add_action(footer, "設定", _open_settings)
 	_add_action(footer, "終了", _confirm_exit)
 
@@ -1260,6 +1304,8 @@ func _bind_world() -> void:
 		_selected_definition_id = _facility_ids[0]
 	_facility_category_option.select(0)
 	_refresh_facility_cards()
+	if is_instance_valid(_build_bar):
+		_build_bar.bind(Game.sim)
 	_bind_shafts()
 	_refresh()
 
@@ -2316,6 +2362,7 @@ func _on_world_replaced() -> void:
 	_camera_zoom = 1.0
 	_set_tool("select")
 	_bind_world()
+	_fit_initial_site.call_deferred()
 	if is_instance_valid(_management_window) and _management_window.visible:
 		_refresh_management_window()
 
@@ -2342,6 +2389,8 @@ func _set_tool(tool: String) -> void:
 	_tool_label.text = _format_localized("ツール: %s", [str(tool_labels.get(tool, tool))])
 	if tool == "select":
 		_status_label.text = "選択・調査モードです。"
+		if is_instance_valid(_build_bar):
+			_build_bar.clear_selection()
 	else:
 		_status_label.text = "ワールド上の配置候補を確認してください。"
 		_refresh_preview()
@@ -2531,8 +2580,11 @@ func _on_world_input(event: InputEvent) -> void:
 			_world_view.queue_redraw()
 			_world_view.accept_event()
 		elif _active_tool != "select":
+			if not _dragging_floor:
+				_follow_cursor_floor(motion.position)
 			_preview_cell = _cell_at(motion.position)
 			_refresh_preview()
+			_world_view.queue_redraw()
 		return
 	if not event is InputEventMouseButton:
 		return
@@ -2584,6 +2636,8 @@ func _on_world_input(event: InputEvent) -> void:
 	if mouse_event.button_index != MOUSE_BUTTON_LEFT or not mouse_event.pressed:
 		return
 	var sim = Game.sim
+	if _active_tool != "select":
+		_follow_cursor_floor(mouse_event.position)
 	if _active_tool == "floor":
 		_dragging_floor = true
 		_drag_start_cell = _cell_at(mouse_event.position)
@@ -2887,12 +2941,10 @@ func _draw_world() -> void:
 	var center_x := area.x / 2.0
 	var daylight := _daylight_factor(int(sim.time_ms))
 	var night_amount := 1.0 - daylight
-	var sky_color := Color("#111b30").lerp(Color("#dfe9f1"), daylight)
-	_world_view.draw_rect(Rect2(Vector2.ZERO, area), sky_color)
-	_world_view.draw_set_transform(_camera_offset, 0.0, Vector2(_camera_zoom, _camera_zoom))
 	var ground_y := _floor_base_line(1)
-	var ground_color := Color("#202a36").lerp(Color("#c6d3df"), daylight)
-	_world_view.draw_rect(Rect2(Vector2(0, ground_y), Vector2(area.x, 90.0)), ground_color)
+	_draw_sky_and_city(area, daylight, ground_y * _camera_zoom + _camera_offset.y)
+	_world_view.draw_set_transform(_camera_offset, 0.0, Vector2(_camera_zoom, _camera_zoom))
+	_draw_site(center_x, ground_y, daylight)
 	for floor_number in sim.floors:
 		var row: Array = sim.floors[floor_number]
 		var line := _floor_base_line(int(floor_number))
@@ -2971,6 +3023,7 @@ func _draw_world() -> void:
 	_draw_build_preview(center_x)
 	var caption_color := Color("#526a79").lerp(Color("#d7e5f3"), night_amount * 0.9)
 	_world_view.draw_string(ThemeDB.fallback_font, Vector2(20.0, 28.0), "正面断面 / 1セル=4m", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, caption_color)
+	_draw_floor_labels()
 	_world_view.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -3056,15 +3109,16 @@ func _refresh() -> void:
 		_floor_selector.set_value_no_signal(1)
 	_clock_label.text = sim.format_clock()
 	_cash_label.text = "¥%s" % _format_yen(int(sim.cash))
+	_refresh_guide()
 	if sim.reports.is_empty():
-		_profit_label.text = "日次利益 —"
+		_profit_label.text = "—"
 	else:
 		var latest_report: Dictionary = sim.reports[-1]
 		var latest_profit := int(latest_report.get("operatingProfit", 0))
 		var profit_sign := "−" if latest_profit < 0 else "+"
-		_profit_label.text = _format_localized("Day %d 利益 %s¥%s", [int(latest_report.get("day", 0)), profit_sign, _format_yen(absi(latest_profit))])
-	_population_label.text = _format_localized("人口 %d / 館内 %d", [sim.population(), sim.people_in_building()])
-	_rank_label.text = "RANK %d" % int(sim.rank)
+		_profit_label.text = _format_localized("Day %d  %s¥%s", [int(latest_report.get("day", 0)), profit_sign, _format_yen(absi(latest_profit))])
+	_population_label.text = _format_localized("%d人（館内 %d）", [sim.population(), sim.people_in_building()])
+	_rank_label.text = "★ %d" % int(sim.rank)
 	if _facility_card_rank != int(sim.rank):
 		_facility_card_rank = int(sim.rank)
 		_refresh_facility_cards()
@@ -3367,3 +3421,211 @@ func _reason_label(reason_code: String) -> String:
 		"CHALLENGE_TRIAL_NOT_READY": "トレースを開始できる状態ではありません", "CHALLENGE_CHECKPOINT_MISSING": "復帰用チェックポイントがありません",
 	}
 	return str(labels.get(reason_code, reason_code))
+
+
+## --- First-play UX (guide panel, build bar, cursor floor, site framing) ---------------------------
+
+func _toggle_advanced_tools() -> void:
+	_advanced_tools.visible = not _advanced_tools.visible
+	_advanced_toggle.text = Locale.translate_text("詳細ツール ▾" if _advanced_tools.visible else "詳細ツール ▸")
+
+
+func _refresh_guide() -> void:
+	if not is_instance_valid(_guide_panel) or Game.sim == null:
+		return
+	var progress := Game.tutorial_progress()
+	var enabled := bool(progress.get("enabled", false))
+	_guide_panel.visible = enabled
+	if not enabled:
+		return
+	_update_tutorial_world_steps(progress)
+	_guide_panel.refresh(TUTORIAL_STEPS, Game.tutorial_progress())
+
+
+## "やってみる": prepare the tool, floor and camera for the current step. Completion is still judged
+## by world state, so the player may solve the step any other valid way.
+func _on_guide_try(step_id: String) -> void:
+	match step_id:
+		"T01":
+			_on_build_pick("floor", "floor")
+			_build_bar.highlight("floor", "floor", "basic")
+			_floor_selector.set_value_no_signal(2)
+			_focus_floor(2)
+			_status_label.text = "2Fの空いている所を左ドラッグしてください（16マス以上）。"
+		"T02":
+			_on_build_pick("facility", "office")
+			_build_bar.highlight("facility", "office", "office")
+			_floor_selector.set_value_no_signal(2)
+			_focus_floor(2)
+			_status_label.text = "2Fの床の上をクリックしてオフィスを置きます。"
+		"T03":
+			_on_build_pick("transport", "stairs")
+			_build_bar.highlight("transport", "stairs", "basic")
+			_floor_selector.set_value_no_signal(1)
+			_focus_floor(1)
+			_status_label.text = "1Fの床の上をクリックして階段を置き、2Fとつなぎます。"
+		"T04", "T06":
+			_open_tutorial()
+			if Game.speed == 0:
+				Game.submit_command("SetSpeed", {"speed": 1})
+		"T05":
+			_open_management_tab(3)
+		"T07":
+			_build_bar.highlight("", "", "food")
+			_status_label.text = "飲食カテゴリから店を選んで、床の上に置いてください。"
+		"T08":
+			_open_management_tab(0)
+		"T09":
+			_save_game()
+
+
+func _on_guide_skip(step_id: String) -> void:
+	if not step_id.is_empty():
+		Game.skip_tutorial_step(step_id)
+	_refresh_guide()
+
+
+func _on_guide_finish() -> void:
+	Game.skip_tutorial()
+	_refresh_guide()
+
+
+func _on_build_pick(kind: String, id: String) -> void:
+	match kind:
+		"floor":
+			_set_tool("floor")
+			_status_label.text = "建てたい階で左ドラッグすると床ができます。右クリックで取消。"
+		"facility":
+			_select_facility_card(id)
+			_set_tool("facility")
+			var definition: Dictionary = Game.sim.definitions.get(id, {})
+			_status_label.text = _format_localized("%s: 床の上をクリックして配置します。右クリックで取消。", [str(definition.get("name", id))])
+		"transport":
+			_selected_transport_id = id
+			var index := _transport_ids.find(id)
+			if index >= 0:
+				_transport_option.select(index)
+			_activate_transport_tool()
+			_status_label.text = "下の階の床の上をクリックすると、上の階とつながります。"
+
+
+## Placement follows the floor under the cursor instead of a separate floor selector.
+func _follow_cursor_floor(screen_position: Vector2) -> void:
+	if Game.sim == null:
+		return
+	var world_y := (screen_position.y - _camera_offset.y) / _camera_zoom
+	var level_offset := int(floor((_world_view.size.y - 90.0 - world_y) / 64.0))
+	var max_index: int = Game.sim.floor_index(Game.sim.max_floor)
+	var min_index: int = Game.sim.floor_index(Game.sim.min_floor)
+	level_offset = clampi(level_offset, min_index, max_index)
+	var floor_number: int = Game.sim.floor_from_index(level_offset)
+	if int(_floor_selector.value) != floor_number:
+		_floor_selector.set_value_no_signal(floor_number)
+
+
+func _focus_floor(floor_number: int) -> void:
+	if Game.sim == null or not is_instance_valid(_world_view):
+		return
+	var center_x := _world_view.size.x / 2.0
+	var line := _floor_base_line(floor_number)
+	var bounds := Rect2(Vector2(center_x - 18.0 * 24.0, line - 64.0 * 3.0), Vector2(36.0 * 24.0, 64.0 * 4.0 + 40.0))
+	_fit_camera_to_rect(bounds)
+
+
+## Frame the starting lot (1F floor and a few storeys above) so a new player sees where to build.
+func _fit_initial_site() -> void:
+	await get_tree().process_frame
+	if Game.sim == null or not is_instance_valid(_world_view) or _world_view.size.x <= 0.0:
+		return
+	var center_x := _world_view.size.x / 2.0
+	var ground := _floor_base_line(1)
+	var bounds := Rect2(Vector2(center_x - 15.0 * 24.0, ground - 64.0 * 4.0), Vector2(30.0 * 24.0, 64.0 * 4.0 + 60.0))
+	_fit_camera_to_rect(bounds)
+
+
+## Background: sky gradient and a distant skyline in screen space (decoration only, no game data).
+func _draw_sky_and_city(area: Vector2, daylight: float, horizon_y: float) -> void:
+	var top := Color("#0b1426").lerp(Color("#5d8fc9"), daylight)
+	var bottom := Color("#26304d").lerp(Color("#cfe3f3"), daylight)
+	_world_view.draw_polygon(
+		PackedVector2Array([Vector2.ZERO, Vector2(area.x, 0), Vector2(area.x, area.y), Vector2(0, area.y)]),
+		PackedColorArray([top, top, bottom, bottom]))
+	var far := Color("#1a2540").lerp(Color("#a9bfd6"), daylight).lerp(bottom, 0.45)
+	var near := Color("#141d33").lerp(Color("#8ea7c2"), daylight).lerp(bottom, 0.25)
+	var lit := Color(1.0, 0.82, 0.5, 0.75 * (1.0 - daylight))
+	for layer in 2:
+		var color := far if layer == 0 else near
+		var x := -40.0 + float(layer) * 23.0
+		var index := 0
+		while x < area.x + 40.0:
+			var seed := (index * 2654435761 + layer * 40503) % 1000
+			var w := 34.0 + float(seed % 5) * 12.0
+			var h := (36.0 + float(seed % 9) * 12.0) * (0.75 if layer == 0 else 1.0) * clampf(_camera_zoom, 0.5, 1.5)
+			var rect := Rect2(Vector2(x, horizon_y - h), Vector2(w, h))
+			_world_view.draw_rect(rect, color)
+			if lit.a > 0.05 and layer == 1:
+				var wy := rect.position.y + 8.0
+				while wy < horizon_y - 8.0:
+					var wx := rect.position.x + 5.0
+					while wx < rect.end.x - 6.0:
+						if (int(wx) + int(wy) + seed) % 3 != 0:
+							_world_view.draw_rect(Rect2(Vector2(wx, wy), Vector2(4, 5)), lit)
+						wx += 10.0
+					wy += 12.0
+			x += w + 6.0 + float(seed % 4) * 8.0
+			index += 1
+
+
+## Ground, street, the buildable lot grid and floor numbers, in world coordinates.
+func _draw_site(center_x: float, ground_y: float, daylight: float) -> void:
+	var sim = Game.sim
+	var span := 6000.0
+	var lot_left := center_x - float(sim.width) * 12.0
+	var lot_width := float(sim.width) * 24.0
+	var sidewalk := Color("#2b3442").lerp(Color("#c3ccd5"), daylight)
+	var road := Color("#1c222c").lerp(Color("#59616e"), daylight)
+	var earth := Color("#171b22").lerp(Color("#6f6656"), daylight)
+	var below := float(maxi(0, -sim.floor_index(sim.min_floor))) * 64.0 + 240.0
+	_world_view.draw_rect(Rect2(Vector2(center_x - span, ground_y), Vector2(span * 2.0, below)), earth)
+	_world_view.draw_rect(Rect2(Vector2(center_x - span, ground_y), Vector2(span * 2.0, 12.0)), sidewalk)
+	_world_view.draw_rect(Rect2(Vector2(center_x - span, ground_y + 12.0), Vector2(span * 2.0, 36.0)), road)
+	var dash := center_x - span
+	while dash < center_x + span:
+		_world_view.draw_rect(Rect2(Vector2(dash, ground_y + 29.0), Vector2(18.0, 2.0)), Color(1, 1, 1, 0.45))
+		dash += 40.0
+	# Buildable lot: faint storey lines from the lowest to the highest allowed floor.
+	var top_line := _floor_base_line(sim.max_floor) - 64.0
+	var bottom_line := _floor_base_line(sim.min_floor)
+	var grid := Color(1, 1, 1, 0.10 + 0.06 * daylight)
+	_world_view.draw_rect(Rect2(Vector2(lot_left, top_line), Vector2(lot_width, bottom_line - top_line)), Color(1, 1, 1, 0.03))
+	for floor_number in range(sim.min_floor, sim.max_floor + 1):
+		if floor_number == 0:
+			continue
+		var line := _floor_base_line(floor_number)
+		_world_view.draw_line(Vector2(lot_left, line), Vector2(lot_left + lot_width, line), grid, 1.0)
+	_world_view.draw_rect(Rect2(Vector2(lot_left, top_line), Vector2(lot_width, bottom_line - top_line)), Color(1, 1, 1, 0.22), false, 1.0)
+	# While a build tool is active, highlight the storey under the cursor (where the click will build).
+	if _active_tool != "select" and is_instance_valid(_floor_selector):
+		var target := int(_floor_selector.value)
+		if target != 0 and target >= sim.min_floor and target <= sim.max_floor:
+			var target_line := _floor_base_line(target)
+			_world_view.draw_rect(Rect2(Vector2(lot_left, target_line - 64.0), Vector2(lot_width, 64.0)), Color(0.26, 0.73, 0.91, 0.14))
+			_world_view.draw_rect(Rect2(Vector2(lot_left, target_line - 64.0), Vector2(lot_width, 64.0)), Color(0.5, 0.85, 1.0, 0.55), false, 2.0)
+
+
+## Storey numbers pinned to the left edge of the view so they stay readable at any pan/zoom.
+func _draw_floor_labels() -> void:
+	var sim = Game.sim
+	_world_view.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var target := int(_floor_selector.value) if _active_tool != "select" and is_instance_valid(_floor_selector) else 0
+	for floor_number in range(sim.min_floor, sim.max_floor + 1):
+		if floor_number == 0:
+			continue
+		var y := (_floor_base_line(floor_number) - 32.0) * _camera_zoom + _camera_offset.y
+		if y < 12.0 or y > _world_view.size.y - 4.0:
+			continue
+		var label := "%dF" % floor_number if floor_number > 0 else "B%d" % -floor_number
+		var chip := Rect2(Vector2(6.0, y - 13.0), Vector2(44.0, 26.0))
+		var active := floor_number == target
+		_world_view.draw_rect(chip, Color("#42b9e8") if active else Color(0.06, 0.1, 0.17, 0.78))
+		_world_view.draw_string(ThemeDB.fallback_font, Vector2(6.0, y + 6.0), label, HORIZONTAL_ALIGNMENT_CENTER, 44.0, 16, Color.WHITE)

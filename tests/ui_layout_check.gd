@@ -35,6 +35,8 @@ func _run() -> void:
 	main._clear_title()
 	main._build_ui()
 	game.new_game({})
+	if main.has_method("_after_new_game"):
+		main._after_new_game(true)  # check the first-play layout with the docked guide visible
 	await frames(5)
 	for resolution in RESOLUTIONS:
 		for scale in SCALES:

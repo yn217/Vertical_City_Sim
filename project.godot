@@ -19,6 +19,7 @@ window/size/window_height_override=720
 window/stretch/mode="canvas_items"
 
 [internationalization]
+locale/fallback="ja"
 rendering/root_node_auto_translate=true
 
 [rendering]
