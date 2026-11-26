@@ -13,6 +13,7 @@
 ## ゲーム演出・体験仕様 v0.7
 - [ゲーム演出・体験設計](docs/GAME_EXPERIENCE_PRESENTATION_SPEC.md)
 - [イベント・シーン・キャラクター演出カタログ](docs/PRESENTATION_EVENT_CATALOG.md)
+- [v0.7仕様レビュー](docs/SPEC_REVIEW_V07.md)
 - [演出設計データ](data/spec/presentation_cues_v07.json)
 
 ## 仕様追補 v0.6
