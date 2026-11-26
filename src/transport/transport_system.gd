@@ -18,6 +18,11 @@ var dirty: bool = true
 var seg_rows: Dictionary = {}
 var reachable: Dictionary = {}
 var points: Array = []
+var point_floors := PackedInt32Array()
+var point_xs := PackedFloat64Array()
+var point_segments := PackedInt32Array()
+var point_kinds := PackedStringArray()
+var point_refs := PackedInt32Array()
 var seg_points: Dictionary = {}
 var stair_partner: Dictionary = {}
 var shaft_points: Dictionary = {}
@@ -91,6 +96,7 @@ func rebuild() -> void:
 			if index >= 0:
 				landing[int(stop)] = index
 		shaft_points[int(id)] = landing
+	_rebuild_point_arrays()
 	reachable = _reachable_set(seg_rows, {}, {}, -1)
 	for facility in sim.facilities.values():
 		sim.building.refresh_facility_access(facility)
@@ -106,6 +112,22 @@ func _add_point(floor_number: int, x: float, kind: String, ref: int) -> int:
 		seg_points[seg] = []
 	seg_points[seg].append(index)
 	return index
+
+
+func _rebuild_point_arrays() -> void:
+	var count := points.size()
+	point_floors.resize(count)
+	point_xs.resize(count)
+	point_segments.resize(count)
+	point_kinds.resize(count)
+	point_refs.resize(count)
+	for i in count:
+		var point: Dictionary = points[i]
+		point_floors[i] = int(point.floor)
+		point_xs[i] = float(point.x)
+		point_segments[i] = int(point.seg)
+		point_kinds[i] = str(point.kind)
+		point_refs[i] = int(point.ref)
 
 
 func _compute_segments(removed: Dictionary) -> Dictionary:
@@ -284,12 +306,9 @@ func find_route(from_floor: int, from_x: float, to_floor: int, to_x: float, excl
 			continue
 		max_elevator_speed = maxf(max_elevator_speed, float(shaft.get("maxSpeed", 0.0)))
 	for i in n:
-		route_heuristic[i] = _route_floor_heuristic(int(points[i].floor), to_floor, max_elevator_speed)
-	if origin_seg == dest_seg:
-		dist[dest] = walk_seconds(from_x, to_x)
-		prev[dest] = {"from": -1, "kind": "walk", "ref": 0}
+		route_heuristic[i] = _route_floor_heuristic(point_floors[i], to_floor, max_elevator_speed)
 	for index in seg_points.get(origin_seg, []):
-		var cost := walk_seconds(from_x, float(points[index].x))
+		var cost := walk_seconds(from_x, point_xs[index])
 		if cost < float(dist[index]):
 			dist[index] = cost
 			prev[index] = {"from": -1, "kind": "walk", "ref": 0}
@@ -303,30 +322,34 @@ func find_route(from_floor: int, from_x: float, to_floor: int, to_x: float, excl
 				u = i
 		if u < 0 or u == dest:
 			break
-		visited[u] = true
-		var point: Dictionary = points[u]
-		for v in seg_points.get(int(point.seg), []):
+		visited[u] = 1
+		var point_seg := int(point_segments[u])
+		var point_x := point_xs[u]
+		var point_floor := int(point_floors[u])
+		var point_kind := str(point_kinds[u])
+		var point_ref := int(point_refs[u])
+		for v in seg_points.get(point_seg, []):
 			if v != u:
-				_relax(dist, prev, last_transport, u, v, walk_seconds(float(point.x), float(points[v].x)), "walk", 0, last_transport[u])
-		if int(point.seg) == dest_seg:
-			_relax(dist, prev, last_transport, u, dest, walk_seconds(float(point.x), to_x), "walk", 0, last_transport[u])
+				_relax(dist, prev, last_transport, u, v, walk_seconds(point_x, point_xs[v]), "walk", 0, last_transport[u])
+		if point_seg == dest_seg:
+			_relax(dist, prev, last_transport, u, dest, walk_seconds(point_x, to_x), "walk", 0, last_transport[u])
 		var transfer := 0.0
-		if int(last_transport[u]) >= 0 and int(last_transport[u]) != int(point.ref):
+		if int(last_transport[u]) >= 0 and int(last_transport[u]) != point_ref:
 			transfer = TRANSFER_SEC
-		if str(point.kind) == "stair" and stair_partner.has(u):
-			_relax(dist, prev, last_transport, u, int(stair_partner[u]), stair_travel_sec() + transfer, "stair", int(point.ref), int(point.ref))
-		elif str(point.kind) == "landing":
-			var shaft: Dictionary = sim.shafts.get(int(point.ref), {})
-			if shaft.is_empty() or int(point.ref) == excluded_shaft_id or bool(shaft.get("powerRestricted", false)):
+		if point_kind == "stair" and stair_partner.has(u):
+			_relax(dist, prev, last_transport, u, int(stair_partner[u]), stair_travel_sec() + transfer, "stair", point_ref, point_ref)
+		elif point_kind == "landing":
+			var shaft: Dictionary = sim.shafts.get(point_ref, {})
+			if shaft.is_empty() or point_ref == excluded_shaft_id or bool(shaft.get("powerRestricted", false)):
 				continue
-			var landing: Dictionary = shaft_points.get(int(point.ref), {})
+			var landing: Dictionary = shaft_points.get(point_ref, {})
 			for stop in landing:
 				var v: int = landing[stop]
 				if v == u:
 					continue
-				var direction := signi(sim.floor_index(int(stop)) - sim.floor_index(int(point.floor)))
-				var cost := predicted_wait(shaft, int(point.floor), direction) + travel_ms(shaft, int(point.floor), int(stop)) / 1000.0 + (DOOR_OPEN_MS + DOOR_CLOSE_MS + PER_PERSON_MS * 2) / 1000.0 + transfer
-				_relax(dist, prev, last_transport, u, v, cost, "ev", int(point.ref), int(point.ref))
+				var direction := signi(sim.floor_index(int(stop)) - sim.floor_index(point_floor))
+				var cost := predicted_wait(shaft, point_floor, direction) + travel_ms(shaft, point_floor, int(stop)) / 1000.0 + (DOOR_OPEN_MS + DOOR_CLOSE_MS + PER_PERSON_MS * 2) / 1000.0 + transfer
+				_relax(dist, prev, last_transport, u, v, cost, "ev", point_ref, point_ref)
 	if float(dist[dest]) == INF:
 		var no_route := {"ok": false, "reason": "NO_ROUTE", "legs": [], "cost": INF}
 		_cache_route(cache_key, no_route)
@@ -443,30 +466,34 @@ func find_route_costs(from_floor: int, from_x: float, destinations: Dictionary) 
 		if u < 0:
 			break
 		visited[u] = true
-		var point: Dictionary = points[u]
-		for target_data in targets_by_segment.get(int(point.seg), []):
+		var point_seg := int(point_segments[u])
+		var point_x := point_xs[u]
+		var point_floor := int(point_floors[u])
+		var point_kind := str(point_kinds[u])
+		var point_ref := int(point_refs[u])
+		for target_data in targets_by_segment.get(point_seg, []):
 			var id: Variant = target_data[0]
-			var candidate_cost := best + walk_seconds(float(point.x), float(target_data[1]))
+			var candidate_cost := best + walk_seconds(point_x, float(target_data[1]))
 			costs[id] = minf(float(costs[id]), candidate_cost)
-		for v in seg_points.get(int(point.seg), []):
+		for v in seg_points.get(point_seg, []):
 			if v != u:
-				_relax(dist, prev, last_transport, u, v, walk_seconds(float(point.x), float(points[v].x)), "walk", 0, last_transport[u])
+				_relax(dist, prev, last_transport, u, v, walk_seconds(point_x, point_xs[v]), "walk", 0, last_transport[u])
 		var transfer := 0.0
-		if int(last_transport[u]) >= 0 and int(last_transport[u]) != int(point.ref):
+		if int(last_transport[u]) >= 0 and int(last_transport[u]) != point_ref:
 			transfer = TRANSFER_SEC
-		if str(point.kind) == "stair" and stair_partner.has(u):
-			_relax(dist, prev, last_transport, u, int(stair_partner[u]), stair_travel_sec() + transfer, "stair", int(point.ref), int(point.ref))
-		elif str(point.kind) == "landing":
-			var shaft: Dictionary = sim.shafts.get(int(point.ref), {})
+		if point_kind == "stair" and stair_partner.has(u):
+			_relax(dist, prev, last_transport, u, int(stair_partner[u]), stair_travel_sec() + transfer, "stair", point_ref, point_ref)
+		elif point_kind == "landing":
+			var shaft: Dictionary = sim.shafts.get(point_ref, {})
 			if shaft.is_empty() or bool(shaft.get("powerRestricted", false)):
 				continue
-			for stop in shaft_points.get(int(point.ref), {}):
-				var v: int = shaft_points[int(point.ref)][stop]
+			for stop in shaft_points.get(point_ref, {}):
+				var v: int = shaft_points[point_ref][stop]
 				if v == u:
 					continue
-				var direction := signi(sim.floor_index(int(stop)) - sim.floor_index(int(point.floor)))
-				var route_cost := predicted_wait(shaft, int(point.floor), direction) + travel_ms(shaft, int(point.floor), int(stop)) / 1000.0 + (DOOR_OPEN_MS + DOOR_CLOSE_MS + PER_PERSON_MS * 2) / 1000.0 + transfer
-				_relax(dist, prev, last_transport, u, v, route_cost, "ev", int(point.ref), int(point.ref))
+				var direction := signi(sim.floor_index(int(stop)) - sim.floor_index(point_floor))
+				var route_cost := predicted_wait(shaft, point_floor, direction) + travel_ms(shaft, point_floor, int(stop)) / 1000.0 + (DOOR_OPEN_MS + DOOR_CLOSE_MS + PER_PERSON_MS * 2) / 1000.0 + transfer
+				_relax(dist, prev, last_transport, u, v, route_cost, "ev", point_ref, point_ref)
 	for id in costs:
 		if float(costs[id]) == INF:
 			costs[id] = -1.0
