@@ -23,7 +23,29 @@
       ],
       "minimumFurnitureZoneX": 96,
       "minimumRenderedFurnitureTargetX": 105,
+      "furnitureAlphaBoundsPx": [
+        [
+          125.668,
+          78.0,
+          248.868,
+          144.0
+        ],
+        [
+          304.212,
+          93.12,
+          407.88,
+          143.576
+        ],
+        [
+          443.103,
+          83.0,
+          486.741,
+          143.844
+        ]
+      ],
+      "minimumRenderedFurnitureAlphaX": 125.668,
       "minimumGapFromDoorFrameRightPx": 13,
+      "minimumAlphaGapFromDoorFrameRightPx": 42.668,
       "activitySlotIds": [
         "f0_slot0",
         "f0_slot1",
@@ -32,6 +54,7 @@
       "activitySlotsReachableInSpecWalkGraph": true,
       "allFurnitureZonesOutsideReservedEntranceBand": true,
       "allRenderedFurnitureTargetsOutsideReservedEntranceBand": true,
+      "allRenderedFurnitureAlphaOutsideReservedEntranceBand": true,
       "renderedPreviewSha256": "0730b3df94392be83993feb78cba2a3b02fec25cb6c5ef163344723c37ac0fc1"
     },
     {
@@ -53,7 +76,29 @@
       ],
       "minimumFurnitureZoneX": 96,
       "minimumRenderedFurnitureTargetX": 112,
+      "furnitureAlphaBoundsPx": [
+        [
+          170.146,
+          77.0,
+          284.429,
+          143.426
+        ],
+        [
+          373.704,
+          87.814,
+          430.5,
+          144.0
+        ],
+        [
+          545.897,
+          92.0,
+          627.103,
+          144.0
+        ]
+      ],
+      "minimumRenderedFurnitureAlphaX": 170.146,
       "minimumGapFromDoorFrameRightPx": 13,
+      "minimumAlphaGapFromDoorFrameRightPx": 87.146,
       "activitySlotIds": [
         "f0_slot0",
         "f0_slot1",
@@ -63,6 +108,7 @@
       "activitySlotsReachableInSpecWalkGraph": true,
       "allFurnitureZonesOutsideReservedEntranceBand": true,
       "allRenderedFurnitureTargetsOutsideReservedEntranceBand": true,
+      "allRenderedFurnitureAlphaOutsideReservedEntranceBand": true,
       "renderedPreviewSha256": "a8ba350fca9736ff114cc628802548efcd8531ea91d974673c4525eac1220ea7"
     },
     {
@@ -84,7 +130,35 @@
       ],
       "minimumFurnitureZoneX": 96,
       "minimumRenderedFurnitureTargetX": 108,
+      "furnitureAlphaBoundsPx": [
+        [
+          120.542,
+          81.0,
+          238.934,
+          144.0
+        ],
+        [
+          273.933,
+          81.0,
+          391.533,
+          143.067
+        ],
+        [
+          434.289,
+          78.0,
+          510.711,
+          144.0
+        ],
+        [
+          527.211,
+          85.144,
+          611.042,
+          144.0
+        ]
+      ],
+      "minimumRenderedFurnitureAlphaX": 120.542,
       "minimumGapFromDoorFrameRightPx": 13,
+      "minimumAlphaGapFromDoorFrameRightPx": 37.542,
       "activitySlotIds": [
         "f0_slot0",
         "f0_slot1",
@@ -95,6 +169,7 @@
       "activitySlotsReachableInSpecWalkGraph": true,
       "allFurnitureZonesOutsideReservedEntranceBand": true,
       "allRenderedFurnitureTargetsOutsideReservedEntranceBand": true,
+      "allRenderedFurnitureAlphaOutsideReservedEntranceBand": true,
       "renderedPreviewSha256": "573024650224e83e9ca6229dd223ca29a7f5d0d61fe3169296a6374fc061afdc"
     },
     {
@@ -116,7 +191,29 @@
       ],
       "minimumFurnitureZoneX": 96,
       "minimumRenderedFurnitureTargetX": 105,
+      "furnitureAlphaBoundsPx": [
+        [
+          113.4,
+          76.0,
+          208.43,
+          144.0
+        ],
+        [
+          248.1,
+          88.32,
+          336.9,
+          144.0
+        ],
+        [
+          384.914,
+          76.0,
+          447.262,
+          143.117
+        ]
+      ],
+      "minimumRenderedFurnitureAlphaX": 113.4,
       "minimumGapFromDoorFrameRightPx": 13,
+      "minimumAlphaGapFromDoorFrameRightPx": 30.4,
       "activitySlotIds": [
         "f0_slot0",
         "f0_slot1",
@@ -125,6 +222,7 @@
       "activitySlotsReachableInSpecWalkGraph": true,
       "allFurnitureZonesOutsideReservedEntranceBand": true,
       "allRenderedFurnitureTargetsOutsideReservedEntranceBand": true,
+      "allRenderedFurnitureAlphaOutsideReservedEntranceBand": true,
       "renderedPreviewSha256": "891dfc5d062ba9b71d1e17845c01f5cc71a5014380aa339c06f3d99e5cd75f6f"
     },
     {
@@ -146,7 +244,35 @@
       ],
       "minimumFurnitureZoneX": 96,
       "minimumRenderedFurnitureTargetX": 105,
+      "furnitureAlphaBoundsPx": [
+        [
+          135.661,
+          76.0,
+          269.671,
+          144.0
+        ],
+        [
+          328.143,
+          84.0,
+          395.686,
+          144.0
+        ],
+        [
+          431.089,
+          82.0,
+          573.911,
+          144.0
+        ],
+        [
+          585.964,
+          96.0,
+          621.891,
+          144.0
+        ]
+      ],
+      "minimumRenderedFurnitureAlphaX": 135.661,
       "minimumGapFromDoorFrameRightPx": 13,
+      "minimumAlphaGapFromDoorFrameRightPx": 52.661,
       "activitySlotIds": [
         "f0_slot0",
         "f0_slot1",
@@ -155,6 +281,7 @@
       "activitySlotsReachableInSpecWalkGraph": true,
       "allFurnitureZonesOutsideReservedEntranceBand": true,
       "allRenderedFurnitureTargetsOutsideReservedEntranceBand": true,
+      "allRenderedFurnitureAlphaOutsideReservedEntranceBand": true,
       "renderedPreviewSha256": "bb5450da676779953e22155257be6acca7d06a631294cf7ffb9b33d5a590772d"
     }
   ]

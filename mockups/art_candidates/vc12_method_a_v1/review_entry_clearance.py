@@ -7,6 +7,8 @@ import json
 from collections import deque
 from pathlib import Path
 
+from PIL import Image
+
 
 ROOT = Path(__file__).resolve().parent
 REPO = ROOT.parents[2]
@@ -55,6 +57,39 @@ def main() -> None:
         reached = reachable_nodes(entry_node["id"], asset["walkLinks"])
         furniture_min_x = min(zone["rectPx"][0] for zone in asset["furnitureZones"])
         target_min_x = min(item["targetBoxPx"]["x"] for item in room["layout"])
+        source_sheet = Image.open(ROOT / room["sourceSheet"]).convert("RGBA")
+        alpha_bounds = []
+        for item in room["layout"]:
+            crop = item["sourceCropPx"]
+            target = item["targetBoxPx"]
+            source_alpha_box = source_sheet.getchannel("A").crop(
+                (
+                    crop["x"],
+                    crop["y"],
+                    crop["x"] + crop["width"],
+                    crop["y"] + crop["height"],
+                )
+            ).getbbox()
+            if source_alpha_box is None:
+                raise ValueError(f"Furniture crop has no alpha pixels: {room_id}")
+            scale = min(
+                target["width"] / crop["width"],
+                target["height"] / crop["height"],
+            )
+            rendered_width = crop["width"] * scale
+            rendered_height = crop["height"] * scale
+            tx = target["x"] + (target["width"] - rendered_width) / 2 - crop["x"] * scale
+            ty = target["y"] + target["height"] - rendered_height - crop["y"] * scale
+            alpha_bounds.append(
+                [
+                    round(tx + (crop["x"] + source_alpha_box[0]) * scale, 3),
+                    round(ty + (crop["y"] + source_alpha_box[1]) * scale, 3),
+                    round(tx + (crop["x"] + source_alpha_box[2]) * scale, 3),
+                    round(ty + (crop["y"] + source_alpha_box[3]) * scale, 3),
+                ]
+            )
+        source_sheet.close()
+        alpha_min_x = min(bounds[0] for bounds in alpha_bounds)
         door_right = DOOR_RECT[0] + DOOR_RECT[2]
         results.append(
             {
@@ -65,7 +100,10 @@ def main() -> None:
                 "doorFrameRectPx": list(DOOR_RECT),
                 "minimumFurnitureZoneX": furniture_min_x,
                 "minimumRenderedFurnitureTargetX": target_min_x,
+                "furnitureAlphaBoundsPx": alpha_bounds,
+                "minimumRenderedFurnitureAlphaX": alpha_min_x,
                 "minimumGapFromDoorFrameRightPx": furniture_min_x - door_right,
+                "minimumAlphaGapFromDoorFrameRightPx": round(alpha_min_x - door_right, 3),
                 "activitySlotIds": [slot["id"] for slot in asset["activitySlots"]],
                 "activitySlotsReachableInSpecWalkGraph": all(
                     slot["id"] in reached for slot in asset["activitySlots"]
@@ -78,6 +116,9 @@ def main() -> None:
                     item["targetBoxPx"]["x"] >= RESERVED_X_END
                     for item in room["layout"]
                 ),
+                "allRenderedFurnitureAlphaOutsideReservedEntranceBand": all(
+                    bounds[0] >= RESERVED_X_END for bounds in alpha_bounds
+                ),
                 "renderedPreviewSha256": room["previewPngSha256"],
             }
         )
@@ -86,7 +127,9 @@ def main() -> None:
         room["activitySlotsReachableInSpecWalkGraph"]
         and room["allFurnitureZonesOutsideReservedEntranceBand"]
         and room["allRenderedFurnitureTargetsOutsideReservedEntranceBand"]
+        and room["allRenderedFurnitureAlphaOutsideReservedEntranceBand"]
         and room["minimumGapFromDoorFrameRightPx"] > 0
+        and room["minimumAlphaGapFromDoorFrameRightPx"] > 0
         for room in results
     )
     evidence = {
