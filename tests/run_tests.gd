@@ -22,6 +22,7 @@ func _init() -> void:
 	var tests := [
 		"vc01_runtime_data",
 		"art_04_runtime_entrance",
+		"art_05_runtime_3x3_connectivity",
 		"art_06_runtime_car_interpolation",
 		"vc02_clock",
 		"bld_01", "bld_02", "bld_03", "bld_05", "bld_06", "bld_07", "bld_04",
@@ -141,6 +142,114 @@ func test_art_04_runtime_entrance() -> void:
 			)
 			route_ok = bool(route.get("ok", false))
 		check("ART-04-%s" % facility_id, geometry_matches and placement.success and connected and route_ok, "geometry=%s x=%.2f connected=%s route=%s" % [geometry_matches, entrance_x, connected, route_ok])
+
+
+func test_art_05_runtime_3x3_connectivity() -> void:
+	# Mirror the review fixture in the real Sim: three contiguous floors, one EV,
+	# two adjacent-but-nonoverlapping stair spans, and nine representative facilities.
+	var sim = new_sim()
+	var floor_results: Array[Dictionary] = [
+		sim.submit("BuildFloor", {"floor": 1, "xStart": 20, "xEnd": 23}),
+		sim.submit("BuildFloor", {"floor": 2, "xStart": 20, "xEnd": 39}),
+		sim.submit("BuildFloor", {"floor": 3, "xStart": 20, "xEnd": 39}),
+	]
+	var floors_built := true
+	for result in floor_results:
+		floors_built = floors_built and bool(result.get("success", false))
+	check("ART-05-GRID-FLOORS", floors_built, "1F entrance span and 2F/3F contiguous spans")
+	if not floors_built:
+		return
+	var elevator_result: Dictionary = sim.submit("BuildElevator", {"x": 20, "minFloor": 1, "maxFloor": 3, "stops": [1, 2, 3]})
+	var lower_stairs_result: Dictionary = sim.submit("BuildStairs", {"x": 22, "lowerFloor": 1})
+	var upper_stairs_result: Dictionary = sim.submit("BuildStairs", {"x": 23, "lowerFloor": 2})
+	var transport_built := bool(elevator_result.get("success", false)) and bool(lower_stairs_result.get("success", false)) and bool(upper_stairs_result.get("success", false))
+	check("ART-05-GRID-TRANSPORT", transport_built, "EV stops 1F-3F; stairs span 1F-2F and 2F-3F")
+	if not transport_built:
+		return
+	var elevator_id := int(elevator_result.affectedIds[0])
+	var placements: Array[Dictionary] = [
+		{"id": "lobby", "floor": 1, "x": 24},
+		{"id": "office", "floor": 1, "x": 28},
+		{"id": "apartment", "floor": 1, "x": 34},
+		{"id": "convenience", "floor": 2, "x": 24},
+		{"id": "cafe", "floor": 2, "x": 28},
+		{"id": "office", "floor": 2, "x": 33},
+		{"id": "apartment", "floor": 3, "x": 24},
+		{"id": "cafe", "floor": 3, "x": 29},
+		{"id": "lobby", "floor": 3, "x": 34},
+	]
+	var facility_ids: Array[int] = []
+	var placement_ok := true
+	for placement in placements:
+		var result: Dictionary = sim.submit("PlaceFacility", {"definitionId": placement.id, "floor": placement.floor, "x": placement.x})
+		if not bool(result.get("success", false)):
+			placement_ok = false
+			break
+		facility_ids.append(int(result.affectedIds[0]))
+	check("ART-05-GRID-PLACEMENTS", placement_ok and facility_ids.size() == 9, "%d/9 representative rooms placed" % facility_ids.size())
+	if not placement_ok:
+		return
+	finish_construction(sim)
+	var structures_operating := str(sim.shafts[elevator_id].lifecycle) == "Operating"
+	for stair_id in sim.stairs:
+		structures_operating = structures_operating and str(sim.stairs[stair_id].lifecycle) == "Operating"
+	var all_facilities_accessible := true
+	for facility_id in facility_ids:
+		all_facilities_accessible = all_facilities_accessible and str(sim.facilities[facility_id].state) in ["Vacant", "Operating"]
+	check("ART-05-GRID-COMPLETION", structures_operating and all_facilities_accessible, "EV/stairs complete; all rooms leave BlockedAccess")
+	var routed_rooms := 0
+	var stair_only_rooms := 0
+	var elevator_only_rooms := 0
+	var transport_legs := 0
+	var stair_lifecycles: Dictionary = {}
+	for stair_id in sim.stairs:
+		stair_lifecycles[int(stair_id)] = str(sim.stairs[stair_id].lifecycle)
+		sim.stairs[stair_id]["lifecycle"] = "Constructing"
+	sim.transport.mark_dirty()
+	for facility_id in facility_ids:
+		var facility: Dictionary = sim.facilities[facility_id]
+		var entrance_floor: int = sim.building.facility_entrance_floor(facility)
+		var entrance_x: float = sim.building.facility_entrance_x(facility)
+		var route: Dictionary = sim.transport.find_route(int(sim.entrance.floor), float(sim.entrance.x), entrance_floor, entrance_x)
+		if not bool(route.get("ok", false)) or not sim.transport.is_reachable(entrance_floor, entrance_x):
+			continue
+		routed_rooms += 1
+		for leg in route.legs:
+			if str(leg.get("type", "")) in ["stair", "ev"]:
+				transport_legs += 1
+		if entrance_floor == 1:
+			continue
+		var elevator_route: Dictionary = sim.transport.find_route(int(sim.entrance.floor), float(sim.entrance.x), entrance_floor, entrance_x)
+		var elevator_leg_count := 0
+		var elevator_route_has_stairs := false
+		if bool(elevator_route.get("ok", false)):
+			for leg in elevator_route.legs:
+				if str(leg.get("type", "")) == "ev":
+					elevator_leg_count += 1
+				elif str(leg.get("type", "")) == "stair":
+					elevator_route_has_stairs = true
+		if bool(elevator_route.get("ok", false)) and elevator_leg_count > 0 and not elevator_route_has_stairs:
+			elevator_only_rooms += 1
+	for stair_id in sim.stairs:
+		sim.stairs[stair_id]["lifecycle"] = str(stair_lifecycles[int(stair_id)])
+	sim.transport.mark_dirty()
+	for facility_id in facility_ids:
+		var facility: Dictionary = sim.facilities[facility_id]
+		var entrance_floor: int = sim.building.facility_entrance_floor(facility)
+		if entrance_floor == 1:
+			continue
+		var entrance_x: float = sim.building.facility_entrance_x(facility)
+		var stair_route: Dictionary = sim.transport.find_route(int(sim.entrance.floor), float(sim.entrance.x), entrance_floor, entrance_x, elevator_id)
+		var stair_leg_count := 0
+		if bool(stair_route.get("ok", false)):
+			for leg in stair_route.legs:
+				if str(leg.get("type", "")) == "stair":
+					stair_leg_count += 1
+		if bool(stair_route.get("ok", false)) and stair_leg_count == entrance_floor - 1:
+			stair_only_rooms += 1
+	check("ART-05-GRID-ROUTES", routed_rooms == 9 and transport_legs >= 6, "%d/9 rooms routed; %d stair/EV legs" % [routed_rooms, transport_legs])
+	check("ART-05-GRID-ELEVATOR-ALTERNATE", elevator_only_rooms == 6, "%d/6 upper-floor rooms reachable with both stair links unavailable" % elevator_only_rooms)
+	check("ART-05-GRID-STAIR-ALTERNATE", stair_only_rooms == 6, "%d/6 upper-floor rooms reachable with the EV excluded" % stair_only_rooms)
 
 
 func test_art_06_runtime_car_interpolation() -> void:

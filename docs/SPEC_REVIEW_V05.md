@@ -122,3 +122,6 @@ ChatGPT ImageGen built-inで透過のロビーカウンター/ソファ/観葉�
 実ゲームUIから3階×3室を描くレビューcapture `lobby_flat_candidate_v2/main_view_3x3_1280x720.png` を追加した。`--vc12-art-preview-3x3-lobby-v2` は既存の正規Sim配置コマンドと30/3px表示値を使い、2つのロビーだけ候補v2を表示する。manifestには配置と入力画像のhashを記録。目視時に地面帯がワールドControl幅を越える描画不具合を見つけ、カメラ変換後の可視幅へ制限し再captureでサイドUIとの重なり解消を確認した。候補registryは通常起動で変更されず、captureは静的確認であり経路/衝突/正式アート・権利/VC-12受入の代用ではない。
 
 5施設を個別に検査する `tools/build_vc12_candidate_bundle.py` と `representative_facility_candidate_bundle.json` を追加した。候補選択はロビーFlat v2、他4施設Flat v1。正規施設JSONとの寸法/入口/床アンカー、各source/preview hash、生成手段/no facility LoRA、候補のみ・権利未承認の状態をまとめる。生成した同倍率contact sheetもロビーv2を使うよう更新し、sheet manifestとの5行・hash一致を照合。5施設の幾何/ファイル検査はPASS。Godotメイン画面captureもimage/manifest寸法/hash、9配置の参照画像/各hash、30/3pxを検査。候補寸法と出所を集約する技術証拠であり、ART-01/08、ユーザーの絵柄/内容承認、配布権利、runtime採用を満たさない。VC-12は未完了。
+
+### ART-05 実Sim 3階×3室経路 fixture（2026-11-27）
+レビュー用の3×3配置に対応する限定Sim試験を追加した。`tests/run_tests.gd` の `art_05_runtime_3x3_connectivity` は3階床、EV全階停止、1F-2F/2F-3F階段、代表施設9室の配置と工事完了を行い、9室の通常到達性を確認する。さらに階段を一時的に運休扱いにしたEVのみの経路は上階6/6、EV shaftを除外した階段のみの経路も上階6/6で成立した。Godot 4.7.2 headlessで対象テストだけを実行し7 PASS/0 FAIL。これは実Simの床/施設入口/縦動線接続の証拠で、画像の継ぎ目・遮蔽、候補アートの承認/権利、VC-12完了を示さない。ART-05のアート検査および全体テストは未実施。
