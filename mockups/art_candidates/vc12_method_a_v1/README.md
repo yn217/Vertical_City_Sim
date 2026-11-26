@@ -56,6 +56,12 @@ OpenAIの2026-01-01発効Terms of Useは、法令の許す範囲で利用者がO
 
 目視では全室生成の方が家具・背景の一体感と細部を示す一方、入力の2172×724（3:1）画像は施設ごとの幅比に合わず、個別レイヤー/入口/床線の調整が必要。方法Aは固定構造、入口、床線を設計寸法へ合わせられ、家具の差し替えも可能だが、現候補は余白が目立ち、窓配置が均一で、家具の視覚密度も不足する。これは異なる生成履歴の候補比較であり、同一プロンプト条件の実験ではない。方式の承認、画風/権利、runtime接続の合格とは扱わず、84施設への量産も開始しない。
 
+## 候補レイヤー分割
+
+`build_layered_candidates.py` は5施設の既存方法Aプレビューを `layered_previews/<id>/` の `bg.png`、`fg.png`、`night.png` に分ける。`bg` は元の候補画、`fg` は現状透明、`night` は既存夜間候補との差分を置換するレイヤー。今回の夜間候補は5施設とも全画素が昼画像と異なるため、`night` は全画素不透明な全室差し替え画像になっている。`bg + night` を保存後に重ね直し、夜間候補と画素差分0であることをmanifestへ記録する。再合成確認画像 `night_composite.png` も保存する。
+
+空の `fg` は `data/spec/facility_assets_v04.json` の代表家具ゾーンが全て `bg` であることに合わせたもの。椅子/ソファの前景範囲を決定したものではない。夜間候補は昼画像の全画素を置換する機械的な全室差し替えで、窓だけの意味的ライトマスクではない。候補のレイヤー分割実験であり、正式manifest、runtime登録、画風/権利承認、閉店レイヤーを含まない。
+
 ## 会社員歩行サイクル候補
 
 `generate_walk_candidate.py` は既存のComfyUI参照workflow設定（Anima Base、KoharuキャラクターLoRA、Anima style LoRA）を読み、別ディレクトリへ8フレームの96×96 RGBA右向き歩行シートを生成する。`generate_pose_controlled_walk.py` はさらにAnima LLLite pose controlとDWPose形式の手描きガイドを使う。v1〜v4は `character_walk_candidate*/` に比較用として保存し、各マニフェストにseed、prompt、設定、alpha範囲、SHA-256を記録する。全版で足元y=88・横中央アンカーを検査した。

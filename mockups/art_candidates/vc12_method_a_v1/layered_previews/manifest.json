@@ -1,0 +1,237 @@
+{
+  "schemaVersion": 1,
+  "purpose": "VC-12 candidate layer assembly only; not runtime assets",
+  "status": "candidate_review_only",
+  "layerOrder": [
+    "bg",
+    "night",
+    "person",
+    "fg"
+  ],
+  "foregroundPolicy": "Empty transparent fg is emitted because current furnitureZones are all marked bg; no foreground furniture placement is inferred.",
+  "nightPolicy": "night is an opaque per-pixel replacement layer derived from the existing v2 lit candidate; all pixels differ in the current inputs, so it is a full-room replacement and not a semantic window-light mask.",
+  "rightsStatus": "unreviewed; candidate images remain outside runtime asset directories",
+  "allReconstructionsExact": true,
+  "facilities": [
+    {
+      "id": "lobby",
+      "sizePx": {
+        "width": 512,
+        "height": 160
+      },
+      "sources": {
+        "base": {
+          "path": "lobby_method_a.png",
+          "sha256": "0730b3df94392be83993feb78cba2a3b02fec25cb6c5ef163344723c37ac0fc1"
+        },
+        "nightTarget": {
+          "path": "lobby_night_candidate_v2_lit.png",
+          "sha256": "1051744107d46f0f263fd0725053bee63d710ee35ce5130aaf1bd42658f82d7b"
+        }
+      },
+      "layers": {
+        "bg": {
+          "path": "layered_previews/lobby/bg.png",
+          "sha256": "676f451b0d1b9842827b10517746acd84e5e715f10da246d4eb74638892abedf"
+        },
+        "fg": {
+          "path": "layered_previews/lobby/fg.png",
+          "sha256": "4cd1f3814399b466ac37675bd2ac62c25856ffa7ad29908c7cbab259841b12c8"
+        },
+        "night": {
+          "path": "layered_previews/lobby/night.png",
+          "sha256": "70de3646899d039b061900e4f879bb754bf143825a7af8050833c3b268177203"
+        },
+        "nightComposite": {
+          "path": "layered_previews/lobby/night_composite.png",
+          "sha256": "1051744107d46f0f263fd0725053bee63d710ee35ce5130aaf1bd42658f82d7b"
+        }
+      },
+      "checks": {
+        "bgFullyOpaque": true,
+        "fgFullyTransparent": true,
+        "nightFullyOpaque": true,
+        "nightTransparentPixelCount": 0,
+        "nightChangedPixelCount": 81920,
+        "reconstructionPixelMismatchCount": 0,
+        "reconstructionExact": true
+      }
+    },
+    {
+      "id": "office",
+      "sizePx": {
+        "width": 768,
+        "height": 160
+      },
+      "sources": {
+        "base": {
+          "path": "office_method_a.png",
+          "sha256": "a8ba350fca9736ff114cc628802548efcd8531ea91d974673c4525eac1220ea7"
+        },
+        "nightTarget": {
+          "path": "office_night_candidate_v2_lit.png",
+          "sha256": "f5871c5270993430f3eb5c578de07d09d98e72b8ff81a3dcb5f16a6250638f65"
+        }
+      },
+      "layers": {
+        "bg": {
+          "path": "layered_previews/office/bg.png",
+          "sha256": "1a7d28167e18764970b04d924aa6c26578000b8ae62f3f47bdd84775679895bc"
+        },
+        "fg": {
+          "path": "layered_previews/office/fg.png",
+          "sha256": "2c2d15a7a4baebbabcd2a33bd051b17c961fda58143ac528fa1ff921fbd51cd1"
+        },
+        "night": {
+          "path": "layered_previews/office/night.png",
+          "sha256": "210aeff2aa274f770a5c77098750b33dd467aab962d60a170120d8f20303eed1"
+        },
+        "nightComposite": {
+          "path": "layered_previews/office/night_composite.png",
+          "sha256": "f5871c5270993430f3eb5c578de07d09d98e72b8ff81a3dcb5f16a6250638f65"
+        }
+      },
+      "checks": {
+        "bgFullyOpaque": true,
+        "fgFullyTransparent": true,
+        "nightFullyOpaque": true,
+        "nightTransparentPixelCount": 0,
+        "nightChangedPixelCount": 122880,
+        "reconstructionPixelMismatchCount": 0,
+        "reconstructionExact": true
+      }
+    },
+    {
+      "id": "apartment",
+      "sizePx": {
+        "width": 640,
+        "height": 160
+      },
+      "sources": {
+        "base": {
+          "path": "apartment_method_a.png",
+          "sha256": "573024650224e83e9ca6229dd223ca29a7f5d0d61fe3169296a6374fc061afdc"
+        },
+        "nightTarget": {
+          "path": "apartment_night_candidate_v2_lit.png",
+          "sha256": "71833ca3b916bed16d24a656053ee5298c2dcbef61f88f10fe85a6b3161e043c"
+        }
+      },
+      "layers": {
+        "bg": {
+          "path": "layered_previews/apartment/bg.png",
+          "sha256": "88bcfc4e4fde7c2703ba72d28be56600c68dd5c3a93c70af4987cbf3c3a82fcb"
+        },
+        "fg": {
+          "path": "layered_previews/apartment/fg.png",
+          "sha256": "f455e6fa9382c452ed372a8c009c2ec264ac512d8c9ce5e9709f5f10ded90157"
+        },
+        "night": {
+          "path": "layered_previews/apartment/night.png",
+          "sha256": "be62c3ac5b268183114b16b09186d16e8c54e4c079c7ef95fd1d3404347ab351"
+        },
+        "nightComposite": {
+          "path": "layered_previews/apartment/night_composite.png",
+          "sha256": "71833ca3b916bed16d24a656053ee5298c2dcbef61f88f10fe85a6b3161e043c"
+        }
+      },
+      "checks": {
+        "bgFullyOpaque": true,
+        "fgFullyTransparent": true,
+        "nightFullyOpaque": true,
+        "nightTransparentPixelCount": 0,
+        "nightChangedPixelCount": 102400,
+        "reconstructionPixelMismatchCount": 0,
+        "reconstructionExact": true
+      }
+    },
+    {
+      "id": "convenience",
+      "sizePx": {
+        "width": 512,
+        "height": 160
+      },
+      "sources": {
+        "base": {
+          "path": "convenience_method_a.png",
+          "sha256": "891dfc5d062ba9b71d1e17845c01f5cc71a5014380aa339c06f3d99e5cd75f6f"
+        },
+        "nightTarget": {
+          "path": "convenience_night_candidate_v2_lit.png",
+          "sha256": "00ce225db76813e03274a8dc1b6c8edaef83d7af6bcd0682e10a52a1119fa0a9"
+        }
+      },
+      "layers": {
+        "bg": {
+          "path": "layered_previews/convenience/bg.png",
+          "sha256": "05f5757875906d7a6828e6c9e66e345aa3491dcdba16fd9040c31c76923015a2"
+        },
+        "fg": {
+          "path": "layered_previews/convenience/fg.png",
+          "sha256": "4cd1f3814399b466ac37675bd2ac62c25856ffa7ad29908c7cbab259841b12c8"
+        },
+        "night": {
+          "path": "layered_previews/convenience/night.png",
+          "sha256": "c7bc0005dbbfd742cda33cd47457b929f1a4ecfb24feb7cb3005417d129d864d"
+        },
+        "nightComposite": {
+          "path": "layered_previews/convenience/night_composite.png",
+          "sha256": "00ce225db76813e03274a8dc1b6c8edaef83d7af6bcd0682e10a52a1119fa0a9"
+        }
+      },
+      "checks": {
+        "bgFullyOpaque": true,
+        "fgFullyTransparent": true,
+        "nightFullyOpaque": true,
+        "nightTransparentPixelCount": 0,
+        "nightChangedPixelCount": 81920,
+        "reconstructionPixelMismatchCount": 0,
+        "reconstructionExact": true
+      }
+    },
+    {
+      "id": "cafe",
+      "sizePx": {
+        "width": 640,
+        "height": 160
+      },
+      "sources": {
+        "base": {
+          "path": "cafe_method_a.png",
+          "sha256": "bb5450da676779953e22155257be6acca7d06a631294cf7ffb9b33d5a590772d"
+        },
+        "nightTarget": {
+          "path": "cafe_night_candidate_v2_lit.png",
+          "sha256": "2b9b13c52c700ebf0050ca96b1161c23f52595377dfd8195bab59405115025d3"
+        }
+      },
+      "layers": {
+        "bg": {
+          "path": "layered_previews/cafe/bg.png",
+          "sha256": "1381024c740fc51df8f9991d6cbf46a52204bfdf2109cb42a2e9f3db6794201b"
+        },
+        "fg": {
+          "path": "layered_previews/cafe/fg.png",
+          "sha256": "f455e6fa9382c452ed372a8c009c2ec264ac512d8c9ce5e9709f5f10ded90157"
+        },
+        "night": {
+          "path": "layered_previews/cafe/night.png",
+          "sha256": "81cf61444d1945e671bfb087bc54bc544f36051509a938679880d34b1c5d4193"
+        },
+        "nightComposite": {
+          "path": "layered_previews/cafe/night_composite.png",
+          "sha256": "2b9b13c52c700ebf0050ca96b1161c23f52595377dfd8195bab59405115025d3"
+        }
+      },
+      "checks": {
+        "bgFullyOpaque": true,
+        "fgFullyTransparent": true,
+        "nightFullyOpaque": true,
+        "nightTransparentPixelCount": 0,
+        "nightChangedPixelCount": 102400,
+        "reconstructionPixelMismatchCount": 0,
+        "reconstructionExact": true
+      }
+    }
+  ]
+}
