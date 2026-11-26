@@ -131,6 +131,8 @@ var _tutorial_improvement_button: Button
 var _camera_offset := Vector2.ZERO
 var _camera_zoom: float = 1.0
 var _is_panning: bool = false
+var _auto_fit_pending: bool = false
+const AUTO_FIT_MIN_WORLD_RATIO := 0.5
 var _space_pressed: bool = false
 var _space_used_for_pan: bool = false
 var _active_tool: String = "select"
@@ -145,6 +147,7 @@ func _ready() -> void:
 	Game.ticked.connect(_refresh)
 	Game.speed_changed.connect(_refresh)
 	get_window().close_requested.connect(_confirm_exit)
+	get_viewport().size_changed.connect(_queue_auto_fit_panels)
 	_load_display_settings()
 	if Game.sim == null:
 		_show_title()
@@ -649,6 +652,33 @@ func _apply_ui_scale(scale_percent: int) -> void:
 		scale_percent = 100
 	_ui_scale_percent = scale_percent
 	get_tree().root.content_scale_factor = float(scale_percent) / 100.0
+	_queue_auto_fit_panels()
+
+
+## SCREEN_FLOW_SPEC / UI_DESIGN_SYSTEM: on small screens or large UI scales the side panels fold so the
+## building view keeps priority. Runs only on window-size or UI-scale changes, so a panel the player
+## reopens afterwards stays open until the next change.
+func _queue_auto_fit_panels() -> void:
+	if not _auto_fit_pending:
+		_auto_fit_pending = true
+		_auto_fit_panels.call_deferred()
+
+
+func _auto_fit_panels() -> void:
+	_auto_fit_pending = false
+	if not is_instance_valid(_world_view) or not is_instance_valid(_game_root):
+		return
+	for panel_index in 2:
+		await get_tree().process_frame
+		if not is_instance_valid(_world_view):
+			return
+		var width := get_viewport().get_visible_rect().size.x
+		if _world_view.size.x >= width * AUTO_FIT_MIN_WORLD_RATIO:
+			return
+		if is_instance_valid(_right_panel_scroll) and _right_panel_scroll.visible:
+			_toggle_right_panel()
+		elif is_instance_valid(_left_panel_scroll) and _left_panel_scroll.visible:
+			_toggle_left_panel()
 
 
 func _build_ui() -> void:
@@ -658,9 +688,12 @@ func _build_ui() -> void:
 	root.add_theme_constant_override("separation", 0)
 	add_child(root)
 	_build_notification_toast()
-	var header := HBoxContainer.new()
+	# UI-02: a flow container wraps the header onto a second line at 1280x720 / UI scale 125-150 %
+	# instead of pushing the speed buttons off-screen.
+	var header := HFlowContainer.new()
 	header.custom_minimum_size.y = 56
-	header.add_theme_constant_override("separation", 18)
+	header.add_theme_constant_override("h_separation", 18)
+	header.add_theme_constant_override("v_separation", 4)
 	style_panel(header, Color("#111c2d"))
 	root.add_child(header)
 	_clock_label = make_label("Day 1 平日 06:00", 20)
@@ -676,11 +709,13 @@ func _build_ui() -> void:
 	_left_panel_toggle = Button.new()
 	_left_panel_toggle.text = "建設を隠す"
 	_left_panel_toggle.tooltip_text = "建設パネルを折りたたむ"
+	_left_panel_toggle.custom_minimum_size.y = 40
 	_left_panel_toggle.pressed.connect(_toggle_left_panel)
 	header.add_child(_left_panel_toggle)
 	_right_panel_toggle = Button.new()
 	_right_panel_toggle.text = "状況を隠す"
 	_right_panel_toggle.tooltip_text = "状況パネルを折りたたむ"
+	_right_panel_toggle.custom_minimum_size.y = 40
 	_right_panel_toggle.pressed.connect(_toggle_right_panel)
 	header.add_child(_right_panel_toggle)
 	var spacer := Control.new()
@@ -689,6 +724,7 @@ func _build_ui() -> void:
 	for value in Game.SPEEDS:
 		var button := Button.new()
 		button.text = "停止" if value == 0 else "%d×" % value
+		button.custom_minimum_size = Vector2(44, 40)  # main controls >= 40 px (SCREEN_FLOW_SPEC 5)
 		button.toggle_mode = true
 		button.pressed.connect(func() -> void: Game.submit_command("SetSpeed", {"speed": value}))
 		header.add_child(button)
@@ -698,6 +734,9 @@ func _build_ui() -> void:
 	root.add_child(body)
 	_left_panel_scroll = ScrollContainer.new()
 	_left_panel_scroll.custom_minimum_size.x = 230
+	# Content must fit the panel width; otherwise long help text widens the VBox and centred button
+	# labels scroll out of view (UI-02).
+	_left_panel_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_left_panel_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(_left_panel_scroll)
 	var left_panel := VBoxContainer.new()
@@ -751,7 +790,9 @@ func _build_ui() -> void:
 	_add_action(left_panel, "B1床を24～39セル建設", func() -> void: _build_floor_at(-1, 24, 39))
 	_add_action(left_panel, "保存", _save_game)
 	_add_action(left_panel, "読み込み", _load_game)
-	left_panel.add_child(make_label("床: 左ドラッグで範囲指定。施設/交通: 対象位置を左クリックで配置。交通は階段または一般EVを選び、対象階の隣階と接続します。既設EVは選択後に上下階へ延長できます。右クリック/Escでプレビュー解除。\nホイール:ズーム / 中ボタンまたはSpace+ドラッグ:パン", 12))
+	var controls_help := make_label("床: 左ドラッグで範囲指定。施設/交通: 対象位置を左クリックで配置。交通は階段または一般EVを選び、対象階の隣階と接続します。既設EVは選択後に上下階へ延長できます。右クリック/Escでプレビュー解除。\nホイール:ズーム / 中ボタンまたはSpace+ドラッグ:パン", 12)
+	controls_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	left_panel.add_child(controls_help)
 	_world_view = Control.new()
 	_world_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_world_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -886,6 +927,7 @@ func _open_tutorial() -> void:
 
 func _build_tutorial_window() -> void:
 	_tutorial_window = Window.new()
+	_tutorial_window.visible = false  # Window.new() is visible by default; open only via popup_centered
 	_tutorial_window.title = "フリープレイガイド"
 	_tutorial_window.size = Vector2i(560, 420)
 	_tutorial_window.close_requested.connect(func() -> void: _tutorial_window.hide())
@@ -1299,6 +1341,7 @@ func _facility_category_label(category: String) -> String:
 
 func _build_elevator_editor() -> void:
 	_elevator_window = Window.new()
+	_elevator_window.visible = false  # Window.new() is visible by default; open only via popup_centered
 	_elevator_window.title = "EV管理 / 停止階"
 	_elevator_window.size = Vector2i(480, 620)
 	_elevator_window.close_requested.connect(_cancel_elevator_edit)
@@ -1336,6 +1379,7 @@ func _build_elevator_editor() -> void:
 
 func _build_management_window() -> void:
 	_management_window = Window.new()
+	_management_window.visible = false  # Window.new() is visible by default; open only via popup_centered
 	_management_window.title = "経営・設備レポート"
 	_management_window.size = Vector2i(900, 680)
 	_management_window.close_requested.connect(func() -> void: _management_window.hide())
@@ -3109,10 +3153,14 @@ func _confirm_result(result: Dictionary, success_text: String) -> void:
 	_status_label.text = Locale.translate_text(success_text) if result.success else _format_localized("操作できません: %s", [_reason_label(str(result.reasonCode))])
 
 
+## Text is at least 14 px at 100 % UI scale (SCREEN_FLOW_SPEC 5, UI-02).
+const MIN_LABEL_FONT_PX := 14
+
+
 func make_label(text: String, font_size: int) -> Label:
 	var label := Label.new()
 	label.text = Locale.translate_text(text)
-	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_font_size_override("font_size", maxi(font_size, MIN_LABEL_FONT_PX))
 	label.add_theme_color_override("font_color", Color("#edf4fb"))
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	return label
