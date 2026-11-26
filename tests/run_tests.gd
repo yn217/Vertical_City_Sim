@@ -129,6 +129,31 @@ func test_vc02_clock() -> void:
 	game.sim = null
 	game.free()
 
+	# A frame overrun may delay the simulation, but must never discard elapsed game time.
+	var overloaded_game = GameScript.new()
+	var overloaded_error: String = overloaded_game.new_game({"seed": 314159})
+	if not overloaded_error.is_empty() or overloaded_game.sim == null:
+		check("VC02-OVERRUN-START", false, overloaded_error)
+		overloaded_game.free()
+		return
+	var overloaded_start := int(overloaded_game.sim.time_ms)
+	overloaded_game.submit_command("SetSpeed", {"speed": 8})
+	overloaded_game._process(1.3)
+	var backlog_after_frame := float(overloaded_game.accumulator)
+	var retained_backlog: bool = overloaded_game.slowed and int(overloaded_game.sim.time_ms) == overloaded_start + 600_000 and is_equal_approx(backlog_after_frame, 24.0)
+	overloaded_game.submit_command("Pause", {"paused": true})
+	overloaded_game._process(0.5)
+	var paused_backlog_retained: bool = overloaded_game.speed == 0 and int(overloaded_game.sim.time_ms) == overloaded_start + 600_000 and is_equal_approx(float(overloaded_game.accumulator), 24.0)
+	overloaded_game.submit_command("Pause", {"paused": false})
+	overloaded_game._process(0.0)
+	var caught_up_without_loss: bool = not overloaded_game.slowed and int(overloaded_game.sim.time_ms) == overloaded_start + 624_000 and is_zero_approx(overloaded_game.accumulator)
+	check("VC02-OVERRUN-RETAIN", retained_backlog, "backlog=%.3fs after 600-step frame" % backlog_after_frame)
+	check("VC02-OVERRUN-PAUSE", paused_backlog_retained, "pause holds unprocessed simulation time without advancing")
+	check("VC02-OVERRUN-CATCHUP", caught_up_without_loss, "all 624 game seconds processed without dropping time")
+	overloaded_game.sim.dispose()
+	overloaded_game.sim = null
+	overloaded_game.free()
+
 
 func _track_simulation(simulation):
 	simulations_to_dispose.append(simulation)
