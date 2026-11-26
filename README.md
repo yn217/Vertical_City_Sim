@@ -5,6 +5,16 @@
 ## コンセプト
 一本のビルの中に一つの都市を作る。建設→集客→混雑・経営課題→改善→成長を繰り返す。エレベーターの輸送能力、施設間の相互作用、人物の生活感を中核とする。
 
+## イベントCG制作仕様 v0.8
+- [イベントCG制作仕様（追加24枚）](docs/EVENT_CG_PRODUCTION_SPEC.md)
+- [個別制作データ](data/spec/event_cg_production_v08.json)
+- [画像生成用プロンプト（1行1件）](data/spec/event_cg_prompts_v08.txt)
+
+## ゲーム演出・体験仕様 v0.7
+- [ゲーム演出・体験設計](docs/GAME_EXPERIENCE_PRESENTATION_SPEC.md)
+- [イベント・シーン・キャラクター演出カタログ](docs/PRESENTATION_EVENT_CATALOG.md)
+- [演出設計データ](data/spec/presentation_cues_v07.json)
+
 ## 仕様追補 v0.6
 - [SIMULATION_METRICS_AND_PROGRESS_SPEC.md](docs/SIMULATION_METRICS_AND_PROGRESS_SPEC.md)
 - [FINANCE_AND_LONG_TERM_ECONOMY_SPEC.md](docs/FINANCE_AND_LONG_TERM_ECONOMY_SPEC.md)
@@ -65,7 +75,7 @@
 - [開発ロードマップ・受入テスト](docs/ROADMAP.md)
 
 ## 状態
-仕様原本はmainのv0.6。作業ブランチにはP0〜P4のGodotプロトタイプとモックアップ10枚を登録し、Draft PR #26でレビュー中。MVP受入、正式施設アセット、画面比較、全受入試験は未完了。施設のChatGPT ImageGen画像は候補扱いで、正規アセットではない。価格・容量・需要は初期調整値であり、プレイテストで変更する。仕様優先順は明記された v0.6→v0.5→v0.4→v0.3→v0.2→v0.1。
+仕様原本はmainのv0.8。作業ブランチにはP0〜P4のGodotプロトタイプとモックアップ10枚を登録し、Draft PR #26でレビュー中。立ち絵・CG候補はPR #28で管理中。いずれもmain未マージ。MVP受入、正式施設アセット、画面比較、全受入試験、描画性能は未完了。ChatGPT ImageGenの施設画像は候補扱いで、正規アセットではない。価格・容量・需要は初期調整値であり、プレイテストで変更する。仕様優先順は明記された v0.8→v0.7→v0.6→v0.5→v0.4→v0.3→v0.2→v0.1。
 
 ## 開発方針
 Windows PC / Godot 4系 / 2D。日本語を初期言語とし、UI文言は外部化する。既存作品の画像・音声・名称・画面を流用せず、独自の素材とUIを制作する。

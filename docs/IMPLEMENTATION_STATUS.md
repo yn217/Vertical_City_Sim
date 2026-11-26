@@ -47,3 +47,8 @@
 - `data/schemas/command.schema.json` はv0.5のkind別 `oneOf`、payload必須/任意/型/未知キー契約へ更新。局所検査ではDraft 2020-12スキーマ妥当性、12施設+2交通+4シナリオ定義、17コマンド種別の有効例と4不正例を確認した。これはGodot実行時検査ではない。
 - VC-01に `vc01_runtime_data` 選択テストを追加。Godot 4.7.2 stable公式portable版（SHA-256 `731980f9608d61333e5baf54a2ef17210acc7a538446c0cb9969f002aca1e953`）でメインシーンのヘッドレス起動と当テストを確認し、12施設+2交通のID/件数、施設schemaの有効/未知キー拒否、意味検査の有効/不正幅拒否を6/6 PASS。選択テスト実行コマンドは `& "$env:TEMP\vertical-city-godot-4.7.2\unpacked\Godot_v4.7.2-stable_win64_console.exe" --headless --path . -s res://tests/run_tests.gd -- vc01_runtime_data`。v0.5追加のEDGE/BAL/REC/UX/ART受入、v0.6統計・進行受入、および全画面比較は未完了。P5/P6仕様をMVPへ自動追加しない。広範な受入試験は今回実行していない。
 - VC-02に `vc02_clock` 選択テストを追加。Godot 4.7.2 stable portable版で固定seed指定、整数秒stepと補間、pause中の停止、resume時の倍率復元、未許可速度の拒否、7件の監査エンベロープ連番を検査。DET-01は同一seed・コマンド列を1秒刻みと480秒チャンクで進め、24人が存在し状態hash一致。コマンド `& "$env:TEMP\vertical-city-godot-4.7.2\unpacked\Godot_v4.7.2-stable_win64_console.exe" --headless --path . -s res://tests/run_tests.gd -- vc02_clock det_01` は9/9 PASS。VC-02の受入全体はこれらの局所確認に限り、Issueレビュー前。
+
+## v0.7/v0.8 仕様同期
+
+- 最新mainの演出体験仕様v0.7とイベントCG制作仕様v0.8を作業ブランチへ同期した。演出は既存の確定状態と通知に結び付け、ゲーム状態を変えない方針。v0.7のFUN-01〜15に対するコード/画面の全差分監査は未実施。
+- v0.8の追加24枚は画像制作計画で、ゲームルールを追加しない。先行5枚の画風/比較ペア承認が済むまで量産しない。追加24枚の生成・接続・画面受入は未実施。既存7候補も品質・権利確認待ちで、未承認画像を配布しない。
