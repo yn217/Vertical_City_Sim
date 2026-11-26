@@ -19,6 +19,7 @@ func _init() -> void:
 		return
 	runtime_definitions = definitions_result.document
 	var tests := [
+		"vc01_runtime_data",
 		"bld_01", "bld_02", "bld_03", "bld_05", "bld_06", "bld_07", "bld_04",
 		"trn_01", "trn_06", "trn_02_07", "trn_04", "trn_05", "trn_10",
 		"eco_03", "eco_04", "eco_05", "agt_01", "eco_01",
@@ -56,6 +57,40 @@ func check(id: String, condition: bool, detail: String = "") -> void:
 	else:
 		failed.append("%s %s" % [id, detail])
 		print("FAIL %s %s" % [id, detail])
+
+
+func test_vc01_runtime_data() -> void:
+	var result: Dictionary = Simulation.load_runtime_definitions()
+	var load_error := str(result.get("error", ""))
+	if not load_error.is_empty():
+		check("VC01-LOAD", false, load_error)
+		return
+	var definitions: Dictionary = result.document
+	var facilities: Array = definitions.get("facilities", [])
+	var facility_ids: Array[String] = []
+	var transport_ids: Array[String] = []
+	for definition in facilities:
+		if str(definition.get("category", "")) == "transport":
+			transport_ids.append(str(definition.get("id", "")))
+		else:
+			facility_ids.append(str(definition.get("id", "")))
+	facility_ids.sort()
+	transport_ids.sort()
+	check("VC01-COUNTS", facility_ids.size() == 12 and transport_ids.size() == 2, "%d facilities / %d transports" % [facility_ids.size(), transport_ids.size()])
+	check("VC01-RUNTIME-IDS", facility_ids == ["apartment", "cafe", "cleaning", "convenience", "lobby", "office", "power", "restaurant", "restroom", "retail", "security", "water"] and transport_ids == ["elevator_standard", "stairs"], "runtime IDs match the MVP catalog")
+
+	var facility_parse: Dictionary = Simulation.load_json_checked("res://data/facilities/office.json")
+	var facility_schema_parse: Dictionary = Simulation.load_json_checked("res://data/schemas/facility.schema.json")
+	var facility_doc: Dictionary = facility_parse.value
+	var facility_schema: Dictionary = facility_schema_parse.value
+	check("VC01-SCHEMA-VALID", Simulation._validate_schema_value(facility_doc, facility_schema, "office").is_empty(), "office definition satisfies facility schema")
+	var schema_invalid := facility_doc.duplicate(true)
+	schema_invalid["unexpectedField"] = true
+	check("VC01-SCHEMA-REJECT", not Simulation._validate_schema_value(schema_invalid, facility_schema, "office").is_empty(), "unknown field rejected")
+	check("VC01-SEMANTIC-VALID", Simulation._validate_runtime_definition(facility_doc, "facility", "office").is_empty(), "office definition satisfies semantic checks")
+	var semantic_invalid := facility_doc.duplicate(true)
+	semantic_invalid["widthCells"] = 0
+	check("VC01-SEMANTIC-REJECT", not Simulation._validate_runtime_definition(semantic_invalid, "facility", "office").is_empty(), "zero-width facility rejected")
 
 
 func _track_simulation(simulation):
