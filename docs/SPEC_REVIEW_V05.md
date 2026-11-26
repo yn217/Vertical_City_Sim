@@ -105,3 +105,5 @@ Godot 4.7.2の通常ウィンドウでタイトルから新規ゲームを開始
 この候補をGodot 4.7.2の非headless 2Dレンダラーでも、背景→人物→前景の別TextureRectとして描画した（`tools/capture_vc12_foreground_occlusion_godot.gd`）。5施設の寸法をランタイム定義から照合し、1920×1080の左右比較captureとSHA-256 manifestを生成、目視した。headless実行は`frame_post_draw`待ちで完了しなかったため、そのcaptureプロセスを終了して実レンダラーcaptureへ切り替えた。この確認も静的候補の描画順だけであり、Sim人物やruntimeアセットの遮蔽受入ではない。
 
 旧captureでは比較基準側から対象家具の下部が欠落していたため修正した。現capture左側は、全家具を現行指定どおりbgへ描画してから人物を前面に配置する。右側だけが、選択家具の水平分割を仮定した候補である。正規 `furnitureZones` は変更せず、比較は現行契約と候補の可視差を示す。水平分割と5家具の前景割当ては未承認で、ART-08/VC-12受入には数えない。
+
+着席人物の遮蔽検討用に、ComfyUI Anima/Koharu workflowとユーザー指定の制服から単一ポーズ候補を生成した。最初の深いしゃがみ案を不採用とし、骨格ガイドを直したv2を96×96・足元y=88でfitした。歩行v7、v1、v2を候補オフィスへ同じ活動位置/床線で重ねたGodot 4.7.2 captureを作成し、v2の椅子着座が読めることを確認。これは1枚の姿勢候補であり、4フレームsit/rest loop、専用椅子前景mask、ゲーム内Using状態・遮蔽、配布権利を検証しない。character asset rightsの未解決が残るため、ART-03/08/VC-12を完了扱いしない。

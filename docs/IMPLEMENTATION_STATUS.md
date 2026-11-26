@@ -164,3 +164,8 @@ OpenAIの[利用規約](https://openai.com/policies/terms-of-use/)（2026-01-01�
 候補5施設を別レイヤーとしてGodot 4.7.2の非headless 2Dレンダラーへ読み込み、背景→キャラクター→前景の左右比較を1920×1080でcaptureした。`tools/capture_vc12_foreground_occlusion_godot.gd` は背景・人物・前景PNGの各寸法をランタイム施設定義と照合し、入力hash、配置、出力hashを `mockups/screenshots/vc12_foreground_occlusion_godot_1920x1080_manifest.json` に記録する。出力は `mockups/screenshots/vc12_foreground_occlusion_godot_1920x1080.png`。5行すべてで前景描画後の重なりを目視した。headless captureはframe_post_draw待ちで停止したため当該プロセスだけを終了し、非headless rendererで完了。静的fixtureなので、Sim人物の動き、ゲーム本編の遮蔽、正式マスク/データ契約の受入とは扱わない。
 
 再確認時に、旧Godot比較の基準側が対象家具の下部を除外していたため比較を修正した。左側は現行の `furnitureZones[].layer=bg` に従い全家具を描画してから歩行レーンの人物を重ね、右側だけで対象家具をbg/fgに分割する。新しいcaptureとmanifestを再生成して目視し、施設寸法・hashを再照合した。これで現行契約と未承認候補の差を同じ画像内で比較できるが、水平マスクと家具割当ての意味的妥当性は依然未受入。
+
+### ART-03/08 着席キャラクター姿勢候補
+ユーザー指定のAnima + Koharu character LoRA、参照workflowのサンプラー/LoRA重み、変更済み都市運営制服でComfyUIから単一の着席候補を生成した。最初の姿勢制御結果は深いしゃがみに見えたため不採用。膝を曲げ、足を床線へ置くよう骨格ガイドを変更したv2を候補として残し、96×96 RGBA、alpha bbox下端y=88、中央x=47.5、bbox 37×58pxを確認。既存オフィス家具候補へ歩行v7/v1/v2を同じx=198、床線y=144で合成したGodot 4.7.2 captureも追加し、v2は椅子に座る姿勢として読めることを目視した。
+
+証拠は `mockups/art_candidates/vc12_method_a_v1/character_sit_candidate_v2/` のComfyUI prompt guide、raw/alpha出力、sprite、hash manifest、版比較、Godot capture。再生成は `generate_koharu_seated_candidate.py`、比較captureは `tools/capture_vc12_sit_pose_candidate_godot.gd`。v2は1フレームだけで、指定のsit/rest 4フレーム、椅子前景mask、Sim `Using`状態連携、権利確認は未完了。Koharu LoRAの原本ライセンスも未特定で、候補のまま保管しruntime登録しない。VC-12/ART-03/08受入とは扱わない。

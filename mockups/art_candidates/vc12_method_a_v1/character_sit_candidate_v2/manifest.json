@@ -1,0 +1,169 @@
+{
+  "schemaVersion": 1,
+  "id": "koharu_rikka_office_f_sit_candidate_upright_chair_v2",
+  "purpose": "single seated pose candidate for review; not runtime registered or approved",
+  "generationTool": "ComfyUI local API",
+  "sourceWorkflow": "assets/characters/koharu_rikka/reference_workflow.json",
+  "sourceWorkflowSha256": "e73efe83a5405f1482faf8cbb9e2ca8bd1be72c048cb4404aa6b8958c9879108",
+  "settings": {
+    "baseModel": "Anima-Base-v1.0.safetensors",
+    "characterLora": "Koharu-Koharu-epoch100.safetensors",
+    "characterLoraStrength": 0.8,
+    "styleLora": "anima-style-epoch35-lr5e5.safetensors",
+    "styleLoraStrength": 0.8,
+    "textEncoder": "qwen_3_06b_base.safetensors",
+    "textEncoderType": "qwen_image",
+    "vae": "qwen_image_vae.safetensors",
+    "steps": 24,
+    "cfg": 4.5,
+    "sampler": "euler",
+    "scheduler": "simple",
+    "denoise": 1.0,
+    "referenceWidth": 1024,
+    "referenceHeight": 1024
+  },
+  "poseControl": {
+    "node": "AnimaLLLiteApply_sdscripts",
+    "model": "anima-lllite-pose-1.safetensors",
+    "strength": 0.9
+  },
+  "poseGuide": {
+    "variant": "upright_chair_v2",
+    "file": "sit_pose_guide.png",
+    "sizePx": [
+      512,
+      512
+    ],
+    "sha256": "f033a36da091ff94ed81ce5e578c4ab30073603d8fb0c21a3f56c110e2016ef5",
+    "openPose18PointsPx": [
+      [
+        278,
+        76
+      ],
+      [
+        256,
+        128
+      ],
+      [
+        244,
+        140
+      ],
+      [
+        236,
+        182
+      ],
+      [
+        253,
+        229
+      ],
+      [
+        268,
+        140
+      ],
+      [
+        278,
+        182
+      ],
+      [
+        282,
+        229
+      ],
+      [
+        246,
+        252
+      ],
+      [
+        292,
+        272
+      ],
+      [
+        292,
+        405
+      ],
+      [
+        264,
+        252
+      ],
+      [
+        322,
+        272
+      ],
+      [
+        322,
+        405
+      ],
+      [
+        273,
+        73
+      ],
+      [
+        284,
+        74
+      ],
+      [
+        264,
+        80
+      ],
+      [
+        290,
+        81
+      ]
+    ]
+  },
+  "prompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, adult city operations assistant, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, narrow muted teal neck ribbon, small plain gold circular building insignia pin, navy knee-length pencil skirt, dark tights, simple black low heel shoes, full body miniature 2D side-view game sprite, strict side profile facing right, sitting upright on an invisible chair, hips supported at chair-seat height, thighs almost horizontal, knees bent forward, both shoes flat on the ground, hands relaxed together on lap, calm professional expression, consistent body proportions, clean lineart, soft cel shading, transparent background, entire head and both shoes visible, no chair, no desk, no floor, no ground shadow",
+  "negativePrompt": "worst quality, low quality, blurry, photorealistic, 3d render, front view, three-quarter view, back view, school uniform, sailor collar, cardigan, trousers, pantsuit, overalls, long coat, high heels, multiple people, extra limbs, extra legs, merged legs, missing feet, standing, walking, running, crouching, deep squat, lunge, cropped head, cropped shoes, motion blur, chair, desk, floor, background, text, letters, logo, watermark, collage, panels",
+  "seed": 75113,
+  "comfyPromptId": "43b8d9ff-eec6-4491-89d2-4be737d0865a",
+  "rawOutput": {
+    "file": "koharu_seated_raw.png",
+    "sizePx": [
+      512,
+      512
+    ],
+    "sha256": "6b6c09a61b3e0ec9fbb4afde42a817443cd0aa85ec8d54cf821d104aa372ab80"
+  },
+  "alphaOutput": {
+    "file": "koharu_seated_alpha.png",
+    "sizePx": [
+      512,
+      512
+    ],
+    "sha256": "80ecbe3cbdbf4b5465b81f241eab0e02a577d68ead0000533c073ab50e05ac7b"
+  },
+  "sprite": {
+    "file": "koharu_sit_right_00.png",
+    "sizePx": [
+      96,
+      96
+    ],
+    "sha256": "c176b523dcfb2dbae686f5bc82a00e5cb60ab263884d79e298a0d26376d3ed0e",
+    "anchor": {
+      "x": 48,
+      "y": 88
+    },
+    "fitChecks": {
+      "sourceAlphaBounds": [
+        152,
+        9,
+        470,
+        511
+      ],
+      "fittedAlphaBounds": [
+        29,
+        30,
+        66,
+        88
+      ],
+      "fittedSubjectSizePx": [
+        37,
+        58
+      ]
+    }
+  },
+  "rights": "prototype candidate only; exact Koharu LoRA terms and commercial permission remain unverified; do not distribute as a cleared asset",
+  "limitations": [
+    "One frame only; does not establish a 4-frame sit/rest loop.",
+    "No chair or foreground chair-mask is included.",
+    "Manual anatomy, costume, furniture fit, blend, and runtime review is still required."
+  ]
+}
