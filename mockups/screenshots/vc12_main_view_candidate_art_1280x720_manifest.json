@@ -6,9 +6,12 @@
 		720
 	],
 	"captureTool": "tools/capture_vc12_main_view_candidate_art.gd",
+	"componentFixture": {},
+	"componentsPreview": false,
 	"limitations": [
 		"Uses the main game UI and world drawing callback with unapproved candidate textures loaded only for this review mode.",
 		"The fit mode stretches the candidate image to the current facility rectangle.",
+		"This capture previews facility candidates only; structure and character candidate layers are not enabled.",
 		"Per-facility slot and drawn dimensions plus xScale and yScale are recorded for review.",
 		"This is not final runtime art, style approval, rights approval, LOD acceptance, or gameplay acceptance.",
 		"Candidate art comes from mockups/ and remains outside the runtime asset registry."

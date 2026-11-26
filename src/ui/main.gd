@@ -150,6 +150,9 @@ var _vc12_candidate_textures: Dictionary = {}
 var _vc12_candidate_preview_requested: bool = false
 var _vc12_candidate_preserve_aspect: bool = false
 var _vc12_candidate_match_floor_scale: bool = false
+var _vc12_candidate_components_preview: bool = false
+var _vc12_candidate_component_textures: Dictionary = {}
+var _vc12_candidate_character_frames: Array[Texture2D] = []
 
 
 func _ready() -> void:
@@ -159,9 +162,10 @@ func _ready() -> void:
 	get_window().close_requested.connect(_confirm_exit)
 	_load_display_settings()
 	var command_line_args := OS.get_cmdline_user_args()
-	_vc12_candidate_match_floor_scale = command_line_args.has("--vc12-art-preview-match-floor-scale")
+	_vc12_candidate_components_preview = command_line_args.has("--vc12-art-preview-components")
+	_vc12_candidate_match_floor_scale = command_line_args.has("--vc12-art-preview-match-floor-scale") or _vc12_candidate_components_preview
 	_vc12_candidate_preserve_aspect = command_line_args.has("--vc12-art-preview-preserve-aspect") or _vc12_candidate_match_floor_scale
-	_vc12_candidate_preview_requested = command_line_args.has("--vc12-art-preview") or _vc12_candidate_preserve_aspect
+	_vc12_candidate_preview_requested = command_line_args.has("--vc12-art-preview") or _vc12_candidate_preserve_aspect or _vc12_candidate_components_preview
 	if _vc12_candidate_preview_requested and Game.sim != null:
 		_load_vc12_candidate_textures()
 	if Game.sim == null:
@@ -2887,7 +2891,11 @@ func _draw_world() -> void:
 			if _color_vision_assist:
 				color = Color("#527ba4") if int(floor_number) > 0 else Color("#6f7785")
 			color = color.lerp(Color("#1d2a3c"), night_amount * 0.72)
-			_world_view.draw_rect(Rect2(Vector2(x, line - _world_floor_thickness()), Vector2(24.0, _world_floor_thickness())), color)
+			var floor_texture: Texture2D = _vc12_candidate_component_textures.get("floor")
+			if _vc12_candidate_components_preview and floor_texture != null:
+				_world_view.draw_texture_rect(floor_texture, Rect2(Vector2(x, line - 3.0), Vector2(24.0, 3.0)), false)
+			else:
+				_world_view.draw_rect(Rect2(Vector2(x, line - _world_floor_thickness()), Vector2(24.0, _world_floor_thickness())), color)
 			if _selected_floor_cell == cell and _selected_floor_index == int(floor_number):
 				_world_view.draw_rect(Rect2(Vector2(x - 2.0, line - 14.0), Vector2(28.0, 16.0)), Color("#d19b4a"), false, 3.0)
 	var facility_ids: Array = sim.facilities.keys()
@@ -2945,24 +2953,67 @@ func _draw_world() -> void:
 		var y1 := _floor_base_line(int(stair.lower)) - _world_floor_thickness()
 		var y2 := _floor_base_line(int(stair.upper)) - _world_floor_thickness()
 		var stair_color := Color("#b26c39") if str(stair.get("lifecycle", "Operating")) == "Operating" else Color("#caa866")
-		_world_view.draw_line(Vector2(x, y1), Vector2(x, y2), stair_color, 6.0)
+		var stair_texture: Texture2D = _vc12_candidate_component_textures.get("stairs")
+		if _vc12_candidate_components_preview and stair_texture != null:
+			var source_scale := 24.0 / 128.0
+			var lower_line := _floor_base_line(int(stair.lower))
+			var stair_left := center_x + (float(stair.x) - 32.0) * 24.0 + 6.0
+			_world_view.draw_texture_rect(stair_texture, Rect2(Vector2(stair_left, lower_line - 304.0 * source_scale), Vector2(128.0 * source_scale, 320.0 * source_scale)), false)
+		else:
+			_world_view.draw_line(Vector2(x, y1), Vector2(x, y2), stair_color, 6.0)
 	var render_ms := float(sim.time_ms) + Game.interpolation_ms()
 	for shaft in sim.shafts.values():
 		var x := center_x + (float(shaft.x) - 32.0) * 24.0
 		var top := _floor_base_line(int(shaft.top)) - (_world_floor_step() - _world_floor_thickness())
 		var bottom := _floor_base_line(int(shaft.bottom)) - _world_floor_thickness()
-		_world_view.draw_rect(Rect2(Vector2(x, top), Vector2(48.0, bottom - top)), Color("#4f7d9a"), false, 3.0)
 		var car_index: float = sim.transport.car_position(shaft, render_ms)
-		var car_height := 30.0
-		var car_y: float = area.y - _world_ground_height() - car_index * _world_floor_step() - (car_height + _world_floor_thickness())
-		var car_color := Color("#94bdc3") if str(shaft.lifecycle) == "Operating" else Color("#b7a67c")
-		_world_view.draw_rect(Rect2(Vector2(x + 4.0, car_y), Vector2(40.0, car_height)), car_color)
+		var elevator_background: Texture2D = _vc12_candidate_component_textures.get("elevatorBackground")
+		var elevator_car: Texture2D = _vc12_candidate_component_textures.get("elevatorCar")
+		var elevator_doors_closed: Texture2D = _vc12_candidate_component_textures.get("elevatorDoorsClosed")
+		var elevator_doors_open: Texture2D = _vc12_candidate_component_textures.get("elevatorDoorsOpen")
+		if _vc12_candidate_components_preview and elevator_background != null and elevator_doors_closed != null and elevator_doors_open != null and elevator_car != null:
+			var source_scale := 24.0 / 128.0
+			for floor_number in range(int(shaft.bottom), int(shaft.top) + 1):
+				var floor_line := _floor_base_line(floor_number)
+				var module_rect := Rect2(Vector2(x, floor_line - 144.0 * source_scale), Vector2(256.0 * source_scale, 160.0 * source_scale))
+				_world_view.draw_texture_rect(elevator_background, module_rect, false)
+			var car_floor_line := area.y - _world_ground_height() - car_index * _world_floor_step()
+			var car_rect := Rect2(
+				Vector2(x + 128.0 * source_scale - 32.0 * source_scale, car_floor_line - 104.0 * source_scale),
+				Vector2(64.0 * source_scale, 104.0 * source_scale)
+			)
+			_world_view.draw_texture_rect(elevator_car, car_rect, false)
+			for floor_number in range(int(shaft.bottom), int(shaft.top) + 1):
+				var floor_line := _floor_base_line(floor_number)
+				var module_rect := Rect2(Vector2(x, floor_line - 144.0 * source_scale), Vector2(256.0 * source_scale, 160.0 * source_scale))
+				var doors_open := str(shaft.state) in ["Opening", "Boarding"] and floor_number == int(shaft.floor)
+				_world_view.draw_texture_rect(elevator_doors_open if doors_open else elevator_doors_closed, module_rect, false)
+		else:
+			_world_view.draw_rect(Rect2(Vector2(x, top), Vector2(48.0, bottom - top)), Color("#4f7d9a"), false, 3.0)
+			var car_height := 30.0
+			var car_y: float = area.y - _world_ground_height() - car_index * _world_floor_step() - (car_height + _world_floor_thickness())
+			var car_color := Color("#94bdc3") if str(shaft.lifecycle) == "Operating" else Color("#b7a67c")
+			_world_view.draw_rect(Rect2(Vector2(x + 4.0, car_y), Vector2(40.0, car_height)), car_color)
 	for person in sim.persons.values():
 		if str(person.state) in ["Outside", "Riding", "Boarding"]:
 			continue
 		var px := center_x + (float(person.x) - 32.0) * 24.0 + 12.0
 		var py := _floor_base_line(int(person.floor)) - 13.0
-		_world_view.draw_circle(Vector2(px, py), 4.0, Color("#bb5369") if str(person.kind) == "visitor" else Color("#365d96"))
+		if _vc12_candidate_components_preview and not _vc12_candidate_character_frames.is_empty():
+			var frame_index := posmod(floori(float(sim.time_ms) / 100.0), _vc12_candidate_character_frames.size())
+			var character_texture: Texture2D = _vc12_candidate_character_frames[frame_index]
+			var character_scale := 24.0 / 128.0
+			var person_floor_line := _floor_base_line(int(person.floor))
+			_world_view.draw_texture_rect(character_texture, Rect2(Vector2(px - 48.0 * character_scale, person_floor_line - 88.0 * character_scale), Vector2(96.0 * character_scale, 96.0 * character_scale)), false)
+		else:
+			_world_view.draw_circle(Vector2(px, py), 4.0, Color("#bb5369") if str(person.kind) == "visitor" else Color("#365d96"))
+	if _vc12_candidate_components_preview and not _vc12_candidate_character_frames.is_empty():
+		var preview_floor := 1
+		var preview_x := center_x + (23.5 - 32.0) * 24.0 + 12.0
+		var preview_floor_line := _floor_base_line(preview_floor)
+		var preview_scale := 24.0 / 128.0
+		var preview_frame := _vc12_candidate_character_frames[0]
+		_world_view.draw_texture_rect(preview_frame, Rect2(Vector2(preview_x - 48.0 * preview_scale, preview_floor_line - 88.0 * preview_scale), Vector2(96.0 * preview_scale, 96.0 * preview_scale)), false)
 	_draw_build_preview(center_x)
 	var caption_color := Color("#526a79").lerp(Color("#d7e5f3"), night_amount * 0.9)
 	_world_view.draw_string(ThemeDB.fallback_font, Vector2(20.0, 28.0), "正面断面 / 1セル=4m", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, caption_color)
@@ -2970,7 +3021,8 @@ func _draw_world() -> void:
 	if not _vc12_candidate_textures.is_empty():
 		_world_view.draw_rect(Rect2(Vector2(10.0, 8.0), Vector2(520.0, 28.0)), Color("#fff0d8"))
 		var scale_mode := "uniform source ratio + floor scale" if _vc12_candidate_match_floor_scale else ("uniform source ratio" if _vc12_candidate_preserve_aspect else "fit current floor slot")
-		_world_view.draw_string(ThemeDB.fallback_font, Vector2(18.0, 27.0), "VC-12 ART PREVIEW / candidate only / %s" % scale_mode, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#8b2e36"))
+		var component_suffix := " / floor-stair-elevator-character" if _vc12_candidate_components_preview else ""
+		_world_view.draw_string(ThemeDB.fallback_font, Vector2(18.0, 27.0), "VC-12 ART PREVIEW / candidate only / %s%s" % [scale_mode, component_suffix], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#8b2e36"))
 
 
 func _daylight_factor(time_ms: int) -> float:
@@ -3057,6 +3109,47 @@ func _load_vc12_candidate_textures() -> void:
 			continue
 		_vc12_candidate_textures[facility_id] = ImageTexture.create_from_image(image)
 	print("VC12 candidate art preview enabled for %d facilities; candidates are not runtime assets." % _vc12_candidate_textures.size())
+	if _vc12_candidate_components_preview:
+		_load_vc12_candidate_component_textures()
+
+
+func _load_vc12_candidate_component_textures() -> void:
+	var base_path := "res://mockups/art_candidates/vc12_method_a_v1/structure/"
+	var component_paths := {
+		"floor": base_path + "floor_slab_128x16.png",
+		"stairs": base_path + "stairs_two_floor_128x320.png",
+		"elevatorBackground": base_path + "elevator_shaft_bg_256x160.png",
+		"elevatorDoorsClosed": base_path + "elevator_doors_closed_256x160.png",
+		"elevatorDoorsOpen": base_path + "elevator_doors_open_256x160.png",
+		"elevatorCar": base_path + "elevator_car_64x104.png",
+	}
+	var expected_sizes := {
+		"floor": Vector2i(128, 16),
+		"stairs": Vector2i(128, 320),
+		"elevatorBackground": Vector2i(256, 160),
+		"elevatorDoorsClosed": Vector2i(256, 160),
+		"elevatorDoorsOpen": Vector2i(256, 160),
+		"elevatorCar": Vector2i(64, 104),
+	}
+	for component_id in component_paths:
+		var path := str(component_paths[component_id])
+		var image := Image.new()
+		var load_error := image.load(ProjectSettings.globalize_path(path))
+		var expected_size: Vector2i = expected_sizes[component_id]
+		if load_error != OK or image.get_size() != expected_size:
+			push_warning("VC12 component preview skipped %s: size=%s expected=%s error=%s" % [component_id, image.get_size(), expected_size, load_error])
+			continue
+		_vc12_candidate_component_textures[component_id] = ImageTexture.create_from_image(image)
+	var character_path := "res://mockups/art_candidates/vc12_method_a_v1/character_walk_candidate_v7/walk_right_sheet_8f.png"
+	var character_image := Image.new()
+	var character_error := character_image.load(ProjectSettings.globalize_path(character_path))
+	if character_error == OK and character_image.get_size() == Vector2i(768, 96):
+		for frame_index in 8:
+			var frame_image := character_image.get_region(Rect2i(frame_index * 96, 0, 96, 96))
+			_vc12_candidate_character_frames.append(ImageTexture.create_from_image(frame_image))
+	else:
+		push_warning("VC12 character preview skipped: size=%s expected=768×96 error=%s" % [character_image.get_size(), character_error])
+	print("VC12 structure preview loaded %d components and %d character frames; candidates are not runtime assets." % [_vc12_candidate_component_textures.size(), _vc12_candidate_character_frames.size()])
 
 
 func _refresh_simulation_delay_label() -> void:

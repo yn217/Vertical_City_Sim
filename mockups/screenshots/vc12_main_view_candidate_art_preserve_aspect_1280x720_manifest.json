@@ -6,9 +6,12 @@
 		720
 	],
 	"captureTool": "tools/capture_vc12_main_view_candidate_art.gd",
+	"componentFixture": {},
+	"componentsPreview": false,
 	"limitations": [
 		"Uses the main game UI and world drawing callback with unapproved candidate textures loaded only for this review mode.",
 		"The preserve mode keeps source aspect ratio and anchors the image to the floor line; it leaves unused vertical space within each current floor slot.",
+		"This capture previews facility candidates only; structure and character candidate layers are not enabled.",
 		"Per-facility slot and drawn dimensions plus xScale and yScale are recorded for review.",
 		"This is not final runtime art, style approval, rights approval, LOD acceptance, or gameplay acceptance.",
 		"Candidate art comes from mockups/ and remains outside the runtime asset registry."
