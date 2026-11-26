@@ -34,10 +34,12 @@ SEED_BASE = 79213
 LLLITE_NAME = "anima-lllite-pose-1.safetensors"
 LLLITE_STRENGTH = 0.9
 OUTFIT = (
-    "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, adult office worker, "
+    "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, adult city operations assistant, "
     "silver gray medium hair with straight bangs, two small hair buns high on head, "
-    "pink heart hairpin on viewer right, pink eyes, tailored charcoal gray pantsuit, "
-    "ivory blouse, muted teal neck ribbon, small gray tote bag held close at left side, "
+    "pink heart hairpin on viewer right, pink eyes, tailored deep navy city-operations blazer "
+    "with subtle teal piping, ivory high-neck blouse, narrow muted teal neck ribbon, "
+    "small plain gold circular building insignia pin, navy knee-length pencil skirt, dark tights, "
+    "simple black low heel shoes, "
     "full body miniature 2D side-view game sprite, strict side profile facing right, "
     "upright vertical torso, short natural walking stride, relaxed knees, restrained arm swing, "
     "consistent body proportions, clean lineart, soft cel shading, transparent background, "
@@ -45,7 +47,8 @@ OUTFIT = (
 )
 NEGATIVE = (
     "worst quality, low quality, blurry, photorealistic, 3d render, front view, three-quarter view, "
-    "back view, school uniform, sailor collar, cardigan, skirt, long coat, high heels, multiple people, "
+    "back view, school uniform, sailor collar, cardigan, trousers, pantsuit, overalls, "
+    "long coat, high heels, multiple people, "
     "extra limbs, extra legs, merged legs, missing feet, cropped head, cropped shoes, motion blur, "
     "ground shadow, floor, background, text, letters, logo, watermark, collage, panels, running, "
     "crouching, deep squat, lunge, exaggerated stride, leaning far forward"

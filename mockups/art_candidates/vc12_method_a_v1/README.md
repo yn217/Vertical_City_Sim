@@ -52,9 +52,13 @@ OpenAIの2026-01-01発効Terms of Useは、法令の許す範囲で利用者がO
 
 `generate_walk_candidate.py` は既存のComfyUI参照workflow設定（Anima Base、KoharuキャラクターLoRA、Anima style LoRA）を読み、別ディレクトリへ8フレームの96×96 RGBA右向き歩行シートを生成する。`generate_pose_controlled_walk.py` はさらにAnima LLLite pose controlとDWPose形式の手描きガイドを使う。v1〜v4は `character_walk_candidate*/` に比較用として保存し、各マニフェストにseed、prompt、設定、alpha範囲、SHA-256を記録する。全版で足元y=88・横中央アンカーを検査した。
 
-`character_walk_versions_review.png` は上からv1〜v6。目視では、v1はポーズ重複、v2はしゃがみ/大きすぎる踏み出し、v3は向き・腕・歩幅の不連続。姿勢制御を加えたv4は脚の配置が改善した。v5はstyle LoRAを0.45へ下げても質感の細かさが残った。v6はstyle LoRAを0にし、よりフラットで家具候補に近い描画になったが、髪/顔の一貫性、ループ再生、最終画風は未承認。全版とも候補で、`assets/characters/` へは登録しない。
+`character_walk_versions_review.png` は上からv1〜v6。目視では、v1はポーズ重複、v2はしゃがみ/大きすぎる踏み出し、v3は向き・腕・歩幅の不連続。姿勢制御を加えたv4は脚の配置が改善した。v5はstyle LoRAを0.45へ下げても質感の細かさが残った。v6はstyle LoRAを0にし、よりフラットで家具候補に近い描画になったが、既存立ち絵の衣装とも不一致（チャコールのパンツスーツ）。全版とも候補で、`assets/characters/` へは登録しない。
 
 `character_walk_candidate_v4/build_integration_review.py --candidate-name character_walk_candidate_v6` は選択版を代表5施設へ重ねた25/50/100%縮尺比較、lobby上の8フレームGIF、人物を各室に1人置いた3階×3室のプレビューを作る。画像寸法・ハッシュを `integration_review_manifest.json` に記録する。v4〜v6で床線y=144と足元は一致。25%縮尺は人物の細部が読みにくい。施設画像に前景レイヤーがないため人物遮蔽順は確認できず、GIF/3×3画像もゲーム内動作・論理歩行接続・受入承認の証拠ではない。すべて候補で、runtime未登録。
+
+### 歩行衣装合わせ v7
+
+参照画像の服装から変更した既存立ち絵（紺色の都市運営 blazer）と歩行v6（チャコール色パンツスーツ）の衣装差を解消するため、pose-controlled歩行生成スクリプトの衣装指示を立ち絵に合わせ、v7を生成した。Anima Base + KoharuキャラクターLoRA 0.8、style LoRA 0、Anima-LLLite pose control 0.9を使用。DWPose形式ガイド8種、96×96フレーム8枚、足元y=88/中心x=48、比較用スプライトシートを保存。候補フォルダのmanifestにprompt/seed/settings/hashを記録する。施設5種の25/50/100%縮尺、8フレームGIF、9人3階×3室レビューも作成。目視では衣装が立ち絵案へ近づいた。25%縮尺では人物が小さく、髪/顔のフレーム間一貫性、ループ品質、画風/権利は未承認。候補はruntime未登録。
 
 権利確認（2026-11-26）: Anima/Anima-LLLiteのモデル重みは非商用ライセンスだが、Animaのモデルカードは生成出力の商用利用を認める。TOKYO6の公式ガイドラインは小春六花の非商用二次創作の公開/配布を認め、法人利用やその他の商用利用には別途許諾を求める。使用したKoharuキャラクターLoRAはローカルファイルのSHA-256/名称による公開検索で一致元を特定できなかった。第三者ミラーが示すCivitAI 153564はSD 1.5ベースと記載され、Anima用のローカルファイルと同一とは確認できないため、そのライセンスを転用しない。正確な利用条件は未確認。候補画像の商用採用は未承認とし、モデル重みはリポジトリ/ゲームへ含めない。詳細は `assets/characters/koharu_rikka/manifest.json` の `rightsReview.characterLora.sourceVerification` を参照。
 

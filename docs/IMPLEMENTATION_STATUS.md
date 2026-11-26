@@ -63,3 +63,6 @@
 
 ### Koharu参照画像の来歴確認
 指定パス `.../char_student_reaction_b_v002_00001/_.png` はローカルに存在しない。ComfyUI出力名形式の近似パス `.../char_student_reaction_b_v002_00001_.png` を確認し、1024×1024・SHA-256 `6d8baf6afe573ce95dc6bf1d40bc7b042a93dcf84b41c07ea93e082679b9792b`、埋め込みPNG prompt内の15ノードworkflowが `reference_workflow.json` と完全一致することを記録した。マニフェストは指定パス不在と実在出力を区別。参照はクリーム色ブラウス/緑カーディガンだが、候補全身立ち絵は紺色の都市運営 blazer へ変更されている。権利確認・runtime採用は未完了。
+
+### VC-12 歩行衣装合わせ v7
+歩行v6はチャコール色のパンツスーツで、候補全身立ち絵の紺色都市運営 blazer と服装が合わなかったため、生成指示を合わせたv7をComfyUIで生成した。Anima Base、KoharuキャラクターLoRA 0.8、style LoRA 0、Anima-LLLite pose control 0.9。8フレーム、各96×96、足元y=88、横中央x=48のチェックは生成時に通過。`character_walk_candidate_v4/build_integration_review.py --candidate-name character_walk_candidate_v7` で代表5施設の25/50/100%合成、8フレームGIF、3階×3室レビューを生成し、目視した。服装は立ち絵案へ近づいたが、25%表示では人物が小さい。ループ品質、髪/顔一貫性、ランタイム描画/遮蔽、画風/権利は未受入。全アセット候補のままでruntime未登録。
