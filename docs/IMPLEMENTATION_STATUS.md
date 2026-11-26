@@ -108,3 +108,7 @@ ART_ASSEMBLY_SPECは前景家具を含む描画順を求めるが、配置する
 `build_candidate_grid_review.py` は既存3×3 seam reviewの配置・共有柱検査をflat候補previewで再実行する。lobby同種3連結、lobby/office/apartment混在、convenience/cafe/officeの3階積層を1910×480に合成。共有柱816px、床線のpixel検査PASS、9配置/31活動位置は設計歩行グラフで到達可能と記録。目視では3列×3階の窓・境界柱・床線が揃い、家具候補が各室内に収まる。設計歩行グラフはruntime pathfinding/衝突検査ではなく、候補はGodotへ登録していないためART-05/VC-12受入とはしない。
 
 既存Anima/Koharu歩行v7候補をFlat 2D候補へ合成する際、50%縮小のLanczos補間で非透明pixel bboxが元の足アンカーから3px下へ伸びるケースを検出。縮小後の実alpha bbox下端を基準に配置するよう `character_walk_candidate_v4/build_integration_review.py` を拡張し、出力を `flat_facility_candidates/character_walk_integration_v7/` へ別保存した。5施設×100/50/25%=15配置、3×3の9配置すべてでalpha下端/水平中心が入口床アンカーへ一致し、5施設previewの寸法も正規JSONと一致。3×3人物9人と縮尺比較画像は目視した。25%で人物ディテールが小さい、静的合成で実歩行/ループ/遮蔽/描画順を検証しない、人物LoRA/小春六花の配布権利が未確認のため、ART-03/05/VC-12受入やruntime登録には数えない。
+
+### 2026-11-27 ChatGPT ImageGen候補の利用条件確認
+
+OpenAIの[利用規約](https://openai.com/policies/terms-of-use/)（2026-01-01発効、2026-11-27確認）は、利用者とOpenAIの間では法令の許す範囲でOutputを利用者に帰属させる一方、入力について必要な権利・許諾を利用者が持つこと、Outputが他者の出力と類似する可能性、共有前に適切性を評価する責任を明記する。施設家具候補は施設LoRAなしで生成した記録があり、この規約確認を候補の出力帰属情報として記録できる。ただし第三者権利の非侵害保証や一意性を示すものではない。Koharu/Anima LoRA、キャラクター、他の入力素材の権利確認は別途未完了であり、正式アセット採用・配布許可・ART-10合格の根拠にはしない。
