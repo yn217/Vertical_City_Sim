@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import argparse
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -25,6 +26,14 @@ def sha256(path: Path) -> str:
 
 
 def main() -> None:
+    global OUTPUT
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--candidate-name", default=OUTPUT.name, help="candidate directory under this art-candidate root")
+    args = parser.parse_args()
+    candidate_dir = (ROOT / args.candidate_name).resolve()
+    if candidate_dir.parent != ROOT.resolve() or not candidate_dir.is_dir():
+        raise ValueError(f"candidate must be an existing direct child of {ROOT}: {args.candidate_name}")
+    OUTPUT = candidate_dir
     sprite_paths = [OUTPUT / f"walk_right_{index:02d}.png" for index in range(8)]
     sprite_images = [Image.open(path).convert("RGBA") for path in sprite_paths]
     for path, sprite in zip(sprite_paths, sprite_images):
@@ -145,10 +154,13 @@ def main() -> None:
         "findings": [
             "At 100%, sprite alpha bottom aligns with facility floorline at y=144.",
             "At 25%, the character is small and fine detail is difficult to read.",
-            "Character line/detail density differs from the simpler facility furniture candidates.",
+            "v5 reduced style LoRA strength to 0.45 with only a modest reduction in surface detail.",
+            "v6 set style LoRA strength to 0.0 and appears flatter with lower texture density, closer to the furniture candidates; final art direction remains unapproved.",
+            "Hair/face consistency and game-speed loop timing have not been accepted.",
             "Facility candidates do not have a separate foreground layer; occlusion order is not reviewed.",
+            "The 3x3 composition places sprites at visible doorway anchors but does not test logical walk-node connectivity.",
             "The loop preview is a composition aid, not in-game playback or gait acceptance.",
-            "Character, LoRA, and pose-control model redistribution/commercial rights remain unresolved.",
+            "Anima output and TOKYO6 character-use conditions are recorded; exact Koharu LoRA terms remain unverified.",
         ],
     }
     manifest_path = OUTPUT / "integration_review_manifest.json"

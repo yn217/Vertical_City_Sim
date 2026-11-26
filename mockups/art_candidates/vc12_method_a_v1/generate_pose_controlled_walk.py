@@ -50,6 +50,11 @@ NEGATIVE = (
     "ground shadow, floor, background, text, letters, logo, watermark, collage, panels, running, "
     "crouching, deep squat, lunge, exaggerated stride, leaning far forward"
 )
+SIMPLIFIED_STYLE = (
+    "simple clean 2D game sprite, simplified graphic shapes, medium bold consistent outer contour, "
+    "flat restrained cel shading, limited muted color palette, low surface detail, minimal facial detail, "
+    "matte finish, no glossy highlights, miniature side-view simulation game character"
+)
 
 POSE_COLORS = [
     (255, 0, 0), (255, 85, 0), (255, 170, 0), (255, 255, 0),
@@ -172,6 +177,8 @@ def main() -> None:
     parser.add_argument("--host", default=HOST)
     parser.add_argument("--output-name", default="character_walk_candidate_v4")
     parser.add_argument("--limit", type=int, default=0, help="generate only the first N frames as a probe")
+    parser.add_argument("--simplified-style", action="store_true", help="append a reduced-detail 2D sprite style prompt")
+    parser.add_argument("--style-lora-strength", type=float, help="override the style LoRA strength for this isolated candidate")
     args = parser.parse_args()
     output = ROOT / args.output_name
     if output.exists() and any(output.iterdir()):
@@ -182,6 +189,10 @@ def main() -> None:
     settings, reference_positive = workflow_helper.load_reference_settings(REFERENCE_WORKFLOW)
     if not settings.get("characterLora") or not settings.get("styleLora"):
         raise ValueError("expected character and style LoRA settings in reference workflow")
+    if args.style_lora_strength is not None:
+        if not 0.0 <= args.style_lora_strength <= 2.0:
+            raise ValueError("style LoRA strength must be between 0.0 and 2.0")
+        settings["styleLoraStrength"] = args.style_lora_strength
     frame_count = 8 if args.limit <= 0 else min(args.limit, 8)
     frames = []
     for index in range(frame_count):
@@ -189,7 +200,8 @@ def main() -> None:
         create_guide(guide_path, index)
         guide_name = upload_image(args.host, guide_path)
         phase = f"consistent short natural side-profile walking keyframe {index+1} of 8, upright torso, relaxed arms, restrained leg movement"
-        positive = f"{OUTFIT}, {phase}"
+        style = f", {SIMPLIFIED_STYLE}" if args.simplified_style else ""
+        positive = f"{OUTFIT}{style}, {phase}"
         prompt_id = workflow_helper.post(
             args.host,
             make_graph(f"vertical_city/candidates/koharu_rikka_walk_pose_v4_{index:02d}", guide_name, positive, SEED_BASE + index * 73, settings),
@@ -224,7 +236,7 @@ def main() -> None:
     sheet.save(sheet_path, format="PNG", optimize=True)
     manifest = {
         "schemaVersion": 1,
-        "id": "koharu_rikka_office_f_walk_pose_controlled_candidate",
+        "id": f"koharu_rikka_office_f_walk_pose_controlled_{args.output_name}",
         "purpose": "pose-controlled character animation candidate only; no runtime registration or approval",
         "generationTool": "ComfyUI local API",
         "sourceWorkflow": "assets/characters/koharu_rikka/reference_workflow.json",
@@ -233,6 +245,7 @@ def main() -> None:
         "poseControl": {"node": "AnimaLLLiteApply_sdscripts", "model": LLLITE_NAME, "strength": LLLITE_STRENGTH, "startPercent": 0.0, "endPercent": 0.9, "guideFormat": "DWPose-style colored 18-point body skeleton"},
         "referencePositivePrompt": reference_positive,
         "promptPrefix": OUTFIT,
+        "styleInstructions": SIMPLIFIED_STYLE if args.simplified_style else None,
         "negativePrompt": NEGATIVE,
         "frameSizePx": list(FRAME_SIZE),
         "frames": frame_count,

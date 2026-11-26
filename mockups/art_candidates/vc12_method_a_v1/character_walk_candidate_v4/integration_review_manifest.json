@@ -124,9 +124,12 @@
   "findings": [
     "At 100%, sprite alpha bottom aligns with facility floorline at y=144.",
     "At 25%, the character is small and fine detail is difficult to read.",
-    "Character line/detail density differs from the simpler facility furniture candidates.",
+    "v5 reduced style LoRA strength to 0.45 with only a modest reduction in surface detail.",
+    "v6 set style LoRA strength to 0.0 and appears flatter with lower texture density, closer to the furniture candidates; final art direction remains unapproved.",
+    "Hair/face consistency and game-speed loop timing have not been accepted.",
     "Facility candidates do not have a separate foreground layer; occlusion order is not reviewed.",
+    "The 3x3 composition places sprites at visible doorway anchors but does not test logical walk-node connectivity.",
     "The loop preview is a composition aid, not in-game playback or gait acceptance.",
-    "Character, LoRA, and pose-control model redistribution/commercial rights remain unresolved."
+    "Anima output and TOKYO6 character-use conditions are recorded; exact Koharu LoRA terms remain unverified."
   ]
 }

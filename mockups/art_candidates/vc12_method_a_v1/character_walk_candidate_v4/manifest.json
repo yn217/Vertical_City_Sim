@@ -288,10 +288,11 @@
     }
   ],
   "rights": "candidate_only; Anima model weights are non-commercial, Anima model card permits commercial use of outputs; Koharu Rikka commercial use requires separate TOKYO6 permission; exact character-LoRA terms are unverified; model weights are not included",
-  "reviewStatus": "improved_pose_candidate_pending_animation_acceptance",
+  "reviewStatus": "visually_reviewed_candidate_pending_game_and_art_direction_acceptance",
   "visualReviewFindings": [
-    "Pose-controlled frame silhouettes and fixed feet are more consistent than v1-v3.",
-    "Face side-angle continuity, playback timing, in-game facility layering, style approval, and rights review remain open."
+    "Pose control improves stride pose consistency versus v1-v3.",
+    "Face side-angle continuity and loop timing need further review.",
+    "Composite appears more detailed than facility furniture candidates."
   ],
   "runtimeRegistration": "not_registered"
 }
