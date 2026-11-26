@@ -526,6 +526,19 @@ func test_perf_01() -> void:
 	# Start the 25F/1,000-person load at a repeatable morning boundary instead
 	# of simulating the preceding 25.5 idle hours on every benchmark run.
 	sim.time_ms = sim.DAY_MS + 450 * 60_000
+	sim.transport.refresh_cost_estimates()
+	var access_costs_match := true
+	for facility in sim.facilities.values():
+		if str(facility.state) in ["Constructing", "BlockedAccess"]:
+			continue
+		var route: Dictionary = sim.transport.find_route(
+			int(sim.entrance.floor), float(sim.entrance.x),
+			sim.building.facility_entrance_floor(facility), sim.building.facility_entrance_x(facility))
+		var expected_cost := float(route.cost) if route.ok else -1.0
+		if not is_equal_approx(float(facility.accessSec), expected_cost):
+			access_costs_match = false
+			break
+	check("TRN-ACCESS-BATCH", access_costs_match)
 	for id in offices:
 		sim.economy.start_contract(sim.facilities[id])
 	var started := Time.get_ticks_usec()

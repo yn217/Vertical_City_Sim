@@ -22,6 +22,10 @@ var seg_points: Dictionary = {}
 var stair_partner: Dictionary = {}
 var shaft_points: Dictionary = {}
 var wait_estimates: Dictionary = {}
+## Non-authoritative route cache. Entries expire when topology or 5-minute
+## wait-estimate generation changes and are rebuilt after loading a save.
+var route_cache: Dictionary = {}
+var route_estimate_generation: int = 0
 
 
 func _init(simulation) -> void:
@@ -54,6 +58,7 @@ func mark_dirty() -> void:
 func rebuild() -> void:
 	dirty = false
 	sim.topology_version += 1
+	route_cache.clear()
 	for queue_key in sim.queues:
 		var queue: Array = sim.queues[queue_key]
 		queue.sort_custom(_queue_entry_before)
@@ -241,23 +246,35 @@ func walk_seconds(a: float, b: float) -> float:
 
 
 func find_route(from_floor: int, from_x: float, to_floor: int, to_x: float, excluded_shaft_id: int = 0) -> Dictionary:
+	var cache_key := _route_cache_key(from_floor, from_x, to_floor, to_x, excluded_shaft_id)
+	if route_cache.has(cache_key):
+		return route_cache[cache_key].duplicate(true)
 	var origin_seg := segment_at(from_floor, from_x)
 	var dest_seg := segment_at(to_floor, to_x)
 	if origin_seg < 0 or dest_seg < 0:
-		return {"ok": false, "reason": "NO_FLOOR", "legs": [], "cost": INF}
+		var no_floor := {"ok": false, "reason": "NO_FLOOR", "legs": [], "cost": INF}
+		_cache_route(cache_key, no_floor)
+		return no_floor
+	if origin_seg == dest_seg:
+		var direct_walk := {
+			"ok": true, "reason": "", "legs": [{"type": "walk", "floor": from_floor, "x": to_x}],
+			"cost": walk_seconds(from_x, to_x),
+		}
+		_cache_route(cache_key, direct_walk)
+		return direct_walk
 	var n := points.size()
 	var dest := n
-	var dist: Array = []
+	var dist := PackedFloat64Array()
 	dist.resize(n + 1)
 	dist.fill(INF)
 	var prev: Array = []
 	prev.resize(n + 1)
-	var last_transport: Array = []
+	var last_transport := PackedInt32Array()
 	last_transport.resize(n + 1)
 	last_transport.fill(-1)
-	var visited: Array = []
+	var visited := PackedByteArray()
 	visited.resize(n + 1)
-	visited.fill(false)
+	visited.fill(0)
 	if origin_seg == dest_seg:
 		dist[dest] = walk_seconds(from_x, to_x)
 		prev[dest] = {"from": -1, "kind": "walk", "ref": 0}
@@ -300,7 +317,9 @@ func find_route(from_floor: int, from_x: float, to_floor: int, to_x: float, excl
 				var cost := predicted_wait(shaft, int(point.floor), direction) + travel_ms(shaft, int(point.floor), int(stop)) / 1000.0 + (DOOR_OPEN_MS + DOOR_CLOSE_MS + PER_PERSON_MS * 2) / 1000.0 + transfer
 				_relax(dist, prev, last_transport, u, v, cost, "ev", int(point.ref), int(point.ref))
 	if float(dist[dest]) == INF:
-		return {"ok": false, "reason": "NO_ROUTE", "legs": [], "cost": INF}
+		var no_route := {"ok": false, "reason": "NO_ROUTE", "legs": [], "cost": INF}
+		_cache_route(cache_key, no_route)
+		return no_route
 	var chain: Array = []
 	var cursor := dest
 	while cursor != -1:
@@ -324,10 +343,116 @@ func find_route(from_floor: int, from_x: float, to_floor: int, to_x: float, excl
 			"ev":
 				legs.append({"type": "ev", "ref": int(step.ref), "from": floor_now, "to": target_floor, "x": target_x})
 				floor_now = target_floor
-	return {"ok": true, "reason": "", "legs": legs, "cost": float(dist[dest])}
+	var result := {"ok": true, "reason": "", "legs": legs, "cost": float(dist[dest])}
+	_cache_route(cache_key, result)
+	return result
 
 
-func _relax(dist: Array, prev: Array, last_transport: Array, u: int, v: int, cost: float, kind: String, ref: int, transport_tag: int) -> void:
+func _route_cache_key(from_floor: int, from_x: float, to_floor: int, to_x: float, excluded_shaft_id: int) -> String:
+	return "%d|%d|%d|%.6f|%d|%.6f|%d|%s" % [sim.topology_version, route_estimate_generation, from_floor, from_x, to_floor, to_x, excluded_shaft_id, _route_state_signature()]
+
+
+func _route_state_signature() -> String:
+	var parts := PackedStringArray()
+	var shaft_ids: Array = sim.shafts.keys()
+	shaft_ids.sort()
+	for shaft_id in shaft_ids:
+		var shaft: Dictionary = sim.shafts[shaft_id]
+		parts.append("s%d:%d:%d" % [int(shaft_id), int(shaft.floor), int(bool(shaft.get("powerRestricted", false)))])
+		var reserved: Dictionary = shaft.get("reserved", {})
+		var reserved_keys: Array = reserved.keys()
+		reserved_keys.sort()
+		for reserved_key in reserved_keys:
+			parts.append("r%d:%s:%d" % [int(shaft_id), str(reserved_key), int(reserved[reserved_key])])
+	var queue_keys: Array = sim.queues.keys()
+	queue_keys.sort()
+	for queue_key in queue_keys:
+		parts.append("q%s:%d" % [str(queue_key), sim.queues[queue_key].size()])
+	return ";".join(parts)
+
+
+func _cache_route(key: String, result: Dictionary) -> void:
+	if route_cache.size() >= 4096:
+		route_cache.clear()
+	route_cache[key] = result.duplicate(true)
+
+
+## Computes multiple route costs from one origin in a shared graph traversal.
+## Used for facility access estimates, which all share the building entrance.
+func find_route_costs(from_floor: int, from_x: float, destinations: Dictionary) -> Dictionary:
+	var costs: Dictionary = {}
+	var origin_seg := segment_at(from_floor, from_x)
+	if origin_seg < 0:
+		for id in destinations:
+			costs[id] = -1.0
+		return costs
+	var targets_by_segment: Dictionary = {}
+	for id in destinations:
+		var target: Dictionary = destinations[id]
+		var target_seg := segment_at(int(target.floor), float(target.x))
+		if target_seg < 0:
+			costs[id] = -1.0
+			continue
+		if not targets_by_segment.has(target_seg):
+			targets_by_segment[target_seg] = []
+		targets_by_segment[target_seg].append([id, float(target.x)])
+		costs[id] = walk_seconds(from_x, float(target.x)) if target_seg == origin_seg else INF
+
+	var n := points.size()
+	var dist := PackedFloat64Array()
+	dist.resize(n)
+	dist.fill(INF)
+	var prev: Array = []
+	prev.resize(n)
+	var last_transport := PackedInt32Array()
+	last_transport.resize(n)
+	last_transport.fill(-1)
+	var visited := PackedByteArray()
+	visited.resize(n)
+	visited.fill(0)
+	for index in seg_points.get(origin_seg, []):
+		dist[index] = walk_seconds(from_x, float(points[index].x))
+	while true:
+		var u := -1
+		var best := INF
+		for i in n:
+			if not visited[i] and float(dist[i]) < best:
+				best = float(dist[i])
+				u = i
+		if u < 0:
+			break
+		visited[u] = true
+		var point: Dictionary = points[u]
+		for target_data in targets_by_segment.get(int(point.seg), []):
+			var id: Variant = target_data[0]
+			var candidate_cost := best + walk_seconds(float(point.x), float(target_data[1]))
+			costs[id] = minf(float(costs[id]), candidate_cost)
+		for v in seg_points.get(int(point.seg), []):
+			if v != u:
+				_relax(dist, prev, last_transport, u, v, walk_seconds(float(point.x), float(points[v].x)), "walk", 0, last_transport[u])
+		var transfer := 0.0
+		if int(last_transport[u]) >= 0 and int(last_transport[u]) != int(point.ref):
+			transfer = TRANSFER_SEC
+		if str(point.kind) == "stair" and stair_partner.has(u):
+			_relax(dist, prev, last_transport, u, int(stair_partner[u]), stair_travel_sec() + transfer, "stair", int(point.ref), int(point.ref))
+		elif str(point.kind) == "landing":
+			var shaft: Dictionary = sim.shafts.get(int(point.ref), {})
+			if shaft.is_empty() or bool(shaft.get("powerRestricted", false)):
+				continue
+			for stop in shaft_points.get(int(point.ref), {}):
+				var v: int = shaft_points[int(point.ref)][stop]
+				if v == u:
+					continue
+				var direction := signi(sim.floor_index(int(stop)) - sim.floor_index(int(point.floor)))
+				var route_cost := predicted_wait(shaft, int(point.floor), direction) + travel_ms(shaft, int(point.floor), int(stop)) / 1000.0 + (DOOR_OPEN_MS + DOOR_CLOSE_MS + PER_PERSON_MS * 2) / 1000.0 + transfer
+				_relax(dist, prev, last_transport, u, v, route_cost, "ev", int(point.ref), int(point.ref))
+	for id in costs:
+		if float(costs[id]) == INF:
+			costs[id] = -1.0
+	return costs
+
+
+func _relax(dist: Variant, prev: Array, last_transport: Variant, u: int, v: int, cost: float, kind: String, ref: int, transport_tag: int) -> void:
 	var total := float(dist[u]) + cost
 	if total < float(dist[v]) - 0.000001:
 		dist[v] = total
@@ -347,14 +472,23 @@ func refresh_cost_estimates() -> void:
 		totals[key] = entry
 	for key in totals:
 		wait_estimates[key] = float(totals[key][0]) / int(totals[key][1])
+	route_estimate_generation += 1
+	route_cache.clear()
 	var origin_floor := int(sim.entrance.floor)
 	var origin_x := float(sim.entrance.x)
+	var destinations: Dictionary = {}
 	for facility in sim.facilities.values():
 		if str(facility.state) in ["Constructing", "BlockedAccess"]:
 			facility["accessSec"] = -1.0
 			continue
-		var route := find_route(origin_floor, origin_x, sim.building.facility_entrance_floor(facility), sim.building.facility_entrance_x(facility))
-		facility["accessSec"] = float(route.cost) if route.ok else -1.0
+		destinations[int(facility.id)] = {
+			"floor": sim.building.facility_entrance_floor(facility),
+			"x": sim.building.facility_entrance_x(facility),
+		}
+	var access_costs := find_route_costs(origin_floor, origin_x, destinations)
+	for facility in sim.facilities.values():
+		if destinations.has(int(facility.id)):
+			facility["accessSec"] = float(access_costs.get(int(facility.id), -1.0))
 
 
 ## Route-choice estimate only: observed average (default 30 s) or car ETA, plus
