@@ -245,5 +245,271 @@
     },
     "assetPath": "assets/events/cg/master_complete.png",
     "positivePrompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, wide shot, full body, scenery, from a distance, original fictional young city building coordinator, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, wearing a tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, small plain gold circular building insignia pin, narrow muted teal neck ribbon, professional friendly urban management assistant outfit, clearly not a school uniform, no cardigan, koharu_rikka standing on a plaza looking up at a completed magnificent tall skyscraper at sunset, seen from behind three-quarter view turning back toward viewer with a moved happy smile, dramatic orange and purple sky, the tower glowing with lit windows, character small in frame, standing off-center, entire head and both hair buns inside the frame, large empty space above the head, visual novel event CG, wide cinematic 16:9 composition, detailed anime background, clean lineart, soft cel shading, vivid but balanced colors, no text, no letters, no signage text"
+  },
+  "standing_front_normal": {
+    "kind": "standing",
+    "label": "通常",
+    "seed": 75221,
+    "promptId": "6f6e16d4-24d6-4dab-9701-cbd2dc400393",
+    "output": {
+      "filename": "koharu_rikka_standing_front_normal_v003_00004_.png",
+      "subfolder": "vertical_city\\characters",
+      "type": "output",
+      "metadata": {
+        "kind": "image",
+        "width": 1024,
+        "height": 1536
+      },
+      "id": "509b0d8b-7743-45ee-9282-b69e41c2c9f0"
+    },
+    "assetPath": "assets/characters/koharu_rikka/standing_front_normal.png",
+    "positivePrompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, original fictional young city building coordinator, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, calm neutral expression, small polite smile, holding a slim tablet at waist with both hands, wearing a tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, small plain gold circular building insignia pin, narrow muted teal neck ribbon, professional friendly urban management assistant outfit, clearly not a school uniform, no cardigan, full body standing, centered figure occupying about eighty-eight percent of the canvas height, entire hairstyle and both hair buns fully inside the frame, clear space above the hair, entire shoes visible, feet together on a fixed bottom-center baseline, no cropping at head or shoes, front view, body and face facing viewer directly, symmetrical upright stance, standing straight, same pose, same head position, same waist position, navy knee-length pencil skirt, dark tights, simple black low heel shoes, plain white background, clean lineart, soft cel shading, visual novel character standing sprite"
+  },
+  "standing_front_smile": {
+    "kind": "standing",
+    "label": "笑顔",
+    "seed": 75221,
+    "promptId": "3453d562-77af-4429-b96b-65824b3803b4",
+    "output": {
+      "filename": "koharu_rikka_standing_front_smile_v003_00001_.png",
+      "subfolder": "vertical_city\\characters",
+      "type": "output",
+      "metadata": {
+        "kind": "image",
+        "width": 1024,
+        "height": 1536
+      },
+      "id": "4dddc866-aca0-42ee-867d-f21e45d1d5a8"
+    },
+    "assetPath": "assets/characters/koharu_rikka/standing_front_smile.png",
+    "positivePrompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, original fictional young city building coordinator, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, smile, blush, narrowed eyes, gentle happy eyes, holding a slim tablet at waist with both hands, wearing a tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, small plain gold circular building insignia pin, narrow muted teal neck ribbon, professional friendly urban management assistant outfit, clearly not a school uniform, no cardigan, full body standing, centered figure occupying about eighty-eight percent of the canvas height, entire hairstyle and both hair buns fully inside the frame, clear space above the hair, entire shoes visible, feet together on a fixed bottom-center baseline, no cropping at head or shoes, front view, body and face facing viewer directly, symmetrical upright stance, standing straight, same pose, same head position, same waist position, navy knee-length pencil skirt, dark tights, simple black low heel shoes, plain white background, clean lineart, soft cel shading, visual novel character standing sprite"
+  },
+  "standing_front_joy": {
+    "kind": "standing",
+    "label": "喜び",
+    "seed": 75221,
+    "promptId": "17d8507b-c8a9-4012-bc23-be0afd545c24",
+    "output": {
+      "filename": "koharu_rikka_standing_front_joy_v003_00001_.png",
+      "subfolder": "vertical_city\\characters",
+      "type": "output",
+      "metadata": {
+        "kind": "image",
+        "width": 1024,
+        "height": 1536
+      },
+      "id": "01e53558-b253-41d1-bce2-c6d6a8d8a2a7"
+    },
+    "assetPath": "assets/characters/koharu_rikka/standing_front_joy.png",
+    "positivePrompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, original fictional young city building coordinator, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, :d, open mouth, wide open-mouth smile, sparkling eyes, blush, one hand raised in a small happy fist, tablet held in other hand, wearing a tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, small plain gold circular building insignia pin, narrow muted teal neck ribbon, professional friendly urban management assistant outfit, clearly not a school uniform, no cardigan, full body standing, centered figure occupying about eighty-eight percent of the canvas height, entire hairstyle and both hair buns fully inside the frame, clear space above the hair, entire shoes visible, feet together on a fixed bottom-center baseline, no cropping at head or shoes, front view, body and face facing viewer directly, symmetrical upright stance, standing straight, same pose, same head position, same waist position, navy knee-length pencil skirt, dark tights, simple black low heel shoes, plain white background, clean lineart, soft cel shading, visual novel character standing sprite"
+  },
+  "standing_front_confused": {
+    "kind": "standing",
+    "label": "困惑",
+    "seed": 75221,
+    "promptId": "3fa43a89-4c32-426a-b123-3a945077ab9c",
+    "output": {
+      "filename": "koharu_rikka_standing_front_confused_v003_00001_.png",
+      "subfolder": "vertical_city\\characters",
+      "type": "output",
+      "metadata": {
+        "kind": "image",
+        "width": 1024,
+        "height": 1536
+      },
+      "id": "b4773949-3af5-45e0-b45d-4ac320c59aca"
+    },
+    "assetPath": "assets/characters/koharu_rikka/standing_front_confused.png",
+    "positivePrompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, original fictional young city building coordinator, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, confused, sweatdrop, raised eyebrows, wavy mouth, troubled, head tilt, one finger touching cheek, tablet held in other hand, wearing a tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, small plain gold circular building insignia pin, narrow muted teal neck ribbon, professional friendly urban management assistant outfit, clearly not a school uniform, no cardigan, full body standing, centered figure occupying about eighty-eight percent of the canvas height, entire hairstyle and both hair buns fully inside the frame, clear space above the hair, entire shoes visible, feet together on a fixed bottom-center baseline, no cropping at head or shoes, front view, body and face facing viewer directly, symmetrical upright stance, standing straight, same pose, same head position, same waist position, navy knee-length pencil skirt, dark tights, simple black low heel shoes, plain white background, clean lineart, soft cel shading, visual novel character standing sprite"
+  },
+  "standing_front_warning": {
+    "kind": "standing",
+    "label": "警告",
+    "seed": 75221,
+    "promptId": "49f7fdd3-f822-4e2a-a38a-5584e9b3751d",
+    "output": {
+      "filename": "koharu_rikka_standing_front_warning_v003_00001_.png",
+      "subfolder": "vertical_city\\characters",
+      "type": "output",
+      "metadata": {
+        "kind": "image",
+        "width": 1024,
+        "height": 1536
+      },
+      "id": "97bf3743-8152-406d-847f-fce1144f8c52"
+    },
+    "assetPath": "assets/characters/koharu_rikka/standing_front_warning.png",
+    "positivePrompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, original fictional young city building coordinator, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, serious, frown, v-shaped eyebrows, sharp eyes, closed mouth, stern expression, index finger raised, tablet held in other hand, wearing a tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, small plain gold circular building insignia pin, narrow muted teal neck ribbon, professional friendly urban management assistant outfit, clearly not a school uniform, no cardigan, full body standing, centered figure occupying about eighty-eight percent of the canvas height, entire hairstyle and both hair buns fully inside the frame, clear space above the hair, entire shoes visible, feet together on a fixed bottom-center baseline, no cropping at head or shoes, front view, body and face facing viewer directly, symmetrical upright stance, standing straight, same pose, same head position, same waist position, navy knee-length pencil skirt, dark tights, simple black low heel shoes, plain white background, clean lineart, soft cel shading, visual novel character standing sprite"
+  },
+  "standing_front_achievement": {
+    "kind": "standing",
+    "label": "達成",
+    "seed": 75221,
+    "promptId": "03828a1e-bbae-4437-a54e-bc8d82823166",
+    "output": {
+      "filename": "koharu_rikka_standing_front_achievement_v003_00001_.png",
+      "subfolder": "vertical_city\\characters",
+      "type": "output",
+      "metadata": {
+        "kind": "image",
+        "width": 1024,
+        "height": 1536
+      },
+      "id": "87c0f66b-d4d4-4123-a0f1-beac5142e344"
+    },
+    "assetPath": "assets/characters/koharu_rikka/standing_front_achievement.png",
+    "positivePrompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, original fictional young city building coordinator, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, ^_^, closed eyes, grin, teeth, blush, very happy, proud, thumbs up, tablet held in other hand, wearing a tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, small plain gold circular building insignia pin, narrow muted teal neck ribbon, professional friendly urban management assistant outfit, clearly not a school uniform, no cardigan, full body standing, centered figure occupying about eighty-eight percent of the canvas height, entire hairstyle and both hair buns fully inside the frame, clear space above the hair, entire shoes visible, feet together on a fixed bottom-center baseline, no cropping at head or shoes, front view, body and face facing viewer directly, symmetrical upright stance, standing straight, same pose, same head position, same waist position, navy knee-length pencil skirt, dark tights, simple black low heel shoes, plain white background, clean lineart, soft cel shading, visual novel character standing sprite"
+  },
+  "cg_first_tenant": {
+    "kind": "cg",
+    "label": "first_tenant",
+    "seed": 75308,
+    "promptId": "8f851b1d-1cc4-46a2-afae-6ac077474e51",
+    "output": {
+      "filename": "koharu_rikka_cg_first_tenant_v003_00001_.png",
+      "subfolder": "vertical_city\\events",
+      "type": "output",
+      "metadata": {
+        "kind": "image",
+        "width": 1920,
+        "height": 1088
+      },
+      "id": "f6507dcb-ac23-4425-9248-93b9df772c45"
+    },
+    "assetPath": "assets/events/cg/first_tenant.png",
+    "positivePrompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, wide shot, full body, scenery, from a distance, original fictional young city building coordinator, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, wearing a tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, small plain gold circular building insignia pin, narrow muted teal neck ribbon, professional friendly urban management assistant outfit, clearly not a school uniform, no cardigan, koharu_rikka handing a key to a smiling new tenant couple in a bright new apartment hallway inside a tower, cardboard moving boxes, morning sunlight, warm welcoming smile, character small in frame, standing off-center, entire head and both hair buns inside the frame, large empty space above the head, visual novel event CG, wide cinematic 16:9 composition, detailed anime background, clean lineart, soft cel shading, vivid but balanced colors, no text, no letters, no signage text"
+  },
+  "cg_first_profit": {
+    "kind": "cg",
+    "label": "first_profit",
+    "seed": 75309,
+    "promptId": "a0a9ea95-19a6-4ed4-a76c-2dd8e7133ab6",
+    "output": {
+      "filename": "koharu_rikka_cg_first_profit_v003_00001_.png",
+      "subfolder": "vertical_city\\events",
+      "type": "output",
+      "metadata": {
+        "kind": "image",
+        "width": 1920,
+        "height": 1088
+      },
+      "id": "ff04b3df-5d8f-47d7-bb0f-a4c786cc8be2"
+    },
+    "assetPath": "assets/events/cg/first_profit.png",
+    "positivePrompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, wide shot, full body, scenery, from a distance, original fictional young city building coordinator, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, wearing a tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, small plain gold circular building insignia pin, narrow muted teal neck ribbon, professional friendly urban management assistant outfit, clearly not a school uniform, no cardigan, koharu_rikka in a small management office at evening, holding a tablet showing a rising green line graph with no numbers, happy surprised smile, desk with documents and a cup of coffee, city lights through the window, character small in frame, standing off-center, entire head and both hair buns inside the frame, large empty space above the head, visual novel event CG, wide cinematic 16:9 composition, detailed anime background, clean lineart, soft cel shading, vivid but balanced colors, no text, no letters, no signage text"
+  },
+  "cg_business_expo": {
+    "kind": "cg",
+    "label": "business_expo",
+    "seed": 75310,
+    "promptId": "a3d0f9b3-ca43-420d-851a-8648f6a76e4e",
+    "output": {
+      "filename": "koharu_rikka_cg_business_expo_v003_00001_.png",
+      "subfolder": "vertical_city\\events",
+      "type": "output",
+      "metadata": {
+        "kind": "image",
+        "width": 1920,
+        "height": 1088
+      },
+      "id": "97168a16-3db5-4835-bfc0-8dfb378c8c2e"
+    },
+    "assetPath": "assets/events/cg/business_expo.png",
+    "positivePrompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, wide shot, full body, scenery, from a distance, original fictional young city building coordinator, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, wearing a tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, small plain gold circular building insignia pin, narrow muted teal neck ribbon, professional friendly urban management assistant outfit, clearly not a school uniform, no cardigan, koharu_rikka guiding business visitors in suits through a large conference hall with exhibition booths inside a tower, bright stage lighting, blank display screens, polite professional smile, gesturing toward the hall, character small in frame, standing off-center, entire head and both hair buns inside the frame, large empty space above the head, visual novel event CG, wide cinematic 16:9 composition, detailed anime background, clean lineart, soft cel shading, vivid but balanced colors, no text, no letters, no signage text"
+  },
+  "cg_summer_sale": {
+    "kind": "cg",
+    "label": "summer_sale",
+    "seed": 75311,
+    "promptId": "11ed763e-ad05-4187-be25-bdd5a0bb9c86",
+    "output": {
+      "filename": "koharu_rikka_cg_summer_sale_v003_00001_.png",
+      "subfolder": "vertical_city\\events",
+      "type": "output",
+      "metadata": {
+        "kind": "image",
+        "width": 1920,
+        "height": 1088
+      },
+      "id": "2b5c9a4b-bbf9-4b00-896b-e05c938fa385"
+    },
+    "assetPath": "assets/events/cg/summer_sale.png",
+    "positivePrompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, wide shot, full body, scenery, from a distance, original fictional young city building coordinator, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, wearing a tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, small plain gold circular building insignia pin, narrow muted teal neck ribbon, professional friendly urban management assistant outfit, clearly not a school uniform, no cardigan, koharu_rikka in a summer-decorated shopping floor, hanging paper fans and sunflower decorations, blue sky through skylights, holding a paper fan and an ice cream, cheerful smile, shoppers in summer clothes, character small in frame, standing off-center, entire head and both hair buns inside the frame, large empty space above the head, visual novel event CG, wide cinematic 16:9 composition, detailed anime background, clean lineart, soft cel shading, vivid but balanced colors, no text, no letters, no signage text"
+  },
+  "cg_blackout": {
+    "kind": "cg",
+    "label": "blackout",
+    "seed": 75312,
+    "promptId": "b3a8aef3-1e4a-4e7d-bc33-7e0b44aa0a13",
+    "output": {
+      "filename": "koharu_rikka_cg_blackout_v003_00001_.png",
+      "subfolder": "vertical_city\\events",
+      "type": "output",
+      "metadata": {
+        "kind": "image",
+        "width": 1920,
+        "height": 1088
+      },
+      "id": "a6ce8101-cff6-4a42-be60-8c9372a853f6"
+    },
+    "assetPath": "assets/events/cg/blackout.png",
+    "positivePrompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, wide shot, full body, scenery, from a distance, original fictional young city building coordinator, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, wearing a tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, small plain gold circular building insignia pin, narrow muted teal neck ribbon, professional friendly urban management assistant outfit, clearly not a school uniform, no cardigan, koharu_rikka in a dark office tower corridor during a power outage, holding a flashlight, green emergency lights, dim blue moonlight from windows, calm but serious expression, guiding people, character small in frame, standing off-center, entire head and both hair buns inside the frame, large empty space above the head, visual novel event CG, wide cinematic 16:9 composition, detailed anime background, clean lineart, soft cel shading, vivid but balanced colors, no text, no letters, no signage text"
+  },
+  "cg_typhoon": {
+    "kind": "cg",
+    "label": "typhoon",
+    "seed": 75313,
+    "promptId": "cc7ef59a-5bd7-47dc-b13a-56473d8220ae",
+    "output": {
+      "filename": "koharu_rikka_cg_typhoon_v003_00001_.png",
+      "subfolder": "vertical_city\\events",
+      "type": "output",
+      "metadata": {
+        "kind": "image",
+        "width": 1920,
+        "height": 1088
+      },
+      "id": "605e19dc-55f7-4ac6-8d8b-d1f36bcc25f0"
+    },
+    "assetPath": "assets/events/cg/typhoon.png",
+    "positivePrompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, wide shot, full body, scenery, from a distance, original fictional young city building coordinator, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, wearing a tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, small plain gold circular building insignia pin, narrow muted teal neck ribbon, professional friendly urban management assistant outfit, clearly not a school uniform, no cardigan, koharu_rikka standing inside a tower lobby looking out through tall glass windows at a typhoon, heavy rain streaks, trees bending in strong wind, dark gray clouds, worried but determined expression, tablet in hand, character small in frame, standing off-center, entire head and both hair buns inside the frame, large empty space above the head, visual novel event CG, wide cinematic 16:9 composition, detailed anime background, clean lineart, soft cel shading, vivid but balanced colors, no text, no letters, no signage text"
+  },
+  "cg_elevator_congestion": {
+    "kind": "cg",
+    "label": "elevator_congestion",
+    "seed": 75314,
+    "promptId": "136d61fe-6853-40fd-9395-e750f9705ddd",
+    "output": {
+      "filename": "koharu_rikka_cg_elevator_congestion_v003_00001_.png",
+      "subfolder": "vertical_city\\events",
+      "type": "output",
+      "metadata": {
+        "kind": "image",
+        "width": 1920,
+        "height": 1088
+      },
+      "id": "c43bc5b8-ef8b-427d-8f37-3fd4bd74720e"
+    },
+    "assetPath": "assets/events/cg/elevator_congestion.png",
+    "positivePrompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, wide shot, full body, scenery, from a distance, original fictional young city building coordinator, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, wearing a tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, small plain gold circular building insignia pin, narrow muted teal neck ribbon, professional friendly urban management assistant outfit, clearly not a school uniform, no cardigan, koharu_rikka in a crowded elevator hall during morning rush, long queue of office workers in front of elevator doors, directing people with one raised hand, troubled sweatdrop smile, character small in frame, standing off-center, entire head and both hair buns inside the frame, large empty space above the head, visual novel event CG, wide cinematic 16:9 composition, detailed anime background, clean lineart, soft cel shading, vivid but balanced colors, no text, no letters, no signage text"
+  },
+  "cg_equipment_fault": {
+    "kind": "cg",
+    "label": "equipment_fault",
+    "seed": 75315,
+    "promptId": "d97b7d2a-ee69-40fe-b7cb-26261d235ced",
+    "output": {
+      "filename": "koharu_rikka_cg_equipment_fault_v003_00001_.png",
+      "subfolder": "vertical_city\\events",
+      "type": "output",
+      "metadata": {
+        "kind": "image",
+        "width": 1920,
+        "height": 1088
+      },
+      "id": "fefecc13-1e0b-4638-b756-1872a93902ea"
+    },
+    "assetPath": "assets/events/cg/equipment_fault.png",
+    "positivePrompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, wide shot, full body, scenery, from a distance, original fictional young city building coordinator, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, wearing a tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, small plain gold circular building insignia pin, narrow muted teal neck ribbon, professional friendly urban management assistant outfit, clearly not a school uniform, no cardigan, koharu_rikka with a maintenance worker in overalls inspecting an open elevator machine room, warning lamp glowing orange, tools and panels, concerned serious expression, holding tablet, character small in frame, standing off-center, entire head and both hair buns inside the frame, large empty space above the head, visual novel event CG, wide cinematic 16:9 composition, detailed anime background, clean lineart, soft cel shading, vivid but balanced colors, no text, no letters, no signage text"
   }
 }

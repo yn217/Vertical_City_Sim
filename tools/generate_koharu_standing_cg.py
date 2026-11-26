@@ -46,6 +46,11 @@ STANDING = {
     "standing_warning": ("警告", "serious, frown, v-shaped eyebrows, sharp eyes, closed mouth, stern expression, index finger raised, tablet held in other hand"),
     "standing_achievement": ("達成", "^_^, closed eyes, grin, teeth, blush, very happy, proud, thumbs up, tablet held in other hand"),
 }
+# Second pose set (CHARACTER_ANIMATION_SPEC: 正面/軽い斜め): straight front view, same six expressions.
+STANDING_FRONT_SEED = 75221
+STANDING_FRONT_POSE = STANDING_POSE.replace(
+    "body facing viewer with a slight three-quarter turn", "front view, body and face facing viewer directly, symmetrical upright stance")
+STANDING_FRONT = {key.replace("standing_", "standing_front_"): value for key, value in STANDING.items()}
 STANDING_STYLE = "plain white background, clean lineart, soft cel shading, visual novel character standing sprite"
 
 CG_FRAMING = "wide shot, full body, scenery, from a distance"
@@ -80,22 +85,46 @@ CG = {
     "cg_master_complete": ("master_complete", 75307,
         "koharu_rikka standing on a plaza looking up at a completed magnificent tall skyscraper at sunset, seen from behind three-quarter view "
         "turning back toward viewer with a moved happy smile, dramatic orange and purple sky, the tower glowing with lit windows"),
+    "cg_first_tenant": ("first_tenant", 75308,
+        "koharu_rikka handing a key to a smiling new tenant couple in a bright new apartment hallway inside a tower, cardboard moving boxes, "
+        "morning sunlight, warm welcoming smile"),
+    "cg_first_profit": ("first_profit", 75309,
+        "koharu_rikka in a small management office at evening, holding a tablet showing a rising green line graph with no numbers, "
+        "happy surprised smile, desk with documents and a cup of coffee, city lights through the window"),
+    "cg_business_expo": ("business_expo", 75310,
+        "koharu_rikka guiding business visitors in suits through a large conference hall with exhibition booths inside a tower, "
+        "bright stage lighting, blank display screens, polite professional smile, gesturing toward the hall"),
+    "cg_summer_sale": ("summer_sale", 75311,
+        "koharu_rikka in a summer-decorated shopping floor, hanging paper fans and sunflower decorations, blue sky through skylights, "
+        "holding a paper fan and an ice cream, cheerful smile, shoppers in summer clothes"),
+    "cg_blackout": ("blackout", 75312,
+        "koharu_rikka in a dark office tower corridor during a power outage, holding a flashlight, green emergency lights, "
+        "dim blue moonlight from windows, calm but serious expression, guiding people"),
+    "cg_typhoon": ("typhoon", 75313,
+        "koharu_rikka standing inside a tower lobby looking out through tall glass windows at a typhoon, heavy rain streaks, "
+        "trees bending in strong wind, dark gray clouds, worried but determined expression, tablet in hand"),
+    "cg_elevator_congestion": ("elevator_congestion", 75314,
+        "koharu_rikka in a crowded elevator hall during morning rush, long queue of office workers in front of elevator doors, "
+        "directing people with one raised hand, troubled sweatdrop smile"),
+    "cg_equipment_fault": ("equipment_fault", 75315,
+        "koharu_rikka with a maintenance worker in overalls inspecting an open elevator machine room, warning lamp glowing orange, "
+        "tools and panels, concerned serious expression, holding tablet"),
 }
 
 
 STANDING_VARIANT_DENOISE = 0.62
 
 
-def standing_graph(key: str, expression: str, settings: dict) -> dict:
-    """Every expression starts from the same base standing latent so proportions, head and waist match;
-    non-normal expressions re-sample it at STANDING_VARIANT_DENOISE with their expression prompt."""
+def standing_graph(key: str, expression: str, settings: dict, pose: str = STANDING_POSE, seed: int = STANDING_SEED) -> dict:
+    """Every expression of a pose set starts from the same base standing latent so proportions, head and
+    waist match; non-normal expressions re-sample it at STANDING_VARIANT_DENOISE with their expression prompt."""
     normal = STANDING["standing_normal"][1]
-    base_positive = ", ".join([base.CHARACTER, base.OUTFIT, STANDING_POSE, normal, STANDING_STYLE])
-    positive = ", ".join([base.CHARACTER, expression, base.OUTFIT, STANDING_POSE, STANDING_STYLE])
-    graph = base.build_graph(f"vertical_city/characters/koharu_rikka_{key}_{VERSION}", base_positive, STANDING_SEED, 1024, 1536, settings)
-    if key != "standing_normal":
+    base_positive = ", ".join([base.CHARACTER, base.OUTFIT, pose, normal, STANDING_STYLE])
+    positive = ", ".join([base.CHARACTER, expression, base.OUTFIT, pose, STANDING_STYLE])
+    graph = base.build_graph(f"vertical_city/characters/koharu_rikka_{key}_{VERSION}", base_positive, seed, 1024, 1536, settings)
+    if not key.endswith("_normal"):
         graph["19"] = {"class_type": "CLIPTextEncode", "inputs": {"clip": ["2", 0], "text": positive}}
-        graph["20"] = {"class_type": "KSampler", "inputs": {"model": ["4", 0], "positive": ["19", 0], "negative": ["6", 0], "latent_image": ["8", 0], "seed": STANDING_SEED + 1, "steps": settings["steps"], "cfg": settings["cfg"], "sampler_name": settings["sampler"], "scheduler": settings["scheduler"], "denoise": STANDING_VARIANT_DENOISE}}
+        graph["20"] = {"class_type": "KSampler", "inputs": {"model": ["4", 0], "positive": ["19", 0], "negative": ["6", 0], "latent_image": ["8", 0], "seed": seed + 1, "steps": settings["steps"], "cfg": settings["cfg"], "sampler_name": settings["sampler"], "scheduler": settings["scheduler"], "denoise": STANDING_VARIANT_DENOISE}}
         graph["10"]["inputs"]["samples"] = ["20", 0]
     return graph, positive
 
@@ -145,6 +174,10 @@ def main() -> int:
         if wanted & {"standing", key}:
             graph, positive = standing_graph(key, expression, settings)
             jobs.append(("standing", key, label, STANDING_SEED, graph, positive))
+    for key, (label, expression) in STANDING_FRONT.items():
+        if wanted & {"standing_front", key}:
+            graph, positive = standing_graph(key, expression, settings, STANDING_FRONT_POSE, STANDING_FRONT_SEED)
+            jobs.append(("standing", key, label, STANDING_FRONT_SEED, graph, positive))
     for key, (event_id, seed, scene) in CG.items():
         if wanted & {"cg", key}:
             graph, positive = cg_graph(key, seed, scene, settings)
