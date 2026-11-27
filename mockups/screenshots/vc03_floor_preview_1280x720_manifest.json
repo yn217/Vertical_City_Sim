@@ -1,0 +1,36 @@
+{
+	"schemaVersion": 1,
+	"status": "same_condition_ui_comparison",
+	"captureTool": "tools/capture_vc03_floor_preview.gd",
+	"renderer": "Godot 4.7.2 Compatibility / OpenGL 3.3.0 / NVIDIA GeForce RTX 3090",
+	"captureSizePx": [1280, 720],
+	"baseline": {
+		"revision": "b5da3b10f1a9d70b75e3a78e55b5bc89163c173c",
+		"sha256": "2ec39e5b5c6c59380f8df4dc32f96eb713fcfbca5d82d8bb918836588e481c8b"
+	},
+	"candidate": {
+		"revision": "955d2f1",
+		"image": "vc03_floor_preview_1280x720.png",
+		"sha256": "2ec39e5b5c6c59380f8df4dc32f96eb713fcfbca5d82d8bb918836588e481c8b"
+	},
+	"fixture": {
+		"seed": 314159,
+		"difficulty": "normal",
+		"simulationSpeed": 0,
+		"floor": 2,
+		"xStartInclusive": 30,
+		"xEndExclusive": 34,
+		"cellCount": 4,
+		"previewCostYen": 400000,
+		"commandCommitted": false
+	},
+	"comparison": {
+		"method": "RGBA pixel-by-pixel comparison",
+		"changedPixelCount": 0,
+		"identicalSha256": true
+	},
+	"limitations": [
+		"This verifies the same 2F floor-preview UI at 1280x720 on the base and candidate revisions.",
+		"It does not cover other resolutions or the visual state after a command commits; command behavior is covered by targeted BLD/UI tests."
+	]
+}
