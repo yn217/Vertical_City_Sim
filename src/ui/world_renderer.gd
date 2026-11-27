@@ -1326,11 +1326,11 @@ func _paint_rank_confetti(_sim) -> void:
 	for i in 90:
 		var h := WorldPainter._hash(i * 97 + 13)
 		var x := fmod(float(h % 1000) / 1000.0 * size.x + sin(age * 3.0 + float(i)) * 18.0, size.x)
-		var y := -20.0 + (age * (140.0 + float((h >> 10) % 120))) + float((h >> 4) % 200) - 200.0
+		var y := float((h >> 4) % 1000) / 1000.0 * size.y * 0.7 - size.y * 0.35 + age * (140.0 + float((h >> 10) % 120))
 		if y < -10.0 or y > size.y:
 			continue
-		var w := 4.0 + float((h >> 8) % 4)
+		var w := 7.0 + float((h >> 8) % 5)
 		_canvas.draw_set_transform(Vector2(x, y), age * 4.0 + float(i), Vector2.ONE)
-		_canvas.draw_rect(Rect2(Vector2(-w * 0.5, -2.0), Vector2(w, 4.0)), Color(colors[i % colors.size()], fade))
+		_canvas.draw_rect(Rect2(Vector2(-w * 0.5, -3.0), Vector2(w, 6.0)), Color(colors[i % colors.size()], fade))
 	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_world()
