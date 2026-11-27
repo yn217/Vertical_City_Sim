@@ -393,9 +393,18 @@ func test_art_03_candidate_animation_state() -> void:
 	var explicit_rest_ok := CharacterStateRenderer.candidate_animation_for_state("Using", "rest") == "sit"
 	var unspecified_using_stays_fallback := CharacterStateRenderer.candidate_animation_for_state("Using") == ""
 	var unrelated_action_stays_fallback := CharacterStateRenderer.candidate_animation_for_state("Using", "work") == ""
+	var direction_ok := (
+		not CharacterStateRenderer.candidate_walk_flips_horizontally("Walking", 20.0, 21.0, 1, 1)
+		and CharacterStateRenderer.candidate_walk_flips_horizontally("Walking", 21.0, 20.0, 1, 1)
+		and not CharacterStateRenderer.candidate_walk_flips_horizontally("Walking", 20.0, 20.0, 1, 1)
+		and not CharacterStateRenderer.candidate_walk_flips_horizontally("Stairs", 20.0, 20.0, 1, 2)
+		and CharacterStateRenderer.candidate_walk_flips_horizontally("Stairs", 20.0, 20.0, 2, 1)
+		and not CharacterStateRenderer.candidate_walk_flips_horizontally("Waiting", 21.0, 20.0, 1, 1)
+	)
 	check("ART-03-WALK-CYCLE-STATE", moving_ok and walking_action_ok, str(walking_states))
 	check("ART-03-WAITING-IDLE-STATE", stationary_ok and waiting_idle and fallback_ok, str(stationary_states))
 	check("ART-03-USING-SIT-EXPLICIT-REVIEW-ACTION", explicit_sit_ok and explicit_rest_ok and unspecified_using_stays_fallback and unrelated_action_stays_fallback, "Using only selects the sit candidate for explicit sit/rest review metadata")
+	check("ART-03-WALK-DIRECTION-CANDIDATE", direction_ok, "walk mirrors for leftward travel and descending stairs only")
 
 
 func test_vc02_clock() -> void:

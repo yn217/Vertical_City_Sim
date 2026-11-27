@@ -20,7 +20,7 @@
 		}
 	},
 	"captureOutput": "res://mockups/screenshots/vc12_character_state_candidate_v2_1280x720.png",
-	"captureSha256": "7250673b230df1daff8b496c204f125d599ddc988fdb6edaf001047f1f1ac33e",
+	"captureSha256": "1ecb8d97cb5536adceb90266a2e595e0d1a883efa3229bc05df19971f686ff3d",
 	"captureSizePx": [
 		1280,
 		720
@@ -31,10 +31,19 @@
 		"characterStateFixture": [
 			{
 				"floor": 1,
-				"id": "preview-walking",
-				"presentation": "candidate walk cycle",
+				"id": "preview-walking-right",
+				"legTargetXCell": 23.0,
+				"presentation": "candidate walk cycle, right-facing source",
 				"state": "Walking",
-				"xCell": 23.0
+				"xCell": 21.0
+			},
+			{
+				"floor": 1,
+				"id": "preview-walking-left",
+				"legTargetXCell": 22.0,
+				"presentation": "horizontally mirrored candidate walk cycle",
+				"state": "Walking",
+				"xCell": 24.0
 			},
 			{
 				"floor": 1,
@@ -124,6 +133,7 @@
 		"The component mode places candidate floor, stair, elevator, and render-only character fixtures in the actual game world; these do not represent accepted runtime assets or operational population.",
 		"Per-facility slot and drawn dimensions plus xScale and yScale are recorded for review.",
 		"This is not final runtime art, style approval, rights approval, LOD acceptance, or gameplay acceptance.",
+		"Walk direction flips are candidate-rendering conveniences derived from the current horizontal target or stair from/to floors; the source sheet is still right-facing only, and no dedicated left-facing artwork is implied.",
 		"Candidate art comes from mockups/ and remains outside the runtime asset registry."
 	],
 	"lobbyCandidate": "not_applicable",

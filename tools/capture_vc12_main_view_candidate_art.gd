@@ -149,15 +149,19 @@ func _capture() -> void:
 	if character_state_preview:
 		simulation.persons.clear()
 		for actor in [
-			{"id": "preview-walking", "state": "Walking", "x": 23.0, "label": "Walking / candidate walk cycle"},
-			{"id": "preview-at-work", "state": "AtWork", "x": 25.5, "label": "AtWork / stationary marker"},
-			{"id": "preview-using-unknown", "state": "Using", "x": 28.0, "label": "Using / unknown action fallback"},
-			{"id": "preview-using-sit", "state": "Using", "candidateReviewAction": "sit", "x": 30.5, "label": "Using + explicit sit / candidate sit loop"},
-			{"id": "preview-waiting", "state": "Waiting", "x": 33.0, "label": "Waiting / candidate idle cycle"},
+			{"id": "preview-walking-right", "state": "Walking", "floor": 1, "x": 21.0, "legs": [{"type": "walk", "x": 23.0}], "label": "Walking right / candidate walk cycle"},
+			{"id": "preview-walking-left", "state": "Walking", "floor": 1, "x": 24.0, "legs": [{"type": "walk", "x": 22.0}], "label": "Walking left / mirrored candidate walk cycle"},
+			{"id": "preview-at-work", "state": "AtWork", "floor": 1, "x": 26.0, "label": "AtWork / stationary marker"},
+			{"id": "preview-using-unknown", "state": "Using", "floor": 1, "x": 28.0, "label": "Using / unknown action fallback"},
+			{"id": "preview-using-sit", "state": "Using", "candidateReviewAction": "sit", "floor": 1, "x": 30.5, "label": "Using + explicit sit / candidate sit loop"},
+			{"id": "preview-waiting", "state": "Waiting", "floor": 1, "x": 33.0, "label": "Waiting / candidate idle cycle"},
 		]:
-			var person := {"state": str(actor.state), "floor": 1, "x": float(actor.x), "kind": "visitor"}
-			if actor.has("candidateReviewAction"):
-				person["candidateReviewAction"] = str(actor.candidateReviewAction)
+			var person := {"state": str(actor.state), "floor": int(actor.floor), "x": float(actor.x), "kind": "visitor"}
+			for key in ["candidateReviewAction", "legTimerMs", "legs"]:
+				if actor.has(key):
+					person[key] = actor[key]
+			if actor.has("legs"):
+				person["legIndex"] = 0
 			simulation.persons[str(actor.id)] = person
 	for preview_window in [main_ui._management_window, main_ui._elevator_window, main_ui._new_game_window, main_ui._settings_window, main_ui._exit_dialog, main_ui._facility_close_dialog]:
 		if is_instance_valid(preview_window):
@@ -271,7 +275,8 @@ func _capture() -> void:
 				"renderOnly": true,
 			},
 			"characterStateFixture": [
-				{"id": "preview-walking", "state": "Walking", "floor": 1, "xCell": 23.0, "presentation": "candidate walk cycle"},
+				{"id": "preview-walking-right", "state": "Walking", "floor": 1, "xCell": 21.0, "legTargetXCell": 23.0, "presentation": "candidate walk cycle, right-facing source"},
+				{"id": "preview-walking-left", "state": "Walking", "floor": 1, "xCell": 24.0, "legTargetXCell": 22.0, "presentation": "horizontally mirrored candidate walk cycle"},
 				{"id": "preview-at-work", "state": "AtWork", "floor": 1, "xCell": 25.5, "presentation": "fallback marker"},
 				{"id": "preview-using-unknown", "state": "Using", "floor": 1, "xCell": 28.0, "reviewAction": "", "presentation": "fallback marker because runtime action is unavailable"},
 				{"id": "preview-using-sit", "state": "Using", "floor": 1, "xCell": 30.5, "reviewAction": "sit", "presentation": "candidate sit loop from explicit review fixture only"},
@@ -284,6 +289,7 @@ func _capture() -> void:
 			"The component mode places candidate floor, stair, elevator, and render-only character fixtures in the actual game world; these do not represent accepted runtime assets or operational population." if components_preview else "This capture previews facility candidates only; structure and character candidate layers are not enabled.",
 			"Per-facility slot and drawn dimensions plus xScale and yScale are recorded for review.",
 			"This is not final runtime art, style approval, rights approval, LOD acceptance, or gameplay acceptance.",
+			"Walk direction flips are candidate-rendering conveniences derived from the current horizontal target or stair from/to floors; the source sheet is still right-facing only, and no dedicated left-facing artwork is implied.",
 			"Candidate art comes from mockups/ and remains outside the runtime asset registry.",
 		],
 	}

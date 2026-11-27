@@ -160,6 +160,7 @@ var _vc12_candidate_components_preview: bool = false
 var _vc12_legacy_floor_scale_preview: bool = false
 var _vc12_candidate_component_textures: Dictionary = {}
 var _vc12_candidate_character_frames: Array[Texture2D] = []
+var _vc12_candidate_character_frames_flipped: Array[Texture2D] = []
 var _vc12_candidate_idle_frames: Array[Texture2D] = []
 var _vc12_candidate_sit_frames: Array[Texture2D] = []
 
@@ -3079,6 +3080,21 @@ func _draw_world() -> void:
 			if _vc12_candidate_components_preview and not candidate_frames.is_empty():
 				var frame_index := posmod(floori(render_ms / frame_interval_ms), candidate_frames.size())
 				var character_texture: Texture2D = candidate_frames[frame_index]
+				if candidate_action == "walk":
+					var leg_index := int(person.get("legIndex", -1))
+					var legs: Array = person.get("legs", [])
+					if leg_index >= 0 and leg_index < legs.size():
+						var leg: Dictionary = legs[leg_index]
+						var person_floor := int(person.get("floor", 0))
+						var flip_walk := CharacterStateRenderer.candidate_walk_flips_horizontally(
+							person_state,
+							float(person.get("x", 0.0)),
+							float(leg.get("x", person.get("x", 0.0))),
+							int(leg.get("from", person_floor)),
+							int(leg.get("to", person_floor))
+						)
+						if flip_walk and _vc12_candidate_character_frames_flipped.size() == candidate_frames.size():
+							character_texture = _vc12_candidate_character_frames_flipped[frame_index]
 				var character_scale := 24.0 / 128.0
 				_world_view.draw_texture_rect(character_texture, Rect2(Vector2(px - 48.0 * character_scale, person_floor_line - 88.0 * character_scale), Vector2(96.0 * character_scale, 96.0 * character_scale)), false)
 			else:
@@ -3254,6 +3270,9 @@ func _load_vc12_candidate_component_textures() -> void:
 		for frame_index in 8:
 			var frame_image := character_image.get_region(Rect2i(frame_index * 96, 0, 96, 96))
 			_vc12_candidate_character_frames.append(ImageTexture.create_from_image(frame_image))
+			var flipped_frame_image := frame_image.duplicate()
+			flipped_frame_image.flip_x()
+			_vc12_candidate_character_frames_flipped.append(ImageTexture.create_from_image(flipped_frame_image))
 	else:
 		push_warning("VC12 character preview skipped: size=%s expected=768×96 error=%s" % [character_image.get_size(), character_error])
 	var idle_path := "res://mockups/art_candidates/vc12_method_a_v1/character_idle_loop_candidate_v2/idle_right_sheet_4f.png"
