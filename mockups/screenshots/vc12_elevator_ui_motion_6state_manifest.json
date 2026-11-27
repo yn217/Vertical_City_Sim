@@ -25,6 +25,12 @@
 		},
 		{
 			"carFloorIndex": 4.84375,
+			"carRectPx": [
+				373,
+				259,
+				70,
+				53
+			],
 			"doorOpenFraction": 0.0,
 			"doorsOpen": false,
 			"name": "mid_travel",

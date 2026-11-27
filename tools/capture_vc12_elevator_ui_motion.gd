@@ -99,10 +99,12 @@ func _capture() -> void:
 	if movement_image.is_empty():
 		return
 	var movement_record := _sample_record(sim, shaft, "mid_travel", int(sim.time_ms))
-	var visitor_marker_pixels := _count_visitor_marker_pixels(movement_image)
+	var car_pixel_rect := _car_pixel_rect(sim, shaft, int(sim.time_ms))
+	var visitor_marker_pixels := _count_visitor_marker_pixels(movement_image, car_pixel_rect)
 	movement_record["visibleVisitorMarkerPixels"] = visitor_marker_pixels
+	movement_record["carRectPx"] = [car_pixel_rect.position.x, car_pixel_rect.position.y, car_pixel_rect.size.x, car_pixel_rect.size.y]
 	if movement_record.passengerIds.is_empty() or visitor_marker_pixels <= 0:
-		_fail("Riding passenger is not visible inside the moving car (passengers=%s pink pixels=%d)" % [str(movement_record.passengerIds), visitor_marker_pixels])
+		_fail("Riding passenger is not visible inside the moving car rect %s (passengers=%s pink pixels=%d)" % [str(car_pixel_rect), str(movement_record.passengerIds), visitor_marker_pixels])
 		return
 	stage_samples.append(movement_record)
 	while str(shaft.state) != "Opening":
@@ -257,10 +259,28 @@ func _sample_record(sim, shaft: Dictionary, sample_name: String, render_time_ms:
 	}
 
 
-func _count_visitor_marker_pixels(image: Image) -> int:
+func _car_pixel_rect(sim, shaft: Dictionary, render_time_ms: int) -> Rect2i:
+	var area: Vector2 = main_ui._world_view.size
+	var center_x := area.x / 2.0
+	var world_x := center_x + (float(shaft.x) - 32.0) * 24.0
+	var car_index: float = sim.transport.car_position(shaft, float(render_time_ms))
+	var car_height := 30.0
+	var car_y: float = area.y - main_ui._world_ground_height() - car_index * main_ui._world_floor_step() - (car_height + main_ui._world_floor_thickness())
+	var world_rect := Rect2(Vector2(world_x + 4.0, car_y), Vector2(40.0, car_height))
+	var screen_position: Vector2 = world_rect.position * main_ui._camera_zoom + main_ui._camera_offset
+	var screen_size: Vector2 = world_rect.size * main_ui._camera_zoom
+	var rect := Rect2i(Vector2i(floori(screen_position.x), floori(screen_position.y)), Vector2i(ceili(screen_size.x), ceili(screen_size.y)))
+	return rect.intersection(Rect2i(Vector2i.ZERO, image_size()))
+
+
+func image_size() -> Vector2i:
+	return Vector2i(roundi(main_ui._world_view.size.x), roundi(main_ui._world_view.size.y))
+
+
+func _count_visitor_marker_pixels(image: Image, region: Rect2i) -> int:
 	var matches := 0
-	for y in range(image.get_height()):
-		for x in range(image.get_width()):
+	for y in range(region.position.y, region.end.y):
+		for x in range(region.position.x, region.end.x):
 			var pixel := image.get_pixel(x, y)
 			if pixel.r > 0.48 and pixel.r < 0.86 and pixel.g > 0.16 and pixel.g < 0.46 and pixel.b > 0.22 and pixel.b < 0.56 and pixel.r > pixel.g * 1.35:
 				matches += 1
