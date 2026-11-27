@@ -167,6 +167,8 @@ ChatGPT ImageGen built-inで透過のロビーカウンター/ソファ/観葉�
 
 2026-11-28追記（ART-03/VC-12 Anima出力ライセンス根拠）: Anima公式モデルカードとライセンス本文を確認した。カードはモデル/派生モデル（LoRAを含む）の非商用条件と、生成Outputsは商用利用可能であることを分け、対価を得るゲーム向け素材生成を許容例に挙げる。モデル重み/派生重みを有料ゲームへ組み込むことや、有料サービスとしてモデルを提供することは許容例外に含まれない。根拠は[Anima model card](https://huggingface.co/circlestone-labs/Anima)および[LICENSE.md](https://huggingface.co/circlestone-labs/Anima/blob/main/LICENSE.md)。この説明は候補manifestへ記録した。これはKoharu Rikkaの商用利用許諾を与えず、TOKYO6への個別確認とローカルKoharu LoRAの配布元/学習データ権利は未確認のまま。画像の画風・品質・runtime採用も別ゲートであり、候補のみ、VC-12未完了。
 
+2026-11-28追記（ART-03/VC-12 Koharu LoRAファイル同一性）: ローカルComfyUIの `models/loras/koharu-char-epoch100.safetensors` をハッシュ確認し、キャラクター候補manifestにある埋込workflow名 `Koharu-Koharu-epoch100.safetensors` のSHA-256 `d7b8ffe2fb9a19f0a98a566301041e5d81b095138ae744bb6655c5aa1139616d`・138,662,176 bytesと完全一致した。Safetensors headerのmetadataは `format=pt` のみ。ファイル名/ハッシュを完全一致検索した公開一次出典は見つからず、これは公開出典が存在しない証明ではない。学習元データの権利と当該LoRAのライセンスは未確認のまま。出力画像の商用利用を含む全権利は未受入で、候補manifestは `sourceAndTrainingRightsResolved=false` を保持する。
+
 2026-11-28追記（ART-03/VC-12 Anima LLLite pose control根拠）: 参照workflowで使ったローカル `anima-lllite-pose-1.safetensors` のサイズ23,310,040 bytesとSHA-256 `ddb543be5e74ce8ca79ae45807aa0c1328a4888e00706727c6fd7100dde7c864` を記録した。公式[Anima-LLLite model card](https://huggingface.co/kohya-ss/Anima-LLLite)は同リポジトリの重みがAnima本体と同じライセンスに従うと明記し、Animaの[ライセンス](https://huggingface.co/circlestone-labs/Anima/blob/main/LICENSE.md)はモデル重み/派生物を非商用利用に限定する一方、生成Outputの商用利用を許す。ローカルファイルのupstreamバイナリ同一性は照合していない。pose control重みはrepo/ゲームへ含めず、商用配布対象にもしていない。出力画像の権利根拠は小春六花の利用許諾、Koharu LoRAの出典・学習データ権利を解決しない。manifestに分離して記録し、キャラクター候補・画風・runtime採用およびVC-12は未承認のまま。
 
 2026-11-28追記（ART-01 電力室画風候補v4/v5）: ChatGPT ImageGenでv4を設備画像から再編集し、v5では既存施設候補の画風参照も加えた。各512×160px合成、`data/facilities/power.json`由来サイズ、入口アンカー(64,144)、床線y=144を確認した。v5をmain rendererの6階レビューfixtureへ一時差込み、v3との差分6,077画素が電力室領域(596,428)-(749,479)だけにあることと、他のfixture/配置/シミュレーション状態/registryが一致することをmanifest付きbuilderで確認。native比較ではv5にも tonal shading が残り、既存フラット候補との画風一致は未達。素材はレビュー候補のみ、施設manifestやruntime registryには追加していない。寸法/表示比較は画風・権利・入口の論理接続・正式採用の受入を意味せず、VC-12は未完了。
@@ -184,7 +186,7 @@ ChatGPT ImageGen built-inで透過のロビーカウンター/ソファ/観葉�
 |代表5施設の寸法/入口/床|候補幾何のみ確認|`tools/build_vc12_candidate_bundle.py` と `representative_facility_candidate_bundle.json` が5候補の定義寸法・入口・床アンカー・画像hashを照合。個別画像の画風/品質・権利・runtime登録は別途未受入。|
 |床/EV/人物と3×3|実Sim経路と候補描画を部分確認|ART-05の3×3実Sim接続は限定試験7/7 PASS。ゲームcaptureでは床/EV/階段/人物の候補配置を確認したが、人物候補は一部render-onlyであり、全素材の正式採用・遮蔽/倍率品質は未完了。|
 |正面フラット2D・生成方法|生成経路は記録、画風受入待ち|施設候補はChatGPT ImageGen/no facility LoRA。電力室v9はv7の設備表示高へ近づいたが、陰影/線幅が異なる。サイズ・画風・可読性の最終判断は所有者の目視受入が必要。|
-|人物のKoharu Rikkaと配布権利|未完了|Animaの出力ライセンス根拠は記録済み。TOKYO6への商用利用確認、ローカルKoharu LoRAの出典/学習データ権利は未確認。候補manifestの権利状態は未承認。|
+|人物のKoharu Rikkaと配布権利|未完了|Animaの出力ライセンス根拠と、workflow名に一致するローカルLoRA実ファイルのSHA-256同一性は記録済み。TOKYO6への商用利用確認、LoRAの公開出典/学習データ権利は未確認。候補manifestの権利状態は未承認。|
 |ローカル検証証拠|限定範囲のみ|候補生成/合成、寸法・hash・入口/床、同条件capture比較、関連する限定テストは記録済み。最新の電力室差替えはreview-only captureであり、全体テストや正式runtime受入ではない。|
 
 したがって、GitHub Issue #12のチェック項目はどれも完了扱いにしない。PR #31はレビュー用候補と証拠の提出であり、VC-12完了やruntimeアセット採用を示さない。

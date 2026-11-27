@@ -38,6 +38,15 @@
     "resolvedSource": "local Anima LoRA training output; kept outside this repository",
     "sha256": "d7b8ffe2fb9a19f0a98a566301041e5d81b095138ae744bb6655c5aa1139616d",
     "sizeBytes": 138662176,
+    "installedFileIdentityCheck": {
+      "observedRelativePath": "ComfyUI/models/loras/koharu-char-epoch100.safetensors",
+      "observedSizeBytes": 138662176,
+      "observedSha256": "d7b8ffe2fb9a19f0a98a566301041e5d81b095138ae744bb6655c5aa1139616d",
+      "exactByteIdentityWithWorkflowArtifact": true,
+      "verifiedOn": "2026-11-28",
+      "safetensorsMetadata": {"format": "pt"},
+      "sourceAndTrainingRightsResolved": false
+    },
     "safetensorsMetadata": {
       "format": "pt"
     },
