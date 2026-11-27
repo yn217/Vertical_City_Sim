@@ -5,6 +5,7 @@ const SCENE_PATH := "res://scenes/main.tscn"
 const CAPTURE_SIZE := Vector2i(1280, 720)
 
 var main_ui
+var game
 
 
 func _initialize() -> void:
@@ -12,7 +13,7 @@ func _initialize() -> void:
 
 
 func _capture() -> void:
-	var game = root.get_node_or_null("Game")
+	game = root.get_node_or_null("Game")
 	var packed := load(SCENE_PATH) as PackedScene
 	if game == null or packed == null:
 		_fail("Game autoload or main scene is unavailable")
@@ -63,10 +64,66 @@ func _capture() -> void:
 		_fail("Could not save floor-preview capture: %s" % output_path)
 		return
 	print("CAPTURE_OK size=%s floor=2 xStart=30 xEnd=34 cells=4 cost=%s output=%s" % [str(image.get_size()), str(main_ui._preview_result.get("cost", 0)), output_path])
+	if not _verify_drag_commits():
+		return
 	main_ui.queue_free()
 	game._replace_simulation(null)
 	await process_frame
 	quit(0)
+
+
+func _verify_drag_commits() -> bool:
+	main_ui._dragging_floor = false
+	main_ui._drag_start_cell = -1
+	main_ui._preview_cell = -1
+	main_ui._preview_result.clear()
+	var forward_cash := int(game.sim.cash)
+	var forward_revision := int(game.sim.revision)
+	_send_drag(30, 33)
+	var forward_cells_ok := true
+	for cell in range(30, 34):
+		forward_cells_ok = forward_cells_ok and game.sim.has_floor(2, cell)
+	forward_cells_ok = forward_cells_ok and not game.sim.has_floor(2, 34)
+	if not forward_cells_ok or forward_cash - int(game.sim.cash) != 400_000 or int(game.sim.revision) != forward_revision + 1:
+		_fail("Forward UI drag did not commit exactly four cells: cells=%s spent=%d revisionDelta=%d" % [str(forward_cells_ok), forward_cash - int(game.sim.cash), int(game.sim.revision) - forward_revision])
+		return false
+	var reverse_cash := int(game.sim.cash)
+	var reverse_revision := int(game.sim.revision)
+	_send_drag(39, 36)
+	var reverse_cells_ok := true
+	for cell in range(36, 40):
+		reverse_cells_ok = reverse_cells_ok and game.sim.has_floor(2, cell)
+	reverse_cells_ok = reverse_cells_ok and not game.sim.has_floor(2, 35) and not game.sim.has_floor(2, 40)
+	if not reverse_cells_ok or reverse_cash - int(game.sim.cash) != 400_000 or int(game.sim.revision) != reverse_revision + 1:
+		_fail("Reverse UI drag did not commit exactly four cells: cells=%s spent=%d revisionDelta=%d" % [str(reverse_cells_ok), reverse_cash - int(game.sim.cash), int(game.sim.revision) - reverse_revision])
+		return false
+	print("PASS UI-FLOOR-DRAG-COMMIT forward=[30,34) reverse=[36,40) cost=400000 each")
+	return true
+
+
+func _send_drag(first_cell: int, last_cell: int) -> void:
+	var start_position := _mouse_position_for_cell(first_cell)
+	var end_position := _mouse_position_for_cell(last_cell)
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = start_position
+	main_ui._on_world_input(press)
+	var motion := InputEventMouseMotion.new()
+	motion.position = end_position
+	motion.relative = end_position - start_position
+	main_ui._on_world_input(motion)
+	var release := InputEventMouseButton.new()
+	release.button_index = MOUSE_BUTTON_LEFT
+	release.pressed = false
+	release.position = end_position
+	main_ui._on_world_input(release)
+
+
+func _mouse_position_for_cell(cell: int) -> Vector2:
+	var center_x: float = main_ui._world_view.size.x / 2.0
+	var world_point := Vector2(center_x + float(cell - 32) * 24.0 + 12.0, main_ui._world_view.size.y / 2.0)
+	return world_point * main_ui._camera_zoom + main_ui._camera_offset
 
 
 func _fail(message: String) -> void:

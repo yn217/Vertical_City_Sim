@@ -29,8 +29,30 @@
 		"changedPixelCount": 0,
 		"identicalSha256": true
 	},
+	"uiInputVerification": {
+		"method": "Production main UI callback with synthetic left-press, mouse-motion, and left-release events",
+		"baselineAndCandidate": "Both passed",
+		"forwardDrag": {
+			"fromCell": 30,
+			"toCell": 33,
+			"committedRange": "[30,34)",
+			"committedCellCount": 4,
+			"costYen": 400000,
+			"revisionDelta": 1,
+			"result": "PASS"
+		},
+		"reverseDrag": {
+			"fromCell": 39,
+			"toCell": 36,
+			"committedRange": "[36,40)",
+			"committedCellCount": 4,
+			"costYen": 400000,
+			"revisionDelta": 1,
+			"result": "PASS"
+		}
+	},
 	"limitations": [
-		"This verifies the same 2F floor-preview UI at 1280x720 on the base and candidate revisions.",
-		"It does not cover other resolutions or the visual state after a command commits; command behavior is covered by targeted BLD/UI tests."
+		"The screenshot is captured before the two UI drag commands are committed.",
+		"The visual comparison covers the 1280x720 preview state only; other resolutions are not captured."
 	]
 }
