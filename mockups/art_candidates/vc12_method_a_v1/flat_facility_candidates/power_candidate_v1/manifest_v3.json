@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "purpose": "VC-12 power facility flat 2D candidate review only; not runtime art or approval",
+  "status": "candidate_review_only",
+  "facilityId": "power",
+  "generationTool": "ChatGPT ImageGen built-in",
+  "facilityLoRA": "none",
+  "candidateVersion": "v3",
+  "generationPrompt": "Edit the existing power equipment sprite while keeping its layout and transparent background. Flatten the rendering to match the simple 2D furniture art in the style reference. Replace every gradient or softly shaded area with one uniform solid fill per shape. Keep outlines a consistent flat dark brown. Remove all specular highlights, rim lighting, drop shadows, glow, soft shadows, and metallic sheen. The transformer should be a single medium cool gray fill with a few darker flat vertical slots. Cabinet fronts should be uniform warm cream. Cable tray should be uniform light gray with solid yellow inserts. Keep only crisp shape boundaries, no smooth color transitions. Preserve the front view, baseline, two cabinet groups, center transformer, overhead cable tray, and transparent background. Do not add, remove, or move major components.",
+  "generationOutputPath": "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/exec-2bae4a02-c4b9-4ec6-a35d-26398c587147.png",
+  "inputReferences": [
+    {
+      "path": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/flat_facility_candidates_contact_sheet.png",
+      "role": "visual style reference only: existing Flat 2D facility candidates",
+      "sha256": "263d025fb4f54b367fd3f36398e36b4b55480f58ba85a8300dd38c35bbc778a6"
+    },
+    {
+      "path": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_equipment_flat_candidate_v3_input.png",
+      "role": "image-edit input: preserve the power equipment layout while flattening the fills",
+      "sha256": "5b1a37877b6c1cb44acf572d5f4e508bb0f367468b6ddc6e28042dc4b373ee30"
+    }
+  ],
+  "sourceImage": {
+    "path": "power_equipment_flat_candidate_v3.png",
+    "sizePx": [
+      2172,
+      724
+    ],
+    "mode": "RGBA",
+    "sha256": "594c566418458d2bcd6687ead2816fcf5d8216d82709ebeb564b7e50f5fc5ee7",
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "visibleBoundsThreshold8Px": [
+      133,
+      57,
+      2039,
+      679
+    ]
+  },
+  "renderer": "fixed power-room wall, doorway, and floor shell plus uniformly scaled transparent equipment crop",
+  "runtimeDefinitionCrosscheck": {
+    "path": "data/facilities/power.json",
+    "previewSizePx": [
+      512,
+      160
+    ],
+    "runtimeDerivedSizePx": [
+      512,
+      160
+    ],
+    "previewEntranceAnchorPx": {
+      "x": 64,
+      "y": 144
+    },
+    "runtimeDerivedEntranceAnchorPx": {
+      "x": 64.0,
+      "y": 144.0
+    }
+  },
+  "geometryInspection": {
+    "sizePx": [
+      512,
+      160
+    ],
+    "runtimeDerivedSizePx": [
+      512,
+      160
+    ],
+    "entranceAnchorPx": [
+      64.0,
+      144
+    ],
+    "floorLineY": 144,
+    "entranceRegionOpaquePixels": 13824,
+    "floorRegionOpaquePixels": 8192,
+    "equipmentCropSourcePx": [
+      133,
+      57,
+      2039,
+      679
+    ],
+    "equipmentRenderedSizePx": [
+      408,
+      133
+    ],
+    "equipmentTargetBoxPx": [
+      96,
+      8,
+      504,
+      144
+    ]
+  },
+  "outputs": {
+    "power_flat_candidate_v3.png": {
+      "sizePx": [
+        512,
+        160
+      ],
+      "sha256": "4e4ffc86783bfcb72ca6eed4a54e2ba957c1fd80bc899c69e0cb03da74e0c5ab"
+    }
+  },
+  "rightsStatus": "not_approved_for_distribution",
+  "imageAcceptance": "pending_owner_visual_review",
+  "limitations": [
+    "This is a generated review candidate, not an approved asset or runtime registration.",
+    "The generated equipment uses visible tonal shading; strict style consistency with other facility candidates remains pending visual review.",
+    "Entrance and floor checks validate the composed image only; they do not establish gameplay connectivity or semantic furniture masks."
+  ]
+}

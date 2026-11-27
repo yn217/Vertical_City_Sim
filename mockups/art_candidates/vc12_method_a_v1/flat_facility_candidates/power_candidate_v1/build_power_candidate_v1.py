@@ -13,7 +13,11 @@ from PIL import Image, ImageDraw
 
 OUT = Path(__file__).resolve().parent
 PROJECT_ROOT = Path(__file__).resolve().parents[5]
-VERSION = "v2" if "--v2" in sys.argv else "v1"
+VERSION = next((arg.split("=", 1)[1] for arg in sys.argv[1:] if arg.startswith("--version=")), None)
+if VERSION is None:
+    VERSION = "v2" if "--v2" in sys.argv else ("v3" if "--v3" in sys.argv else "v1")
+if VERSION not in {"v1", "v2", "v3"}:
+    raise ValueError(f"unsupported candidate version: {VERSION}")
 SOURCE = OUT / f"power_equipment_flat_candidate_{VERSION}.png"
 OUTPUT = OUT / f"power_flat_candidate_{VERSION}.png"
 MANIFEST = OUT / ("manifest.json" if VERSION == "v1" else f"manifest_{VERSION}.json")
@@ -27,6 +31,10 @@ GENERATION_OUTPUTS = {
         "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/"
         "exec-7ed2ef21-8796-4f26-a994-76b4943cde02.png"
     ),
+    "v3": (
+        "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/"
+        "exec-2bae4a02-c4b9-4ec6-a35d-26398c587147.png"
+    ),
 }
 INPUT_REFERENCES = {
     "v1": [(
@@ -37,6 +45,10 @@ INPUT_REFERENCES = {
     "v2": [
         ("mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/flat_facility_candidates_contact_sheet.png", "visual style reference only: right-column Flat 2D candidate art"),
         ("mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_equipment_flat_candidate_v1.png", "equipment content reference: switchgear, transformer, and cable tray"),
+    ],
+    "v3": [
+        ("mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/flat_facility_candidates_contact_sheet.png", "visual style reference only: existing Flat 2D facility candidates"),
+        ("mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_equipment_flat_candidate_v3_input.png", "image-edit input: preserve the power equipment layout while flattening the fills"),
     ],
 }
 PROMPTS = {
@@ -56,6 +68,9 @@ PROMPTS = {
         "Primary request: create a clean, front-facing 2D equipment sheet with two compact switchgear cabinet groups and one compact transformer, with a short cable tray running above and visually attached to the equipment. Make the cabinet faces simple cream/light gray panels with a few teal control screens and small muted yellow safety accents. Use broad flat color areas, crisp consistent dark outlines, minimal cel shading only. Keep the equipment low and wide, readable when reduced to 408×126 pixels.\n"
         "Composition/framing: one horizontal lineup, shared bottom baseline, no perspective, generous transparent background, fully visible objects.\n"
         "Constraints: strict orthographic front elevation; no photographic or 3D rendering, gradients, metallic shine, bevels, texture, tiny dense controls, room shell, windows, floor slab, people, labels, text, logos, shadows, or watermark."
+    ),
+    "v3": (
+        "Edit the existing power equipment sprite while keeping its layout and transparent background. Flatten the rendering to match the simple 2D furniture art in the style reference. Replace every gradient or softly shaded area with one uniform solid fill per shape. Keep outlines a consistent flat dark brown. Remove all specular highlights, rim lighting, drop shadows, glow, soft shadows, and metallic sheen. The transformer should be a single medium cool gray fill with a few darker flat vertical slots. Cabinet fronts should be uniform warm cream. Cable tray should be uniform light gray with solid yellow inserts. Keep only crisp shape boundaries, no smooth color transitions. Preserve the front view, baseline, two cabinet groups, center transformer, overhead cable tray, and transparent background. Do not add, remove, or move major components."
     ),
 }
 
