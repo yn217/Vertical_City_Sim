@@ -92,3 +92,6 @@ seed 314159の実Simが生成したfloor1の`Walking` visitorへ、候補walk sh
 
 ### ART-07 通常ゲーム画面の昼夜比較（2026-11-27）
 通常ゲーム画面で同じ代表5施設配置を昼12:00/夜22:00に描画した[昼画像](screenshots/vc12_runtime_day_1280x720.png)と[夜画像](screenshots/vc12_runtime_night_1280x720.png)、[world比較](screenshots/vc12_runtime_day_night_world_compare.png)、[manifest](screenshots/vc12_runtime_day_night_manifest.json)を追加。初回captureが明らかにした30px/階の窓配置不具合を直し、同じSimulation構造/床線で暖色窓3,351pxが現れることを検査。プレースホルダーの時刻連動表示のみを確認し、候補/正式アート、night mask、画風/権利、夜間視認性は未受入。
+
+### ART-03/09 低倍率LOD歩行補間
+同一seed・同一actor状態・同一zoom0.25でSim step先頭/500ms経過時を撮影した[遠景step先頭](screenshots/vc12_lod_aggregated_1280x720.png)、[遠景半step](screenshots/vc12_lod_aggregated_half_step_1280x720.png)、[5倍拡大比較](screenshots/vc12_lod_walk_interpolation_detail_640x200.png)、[capture manifest](screenshots/vc12_lod_review_manifest.json)を追加。別binのvisitor markerは33.0から33.175セルへ進み、人物cropで隣接2画素の移動を確認した。これはrender-only walk legによるLOD表示検査で、正式アニメ品質/権利、全倍率、30,000人性能を示さない。

@@ -229,3 +229,8 @@ Character Animation仕様の`Riding→idle/car occlusion`に合わせ、review p
 固定1秒stepのSim位置は保持し、ゲーム時計のstep内`Game.interpolation_ms()`と正規歩行速度`WALK_CELLS_PER_SEC`からUI表示xだけを補間する。0.35セル/秒、0/500/1000msの右移動・左移動・目標超過を含む`art_03_walk_position_interpolation`と候補方向試験は5/5 PASS。これにより通常表示の点マーカーとcandidate spriteの双方が同じ表示位置を使い、停止時/非Walking状態ではxを変えない。Simulation、保存、乱数状態は変更しない。seed 314159の実Sim visitor 1がfloor1のwalk leg x=25→31にいる間、Game accumulatorを0/100/200/300msへ固定してGodot main rendererから10fpsの候補walkを採取。候補を描画対象外にした同時刻画像との差176 pixelsで人物領域を検出し、4 crop hashはすべて相異なる。`mockups/screenshots/vc12_character_walk_actual_sim_sequence_344x344.png` を目視、source/output SHAを照合。人物の動的座標補間は通常UIへ適用したが、キャラクター画像はレビュー候補のまま。サブstepの実時間プレイ計測、画風/権利、足アンカー全フレーム、低倍率LOD/VC-12受入は未完了。全体テストは実施していない。
 
 補足: 低倍率LODの人物集約前にも同じ歩行補間を適用し、個別/集約表示で時刻基準を統一。`test_art_09_renderer_lod`に半stepの集約位置検査を追加したが、この追加後はGodot実行ファイルが見つからず未実施。LOD実画面は未確認で、ART-03/VC-12受入には含めない。
+
+### 2026-11-27 ART-03/09 低倍率LODの半step描画確認
+公式Godot 4.7.2 stable portable版（取得zip SHA-256 `731980f9608d61333e5baf54a2ef17210acc7a538446c0cb9969f002aca1e953`）で、限定 `art_03_candidate_animation_state art_03_walk_position_interpolation art_09_renderer_lod` を実行し10/10 PASS。LOD試験は通常48 actor/48 batchから遠景8 batchへの集約、階段通過者の個別保持、半step歩行の集約位置を確認する。
+
+`tools/capture_vc12_lod_review.gd` を拡張し、Godot 4.7.2 Compatibility rendererのmain UIでzoom 0.25、同じSim/actor状態の0msと500msを撮影。render-onlyの歩行者を別binへ置き、集約位置33.0→33.175セル（正規速度0.35セル/秒）をmanifestで確認。元の1280×720画像の64×40px範囲では2画素が隣接位置へ移り、5倍nearest拡大比較 `mockups/screenshots/vc12_lod_walk_interpolation_detail_640x200.png` で差を目視した。actor辞書は撮影前後で一致。capture画像3枚とmanifestは同フォルダに保存。これはLOD表示と描画補間の技術確認で、正式キャラクター素材、30,000人性能、全ズーム、ART-03/09/VC-12受入を示さない。全体テストは実施していない。
