@@ -40,6 +40,12 @@ const POWER_V4_CANDIDATE_PATH := "res://mockups/art_candidates/vc12_method_a_v1/
 const OUTPUT_POWER_V5_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_power_v5_six_floor_1280x720.png"
 const MANIFEST_POWER_V5_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_power_v5_six_floor_1280x720_manifest.json"
 const POWER_V5_CANDIDATE_PATH := "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v5.png"
+const OUTPUT_POWER_V6_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_power_v6_six_floor_1280x720.png"
+const MANIFEST_POWER_V6_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_power_v6_six_floor_1280x720_manifest.json"
+const POWER_V6_CANDIDATE_PATH := "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v6.png"
+const OUTPUT_POWER_V7_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_power_v7_six_floor_1280x720.png"
+const MANIFEST_POWER_V7_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_power_v7_six_floor_1280x720_manifest.json"
+const POWER_V7_CANDIDATE_PATH := "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v7.png"
 const OUTPUT_S2_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_s2_1280x720.png"
 const MANIFEST_S2_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_s2_1280x720_manifest.json"
 const LOBBY_FLAT_V2_PATH := "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/lobby_flat_candidate_v2.png"
@@ -103,7 +109,9 @@ func _capture() -> void:
 	var power_v3_preview := command_line_args.has("--vc12-art-preview-power-v3")
 	var power_v4_preview := command_line_args.has("--vc12-art-preview-power-v4")
 	var power_v5_preview := command_line_args.has("--vc12-art-preview-power-v5")
-	if int(power_v3_preview) + int(power_v4_preview) + int(power_v5_preview) > 1:
+	var power_v6_preview := command_line_args.has("--vc12-art-preview-power-v6")
+	var power_v7_preview := command_line_args.has("--vc12-art-preview-power-v7")
+	if int(power_v3_preview) + int(power_v4_preview) + int(power_v5_preview) + int(power_v6_preview) + int(power_v7_preview) > 1:
 		_fail("Select only one power candidate version")
 		return
 	var grid_preview := command_line_args.has("--vc12-art-preview-3x3") or legacy_64px_grid_preview or lobby_v2_grid_preview
@@ -138,11 +146,11 @@ func _capture() -> void:
 	game.set_speed(0)
 	var simulation = game.sim
 	simulation.time_ms = 43_200_000
-	if power_v3_preview or power_v4_preview or power_v5_preview:
+	if power_v3_preview or power_v4_preview or power_v5_preview or power_v6_preview or power_v7_preview:
 		if not six_floor_preview or not main_ui._vc12_candidate_textures.has("power"):
 			_fail("Power candidate preview requires --vc12-art-preview-six-floor and the review-only power candidate texture")
 			return
-		var power_candidate_path := POWER_V5_CANDIDATE_PATH if power_v5_preview else (POWER_V4_CANDIDATE_PATH if power_v4_preview else POWER_V3_CANDIDATE_PATH)
+		var power_candidate_path := POWER_V7_CANDIDATE_PATH if power_v7_preview else (POWER_V6_CANDIDATE_PATH if power_v6_preview else (POWER_V5_CANDIDATE_PATH if power_v5_preview else (POWER_V4_CANDIDATE_PATH if power_v4_preview else POWER_V3_CANDIDATE_PATH)))
 		var power_candidate_image := Image.new()
 		var power_candidate_load_error := power_candidate_image.load(ProjectSettings.globalize_path(power_candidate_path))
 		if power_candidate_load_error != OK or power_candidate_image.get_size() != Vector2i(512, 160):
@@ -204,8 +212,8 @@ func _capture() -> void:
 			return
 		var definition: Dictionary = simulation.definitions[str(record.id)]
 		var source_path := LOBBY_FLAT_V2_PATH if lobby_v2_grid_preview and str(record.id) == "lobby" else str(record.path)
-		if (power_v3_preview or power_v4_preview or power_v5_preview) and str(record.id) == "power":
-			source_path = POWER_V5_CANDIDATE_PATH if power_v5_preview else (POWER_V4_CANDIDATE_PATH if power_v4_preview else POWER_V3_CANDIDATE_PATH)
+		if (power_v3_preview or power_v4_preview or power_v5_preview or power_v6_preview or power_v7_preview) and str(record.id) == "power":
+			source_path = POWER_V7_CANDIDATE_PATH if power_v7_preview else (POWER_V6_CANDIDATE_PATH if power_v6_preview else (POWER_V5_CANDIDATE_PATH if power_v5_preview else (POWER_V4_CANDIDATE_PATH if power_v4_preview else POWER_V3_CANDIDATE_PATH)))
 		var source_size := Vector2i(int(definition.widthCells) * 128, int(definition.heightFloors) * 160)
 		var slot_size := Vector2i(int(definition.widthCells) * 24, roundi(float(definition.heightFloors) * main_ui._world_floor_step() - main_ui._world_floor_thickness()))
 		var drawn_size := slot_size
@@ -345,6 +353,12 @@ func _capture() -> void:
 		elif power_v5_preview:
 			output_path = OUTPUT_POWER_V5_PATH
 			manifest_path = MANIFEST_POWER_V5_PATH
+		elif power_v6_preview:
+			output_path = OUTPUT_POWER_V6_PATH
+			manifest_path = MANIFEST_POWER_V6_PATH
+		elif power_v7_preview:
+			output_path = OUTPUT_POWER_V7_PATH
+			manifest_path = MANIFEST_POWER_V7_PATH
 	elif character_state_preview:
 		output_path = OUTPUT_CHARACTER_STATE_PATH
 		manifest_path = MANIFEST_CHARACTER_STATE_PATH
@@ -420,7 +434,17 @@ func _capture() -> void:
 	var power_candidate_scene_id := "not_applicable"
 	var power_candidate_image_path := ""
 	var power_candidate_manifest_path := ""
-	if power_v5_preview:
+	if power_v7_preview:
+		power_candidate_version = "v7"
+		power_candidate_scene_id = "VC12_six_floor_power_v7_review"
+		power_candidate_image_path = "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v7.png"
+		power_candidate_manifest_path = "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/manifest_v7.json"
+	elif power_v6_preview:
+		power_candidate_version = "v6"
+		power_candidate_scene_id = "VC12_six_floor_power_v6_review"
+		power_candidate_image_path = "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v6.png"
+		power_candidate_manifest_path = "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/manifest_v6.json"
+	elif power_v5_preview:
 		power_candidate_version = "v5"
 		power_candidate_scene_id = "VC12_six_floor_power_v5_review"
 		power_candidate_image_path = "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v5.png"

@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "purpose": "VC-12 power candidate comparison for owner review; no acceptance implied",
+  "status": "owner_review_pending",
+  "inputImages": [
+    {
+      "path": "power_flat_candidate_v1.png",
+      "sha256": "ec9076600059f35b022e5374ec0abd8fcc24f568f0ba117b38b7f586cb655b31",
+      "sizePx": [
+        512,
+        160
+      ],
+      "label": "v1: equipment"
+    },
+    {
+      "path": "power_flat_candidate_v2.png",
+      "sha256": "8679919b721f3ded870d9c0490d02fca4fd399edc3169dc70b189c1b49d7a5ed",
+      "sizePx": [
+        512,
+        160
+      ],
+      "label": "v2: flatter"
+    },
+    {
+      "path": "power_flat_candidate_v3.png",
+      "sha256": "4e4ffc86783bfcb72ca6eed4a54e2ba957c1fd80bc899c69e0cb03da74e0c5ab",
+      "sizePx": [
+        512,
+        160
+      ],
+      "label": "v3: edit"
+    },
+    {
+      "path": "power_flat_candidate_v4.png",
+      "sha256": "cd7d720d1bb5f44111d418efe7f88f7be96e1cf759358302b2e856e2ae692e9e",
+      "sizePx": [
+        512,
+        160
+      ],
+      "label": "v4: flat-shape edit"
+    },
+    {
+      "path": "power_flat_candidate_v5.png",
+      "sha256": "e36d07342233b43150559576cfcc9a8e40b735d597afdbc5fcfc1ce7c56da733",
+      "sizePx": [
+        512,
+        160
+      ],
+      "label": "v5: style-reference edit"
+    },
+    {
+      "path": "power_flat_candidate_v6.png",
+      "sha256": "945bfc9eebe500bd1ab1956e9fe0f706b20a3f59d90ace3509e6b1e5010462ac",
+      "sizePx": [
+        512,
+        160
+      ],
+      "label": "v6: generated with style guide"
+    },
+    {
+      "path": "power_flat_candidate_v7.png",
+      "sha256": "ce92f67e2ddb0d60cce9aace091c0ed5f421e1888bfbd318528685cabee82a7f",
+      "sizePx": [
+        512,
+        160
+      ],
+      "label": "v7: corrected cabinet count"
+    }
+  ],
+  "comparisonScale": "native candidate pixels, no resize",
+  "knownDeviations": {
+    "v6": "four visible cabinet sections on the right instead of the prompted three",
+    "v7": "corrects the right cabinet count but remains a generated candidate pending detailed review"
+  },
+  "output": {
+    "path": "power_flat_candidate_v1_to_v7_comparison.png",
+    "sizePx": [
+      3704,
+      216
+    ],
+    "sha256": "7e4629535878d4639762c0793a25ee8870e16064ef0926def1361be1776589ad"
+  },
+  "acceptance": "pending owner visual review and rights/distribution review"
+}

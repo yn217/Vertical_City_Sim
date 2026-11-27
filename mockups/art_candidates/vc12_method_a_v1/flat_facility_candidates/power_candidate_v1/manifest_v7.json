@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "purpose": "VC-12 power facility flat 2D candidate review only; not runtime art or approval",
+  "status": "candidate_review_only",
+  "facilityId": "power",
+  "generationTool": "ChatGPT ImageGen built-in",
+  "facilityLoRA": "none",
+  "candidateVersion": "v7",
+  "generationPrompt": "Edit only the right-hand cabinet group in the supplied image. It currently has four cabinet sections; make it exactly three cabinet sections, matching the three-section group on the left. Remove one divider/door section while keeping the right group centered in its current area and preserving its outer left and right edges. Keep the central transformer, orange insulators, bus bar, vertical supports, left cabinet group, shared baseline, transparent canvas, front elevation, palette, outlines, and all other details unchanged. Do not add any equipment, text, logo, background, shadows, or watermark. Maintain the current simple front-facing 2D style and image dimensions.",
+  "generationOutputPath": "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/exec-ce8f6c9f-1fbb-4cee-8f20-6b3e578856ec.png",
+  "inputReferences": [
+    {
+      "path": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_equipment_flat_candidate_v6.png",
+      "role": "image-edit input: correct the right cabinet count while preserving remaining details",
+      "sha256": "b1c6bfbecf0d3abf276b9d64b4aa2b931b2e0739fa8fd2bb87107ebe1bfc7974"
+    }
+  ],
+  "sourceImage": {
+    "path": "power_equipment_flat_candidate_v7.png",
+    "sizePx": [
+      2172,
+      724
+    ],
+    "mode": "RGBA",
+    "sha256": "016b52d21fef1a7cb5ee830c6c2cb66b57e6db627be4474da27ecc4a2a3a051e",
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "visibleBoundsThreshold8Px": [
+      70,
+      61,
+      2104,
+      679
+    ]
+  },
+  "renderer": "fixed power-room wall, doorway, and floor shell plus uniformly scaled transparent equipment crop",
+  "runtimeDefinitionCrosscheck": {
+    "path": "data/facilities/power.json",
+    "previewSizePx": [
+      512,
+      160
+    ],
+    "runtimeDerivedSizePx": [
+      512,
+      160
+    ],
+    "previewEntranceAnchorPx": {
+      "x": 64,
+      "y": 144
+    },
+    "runtimeDerivedEntranceAnchorPx": {
+      "x": 64.0,
+      "y": 144.0
+    }
+  },
+  "geometryInspection": {
+    "sizePx": [
+      512,
+      160
+    ],
+    "runtimeDerivedSizePx": [
+      512,
+      160
+    ],
+    "entranceAnchorPx": [
+      64.0,
+      144
+    ],
+    "floorLineY": 144,
+    "entranceRegionOpaquePixels": 13824,
+    "floorRegionOpaquePixels": 8192,
+    "equipmentCropSourcePx": [
+      70,
+      61,
+      2104,
+      679
+    ],
+    "equipmentRenderedSizePx": [
+      408,
+      124
+    ],
+    "equipmentTargetBoxPx": [
+      96,
+      8,
+      504,
+      144
+    ]
+  },
+  "knownVisualDeviations": [],
+  "outputs": {
+    "power_flat_candidate_v7.png": {
+      "sizePx": [
+        512,
+        160
+      ],
+      "sha256": "ce92f67e2ddb0d60cce9aace091c0ed5f421e1888bfbd318528685cabee82a7f"
+    }
+  },
+  "rightsStatus": "not_approved_for_distribution",
+  "imageAcceptance": "pending_owner_visual_review",
+  "limitations": [
+    "This is a generated review candidate, not an approved asset or runtime registration.",
+    "The generated equipment may retain visible tonal shading; strict style consistency with other facility candidates remains pending visual review.",
+    "Entrance and floor checks validate the composed image only; they do not establish gameplay connectivity or semantic furniture masks."
+  ]
+}

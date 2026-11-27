@@ -16,7 +16,7 @@ SCREENSHOTS = PROJECT_ROOT / "mockups" / "screenshots"
 V3_IMAGE = SCREENSHOTS / "vc12_main_view_candidate_art_power_v3_six_floor_1280x720.png"
 V3_MANIFEST = SCREENSHOTS / "vc12_main_view_candidate_art_power_v3_six_floor_1280x720_manifest.json"
 CANDIDATE_VERSION = next((arg.split("=", 1)[1] for arg in sys.argv[1:] if arg.startswith("--candidate-version=")), "v4")
-if CANDIDATE_VERSION not in {"v4", "v5"}:
+if CANDIDATE_VERSION not in {"v4", "v5", "v6", "v7"}:
     raise ValueError(f"unsupported comparison candidate: {CANDIDATE_VERSION}")
 CANDIDATE_IMAGE = SCREENSHOTS / f"vc12_main_view_candidate_art_power_{CANDIDATE_VERSION}_six_floor_1280x720.png"
 CANDIDATE_MANIFEST = SCREENSHOTS / f"vc12_main_view_candidate_art_power_{CANDIDATE_VERSION}_six_floor_1280x720_manifest.json"

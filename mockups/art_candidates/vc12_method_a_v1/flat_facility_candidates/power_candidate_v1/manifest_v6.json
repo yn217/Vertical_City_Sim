@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "purpose": "VC-12 power facility flat 2D candidate review only; not runtime art or approval",
+  "status": "candidate_review_only",
+  "facilityId": "power",
+  "generationTool": "ChatGPT ImageGen built-in",
+  "facilityLoRA": "none",
+  "candidateVersion": "v6",
+  "generationPrompt": "Generate a new, original, isolated 2D game-art sprite sheet for a power room, using the reference images only as guides. Image 1 is a contact sheet: use only the simple front-facing furniture illustrations in its right column as the exact style target. Image 2 is an equipment-layout guide only. Draw this scene as new art from scratch; do not trace or preserve Image 2's shading or rendering. Composition: a long horizontal electrical bus bar mounted across the upper part, three cream switchgear cabinets on the left, one central gray transformer with three orange insulators and short connecting leads, three cream switchgear cabinets on the right, and a single common baseline. Strict straight-on front elevation, no perspective, no room shell. Style must match the reference furniture: simple flat 2D shapes, neat medium-weight dark-brown outlines, mostly solid muted color fills, very few interior lines, no glossy or realistic appearance. Use uniform solid ivory on cabinets, solid cool gray on transformer, solid muted yellow on the bus bar, solid teal/yellow simple controls, and solid orange on insulators. A tiny amount of simple cel shading is acceptable only if it matches the furniture examples; avoid smooth gradients, metallic reflections, bevels, rim light, cast shadows, glow, surface texture, or 3D depth. Preserve clear gaps between cabinets and transformer. Transparent background, wide low silhouette, leave margin above equipment, equipment fits well within the horizontal area. No labels, text, logos, people, border, watermark, windows, wall, floor slab, extra categories of equipment.",
+  "generationOutputPath": "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/exec-69d4b0ba-9162-4734-a0ba-a1a88d0b0def.png",
+  "inputReferences": [
+    {
+      "path": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/flat_facility_candidates_contact_sheet.png",
+      "role": "style guide only: right-column flat facility candidates",
+      "sha256": "263d025fb4f54b367fd3f36398e36b4b55480f58ba85a8300dd38c35bbc778a6"
+    },
+    {
+      "path": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_equipment_flat_candidate_v1.png",
+      "role": "power equipment layout guide only",
+      "sha256": "a9773db8e5545d8a354227af77c4f8bc4d4f92664ad69c658a60842d2a692402"
+    }
+  ],
+  "sourceImage": {
+    "path": "power_equipment_flat_candidate_v6.png",
+    "sizePx": [
+      2172,
+      724
+    ],
+    "mode": "RGBA",
+    "sha256": "b1c6bfbecf0d3abf276b9d64b4aa2b931b2e0739fa8fd2bb87107ebe1bfc7974",
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "visibleBoundsThreshold8Px": [
+      69,
+      61,
+      2103,
+      681
+    ]
+  },
+  "renderer": "fixed power-room wall, doorway, and floor shell plus uniformly scaled transparent equipment crop",
+  "runtimeDefinitionCrosscheck": {
+    "path": "data/facilities/power.json",
+    "previewSizePx": [
+      512,
+      160
+    ],
+    "runtimeDerivedSizePx": [
+      512,
+      160
+    ],
+    "previewEntranceAnchorPx": {
+      "x": 64,
+      "y": 144
+    },
+    "runtimeDerivedEntranceAnchorPx": {
+      "x": 64.0,
+      "y": 144.0
+    }
+  },
+  "geometryInspection": {
+    "sizePx": [
+      512,
+      160
+    ],
+    "runtimeDerivedSizePx": [
+      512,
+      160
+    ],
+    "entranceAnchorPx": [
+      64.0,
+      144
+    ],
+    "floorLineY": 144,
+    "entranceRegionOpaquePixels": 13824,
+    "floorRegionOpaquePixels": 8192,
+    "equipmentCropSourcePx": [
+      69,
+      61,
+      2103,
+      681
+    ],
+    "equipmentRenderedSizePx": [
+      408,
+      124
+    ],
+    "equipmentTargetBoxPx": [
+      96,
+      8,
+      504,
+      144
+    ]
+  },
+  "knownVisualDeviations": [
+    "The generated image visibly shows four cabinet sections on the right side, although the prompt requested three."
+  ],
+  "outputs": {
+    "power_flat_candidate_v6.png": {
+      "sizePx": [
+        512,
+        160
+      ],
+      "sha256": "945bfc9eebe500bd1ab1956e9fe0f706b20a3f59d90ace3509e6b1e5010462ac"
+    }
+  },
+  "rightsStatus": "not_approved_for_distribution",
+  "imageAcceptance": "pending_owner_visual_review",
+  "limitations": [
+    "This is a generated review candidate, not an approved asset or runtime registration.",
+    "The generated equipment may retain visible tonal shading; strict style consistency with other facility candidates remains pending visual review.",
+    "Entrance and floor checks validate the composed image only; they do not establish gameplay connectivity or semantic furniture masks."
+  ]
+}

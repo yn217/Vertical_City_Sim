@@ -15,8 +15,8 @@ OUT = Path(__file__).resolve().parent
 PROJECT_ROOT = Path(__file__).resolve().parents[5]
 VERSION = next((arg.split("=", 1)[1] for arg in sys.argv[1:] if arg.startswith("--version=")), None)
 if VERSION is None:
-    VERSION = "v5" if "--v5" in sys.argv else ("v4" if "--v4" in sys.argv else ("v3" if "--v3" in sys.argv else ("v2" if "--v2" in sys.argv else "v1")))
-if VERSION not in {"v1", "v2", "v3", "v4", "v5"}:
+    VERSION = "v7" if "--v7" in sys.argv else ("v6" if "--v6" in sys.argv else ("v5" if "--v5" in sys.argv else ("v4" if "--v4" in sys.argv else ("v3" if "--v3" in sys.argv else ("v2" if "--v2" in sys.argv else "v1")))))
+if VERSION not in {"v1", "v2", "v3", "v4", "v5", "v6", "v7"}:
     raise ValueError(f"unsupported candidate version: {VERSION}")
 SOURCE = OUT / f"power_equipment_flat_candidate_{VERSION}.png"
 OUTPUT = OUT / f"power_flat_candidate_{VERSION}.png"
@@ -43,6 +43,14 @@ GENERATION_OUTPUTS = {
         "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/"
         "exec-a8266ab6-aa44-44f7-a775-cd9a07a3340e.png"
     ),
+    "v6": (
+        "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/"
+        "exec-69d4b0ba-9162-4734-a0ba-a1a88d0b0def.png"
+    ),
+    "v7": (
+        "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/"
+        "exec-ce8f6c9f-1fbb-4cee-8f20-6b3e578856ec.png"
+    ),
 }
 INPUT_REFERENCES = {
     "v1": [(
@@ -64,6 +72,13 @@ INPUT_REFERENCES = {
     "v5": [
         ("mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/flat_facility_candidates_contact_sheet.png", "visual style reference only: use the right-column flat facility art"),
         ("mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_equipment_flat_candidate_v4.png", "image-edit content reference: preserve the exact power equipment layout"),
+    ],
+    "v6": [
+        ("mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/flat_facility_candidates_contact_sheet.png", "style guide only: right-column flat facility candidates"),
+        ("mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_equipment_flat_candidate_v1.png", "power equipment layout guide only"),
+    ],
+    "v7": [
+        ("mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_equipment_flat_candidate_v6.png", "image-edit input: correct the right cabinet count while preserving remaining details"),
     ],
 }
 PROMPTS = {
@@ -92,6 +107,12 @@ PROMPTS = {
     ),
     "v5": (
         "Create a new image edit for a 2D game facility sprite. Reference image 1 is a contact sheet of flat facility candidates: use only the illustrations in its right column as a style guide. Match their flat muted fills, simple hand-drawn 2D outlines, minimal shading, low detail, and small-sprite readability. Do not copy their room backgrounds, furniture, labels, windows, or layouts. Reference image 2 is the power-equipment content and composition to redraw. Preserve its wide transparent canvas and exact front-facing arrangement: long yellow overhead busbar and supports, three cream electrical cabinets on the left, central gray transformer with three orange insulators and downward leads, three cream electrical cabinets on the right, and a thin dark shared baseline. Use one uniform warm-ivory solid fill per cabinet body; one uniform cool-gray transformer fill with a few flat dark slots; one solid muted yellow busbar; solid orange insulators. Use crisp flat dark-brown outlines and solid color planes. No gradients, tonal transitions, highlights, rim light, cast shadows, metallic reflections, glossy surfaces, bevels, or texture. No perspective, extra equipment, text, logos, background, floor shell, people, or watermark. Keep the equipment legible at 512x160 pixels. This is a review candidate, not a final accepted game asset."
+    ),
+    "v6": (
+        "Generate a new, original, isolated 2D game-art sprite sheet for a power room, using the reference images only as guides. Image 1 is a contact sheet: use only the simple front-facing furniture illustrations in its right column as the exact style target. Image 2 is an equipment-layout guide only. Draw this scene as new art from scratch; do not trace or preserve Image 2's shading or rendering. Composition: a long horizontal electrical bus bar mounted across the upper part, three cream switchgear cabinets on the left, one central gray transformer with three orange insulators and short connecting leads, three cream switchgear cabinets on the right, and a single common baseline. Strict straight-on front elevation, no perspective, no room shell. Style must match the reference furniture: simple flat 2D shapes, neat medium-weight dark-brown outlines, mostly solid muted color fills, very few interior lines, no glossy or realistic appearance. Use uniform solid ivory on cabinets, solid cool gray on transformer, solid muted yellow on the bus bar, solid teal/yellow simple controls, and solid orange on insulators. A tiny amount of simple cel shading is acceptable only if it matches the furniture examples; avoid smooth gradients, metallic reflections, bevels, rim light, cast shadows, glow, surface texture, or 3D depth. Preserve clear gaps between cabinets and transformer. Transparent background, wide low silhouette, leave margin above equipment, equipment fits well within the horizontal area. No labels, text, logos, people, border, watermark, windows, wall, floor slab, extra categories of equipment."
+    ),
+    "v7": (
+        "Edit only the right-hand cabinet group in the supplied image. It currently has four cabinet sections; make it exactly three cabinet sections, matching the three-section group on the left. Remove one divider/door section while keeping the right group centered in its current area and preserving its outer left and right edges. Keep the central transformer, orange insulators, bus bar, vertical supports, left cabinet group, shared baseline, transparent canvas, front elevation, palette, outlines, and all other details unchanged. Do not add any equipment, text, logo, background, shadows, or watermark. Maintain the current simple front-facing 2D style and image dimensions."
     ),
 }
 
@@ -205,6 +226,9 @@ def main() -> None:
             "runtimeDerivedEntranceAnchorPx": {"x": 64.0, "y": 144.0},
         },
         "geometryInspection": geometry,
+        "knownVisualDeviations": [
+            "The generated image visibly shows four cabinet sections on the right side, although the prompt requested three."
+        ] if VERSION == "v6" else [],
         "outputs": {OUTPUT.name: {"sizePx": list(TARGET_SIZE), "sha256": sha256(OUTPUT)}},
         "rightsStatus": "not_approved_for_distribution",
         "imageAcceptance": "pending_owner_visual_review",
