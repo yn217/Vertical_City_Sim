@@ -5,8 +5,8 @@
   "alpha": true,
   "license": "Prototype use only. Koharu Rikka commercial permission and Koharu LoRA terms remain unresolved; see rightsReview.",
   "rightsReview": {
-    "status": "prototype_only_pending_character_and_lora_clearance",
-    "reviewedOn": "2026-11-26",
+    "status": "prototype_only_guideline_verified_distribution_and_lora_terms_unresolved",
+    "reviewedOn": "2026-11-27",
     "baseModel": {
       "name": "Anima Base v1.0",
       "license": "CircleStone Labs Non-Commercial License v1.0 applies to the model; the official model card says generated outputs may be used commercially. Do not redistribute or embed model weights.",
@@ -14,9 +14,13 @@
     },
     "character": {
       "name": "Koharu Rikka / 小春六花",
-      "license": "TOKYO6 permits non-commercial individual or doujin derivative works. Corporate or other commercial use requires prior permission.",
+      "license": "TOKYO6's character guideline permits individuals or doujin circles to publish and distribute derivative works for non-commercial activity without prior application. Corporate or other commercial/profit use requires separate prior permission.",
       "source": "https://tokyo6.tokyo/guidelines/",
       "guidelineRevision": "2026-10-20",
+      "guidelineCheckedOn": "2026-11-27",
+      "noncommercialIndividualOrDoujinUse": "permitted_without_prior_application",
+      "commercialOrCorporateUse": "requires_separate_prior_permission",
+      "projectDistributionClassification": "unresolved",
       "commercialPermission": "not_obtained"
     },
     "characterLora": {
@@ -43,7 +47,7 @@
         "originalSourceReference": "https://civitai.com/models/153564/koharu-rikka-lora"
       }
     },
-    "distribution": "Do not treat as cleared for commercial release. Recheck character and LoRA terms before public asset redistribution or commercial use."
+    "distribution": "The official character guideline permits non-commercial individual/doujin derivative publication and distribution without prior application; commercial/corporate use requires separate prior permission. This project's distribution classification is unresolved and commercial permission has not been obtained. The exact Koharu LoRA terms are also unresolved. reaction_b.png is currently referenced by the prototype UI; this review does not establish release clearance. Resolve the applicable character permission and exact LoRA terms before treating these files as cleared for public or commercial distribution."
   },
   "source": "Generated locally with ComfyUI (tools/generate_koharu_assets.py). Character settings follow the reference image metadata; outfit changed to a city-operations uniform.",
   "referenceImage": "F:/Stable Diffusion/ComfyUI-Windows/ComfyUI_windows_portable/ComfyUI/output/town_game_specs/char_student_reaction_b_v002_00001_.png",
