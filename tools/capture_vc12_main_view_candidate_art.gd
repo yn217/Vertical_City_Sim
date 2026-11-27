@@ -149,6 +149,7 @@ func _capture() -> void:
 			{"id": "preview-walking", "state": "Walking", "x": 24.5, "label": "Walking / candidate walk cycle"},
 			{"id": "preview-at-work", "state": "AtWork", "x": 26.5, "label": "AtWork / stationary marker"},
 			{"id": "preview-using", "state": "Using", "x": 28.5, "label": "Using / stationary marker"},
+			{"id": "preview-waiting", "state": "Waiting", "x": 31.5, "label": "Waiting / candidate idle cycle"},
 		]:
 			simulation.persons[str(actor.id)] = {"state": str(actor.state), "floor": 1, "x": float(actor.x), "kind": "visitor"}
 	for preview_window in [main_ui._management_window, main_ui._elevator_window, main_ui._new_game_window, main_ui._settings_window, main_ui._exit_dialog, main_ui._facility_close_dialog]:
@@ -171,8 +172,8 @@ func _capture() -> void:
 	if main_ui._vc12_candidate_textures.size() != expected_texture_count:
 		_fail("Expected %d candidate textures, loaded %d" % [expected_texture_count, main_ui._vc12_candidate_textures.size()])
 		return
-	if components_preview and (main_ui._vc12_candidate_component_textures.size() != 6 or main_ui._vc12_candidate_character_frames.size() != 8):
-		_fail("Expected six structure textures and eight character frames; loaded %d and %d" % [main_ui._vc12_candidate_component_textures.size(), main_ui._vc12_candidate_character_frames.size()])
+	if components_preview and (main_ui._vc12_candidate_component_textures.size() != 6 or main_ui._vc12_candidate_character_frames.size() != 8 or main_ui._vc12_candidate_idle_frames.size() != 4):
+		_fail("Expected six structure textures, eight walk frames and four idle frames; loaded %d, %d and %d" % [main_ui._vc12_candidate_component_textures.size(), main_ui._vc12_candidate_character_frames.size(), main_ui._vc12_candidate_idle_frames.size()])
 		return
 	if not preview_requested:
 		print("Confirmed default main view loads no VC12 candidate textures; floor mapping is %.0f/%.0f px (step/band)." % [main_ui._world_floor_step(), main_ui._world_floor_thickness()])
@@ -246,17 +247,28 @@ func _capture() -> void:
 			"floorCells": ["20..39 on 1F, 2F, and 3F" if grid_preview else "20..39 on 1F and 2F"],
 			"elevator": {"xCell": 20, "floors": [1, 2, 3] if grid_preview else [1, 2], "sourceLayers": ["elevator_shaft_bg_256x160.png", "elevator_doors_closed_256x160.png", "elevator_doors_open_256x160.png", "elevator_car_64x104.png"]},
 			"stairs": {"placements": [{"xCell": 22, "lowerFloor": 1}, {"xCell": 23, "lowerFloor": 2}] if grid_preview else [{"xCell": 22, "lowerFloor": 1}], "source": "stairs_two_floor_128x320.png"},
-			"previewCharacter": {"xCell": 23.5, "floor": 1, "source": "character_walk_candidate_v7/walk_right_sheet_8f.png", "framesLoaded": 8, "fps": 10, "loop": true, "drawnSizePx": [18, 18], "footAnchorPx": [48, 88], "renderOnly": true},
-		"characterStateFixture": [
-			{"id": "preview-walking", "state": "Walking", "presentation": "candidate walk cycle"},
-			{"id": "preview-at-work", "state": "AtWork", "presentation": "fallback marker"},
-			{"id": "preview-using", "state": "Using", "presentation": "fallback marker"},
-		] if character_state_preview else [],
+			"previewCharacter": {
+				"xCell": 24.5 if character_state_preview else 23.5,
+				"floor": 1,
+				"source": "character_walk_candidate_v7/walk_right_sheet_8f.png",
+				"framesLoaded": 8,
+				"fps": 10,
+				"loop": true,
+				"drawnSizePx": [18, 18],
+				"footAnchorPx": [48, 88],
+				"renderOnly": true,
+			},
+			"characterStateFixture": [
+				{"id": "preview-walking", "state": "Walking", "floor": 1, "xCell": 24.5, "presentation": "candidate walk cycle"},
+				{"id": "preview-at-work", "state": "AtWork", "floor": 1, "xCell": 26.5, "presentation": "fallback marker"},
+				{"id": "preview-using", "state": "Using", "floor": 1, "xCell": 28.5, "presentation": "fallback marker"},
+				{"id": "preview-waiting", "state": "Waiting", "floor": 1, "xCell": 31.5, "presentation": "candidate idle cycle"},
+			] if character_state_preview else [],
 		} if components_preview else {},
 		"limitations": [
 			"Uses the main game UI and world drawing callback with unapproved candidate textures loaded only for this review mode.",
 			"The approved default mapping uses a 30 px floor step and 3 px floor band, derived from 24 display px per 128 source px; the preview does not change simulation rules." if match_floor_scale else ("The preserve mode keeps source aspect ratio and anchors the image to the floor line; it leaves unused vertical space within each current floor slot." if preserve_aspect else "The fit mode stretches the candidate image to the current facility rectangle."),
-			"The component mode places candidate floor, stair, elevator, and one render-only character preview in the actual game world; these do not represent accepted runtime assets or world entities." if components_preview else "This capture previews facility candidates only; structure and character candidate layers are not enabled.",
+			"The component mode places candidate floor, stair, elevator, and render-only character fixtures in the actual game world; these do not represent accepted runtime assets or operational population." if components_preview else "This capture previews facility candidates only; structure and character candidate layers are not enabled.",
 			"Per-facility slot and drawn dimensions plus xScale and yScale are recorded for review.",
 			"This is not final runtime art, style approval, rights approval, LOD acceptance, or gameplay acceptance.",
 			"Candidate art comes from mockups/ and remains outside the runtime asset registry.",

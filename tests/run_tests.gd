@@ -382,8 +382,15 @@ func test_art_03_candidate_animation_state() -> void:
 		moving_ok = moving_ok and CharacterStateRenderer.uses_walk_cycle(state)
 	for state in stationary_states:
 		stationary_ok = stationary_ok and not CharacterStateRenderer.uses_walk_cycle(state)
-	check("ART-03-WALK-CYCLE-STATE", moving_ok, str(walking_states))
-	check("ART-03-STATIONARY-POSE-STATE", stationary_ok, str(stationary_states))
+	var waiting_idle := CharacterStateRenderer.candidate_animation_for_state("Waiting") == "idle"
+	var walking_action_ok := true
+	for state in walking_states:
+		walking_action_ok = walking_action_ok and CharacterStateRenderer.candidate_animation_for_state(state) == "walk"
+	var fallback_ok := true
+	for state in ["AtWork", "Home", "Using", "ShopQueue", "Riding", "Boarding", "Arrived"]:
+		fallback_ok = fallback_ok and CharacterStateRenderer.candidate_animation_for_state(state) == ""
+	check("ART-03-WALK-CYCLE-STATE", moving_ok and walking_action_ok, str(walking_states))
+	check("ART-03-WAITING-IDLE-STATE", stationary_ok and waiting_idle and fallback_ok, str(stationary_states))
 
 
 func test_vc02_clock() -> void:

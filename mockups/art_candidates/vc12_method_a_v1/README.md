@@ -99,3 +99,9 @@ OpenAIの2026-01-01発効Terms of Useは、法令の許す範囲で利用者がO
 `build_day_night_review.py` は昼候補を再生成せず、冷色ネイビーを重ねて明度を下げるv1 (`day_night_review.png`) と、窓セルを交互に暖色点灯するv2 (`day_night_review_v2_lit.png`) を作る。v2は窓枠と桟を保ち、固定座標のガラス面だけを差し替える。スクリプトは各出力PNGを再読込し、生成時の画像と画素単位で比較する。今回、v1/v2の各5施設で寸法が昼候補と一致し、保存後の画素差分はすべて0だった。manifestには施設ごとの寸法、差分画素数、変換方法、SHA-256を記録する。
 
 この検査は生成画像と保存ファイルの一致、およびクロップ・リサイズ・ワープを行わない変換手順を確認するもので、ゲーム内時刻による切替、照明表現の質、昼夜の視認性、画風・権利承認は確認しない。すべて非runtime候補。
+
+## 会社員の立ち待機ループ候補
+
+`generate_koharu_idle_loop_candidate.py` はComfyUI参照workflowのAnima BaseとKoharuキャラクターLoRAを使い、Anima LLLite pose guideで立ち待機4フレームを生成する。異seed/phase prompt版は `character_idle_loop_candidate_v1/`、同seed/同promptでpose guideだけを変える版は `character_idle_loop_candidate_v2/` に保存する。同seed版の再生成は `python -I mockups/art_candidates/vc12_method_a_v1/generate_koharu_idle_loop_candidate.py --same-seed --output mockups/art_candidates/vc12_method_a_v1/character_idle_loop_candidate_v2`。各フレームは96×96 RGBA、alpha bboxで中央x=48・足元y=88を照合し、4fps GIFと384×96シートを生成する。公式人物assetやruntime登録ではなくレビュー候補。
+
+Candidate UI preview `--vc12-art-preview-character-state` ではWaitingに同seed idle loop、Walking/Stairsにwalk候補を表示する。AtWork/Home/Using等は既知のaction/poseをruntime状態から決められないためマーカーのまま。通常renderer captureは `mockups/screenshots/vc12_character_state_candidate_1280x720.png` と同名manifest。Anima Baseを画像生成baseとして使い、Qwen Image生成checkpointは使わない。参照workflowにQwen3 text encoder loader設定が残る。Koharu LoRA exact licenseとTOKYO6の配布許可、キャラ候補の画風/ループ品質は未受入で、ゲームへの配布・正式採用はできない。

@@ -160,6 +160,7 @@ var _vc12_candidate_components_preview: bool = false
 var _vc12_legacy_floor_scale_preview: bool = false
 var _vc12_candidate_component_textures: Dictionary = {}
 var _vc12_candidate_character_frames: Array[Texture2D] = []
+var _vc12_candidate_idle_frames: Array[Texture2D] = []
 
 
 func _ready() -> void:
@@ -3062,9 +3063,17 @@ func _draw_world() -> void:
 			var person_floor_line := _render_person_floor_line(person)
 			var py := person_floor_line - 13.0
 			var person_state := str(person.get("state", ""))
-			if _vc12_candidate_components_preview and not _vc12_candidate_character_frames.is_empty() and CharacterStateRenderer.uses_walk_cycle(person_state):
-				var frame_index := posmod(floori(render_ms / 100.0), _vc12_candidate_character_frames.size())
-				var character_texture: Texture2D = _vc12_candidate_character_frames[frame_index]
+			var candidate_action := CharacterStateRenderer.candidate_animation_for_state(person_state)
+			var candidate_frames: Array[Texture2D] = []
+			var frame_interval_ms := 100.0
+			if candidate_action == "walk":
+				candidate_frames = _vc12_candidate_character_frames
+			elif candidate_action == "idle":
+				candidate_frames = _vc12_candidate_idle_frames
+				frame_interval_ms = 250.0
+			if _vc12_candidate_components_preview and not candidate_frames.is_empty():
+				var frame_index := posmod(floori(render_ms / frame_interval_ms), candidate_frames.size())
+				var character_texture: Texture2D = candidate_frames[frame_index]
 				var character_scale := 24.0 / 128.0
 				_world_view.draw_texture_rect(character_texture, Rect2(Vector2(px - 48.0 * character_scale, person_floor_line - 88.0 * character_scale), Vector2(96.0 * character_scale, 96.0 * character_scale)), false)
 			else:
@@ -3242,7 +3251,16 @@ func _load_vc12_candidate_component_textures() -> void:
 			_vc12_candidate_character_frames.append(ImageTexture.create_from_image(frame_image))
 	else:
 		push_warning("VC12 character preview skipped: size=%s expected=768×96 error=%s" % [character_image.get_size(), character_error])
-	print("VC12 structure preview loaded %d components and %d character frames; candidates are not runtime assets." % [_vc12_candidate_component_textures.size(), _vc12_candidate_character_frames.size()])
+	var idle_path := "res://mockups/art_candidates/vc12_method_a_v1/character_idle_loop_candidate_v2/idle_right_sheet_4f.png"
+	var idle_image := Image.new()
+	var idle_error := idle_image.load(ProjectSettings.globalize_path(idle_path))
+	if idle_error == OK and idle_image.get_size() == Vector2i(384, 96):
+		for frame_index in 4:
+			var frame_image := idle_image.get_region(Rect2i(frame_index * 96, 0, 96, 96))
+			_vc12_candidate_idle_frames.append(ImageTexture.create_from_image(frame_image))
+	else:
+		push_warning("VC12 idle candidate skipped: size=%s expected=384×96 error=%s" % [idle_image.get_size(), idle_error])
+	print("VC12 structure preview loaded %d components, %d walk frames, and %d idle frames; candidates are not runtime assets." % [_vc12_candidate_component_textures.size(), _vc12_candidate_character_frames.size(), _vc12_candidate_idle_frames.size()])
 
 
 func _refresh_simulation_delay_label() -> void:
