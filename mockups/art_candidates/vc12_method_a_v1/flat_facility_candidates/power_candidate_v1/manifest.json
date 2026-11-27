@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "purpose": "VC-12 power facility flat 2D candidate review only; not runtime art or approval",
+  "status": "candidate_review_only",
+  "facilityId": "power",
+  "generationTool": "ChatGPT ImageGen built-in",
+  "facilityLoRA": "none",
+  "generationPrompt": "Use case: stylized-concept\nAsset type: review-only transparent furniture sheet for a flat 2D management simulation game.\nInput image: Image 1 is the equipment subject and layout reference. Preserve the visible categories and shared baseline: two switchgear cabinets, one central transformer, and the overhead cable tray.\nPrimary request: redraw the equipment in a clearly front-facing, flat 2D illustration style. Simplify the forms into clean color planes with crisp consistent outlines and very few interior details; remove metallic photorealistic shading, 3D bevels, gradients, specular highlights, and texture. Make it read as a polished hand-drawn game sprite at small size.\nComposition/framing: keep the same horizontal lineup, no perspective, objects fully visible, transparent background.\nColor palette: restrained light warm-gray cabinet faces, medium-gray outlines, cool-gray transformer, small safety-yellow accents, dark simple control panels.\nConstraints: preserve the three equipment categories and overall lineup. Do not add room walls, background, floor slab, labels, text, logos, people, shadows, or watermark.",
+  "generationOutputPath": "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/exec-fdc369c4-0ebd-4e89-92da-23113a11431c.png",
+  "inputReference": {
+    "path": "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/exec-d26f01ed-3763-46a6-8c92-014e293fa4ed.png",
+    "role": "initial ChatGPT ImageGen equipment-sheet result, edited to a flatter 2D presentation",
+    "sha256": "8e83abf94d00ff43470b83c950d4dea1df88987234f92615fc6970781a8efef2"
+  },
+  "sourceImage": {
+    "path": "power_equipment_flat_candidate_v1.png",
+    "sizePx": [
+      2172,
+      724
+    ],
+    "mode": "RGBA",
+    "sha256": "a9773db8e5545d8a354227af77c4f8bc4d4f92664ad69c658a60842d2a692402",
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "visibleBoundsThreshold8Px": [
+      61,
+      42,
+      2112,
+      674
+    ]
+  },
+  "renderer": "fixed power-room wall, doorway, and floor shell plus uniformly scaled transparent equipment crop",
+  "runtimeDefinitionCrosscheck": {
+    "path": "data/facilities/power.json",
+    "previewSizePx": [
+      512,
+      160
+    ],
+    "runtimeDerivedSizePx": [
+      512,
+      160
+    ],
+    "previewEntranceAnchorPx": {
+      "x": 64,
+      "y": 144
+    },
+    "runtimeDerivedEntranceAnchorPx": {
+      "x": 64.0,
+      "y": 144.0
+    }
+  },
+  "geometryInspection": {
+    "sizePx": [
+      512,
+      160
+    ],
+    "runtimeDerivedSizePx": [
+      512,
+      160
+    ],
+    "entranceAnchorPx": [
+      64.0,
+      144
+    ],
+    "floorLineY": 144,
+    "entranceRegionOpaquePixels": 13824,
+    "floorRegionOpaquePixels": 8192,
+    "equipmentCropSourcePx": [
+      61,
+      42,
+      2112,
+      674
+    ],
+    "equipmentRenderedSizePx": [
+      408,
+      126
+    ],
+    "equipmentTargetBoxPx": [
+      96,
+      8,
+      504,
+      144
+    ]
+  },
+  "outputs": {
+    "power_flat_candidate_v1.png": {
+      "sizePx": [
+        512,
+        160
+      ],
+      "sha256": "ec9076600059f35b022e5374ec0abd8fcc24f568f0ba117b38b7f586cb655b31"
+    }
+  },
+  "rightsStatus": "not_approved_for_distribution",
+  "imageAcceptance": "pending_owner_visual_review",
+  "limitations": [
+    "This is a generated review candidate, not an approved asset or runtime registration.",
+    "The generated equipment uses visible tonal shading; strict style consistency with other facility candidates remains pending visual review.",
+    "Entrance and floor checks validate the composed image only; they do not establish gameplay connectivity or semantic furniture masks."
+  ]
+}

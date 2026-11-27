@@ -54,6 +54,7 @@ const GRID_FACILITIES := [
 const SIX_FLOOR_FACILITIES := [
 	{"id": "lobby", "floor": 1, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v1_method_a.png"},
 	{"id": "office", "floor": 2, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png"},
+	{"id": "power", "floor": 2, "x": 31, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v1.png"},
 	{"id": "apartment", "floor": 3, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/apartment_flat_candidate_v1.png"},
 	{"id": "convenience", "floor": 4, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/convenience_flat_candidate_v1.png"},
 	{"id": "cafe", "floor": 5, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/cafe_flat_candidate_v1.png"},
@@ -182,11 +183,6 @@ func _capture() -> void:
 			"xScale": float(drawn_size.x) / float(source_size.x),
 			"yScale": float(drawn_size.y) / float(source_size.y),
 		})
-	if six_floor_preview:
-		var power_result: Dictionary = simulation.submit("PlaceFacility", {"definitionId": "power", "floor": 2, "x": 31})
-		if not bool(power_result.get("success", false)):
-			_fail("Could not place the 2F power facility: %s" % str(power_result.get("reasonCode", "unknown")))
-			return
 	if character_state_preview:
 		simulation.persons.clear()
 		var walk_duration_ms := int(simulation.transport.stair_travel_sec() * 1_000.0)
@@ -274,7 +270,7 @@ func _capture() -> void:
 	var preview_top_margin_floors := 1.5 if six_floor_preview else 1.0
 	main_ui._fit_camera_to_rect(Rect2(Vector2(left_x, top_line - floor_step * preview_top_margin_floors), Vector2(span_cells * 24.0, floor_step * preview_height_floors)))
 	main_ui._world_view.queue_redraw()
-	var expected_texture_count := FACILITIES.size() if preview_requested else 0
+	var expected_texture_count := (FACILITIES.size() + (1 if six_floor_preview else 0)) if preview_requested else 0
 	if main_ui._vc12_candidate_textures.size() != expected_texture_count:
 		_fail("Expected %d candidate textures, loaded %d" % [expected_texture_count, main_ui._vc12_candidate_textures.size()])
 		return
@@ -406,13 +402,13 @@ func _capture() -> void:
 		"captureSha256": FileAccess.get_sha256(absolute_output),
 		"scene": SCENE_PATH,
 		"simulation": {"seed": 314159, "timeMs": simulation.time_ms, "speed": 0, "floorCount": simulation.floors.size(), "facilityCount": simulation.facilities.size(), "minFloor": simulation.min_floor, "maxFloor": simulation.max_floor},
-		"additionalRuntimeFacilityPlacements": [{"facilityId": "power", "floor": 2, "xCell": 31, "candidateTextureLoaded": false, "reason": "No ChatGPT ImageGen power-facility candidate is registered; placeholder shown to expose the v0.9 art gap."}] if six_floor_preview else [],
+		"facilityCandidateAssets": [{"facilityId": "power", "image": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v1.png", "manifest": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/manifest.json", "status": "candidate_review_only_not_approved"}] if six_floor_preview else [],
 		"placements": placements,
 		"componentFixture": {
 			"floorCells": ["24..39 on 1F..6F; starting 1F span remains intact" if six_floor_preview else ("20..39 on 1F, 2F, and 3F" if grid_preview else "20..39 on 1F and 2F")],
 			"elevator": {"xCell": 38 if six_floor_preview else 20, "floors": [1, 2, 3, 4, 5, 6] if six_floor_preview else ([1, 2, 3] if grid_preview else [1, 2]), "sourceLayers": ["elevator_shaft_bg_256x160.png", "elevator_doors_closed_256x160.png", "elevator_doors_open_256x160.png", "elevator_car_64x104.png"]},
 			"stairs": {"placements": ([{"xCell": 35, "lowerFloor": 1}, {"xCell": 36, "lowerFloor": 2}, {"xCell": 35, "lowerFloor": 3}, {"xCell": 36, "lowerFloor": 4}, {"xCell": 35, "lowerFloor": 5}] if six_floor_preview else ([{"xCell": 22, "lowerFloor": 1}, {"xCell": 23, "lowerFloor": 2}] if grid_preview else [{"xCell": 22, "lowerFloor": 1}])), "source": "stairs_two_floor_128x320.png"},
-			"missingCandidateFacilityPlaceholders": [{"facilityId": "power", "floor": 2, "reason": "No ChatGPT ImageGen candidate is registered for this facility; the existing placeholder is shown for the v0.9 scene gap review."}] if six_floor_preview else [],
+			"missingCandidateFacilityPlaceholders": [],
 			"previewCharacter": {
 				"xCell": 24.5 if character_state_preview else 23.5,
 				"floor": 1,

@@ -1,16 +1,7 @@
 {
-	"additionalRuntimeFacilityPlacements": [
-		{
-			"candidateTextureLoaded": false,
-			"facilityId": "power",
-			"floor": 2,
-			"reason": "No ChatGPT ImageGen power-facility candidate is registered; placeholder shown to expose the v0.9 art gap.",
-			"xCell": 31
-		}
-	],
 	"candidateCharacterAnimations": {},
 	"captureOutput": "res://mockups/screenshots/vc12_main_view_candidate_art_six_floor_1280x720.png",
-	"captureSha256": "82c475582aaa7a9df579b50c7009b8a0431d8d04426ac9fdc04bedd1349fc2ec",
+	"captureSha256": "7ee7d98d638c6dbbf0787e8cb656421844da48bd47fbd029892500365e8ed906",
 	"captureSizePx": [
 		1280,
 		720
@@ -40,13 +31,7 @@
 		"floorCells": [
 			"24..39 on 1F..6F; starting 1F span remains intact"
 		],
-		"missingCandidateFacilityPlaceholders": [
-			{
-				"facilityId": "power",
-				"floor": 2,
-				"reason": "No ChatGPT ImageGen candidate is registered for this facility; the existing placeholder is shown for the v0.9 scene gap review."
-			}
-		],
+		"missingCandidateFacilityPlaceholders": [],
 		"previewCharacter": {
 			"drawnSizePx": [
 				18,
@@ -91,6 +76,14 @@
 		}
 	},
 	"componentsPreview": true,
+	"facilityCandidateAssets": [
+		{
+			"facilityId": "power",
+			"image": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v1.png",
+			"manifest": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/manifest.json",
+			"status": "candidate_review_only_not_approved"
+		}
+	],
 	"floorMapping": {
 		"bandPx": 3.0,
 		"cameraZoom": 2.0,
@@ -159,6 +152,27 @@
 				160
 			],
 			"xCell": 24,
+			"xScale": 0.1875,
+			"yScale": 0.1875
+		},
+		{
+			"drawnSizePx": [
+				96,
+				30
+			],
+			"facilityId": "power",
+			"floor": 2,
+			"gameViewportSlotSizePx": [
+				96,
+				27
+			],
+			"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v1.png",
+			"sourceSha256": "ec9076600059f35b022e5374ec0abd8fcc24f568f0ba117b38b7f586cb655b31",
+			"sourceSizePx": [
+				512,
+				160
+			],
+			"xCell": 31,
 			"xScale": 0.1875,
 			"yScale": 0.1875
 		},

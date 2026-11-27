@@ -21,6 +21,7 @@ const VC12_CANDIDATE_ART_PATHS := {
 	"apartment": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/apartment_flat_candidate_v1.png",
 	"convenience": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/convenience_flat_candidate_v1.png",
 	"cafe": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/cafe_flat_candidate_v1.png",
+	"power": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v1.png",
 }
 const VC12_LOBBY_FLAT_V2_CANDIDATE_PATH := "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/lobby_flat_candidate_v2.png"
 const VC12_FOREGROUND_REVIEW_DIR := "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/foreground_occlusion_review"
@@ -159,6 +160,7 @@ var _vc12_candidate_preserve_aspect: bool = false
 var _vc12_candidate_match_floor_scale: bool = false
 var _vc12_candidate_components_preview: bool = false
 var _vc12_candidate_foreground_occlusion_preview: bool = false
+var _vc12_candidate_six_floor_preview: bool = false
 var _vc12_legacy_floor_scale_preview: bool = false
 var _vc12_candidate_component_textures: Dictionary = {}
 var _vc12_candidate_foreground_backgrounds: Dictionary = {}
@@ -178,6 +180,7 @@ func _ready() -> void:
 	var command_line_args := OS.get_cmdline_user_args()
 	_vc12_candidate_lobby_v2_preview = command_line_args.has("--vc12-art-preview-3x3-lobby-v2")
 	_vc12_candidate_foreground_occlusion_preview = command_line_args.has("--vc12-art-preview-foreground-occlusion")
+	_vc12_candidate_six_floor_preview = command_line_args.has("--vc12-art-preview-six-floor")
 	_vc12_legacy_floor_scale_preview = command_line_args.has("--vc12-art-preview-3x3-64px-baseline")
 	_vc12_candidate_components_preview = command_line_args.has("--vc12-art-preview-components") or command_line_args.has("--vc12-art-preview-walk-sequence") or command_line_args.has("--vc12-art-preview-walk-integration") or command_line_args.has("--vc12-art-preview-character-state") or command_line_args.has("--vc12-art-preview-sit-sequence") or command_line_args.has("--vc12-art-preview-rider-sequence") or command_line_args.has("--vc12-art-preview-rider-integration") or command_line_args.has("--vc12-art-preview-3x3") or command_line_args.has("--vc12-art-preview-six-floor") or _vc12_candidate_lobby_v2_preview or _vc12_candidate_foreground_occlusion_preview
 	_vc12_candidate_components_preview = _vc12_candidate_components_preview or _vc12_legacy_floor_scale_preview
@@ -3260,6 +3263,8 @@ func _draw_build_preview(center_x: float) -> void:
 
 func _load_vc12_candidate_textures() -> void:
 	for facility_id in VC12_CANDIDATE_ART_PATHS:
+		if facility_id == "power" and not _vc12_candidate_six_floor_preview:
+			continue
 		if not Game.sim.definitions.has(facility_id):
 			continue
 		var path := VC12_LOBBY_FLAT_V2_CANDIDATE_PATH if facility_id == "lobby" and _vc12_candidate_lobby_v2_preview else str(VC12_CANDIDATE_ART_PATHS[facility_id])
