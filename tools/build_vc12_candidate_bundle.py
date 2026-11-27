@@ -207,6 +207,20 @@ def main() -> int:
             placements = manifest.get("placements", [])
             if len(placements) != 9:
                 raise BundleError(f"main-view capture must contain nine facility placements; got {len(placements)}")
+            access_review = manifest.get("facilityAccessReview", {})
+            if not isinstance(access_review, dict):
+                raise BundleError("main-view capture is missing its facility access review")
+            access_records = access_review.get("facilities", [])
+            if (
+                access_review.get("status") != "static_fixture_routes_reachable"
+                or access_review.get("fixtureTransportLifecycleOverride") is not True
+                or access_review.get("persistentGameStateModified") is not False
+                or len(access_records) != len(placements)
+                or any(record.get("reachableFromBuildingEntrance") is not True for record in access_records)
+            ):
+                raise BundleError("main-view fixture must record a reachable entrance route for every facility placement")
+            if any(float(record.get("routeCostSeconds", -1)) < 0 for record in access_records):
+                raise BundleError("main-view fixture has an invalid facility route cost")
             facility_by_id = {facility["id"]: facility for facility in facilities}
             for placement in placements:
                 facility_id = str(placement.get("facilityId", ""))
@@ -226,6 +240,7 @@ def main() -> int:
                 "manifestSha256": sha256(capture_manifest),
                 "floorMappingPx": floor_mapping,
                 "facilityPlacementCount": len(placements),
+                "reachableFacilityEntranceCount": len(access_records),
                 "status": "review_capture_only_not_gameplay_acceptance",
             }
 
@@ -260,8 +275,8 @@ def main() -> int:
                 "runtimeRegistration": "prohibited_until_art_and_rights_acceptance",
             },
             "limitations": [
-                "This bundle verifies files, dimensions, metadata, runtime-derived entrance anchors, and hashes only.",
-                "The main-game capture is a static 3-floor/9-facility preview and does not verify construction completion, route reachability, collision, or operations.",
+                "This bundle verifies files, dimensions, metadata, runtime-derived entrance anchors, hashes, and static fixture route reachability.",
+                "The main-game capture is a static 3-floor/9-facility preview. Its disposable fixture temporarily activates transport connectors to verify that each defined entrance can route from the building entrance; it does not verify construction timing, collision, or operations.",
                 "Candidate textures remain under mockups/; no runtime facility asset or assetId is assigned by this tool.",
                 "The character candidates use a separate model/character rights review and are not covered by this facility bundle.",
             ],
@@ -273,7 +288,7 @@ def main() -> int:
 
     print(f"PASS VC-12 review bundle: {len(facilities)} facilities, exact runtime dimensions/anchors and source/output hashes")
     if main_view is not None:
-        print(f"PASS main-game capture: {main_view['sizePx'][0]}x{main_view['sizePx'][1]}, {main_view['facilityPlacementCount']} placements, {main_view['floorMappingPx']}")
+        print(f"PASS main-game capture: {main_view['sizePx'][0]}x{main_view['sizePx'][1]}, {main_view['facilityPlacementCount']} placements, {main_view['reachableFacilityEntranceCount']} reachable entrances, {main_view['floorMappingPx']}")
     print(f"Wrote {OUTPUT_PATH.relative_to(ROOT).as_posix()} (candidate only; rights and owner acceptance remain pending)")
     return 0
 

@@ -183,10 +183,10 @@ ChatGPT ImageGen built-inで透過のロビーカウンター/ソファ/観葉�
 
 |完了条件|状態|根拠と未完了点|
 |---|---|---|
-|代表5施設の寸法/入口/床|候補幾何のみ確認|`tools/build_vc12_candidate_bundle.py` と `representative_facility_candidate_bundle.json` が5候補の定義寸法・入口・床アンカー・画像hashを照合。個別画像の画風/品質・権利・runtime登録は別途未受入。|
+|代表5施設の寸法/入口/床|候補幾何と論理接続を限定確認|`tools/build_vc12_candidate_bundle.py` と `representative_facility_candidate_bundle.json` が5候補の定義寸法・入口・床アンカー・画像hashを照合。3階×3室captureでは9配置すべてについて、capture専用Simのtransport graphから定義入口への経路を確認し9/9到達。capture fixture内でtransport connectorを一時Operating扱いにしているため、工事時間/通常運営の受入ではない。個別画像の画風/品質・権利・runtime登録は別途未受入。|
 |床/EV/人物と3×3|実Sim経路と候補描画を部分確認|ART-05の3×3実Sim接続は限定試験7/7 PASS。ゲームcaptureでは床/EV/階段/人物の候補配置を確認したが、人物候補は一部render-onlyであり、全素材の正式採用・遮蔽/倍率品質は未完了。|
 |正面フラット2D・生成方法|生成経路は記録、画風受入待ち|施設候補はChatGPT ImageGen/no facility LoRA。電力室v9はv7の設備表示高へ近づいたが、陰影/線幅が異なる。サイズ・画風・可読性の最終判断は所有者の目視受入が必要。|
 |人物のKoharu Rikkaと配布権利|未完了|Animaの出力ライセンス根拠と、workflow名に一致するローカルLoRA実ファイルのSHA-256同一性は記録済み。TOKYO6への商用利用確認、LoRAの公開出典/学習データ権利は未確認。候補manifestの権利状態は未承認。|
-|ローカル検証証拠|限定範囲のみ|候補生成/合成、寸法・hash・入口/床、同条件capture比較、関連する限定テストは記録済み。最新の電力室差替えはreview-only captureであり、全体テストや正式runtime受入ではない。|
+|ローカル検証証拠|限定範囲のみ|候補生成/合成、寸法・hash・入口/床、同条件capture比較、9配置の静的入口経路、関連する限定テストは記録済み。最新の電力室差替えと入口到達captureはreview-onlyであり、全体テストや正式runtime受入ではない。|
 
 したがって、GitHub Issue #12のチェック項目はどれも完了扱いにしない。PR #31はレビュー用候補と証拠の提出であり、VC-12完了やruntimeアセット採用を示さない。

@@ -187,18 +187,25 @@
   },
   "mainGameReviewCapture": {
     "image": "mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/main_view_3x3_1280x720.png",
-    "sha256": "72dec61b5a7f5a7db71a1181a02c84cc1bb144399bb55e6ccb0a17849357ac4b",
+    "sha256": "bd8eb7123bb4c412d04464025bcc0d724e99f4727b2d8466b804075a6998f4ef",
     "sizePx": [
       1280,
       720
     ],
     "manifest": "mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/main_view_3x3_1280x720_manifest.json",
-    "manifestSha256": "ee78283a64bc5bd0d2a4d99da628dbd7287fb557b229c6e39991eb740d89b4db",
+    "manifestSha256": "171b4e37f03b60d4a953ddc3c378d8782915cd91e02b7f1ee8241359aa5f6543",
     "floorMappingPx": {
       "bandPx": 3.0,
-      "stepPx": 30.0
+      "cameraZoom": 1.51666666666667,
+      "screenStoreyPx": 45.5,
+      "stepPx": 30.0,
+      "worldViewportPx": [
+        772.0,
+        618.0
+      ]
     },
     "facilityPlacementCount": 9,
+    "reachableFacilityEntranceCount": 9,
     "status": "review_capture_only_not_gameplay_acceptance"
   },
   "acceptance": {
@@ -208,8 +215,8 @@
     "runtimeRegistration": "prohibited_until_art_and_rights_acceptance"
   },
   "limitations": [
-    "This bundle verifies files, dimensions, metadata, runtime-derived entrance anchors, and hashes only.",
-    "The main-game capture is a static 3-floor/9-facility preview and does not verify construction completion, route reachability, collision, or operations.",
+    "This bundle verifies files, dimensions, metadata, runtime-derived entrance anchors, hashes, and static fixture route reachability.",
+    "The main-game capture is a static 3-floor/9-facility preview. Its disposable fixture temporarily activates transport connectors to verify that each defined entrance can route from the building entrance; it does not verify construction timing, collision, or operations.",
     "Candidate textures remain under mockups/; no runtime facility asset or assetId is assigned by this tool.",
     "The character candidates use a separate model/character rights review and are not covered by this facility bundle."
   ]

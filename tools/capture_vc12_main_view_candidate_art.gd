@@ -240,6 +240,37 @@ func _capture() -> void:
 			"xScale": float(drawn_size.x) / float(source_size.x),
 			"yScale": float(drawn_size.y) / float(source_size.y),
 		})
+	var facility_access_reviews: Array[Dictionary] = []
+	if grid_preview:
+		# The screenshot is taken before construction completes. Activate only the
+		# fixture's transport connectors so this review can verify entrance routes;
+		# this does not advance or alter a normal game session.
+		for shaft in simulation.shafts.values():
+			shaft["lifecycle"] = "Operating"
+		for stair in simulation.stairs.values():
+			stair["lifecycle"] = "Operating"
+		simulation.transport.mark_dirty()
+		for facility in simulation.facilities.values():
+			var entrance_floor: int = simulation.building.facility_entrance_floor(facility)
+			var entrance_x: float = simulation.building.facility_entrance_x(facility)
+			var route: Dictionary = simulation.transport.find_route(
+				int(simulation.entrance.floor), float(simulation.entrance.x), entrance_floor, entrance_x
+			)
+			if not bool(route.get("ok", false)):
+				_fail("Candidate fixture facility %s has no route from the building entrance" % str(facility.get("definitionId", "unknown")))
+				return
+			var transport_leg_count := 0
+			for leg in route.get("legs", []):
+				if str(leg.get("type", "")) != "walk":
+					transport_leg_count += 1
+			facility_access_reviews.append({
+				"facilityId": str(facility.definitionId),
+				"floor": entrance_floor,
+				"entranceXCell": entrance_x,
+				"reachableFromBuildingEntrance": true,
+				"transportLegCount": transport_leg_count,
+				"routeCostSeconds": float(route.get("cost", -1.0)),
+			})
 	if character_state_preview:
 		simulation.persons.clear()
 		var walk_duration_ms := int(simulation.transport.stair_travel_sec() * 1_000.0)
@@ -391,10 +422,10 @@ func _capture() -> void:
 	if foreground_occlusion_preview:
 		output_path = OUTPUT_FOREGROUND_PATH
 		manifest_path = MANIFEST_FOREGROUND_PATH
-	elif match_floor_scale and not six_floor_preview:
+	elif match_floor_scale and not six_floor_preview and not lobby_v2_grid_preview:
 		output_path = OUTPUT_MATCH_PATH
 		manifest_path = MANIFEST_MATCH_PATH
-	elif preserve_aspect and not six_floor_preview:
+	elif preserve_aspect and not six_floor_preview and not lobby_v2_grid_preview:
 		output_path = OUTPUT_PRESERVE_PATH
 		manifest_path = MANIFEST_PRESERVE_PATH
 	var baseline_foreground_output_sha256 := ""
@@ -516,6 +547,12 @@ func _capture() -> void:
 			"sit": {"sheet": "mockups/art_candidates/vc12_method_a_v1/character_sit_loop_candidate_v2/sit_right_sheet_4f.png", "sha256": FileAccess.get_sha256(ProjectSettings.globalize_path("res://mockups/art_candidates/vc12_method_a_v1/character_sit_loop_candidate_v2/sit_right_sheet_4f.png")), "frames": 4, "fps": 4}
 		} if character_state_preview else {},
 		"gridPreview": grid_preview,
+		"facilityAccessReview": {
+			"status": "static_fixture_routes_reachable",
+			"fixtureTransportLifecycleOverride": grid_preview,
+			"persistentGameStateModified": false,
+			"facilities": facility_access_reviews,
+		} if grid_preview else {},
 		"sixFloorPreview": six_floor_preview,
 		"powerCandidateVersion": power_candidate_version,
 		"comparisonSceneId": "S2_v0.9" if s2_preview else power_candidate_scene_id,
@@ -523,7 +560,7 @@ func _capture() -> void:
 		"gridFloorScalePreview": "previous_runtime_64px_baseline" if legacy_64px_grid_preview else ("approved_runtime_30px" if grid_preview else "not_applicable"),
 		"gridFixtureNotes": [
 			"Upper stair placed at xCell 23 because the simulator rejects overlapping consecutive stair spans at the same x; visual stair design is not approved.",
-			"Captured immediately after placement while construction may be active; this preview does not verify route reachability or operational state.",
+			"Captured immediately after placement while facility construction may be active. Transport connectors are marked Operating only in this disposable review fixture to verify entrance reachability; this does not verify construction timing, operation, or gameplay acceptance.",
 		] if grid_preview else [],
 		"captureOutput": output_path,
 		"captureSha256": FileAccess.get_sha256(absolute_output),
