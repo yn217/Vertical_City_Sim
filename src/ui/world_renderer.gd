@@ -83,6 +83,8 @@ func render(main: Control, center_x: float, area: Vector2, daylight: float, nigh
 		var car_index: float = sim.transport.car_position(shaft, render_ms)
 		var car_line: float = area.y - main._world_ground_height() - car_index * storey
 		WorldPainter.paint_shaft(_canvas, shaft, shaft_x, line_of, car_line, night, shaft.get("passengers", []).size())
+	if _detail and night > 0.2:
+		_paint_light_spill(sim, rects, night)
 	_paint_people(sim, center_x, rects, night)
 	_paint_selection(sim, center_x, rects)
 	for facility_id in facility_ids:
@@ -221,34 +223,46 @@ func _paint_neighbours(sim, center_x: float, night: float) -> void:
 	if last < 0:
 		return
 	var storey := WorldPainter.STOREY
-	var body := Color("#a9bccd").lerp(Color("#1b2438"), night)
-	var glass := Color("#d9e7f2").lerp(Color("#232f47"), night)
-	var edge := Color("#8197ab").lerp(Color("#121a2b"), night)
-	var lit := Color(1.0, 0.82, 0.5, 0.85)
-	for side in [-1, 1]:
-		var cursor: int = (first - 2) if side < 0 else (last + 3)
-		for i in 5:
-			var h := WorldPainter._hash(cursor * 7 + i * 131 + 17)
-			var cells := 3 + h % 4
-			var floors := 3 + (h >> 4) % 9
-			var left_cell: int = (cursor - cells + 1) if side < 0 else cursor
-			var x := center_x + (float(left_cell) - 32.0) * 24.0
-			var w := float(cells) * 24.0
-			var top := ground - float(floors) * storey
-			cursor += (-(cells + 1 + (h >> 9) % 2)) if side < 0 else (cells + 1 + (h >> 9) % 2)
-			var rect := Rect2(Vector2(x, top), Vector2(w, ground - top))
-			if not rect.intersects(_view):
-				continue
-			_canvas.draw_rect(rect, Color(body, 0.9))
-			for f in floors:
-				var y := top + float(f) * storey + storey * 0.28
-				_canvas.draw_rect(Rect2(Vector2(x + 3.0, y), Vector2(w - 6.0, storey * 0.42)), Color(glass, 0.9))
-				if night > 0.25:
-					for c in cells:
-						if (WorldPainter._hash(h + f * 31 + c * 7) % 5) < 2:
-							_canvas.draw_rect(Rect2(Vector2(x + 4.0 + float(c) * 24.0, y + 1.0), Vector2(16.0, storey * 0.42 - 2.0)), Color(lit, lit.a * night))
-			_canvas.draw_rect(Rect2(Vector2(x - 1.0, top - 3.0), Vector2(w + 2.0, 3.0)), edge)
-			_canvas.draw_rect(rect, Color(edge, 0.8), false, 1.0)
+	# Two rows: a taller, hazier back row for depth, then the nearer row with window bands.
+	for layer in [1, 0]:
+		var haze: float = 0.35 if layer == 1 else 0.0
+		var body := Color("#a9bccd").lerp(Color("#1b2438"), night).lerp(Color("#c8d6e2").lerp(Color("#2a3552"), night), haze)
+		var glass := Color("#d9e7f2").lerp(Color("#232f47"), night).lerp(body, haze * 0.6)
+		var edge := Color("#8197ab").lerp(Color("#121a2b"), night).lerp(body, haze)
+		for side in [-1, 1]:
+			var cursor: int = ((first - 2) if side < 0 else (last + 3)) + int(side) * int(layer) * 2
+			for i in 5:
+				var h: int = WorldPainter._hash(cursor * 7 + i * 131 + 17 + int(layer) * 977)
+				var cells := 3 + h % 4
+				var floors: int = 3 + (h >> 4) % 9 + int(layer) * (4 + (h >> 7) % 6)
+				var left_cell: int = (cursor - cells + 1) if side < 0 else cursor
+				var x := center_x + (float(left_cell) - 32.0) * 24.0
+				var w := float(cells) * 24.0
+				var top := ground - float(floors) * storey
+				cursor += (-(cells + 1 + (h >> 9) % 2)) if side < 0 else (cells + 1 + (h >> 9) % 2)
+				var rect := Rect2(Vector2(x, top), Vector2(w, ground - top))
+				if not rect.intersects(_view):
+					continue
+				_canvas.draw_rect(rect, Color(body, 0.9 - haze * 0.25))
+				for f in floors:
+					var y := top + float(f) * storey + storey * 0.28
+					_canvas.draw_rect(Rect2(Vector2(x + 3.0, y), Vector2(w - 6.0, storey * 0.42)), Color(glass, 0.9 - haze * 0.3))
+					if night > 0.25:
+						for c in cells:
+							var roll := WorldPainter._hash(h + f * 31 + c * 7) % 10
+							if roll >= 6:
+								continue
+							# Mostly warm rooms, some cool office lighting; the back row is dimmer.
+							var lit := Color(1.0, 0.82, 0.5) if roll < 4 else Color(0.78, 0.88, 1.0)
+							var alpha := (0.85 - haze) * night
+							_canvas.draw_rect(Rect2(Vector2(x + 4.0 + float(c) * 24.0, y + 1.0), Vector2(16.0, storey * 0.42 - 2.0)), Color(lit, alpha))
+					elif (f + i) % 3 == 0:
+						_canvas.draw_rect(Rect2(Vector2(x + 3.0, y), Vector2(w - 6.0, storey * 0.1)), Color(1, 1, 1, 0.22 * (1.0 - haze)))
+				_canvas.draw_rect(Rect2(Vector2(x - 1.0, top - 3.0), Vector2(w + 2.0, 3.0)), edge)
+				_canvas.draw_rect(rect, Color(edge, 0.8 - haze * 0.4), false, 1.0)
+				if night > 0.3 and floors >= 9:
+					_canvas.draw_circle(Vector2(x + w * 0.5, top - 5.0), 1.6, Color(1.0, 0.25, 0.2, 0.9 * night))
+					_canvas.draw_circle(Vector2(x + w * 0.5, top - 5.0), 5.0, Color(1.0, 0.25, 0.2, 0.18 * night))
 
 
 ## Rooftop plant on the highest built storey: AC units, a water tank and an aviation light.
@@ -664,6 +678,25 @@ func _stopgap(id: String) -> Texture2D:
 
 ## Presentation only: lights are on while the facility is open now, someone is inside, or it has no hours
 ## (plant rooms). Reads sim state; never changes it.
+## Night only: warm light falling on the pavement in front of lit ground-floor rooms (presentation only).
+func _paint_light_spill(sim, rects: Dictionary, night: float) -> void:
+	var ground: float = _main._floor_base_line(1)
+	for facility_id in sim.facilities:
+		var facility: Dictionary = sim.facilities[facility_id]
+		if not rects.has(int(facility_id)):
+			continue
+		if int(facility.floor) != 1 or not str(facility.get("state", "")) in ["Operating", "BlockedAccess"]:
+			continue
+		if not _lights_on(facility, sim.definitions[str(facility.definitionId)]):
+			continue
+		var rect: Rect2 = rects[int(facility_id)]
+		if not rect.intersects(_view):
+			continue
+		for band in 4:
+			var depth := 1.5 + float(band) * 1.5
+			_canvas.draw_rect(Rect2(Vector2(rect.position.x - float(band) * 3.0, ground), Vector2(rect.size.x + float(band) * 6.0, depth)), Color(1.0, 0.8, 0.48, 0.16 * night / float(band + 1)))
+
+
 func _lights_on(facility: Dictionary, definition: Dictionary) -> bool:
 	if int(facility.get("present", 0)) > 0 or int(facility.get("inUse", 0)) > 0:
 		return true

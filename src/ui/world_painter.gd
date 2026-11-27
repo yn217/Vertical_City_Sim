@@ -92,11 +92,19 @@ static func paint_shell(c: CanvasItem, sim, center_x: float, line_of: Callable, 
 				if detail and not covered.has("%d:%d" % [int(floor_number), run_cell]):
 					# Corridor glass: reflection streak, skirting, ceiling light, mullion.
 					# Continuous window band (back-wall glazing) with a sky reflection, so an empty run reads as one open floor.
-					var sky := Color("#a9d3ee").lerp(Color("#22345a"), night)
+					var sky := Color("#a9d3ee").lerp(Color("#16223f"), night)
 					c.draw_rect(Rect2(Vector2(x, line - STOREY + 5.0 * K), Vector2(CELL, 18.0 * K)), sky)
 					c.draw_rect(Rect2(Vector2(x, line - STOREY + 5.0 * K), Vector2(CELL, 5.0 * K)), sky.lightened(0.18))
 					if (run_cell % 3) == 0:
 						c.draw_line(Vector2(x + 4.0, line - STOREY + 21.0 * K), Vector2(x + 12.0, line - STOREY + 7.0 * K), Color(1, 1, 1, 0.35 * (1.0 - night)), 1.5)
+					if night > 0.3:
+						# Dark glass picks up the distant city: a few small reflected lights.
+						var hh := _hash(run_cell * 53 + int(floor_number) * 197)
+						for dot in 2:
+							if ((hh >> (dot * 5)) % 3) == 0:
+								var dx := 3.0 + float((hh >> (dot * 3 + 2)) % 16)
+								var dy := 10.0 + float((hh >> (dot * 4 + 1)) % 10)
+								c.draw_rect(Rect2(Vector2(x + dx, line - STOREY + dy * K), Vector2(2.0, 1.5 * K)), Color(1.0, 0.84, 0.55, 0.45 * night))
 					c.draw_rect(Rect2(Vector2(x, line - STOREY + 23.0 * K), Vector2(CELL, 1.5 * K)), wall.darkened(0.2))
 					c.draw_rect(Rect2(Vector2(x, line - SLAB - 6.0 * K), Vector2(CELL, 6.0 * K)), Color("#857a6a").lerp(Color("#2e2a24"), night * 0.75))
 					c.draw_rect(Rect2(Vector2(x, line - SLAB - 3.0 * K), Vector2(CELL, 3.0 * K)), wall.darkened(0.25))
