@@ -3,6 +3,7 @@ extends Control
 const AgentLodRenderer = preload("res://src/ui/agent_lod_renderer.gd")
 const ElevatorPassengerRenderer = preload("res://src/ui/elevator_passenger_renderer.gd")
 const CharacterStateRenderer = preload("res://src/ui/character_state_renderer.gd")
+const FloorRange = preload("res://src/ui/floor_range.gd")
 
 const TUTORIAL_STEPS: Array[Dictionary] = [
 	{"id": "T01", "title": "2Fに連続16セルの床を作る", "help": "床ツールで2Fの空き位置をドラッグします。床を置くセルは支持条件を満たす必要があります。"},
@@ -130,6 +131,11 @@ var _selected_transport_instance_kind: String = ""
 var _selected_floor_cell: int = -1
 var _selected_floor_index: int = 1
 var _remove_dialog: ConfirmationDialog
+var _pending_remove_facility_id: int = 0
+var _pending_remove_floor: int = 0
+var _pending_remove_floor_cell: int = -1
+var _remove_confirmation_token: String = ""
+var _remove_confirmation_revision: int = -1
 var _load_dialog: ConfirmationDialog
 var _load_dialog_resume_speed: int = 0
 var _tutorial_window: Window
@@ -151,6 +157,7 @@ var _space_used_for_pan: bool = false
 var _active_tool: String = "select"
 var _dragging_floor: bool = false
 var _drag_start_cell: int = -1
+var _preview_floor_revision: int = -1
 var _preview_cell: int = -1
 var _preview_result: Dictionary = {}
 var _vc12_candidate_textures: Dictionary = {}
@@ -2417,9 +2424,11 @@ func _refresh_preview() -> void:
 	var floor_number := int(_floor_selector.value)
 	if _active_tool == "floor":
 		var first := _preview_cell if not _dragging_floor else _drag_start_cell
-		_preview_result = Game.sim.preview("BuildFloor", {"floor": floor_number, "xStart": first, "xEnd": _preview_cell})
+		var span := _floor_span_from_drag(first, _preview_cell)
+		_preview_floor_revision = Game.sim.revision
+		_preview_result = Game.sim.preview("BuildFloor", {"floor": floor_number, "xStart": span.x, "xEnd": span.y, "expectedRevision": _preview_floor_revision})
 		var cost := int(_preview_result.get("cost", 0))
-		_status_label.text = _format_localized("床範囲 %d～%dセル / ¥%s", [mini(first, _preview_cell), maxi(first, _preview_cell), _format_yen(cost)])
+		_status_label.text = _format_localized("床範囲 %d～%dセル / ¥%s", [span.x, span.y - 1, _format_yen(cost)])
 	elif _active_tool == "transport":
 		if _transport_ids.is_empty() or not Game.sim.definitions.has(_selected_transport_id):
 			_preview_result.clear()
@@ -2457,7 +2466,8 @@ func _build_sample_floor() -> void:
 
 
 func _build_floor_at(floor_number: int, first_cell: int, last_cell: int) -> void:
-	var result: Dictionary = Game.submit_command("BuildFloor", {"floor": floor_number, "xStart": first_cell, "xEnd": last_cell})
+	var span := _floor_span_from_drag(first_cell, last_cell)
+	var result: Dictionary = Game.submit_command("BuildFloor", {"floor": floor_number, "xStart": span.x, "xEnd": span.y})
 	if not result.success:
 		_status_label.text = _format_localized("床を建設できません: %s", [_reason_label(str(result.reasonCode))])
 	else:
@@ -2476,6 +2486,10 @@ func _build_office_on_floor(floor_number: int) -> void:
 	if result.get("warnings", []).has("WARN_ACCESS_MISSING"):
 		_status_label.text += " 接続が完成するまで入居しません。"
 	_refresh()
+
+
+func _floor_span_from_drag(first_cell: int, last_cell: int) -> Vector2i:
+	return FloorRange.from_drag(first_cell, last_cell)
 
 
 func _save_game() -> void:
@@ -2558,6 +2572,7 @@ func _on_world_input(event: InputEvent) -> void:
 	if mouse_event.button_index == MOUSE_BUTTON_RIGHT and mouse_event.pressed:
 		_dragging_floor = false
 		_drag_start_cell = -1
+		_preview_floor_revision = -1
 		_preview_cell = -1
 		_preview_result.clear()
 		_status_label.text = "未確定の建設プレビューを解除しました。"
@@ -2577,7 +2592,13 @@ func _on_world_input(event: InputEvent) -> void:
 		_preview_cell = _cell_at(mouse_event.position)
 		_refresh_preview()
 		if bool(_preview_result.get("ok", false)):
-			var result: Dictionary = Game.submit_command("BuildFloor", {"floor": int(_floor_selector.value), "xStart": _drag_start_cell, "xEnd": _preview_cell})
+			var span := _floor_span_from_drag(_drag_start_cell, _preview_cell)
+			var result: Dictionary = Game.submit_command("BuildFloor", {
+				"floor": int(_floor_selector.value),
+				"xStart": span.x,
+				"xEnd": span.y,
+				"expectedRevision": _preview_floor_revision,
+			})
 			if result.success:
 				_status_label.text = _format_localized("床を建設しました。支出: ¥%s", [_format_yen(int(result.costYen))])
 			else:
@@ -2586,6 +2607,7 @@ func _on_world_input(event: InputEvent) -> void:
 			_status_label.text = _format_localized("床を建設できません: %s", [_reason_label(str(_preview_result.get("reason", "")))])
 		_dragging_floor = false
 		_drag_start_cell = -1
+		_preview_floor_revision = -1
 		_preview_cell = -1
 		_preview_result.clear()
 		_refresh()
@@ -2697,13 +2719,28 @@ func _on_world_input(event: InputEvent) -> void:
 func _confirm_remove_selected() -> void:
 	if _selected_facility_id <= 0 and _selected_transport_instance_id <= 0 and _selected_floor_cell < 0:
 		return
+	_pending_remove_facility_id = 0
+	_pending_remove_floor = 0
+	_pending_remove_floor_cell = -1
+	_remove_confirmation_revision = -1
+	_remove_confirmation_token = ""
 	if _selected_facility_id > 0 and Game.sim.facilities.has(_selected_facility_id):
-		var facility: Dictionary = Game.sim.facilities[_selected_facility_id]
+		_pending_remove_facility_id = _selected_facility_id
+		_remove_confirmation_revision = Game.sim.revision
+		var removal_preview: Dictionary = Game.sim.preview("RemoveFacility", {
+			"facilityId": _pending_remove_facility_id,
+			"expectedRevision": _remove_confirmation_revision,
+		})
+		if not bool(removal_preview.get("ok", false)):
+			_status_label.text = _format_localized("撤去できません: %s", [_reason_label(str(removal_preview.get("reason", "")))])
+			_pending_remove_facility_id = 0
+			_remove_confirmation_revision = -1
+			_remove_confirmation_token = ""
+			return
+		_remove_confirmation_token = str(removal_preview.get("confirmationToken", ""))
+		var facility: Dictionary = Game.sim.facilities[_pending_remove_facility_id]
 		var definition: Dictionary = Game.sim.definitions[str(facility.definitionId)]
-		var contract_id := int(facility.get("contractId", 0))
-		var fee := 0
-		if contract_id != 0 and Game.sim.contracts.has(contract_id):
-			fee = int(Game.sim.contracts[contract_id].rent) * 2
+		var fee := int(removal_preview.get("terminationFee", 0))
 		_remove_dialog.dialog_text = _format_localized("%sを撤去します。", [str(definition.get("name", "施設"))])
 		_remove_dialog.dialog_text += "\n" + _facility_removal_impact(facility, definition)
 		if fee > 0:
@@ -2716,6 +2753,21 @@ func _confirm_remove_selected() -> void:
 		var change := {"excludeStair": _selected_transport_instance_id} if _selected_transport_instance_kind == "stairs" else {"excludeShaft": _selected_transport_instance_id}
 		_remove_dialog.dialog_text += "\n" + _transport_removal_impact(change, _selected_transport_instance_id)
 	else:
+		_remove_confirmation_revision = Game.sim.revision
+		_pending_remove_floor = _selected_floor_index
+		_pending_remove_floor_cell = _selected_floor_cell
+		var floor_removal_preview: Dictionary = Game.sim.preview("RemoveFloor", {
+			"floor": _pending_remove_floor,
+			"xStart": _pending_remove_floor_cell,
+			"xEnd": _pending_remove_floor_cell + 1,
+			"expectedRevision": _remove_confirmation_revision,
+		})
+		if not bool(floor_removal_preview.get("ok", false)):
+			_status_label.text = _format_localized("撤去できません: %s", [_reason_label(str(floor_removal_preview.get("reason", "")))])
+			_pending_remove_floor = 0
+			_pending_remove_floor_cell = -1
+			_remove_confirmation_revision = -1
+			return
 		_remove_dialog.dialog_text = _format_localized("%dFの床セル%dを撤去します。支持・交通接続に必要な床は撤去できません。", [_selected_floor_index, _selected_floor_cell])
 		var structure_id: int = Game.sim.building.structure_at(_selected_floor_index, _selected_floor_cell)
 		if structure_id > 0:
@@ -2814,12 +2866,28 @@ func _dependent_support_floors_for_cell(floor_number: int, cell: int) -> Array[S
 
 func _remove_selected() -> void:
 	var result: Dictionary
-	if _selected_facility_id > 0:
-		result = Game.submit_command("RemoveFacility", {"facilityId": _selected_facility_id, "confirmTermination": true})
+	if _pending_remove_facility_id > 0:
+		var payload := {
+			"facilityId": _pending_remove_facility_id,
+			"expectedRevision": _remove_confirmation_revision,
+		}
+		if not _remove_confirmation_token.is_empty():
+			payload["confirmationToken"] = _remove_confirmation_token
+		result = Game.submit_command("RemoveFacility", payload)
 	elif _selected_transport_instance_id > 0:
 		result = Game.submit_command("RemoveTransport", {"transportId": _selected_transport_instance_id})
 	else:
-		result = Game.submit_command("RemoveFloor", {"floor": _selected_floor_index, "xStart": _selected_floor_cell, "xEnd": _selected_floor_cell})
+		result = Game.submit_command("RemoveFloor", {
+			"floor": _pending_remove_floor,
+			"xStart": _pending_remove_floor_cell,
+			"xEnd": _pending_remove_floor_cell + 1,
+			"expectedRevision": _remove_confirmation_revision,
+		})
+	_pending_remove_facility_id = 0
+	_pending_remove_floor = 0
+	_pending_remove_floor_cell = -1
+	_remove_confirmation_revision = -1
+	_remove_confirmation_token = ""
 	if result.success:
 		_status_label.text = "撤去を開始しました。"
 		_selected_facility_id = 0
@@ -3756,6 +3824,7 @@ func _state_label(state: String) -> String:
 func _reason_label(reason_code: String) -> String:
 	var labels := {
 		"OUT_OF_BOUNDS": "建設可能な範囲外です", "NO_SUPPORT": "支持床がありません",
+		"INVALID_RANGE": "床範囲の始点と終点を確認してください",
 		"OCCUPIED": "別の構造物があります", "DEPENDENT_STRUCTURE": "他の構造物が参照しています",
 		"WOULD_ISOLATE": "接続中の施設や人物が孤立します", "INSUFFICIENT_FUNDS": "資金が足りません",
 		"RANK_LOCKED": "ランク条件を満たしていません", "WARN_ACCESS_MISSING": "交通接続がありません",
@@ -3763,6 +3832,7 @@ func _reason_label(reason_code: String) -> String:
 		"ALREADY_CLOSED": "施設はすでに閉鎖されています", "INVALID_FACILITY_STATE": "この状態では施設を操作できません",
 		"ACCESS_MISSING": "交通接続がないため再開できません", "ALREADY_CLOSING": "すでに処理中です",
 		"ACTIVE_PASSENGERS": "乗客が降りるまで撤去できません", "NOT_FOUND": "対象が見つかりません",
+		"CONFIRMATION_REQUIRED": "解約確認が必要です", "STALE_CONFIRMATION": "状態が変わりました。撤去内容を再確認してください",
 		"SHAFT_EXTENDING": "シャフト工事中または設定変更中です", "INVALID_EXTENSION": "延長先は現在の範囲の外側に指定してください",
 		"INVALID_STOP": "停止階の設定が不正です", "STALE_REVISION": "状態が更新されました。操作をやり直してください",
 		"SAVE_NOT_FOUND": "保存データがありません", "SAVE_PARSE_FAILED": "保存データを読み取れません",

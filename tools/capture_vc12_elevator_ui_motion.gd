@@ -58,7 +58,7 @@ func _capture() -> void:
 	game.set_speed(0)
 	var sim = game.sim
 	for floor_number in range(2, 11):
-		var floor_result: Dictionary = sim.submit("BuildFloor", {"floor": floor_number, "xStart": 24, "xEnd": 39})
+		var floor_result: Dictionary = sim.submit("BuildFloor", {"floor": floor_number, "xStart": 24, "xEnd": 40})
 		if not bool(floor_result.get("success", false)):
 			_fail("Could not build floor %d: %s" % [floor_number, str(floor_result.get("reasonCode", "unknown"))])
 			return

@@ -26,7 +26,7 @@ const COMMAND_PAYLOAD_FIELDS := {
 	"PlaceFacility": {"required": ["definitionId", "floor", "x"], "optional": []},
 	"CloseFacility": {"required": ["facilityId"], "optional": ["confirmTermination"]},
 	"OpenFacility": {"required": ["facilityId"], "optional": []},
-	"RemoveFacility": {"required": ["facilityId"], "optional": ["confirmTermination"]},
+	"RemoveFacility": {"required": ["facilityId"], "optional": ["confirmationToken"]},
 	"BuildStairs": {"required": ["lowerFloor", "x"], "optional": []},
 	"BuildElevator": {"required": ["minFloor", "maxFloor", "x"], "optional": ["stops"]},
 	"ExtendShaft": {"required": ["shaftId", "minFloor", "maxFloor"], "optional": []},
@@ -932,6 +932,9 @@ func _validate_command_payload(kind: String, payload: Dictionary) -> String:
 		elif str(key) == "choiceId":
 			if not value is String or str(value).is_empty():
 				return "PAYLOAD_FIELD_INVALID:%s" % str(key)
+		elif str(key) == "confirmationToken":
+			if not value is String or str(value).is_empty():
+				return "PAYLOAD_FIELD_INVALID:%s" % str(key)
 		elif str(key) == "confirmTermination":
 			if not value is bool:
 				return "PAYLOAD_FIELD_INVALID:%s" % str(key)
@@ -985,7 +988,7 @@ func preview(kind: String, payload: Dictionary) -> Dictionary:
 		return {"ok": false, "reason": challenge_gate, "affected": [], "cost": 0, "warnings": []}
 	if payload.has("expectedRevision") and int(payload.expectedRevision) != revision:
 		return {"ok": false, "reason": "STALE_REVISION", "affected": [], "cost": 0, "warnings": []}
-	return building.validate(kind, payload)
+	return building.validate(kind, payload, true)
 
 
 func resolve_event_choice(event_instance_id: int, choice_id: String) -> Dictionary:
