@@ -141,7 +141,38 @@ func refresh() -> void:
 	else:
 		_row("coins", "賃料（1日）", "—")
 	_row("hammer", "維持費（1日）", "¥" + _commas(int(definition.get("fixedCostYenPerDay", 0))))
+	# Net of everything the ledger booked to this facility today (sales, rent, costs). Read-only.
+	var net_today := 0
+	var day_now: int = sim.day_number()
+	var booked := false
+	for entry in sim.ledger:
+		if int(entry.get("facilityId", 0)) == facility_id and int(entry.get("day", -1)) == day_now:
+			net_today += int(entry.get("amountYen", 0))
+			booked = true
+	_row("chart", "収支（本日）", ("+¥" if net_today >= 0 else "-¥") + _commas(absi(net_today)) if booked else "—")
+	var power := float(facility.get("powerRate", 1.0))
+	var water := float(facility.get("waterRate", 1.0))
+	_row("power", "電力 / 給水", "%d%% / %d%%" % [roundi(power * 100.0), roundi(water * 100.0)])
+	var issue := _issue_text(sim, facility, definition, power, water)
+	if not issue.is_empty():
+		_row("question", "問題", issue)
 	_named_rows(sim, facility_id)
+
+
+## One short "problem → fix" line from live state (empty when nothing is wrong).
+func _issue_text(sim, facility: Dictionary, definition: Dictionary, power: float, water: float) -> String:
+	match str(facility.get("state", "")):
+		"BlockedAccess":
+			return Locale.translate_text("到達できません → 階段かEVで1Fとつなぐ")
+		"Vacant":
+			return Locale.translate_text("空室 → 魅力度を上げると入居が決まりやすい")
+		"Closed", "Closing":
+			return Locale.translate_text("閉鎖中 → 下の「施設を再開」で営業再開")
+	if power < 0.9 or water < 0.9:
+		return Locale.translate_text("供給不足 → 電力・給水設備を増設")
+	if int(sim.economy.rating(facility)) < 50:
+		return Locale.translate_text("満足度が低い → 待ち時間や混雑を改善")
+	return ""
 
 
 ## Named characters tied to this facility (members for offices/homes, current users for shops). Presentation only.

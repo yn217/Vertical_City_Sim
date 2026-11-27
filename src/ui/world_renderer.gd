@@ -89,7 +89,7 @@ func render(main: Control, center_x: float, area: Vector2, daylight: float, nigh
 		var shaft_x := center_x + (float(shaft.x) - 32.0) * 24.0
 		var car_index: float = sim.transport.car_position(shaft, render_ms)
 		var car_line: float = area.y - main._world_ground_height() - car_index * storey
-		WorldPainter.paint_shaft(_canvas, shaft, shaft_x, line_of, car_line, night, shaft.get("passengers", []).size())
+		WorldPainter.paint_shaft(_canvas, shaft, shaft_x, line_of, car_line, night, shaft.get("passengers", []).size(), _waiting_by_floor(sim, int(shaft.id)))
 	if _detail and night > 0.2:
 		_paint_light_spill(sim, rects, night)
 	_paint_people(sim, center_x, rects, night)
@@ -337,6 +337,10 @@ func _paint_rooftop(sim, center_x: float, night: float) -> void:
 				_canvas.draw_circle(Vector2(tx + 4.0, terrace_roof - 6.5 * _k), 4.5 * _k, leaf)
 
 
+const QUEUE_SHOWN := 8
+var _queue_overflow := {}
+
+
 func _paint_people(sim, center_x: float, rects: Dictionary, night: float) -> void:
 	if WorldPainter.STOREY * _zoom < 14.0:
 		return
@@ -390,7 +394,8 @@ func _paint_people(sim, center_x: float, rects: Dictionary, night: float) -> voi
 				if extra >= spots:
 					continue
 				local_x = 10.0 + fmod(float(WorldPainter._hash(int(person_id)) % 31) * 3.0 + float(extra) * 13.0, local_rect.size.x - 20.0)
-			_person(int(person_id), str(person.kind), Vector2(rect.position.x + local_x * _k, rect.end.y - 4.0 * _k), pose, facing, 0.0, night, simple)
+			var prop := "desk" if pose == "sit" and definition_id.begins_with("office") else ""
+			_person(int(person_id), str(person.kind), Vector2(rect.position.x + local_x * _k, rect.end.y - 4.0 * _k), pose, facing, 0.0, night, simple, prop)
 			continue
 		var px := float(person.x)
 		var pose := "stand"
@@ -406,16 +411,40 @@ func _paint_people(sim, center_x: float, rects: Dictionary, night: float) -> voi
 			pose = "walk"
 			phase = clock * 9.0 + float(int(person_id) % 7)
 		var screen_x := center_x + (px - 32.0) * 24.0 + 12.0
+		var foot_y: float = _main._floor_base_line(int(person.floor)) - WorldPainter.SLAB
 		if pose != "walk":
-			# People waiting on the same spot (EV hall, queues) form a short line instead of overlapping.
 			var spot_key := "%d:%d" % [int(person.floor), roundi(px * 2.0)]
 			var stacked: int = counts.get(spot_key, 0)
 			counts[spot_key] = stacked + 1
-			screen_x += float((stacked + 1) / 2) * 9.0 * _k * (1.0 if stacked % 2 == 0 else -1.0)
-		var foot_y: float = _main._floor_base_line(int(person.floor)) - WorldPainter.SLAB
+			if state == "Waiting":
+				# EV hall queue: one orderly line pointing away from the shaft (towards the lot centre). Only the
+				# first QUEUE_SHOWN people are drawn; the rest are counted on a badge (no invented people).
+				var toward := signf(32.0 - px) if absf(32.0 - px) > 0.5 else -1.0
+				var cell_left := center_x + (px - 32.0) * 24.0
+				var start := cell_left - 6.0 if toward < 0.0 else cell_left + 48.0 + 6.0
+				var spacing := 10.0 * maxf(_k, 0.45)
+				if stacked >= QUEUE_SHOWN:
+					_queue_overflow[spot_key] = [Vector2(start + toward * float(QUEUE_SHOWN) * spacing, foot_y), stacked + 1 - QUEUE_SHOWN]
+					continue
+				screen_x = start + toward * float(stacked) * spacing
+				facing = -toward
+			else:
+				# Other people on the same spot form a short line instead of overlapping.
+				screen_x += float((stacked + 1) / 2) * 9.0 * _k * (1.0 if stacked % 2 == 0 else -1.0)
 		if not _view.has_point(Vector2(screen_x, foot_y - 4.0)):
 			continue
 		_person(int(person_id), str(person.kind), Vector2(screen_x, foot_y), pose, facing, phase, night, simple)
+	for spot in _queue_overflow.values():
+		var at: Vector2 = spot[0]
+		var label := "+%d" % int(spot[1])
+		var size := clampi(int(10.0 * _k * _zoom), 9, 14)
+		var screen: Vector2 = _offset + at * _zoom
+		_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var box := Rect2(screen + Vector2(-14.0, -float(size) - 14.0), Vector2(28.0, float(size) + 6.0))
+		_canvas.draw_rect(box, Color(0.75, 0.2, 0.15, 0.9))
+		_canvas.draw_string(ThemeDB.fallback_font, box.position + Vector2(0, float(size) + 1.0), label, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, size, Color.WHITE)
+		_world()
+	_queue_overflow.clear()
 	_world()
 	_flush_name_tags()
 
@@ -446,7 +475,17 @@ func _flush_name_tags() -> void:
 	_world()
 
 
-func _person(person_id: int, kind: String, foot: Vector2, pose: String, facing: float, phase: float, night: float, simple: bool) -> void:
+func _person(person_id: int, kind: String, foot: Vector2, pose: String, facing: float, phase: float, night: float, simple: bool, prop: String = "") -> void:
+	_world()  # the previous detailed figure leaves its local transform set
+	# Contact shadow so figures stand on the floor instead of floating over the picture.
+	var shadow_w := 5.5 * _k
+	var pts := PackedVector2Array()
+	for i in 10:
+		var a := TAU * float(i) / 10.0
+		pts.append(foot + Vector2(cos(a) * shadow_w, sin(a) * shadow_w * 0.22))
+	_canvas.draw_colored_polygon(pts, Color(0, 0, 0, 0.28 - 0.1 * night))
+	if prop == "desk":
+		_desk_prop(foot, facing, night)
 	if simple:
 		# Far zoom: a handful of primitives in world space, no per-person transform.
 		# Outfit, height and hair come from a stable hash of the person id, so a crowd reads as individuals.
@@ -474,7 +513,7 @@ func _person(person_id: int, kind: String, foot: Vector2, pose: String, facing: 
 			front = Color(0, 0, 0, 0)
 		top = top.lerp(shade, dim)
 		var scale_h := 0.9 + float((h >> 15) % 5) * 0.05
-		var body_h := (12.0 if pose == "sit" else 17.0) * _k * scale_h
+		var body_h := (14.0 if pose == "sit" else 21.0) * _k * scale_h
 		var skirt := ((h >> 18) % 3) == 0
 		var long_hair := ((h >> 20) % 3) == 0
 		var legs_h := body_h * (0.3 if pose == "sit" else 0.45)
@@ -501,12 +540,12 @@ func _person(person_id: int, kind: String, foot: Vector2, pose: String, facing: 
 		elif kind == "worker":
 			# Shirt sleeves: a dark tie line.
 			_canvas.draw_rect(Rect2(foot + Vector2(-0.4 * _k, -body_h), Vector2(0.8 * _k, (body_h - legs_h) * 0.6)), Color("#34405a").lerp(shade, dim))
-		var head := foot + Vector2(0, -body_h - 3.5 * _k)
+		var head := foot + Vector2(0, -body_h - 2.9 * _k)
 		var hair: Color = (look[2] if named else WorldPainter.HAIR[(h >> 3) % WorldPainter.HAIR.size()]).lerp(shade, dim)
 		if long_hair:
-			_canvas.draw_rect(Rect2(head + Vector2(-3.8 * _k, -2.0 * _k), Vector2(7.6 * _k, 6.5 * _k)), hair)
-		_canvas.draw_circle(head, 3.5 * _k, WorldPainter.SKIN[h % WorldPainter.SKIN.size()].lerp(shade, dim))
-		_canvas.draw_rect(Rect2(head + Vector2(-3.5 * _k, -3.6 * _k), Vector2(7.0 * _k, 2.4 * _k)), hair)
+			_canvas.draw_rect(Rect2(head + Vector2(-3.1 * _k, -1.6 * _k), Vector2(6.2 * _k, 5.6 * _k)), hair)
+		_canvas.draw_circle(head, 2.9 * _k, WorldPainter.SKIN[h % WorldPainter.SKIN.size()].lerp(shade, dim))
+		_canvas.draw_rect(Rect2(head + Vector2(-2.9 * _k, -3.0 * _k), Vector2(5.8 * _k, 2.0 * _k)), hair)
 		if named:
 			_mark_named(person_id, head + Vector2(0, -3.6 * _k))
 		return
@@ -554,10 +593,6 @@ func _paint_name_plate(sim, facility_id: int, rect: Rect2) -> void:
 	# Overview: names would cover the interiors, so only a small category marker is drawn (the selected
 	# facility keeps its name). Full plates appear from the normal zoom upwards.
 	if storey_px < 40.0 and facility_id != int(_main._selected_facility_id):
-		if storey_px >= 12.0 and screen_w >= 12.0:
-			var marker := Rect2(screen_pos + Vector2(3.0, 3.0), Vector2(7.0, 7.0))
-			_canvas.draw_rect(marker.grow(1.0), Color(0.04, 0.07, 0.12, 0.8))
-			_canvas.draw_rect(marker, _category_color(definition))
 		_world()
 		return
 	var plate_w := minf(screen_w - 4.0, font.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 10.0)
@@ -833,11 +868,18 @@ func _paint_category_identity(definition: Dictionary, rect: Rect2, state: String
 	var strength := 0.6 if state == "Vacant" else 1.0
 	if far > 0.0:
 		_canvas.draw_rect(rect, Color(color, 0.28 * far * strength))
-	var band := maxf(1.5 / _zoom, rect.size.y * (0.025 + 0.06 * far))
-	_canvas.draw_rect(Rect2(rect.position, Vector2(rect.size.x, band)), Color(color, 0.8 * strength))
+	if far > 0.0:
+		var band := maxf(1.5 / _zoom, rect.size.y * 0.08 * far)
+		_canvas.draw_rect(Rect2(rect.position, Vector2(rect.size.x, band)), Color(color, 0.8 * strength * far))
 
 
-const VARIANT_TONES := [Color(1.0, 1.0, 1.0), Color(1.04, 0.98, 0.9), Color(0.93, 0.97, 1.04), Color(1.0, 0.95, 0.95)]
+## One colour temperature per category (offices cool and clean, food/retail warm, homes/hotel warm-neutral,
+## plant rooms dark and industrial) so pictures from different generations sit under one lighting plan.
+const CATEGORY_GRADE := {
+	"office": Color(0.93, 0.98, 1.06), "food": Color(1.06, 0.98, 0.88), "retail": Color(1.05, 0.99, 0.9),
+	"residential": Color(1.03, 0.99, 0.93), "hotel": Color(1.02, 0.98, 0.94), "utility": Color(0.78, 0.81, 0.86),
+	"service": Color(0.92, 0.95, 0.98), "public": Color(0.98, 0.98, 0.98), "management": Color(0.92, 0.95, 0.98),
+}
 
 
 func _paint_stopgap(facility: Dictionary, definition: Dictionary, rect: Rect2, night: float) -> bool:
@@ -859,10 +901,18 @@ func _paint_stopgap(facility: Dictionary, definition: Dictionary, rect: Rect2, n
 	# from the facility id, so long rows of the same tenant do not repeat one picture. Size and floor line are
 	# unchanged; the mirror is a reflection, not a stretch.
 	var variant := WorldPainter._hash(int(facility.get("id", 0)) * 7919 + 17)
-	var tone: Color = VARIANT_TONES[variant % VARIANT_TONES.size()]
+	var grade: Color = CATEGORY_GRADE.get(str(definition.get("category", "")), Color(1, 1, 1))
+	var jitter := 0.97 + float(variant % 7) * 0.01
+	var tone := Color(grade.r * jitter, grade.g * jitter, grade.b * jitter)
+	var modulate := Color(shade * tone.r, shade * (0.98 if lit else 1.0) * tone.g, shade * (0.9 if lit else 1.08) * tone.b)
 	if (variant >> 4) % 2 == 1:
-		image_rect = Rect2(Vector2(image_rect.end.x, image_rect.position.y), Vector2(-image_rect.size.x, image_rect.size.y))
-	_canvas.draw_texture_rect(texture, image_rect, false, Color(shade * tone.r, shade * (0.98 if lit else 1.0) * tone.g, shade * (0.9 if lit else 1.08) * tone.b))
+		# Mirror through a flipped transform (negative rect sizes are culled by the renderer).
+		_canvas.draw_set_transform(_offset + Vector2(image_rect.end.x, image_rect.position.y) * _zoom, 0.0, Vector2(-_zoom, _zoom))
+		_canvas.draw_texture_rect(texture, Rect2(Vector2.ZERO, image_rect.size), false, modulate)
+		_world()
+	else:
+		_canvas.draw_texture_rect(texture, image_rect, false, modulate)
+	_paint_room_light(rect, lit, night)
 	_paint_category_identity(definition, rect, state)
 	if night > 0.15:
 		# Lit rooms glow warm against the dark facade; rooms with the lights off fall to a cool blue-grey.
@@ -935,3 +985,59 @@ func _paint_structure(sim, center_x: float, rects: Dictionary, night: float) -> 
 		_canvas.draw_rect(Rect2(Vector2(rect.position.x - col_w * 0.5, rect.position.y), Vector2(col_w * 0.35, rect.size.y)), light_face)
 		_canvas.draw_rect(Rect2(Vector2(rect.end.x - col_w * 0.5, rect.position.y), Vector2(col_w, rect.size.y)), column)
 		_canvas.draw_rect(Rect2(Vector2(rect.end.x + col_w * 0.15, rect.position.y), Vector2(col_w * 0.35, rect.size.y)), Color(0, 0, 0, 0.2))
+
+
+## floor -> {"up": n, "down": n} people queued at this shaft's landings (read from sim.queues).
+func _waiting_by_floor(sim, shaft_id: int) -> Dictionary:
+	var out := {}
+	var prefix := "%d:" % shaft_id
+	for key in sim.queues:
+		if not str(key).begins_with(prefix):
+			continue
+		var count: int = sim.queues[key].size()
+		if count == 0:
+			continue
+		var parts := str(key).split(":")
+		var entry: Dictionary = out.get(int(parts[1]), {"up": 0, "down": 0})
+		entry["up" if int(parts[2]) > 0 else "down"] = int(entry["up" if int(parts[2]) > 0 else "down"]) + count
+		out[int(parts[1])] = entry
+	return out
+
+
+## Desk with a lit monitor in front of a seated office worker (presentation only, drawn behind the figure).
+func _desk_prop(foot: Vector2, facing: float, night: float) -> void:
+	var dark := Color("#2a3346")
+	var wood := Color("#8a6a4a").lerp(dark, 0.35 * night)
+	var front_x := foot.x + facing * 6.5 * _k
+	var top_y := foot.y - 9.0 * _k
+	_canvas.draw_rect(Rect2(Vector2(front_x - 4.5 * _k, top_y), Vector2(9.0 * _k, 1.6 * _k)), wood)
+	_canvas.draw_rect(Rect2(Vector2(front_x + (3.0 if facing > 0.0 else -4.0) * _k, top_y), Vector2(1.0 * _k, 9.0 * _k)), wood.darkened(0.3))
+	var screen := Rect2(Vector2(front_x - 2.6 * _k, top_y - 5.2 * _k), Vector2(5.2 * _k, 3.8 * _k))
+	_canvas.draw_rect(screen.grow(0.5 * _k), Color("#1c2230"))
+	_canvas.draw_rect(screen, Color("#9fd8f5").lerp(Color("#bfe9ff"), night))
+	_canvas.draw_rect(Rect2(Vector2(front_x - 0.4 * _k, top_y - 1.4 * _k), Vector2(0.8 * _k, 1.4 * _k)), Color("#1c2230"))
+	if night > 0.3:
+		_canvas.draw_rect(screen.grow(2.0 * _k), Color(0.6, 0.85, 1.0, 0.08 * night))
+
+
+## Shared lighting over every room picture: a soft shadow under the ceiling slab, recessed downlights and a
+## darker floor contact band. Same light direction and strength for every facility.
+func _paint_room_light(rect: Rect2, lit: bool, night: float) -> void:
+	var h := rect.size.y
+	var steps := 4
+	for i in steps:
+		var t := float(i) / float(steps)
+		_canvas.draw_rect(Rect2(rect.position + Vector2(0, h * 0.22 * t), Vector2(rect.size.x, h * 0.22 / float(steps) + 0.5)), Color(0.02, 0.03, 0.06, 0.32 * (1.0 - t)))
+	_canvas.draw_rect(Rect2(Vector2(rect.position.x, rect.end.y - h * 0.08), Vector2(rect.size.x, h * 0.08)), Color(0.02, 0.03, 0.06, 0.18))
+	if not lit or rect.size.y * _zoom < 26.0:
+		return
+	var spacing := 24.0
+	var x := rect.position.x + spacing * 0.5
+	var glow := Color(1.0, 0.93, 0.78, 0.55 + 0.35 * night)
+	while x < rect.end.x - 4.0:
+		_canvas.draw_rect(Rect2(Vector2(x - 3.0 * _k, rect.position.y + 0.5 * _k), Vector2(6.0 * _k, 1.0 * _k)), glow)
+		_canvas.draw_colored_polygon(PackedVector2Array([
+			Vector2(x - 3.0 * _k, rect.position.y + 1.5 * _k), Vector2(x + 3.0 * _k, rect.position.y + 1.5 * _k),
+			Vector2(x + 9.0 * _k, rect.position.y + h * 0.5), Vector2(x - 9.0 * _k, rect.position.y + h * 0.5),
+		]), Color(1.0, 0.92, 0.75, 0.035 + 0.05 * night))
+		x += spacing

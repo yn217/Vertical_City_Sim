@@ -56,7 +56,8 @@ static func paint_shell(c: CanvasItem, sim, center_x: float, line_of: Callable, 
 		var underground := int(floor_number) < 0
 		var above: Array = sim.floors.get(int(floor_number) + (2 if int(floor_number) == -1 else 1), [])
 		# Unleased storey space reads as a lit, empty tenant floor (warm walls, bare floor), dimmer at night.
-		var wall := Color("#c9bea8").lerp(Color("#3a3833"), night * 0.75) if not underground else Color("#8d8a82").lerp(Color("#2a2a2c"), night)
+		# Empty (unleased) storey space: bare concrete shell, not a flat beige panel.
+		var wall := Color("#a7adb3").lerp(Color("#2f3238"), night * 0.75) if not underground else Color("#7f8287").lerp(Color("#25272b"), night)
 		var cell := first_cell
 		while cell <= last_cell:
 			if int(row[cell]) == 0:
@@ -490,7 +491,7 @@ static func _hazard_stripes(c: CanvasItem, rect: Rect2) -> void:
 # ---------------------------------------------------------------- transport
 
 ## Shaft: dark well with rails, a landing door on each served floor and a car with sliding doors.
-static func paint_shaft(c: CanvasItem, shaft: Dictionary, x: float, line_of: Callable, car_floor_line: float, night: float, riders: int) -> void:
+static func paint_shaft(c: CanvasItem, shaft: Dictionary, x: float, line_of: Callable, car_floor_line: float, night: float, riders: int, waiting: Dictionary = {}) -> void:
 	var top: float = line_of.call(int(shaft.top)) - STOREY
 	var bottom: float = line_of.call(int(shaft.bottom)) - SLAB
 	var well := Rect2(Vector2(x, top), Vector2(48.0, bottom - top))
@@ -518,16 +519,35 @@ static func paint_shaft(c: CanvasItem, shaft: Dictionary, x: float, line_of: Cal
 		c.draw_rect(Rect2(Vector2(x, line - SLAB), Vector2(48.0, 3.0 * K)), _night(Color("#56636f"), night, 0.5))
 		c.draw_rect(Rect2(Vector2(x, line - STOREY * 0.5), Vector2(48.0, 1.0)), Color(1, 1, 1, 0.08 + 0.04 * (1.0 - night)))
 		if stops.has(floor_number):
-			var frame := Rect2(Vector2(x + 50.0, line - SLAB - 34.0 * K), Vector2(3.0, 34.0 * K))
-			c.draw_rect(frame, _night(Color("#9aa8b4"), night, 0.5))
-			c.draw_circle(Vector2(x + 51.5, line - SLAB - 38.0 * K), 1.8 * K, Color("#f5c66c") if night > 0.2 else Color("#d9a441"))
+			# Landing doors on the hoistway face (open while the car stands here with its doors open), a
+			# frame, and hall-call lamps that light for the directions people are actually waiting for.
+			var door_h := 34.0 * K
+			var door_top := line - SLAB - door_h
+			var here := int(shaft.get("floor", -999)) == floor_number and str(shaft.get("state", "")) in ["Opening", "Boarding", "DoorsOpen", "Loading", "Unloading"]
+			var gap := 9.0 if here else 0.0
+			var steel := _night(Color("#b9c4ce"), night, 0.55)
+			c.draw_rect(Rect2(Vector2(x + 8.0, door_top - 2.0 * K), Vector2(32.0, door_h + 2.0 * K)), _night(Color("#55606c"), night, 0.5))
+			c.draw_rect(Rect2(Vector2(x + 10.0, door_top), Vector2(14.0 - gap, door_h)), steel)
+			c.draw_rect(Rect2(Vector2(x + 24.0 + gap, door_top), Vector2(14.0 - gap, door_h)), steel.darkened(0.06))
+			c.draw_rect(Rect2(Vector2(x + 10.0, door_top), Vector2(1.0, door_h)), Color(1, 1, 1, 0.3 * (1.0 - night * 0.6)))
+			if here:
+				c.draw_rect(Rect2(Vector2(x + 24.0 - gap, door_top), Vector2(gap * 2.0, door_h)), Color("#ffe9bf").lerp(Color("#ffd28a"), night))
+			var calls: Dictionary = waiting.get(floor_number, {})
+			var up_on := int(calls.get("up", 0)) > 0
+			var down_on := int(calls.get("down", 0)) > 0
+			var lamp_x := x + 50.5
+			var lamp_y := door_top + 4.0 * K
+			c.draw_rect(Rect2(Vector2(lamp_x - 1.5, lamp_y - 4.0 * K), Vector2(5.0, 10.0 * K)), Color("#1a2230"))
+			c.draw_colored_polygon(PackedVector2Array([Vector2(lamp_x - 0.5, lamp_y - 0.5 * K), Vector2(lamp_x + 2.5, lamp_y - 0.5 * K), Vector2(lamp_x + 1.0, lamp_y - 3.0 * K)]), Color("#7fe3a0") if up_on else Color(1, 1, 1, 0.18))
+			c.draw_colored_polygon(PackedVector2Array([Vector2(lamp_x - 0.5, lamp_y + 1.0 * K), Vector2(lamp_x + 2.5, lamp_y + 1.0 * K), Vector2(lamp_x + 1.0, lamp_y + 3.5 * K)]), Color("#ffb36b") if down_on else Color(1, 1, 1, 0.18))
 	# Car (height follows the storey scale K).
 	var car_bottom := car_floor_line - SLAB
 	var ch := 44.0 * K
 	var inset := 3.0 * K
 	var car := Rect2(Vector2(x + 4.0, car_bottom - ch), Vector2(40.0, ch))
-	var operating := str(shaft.get("lifecycle", "Operating")) == "Operating"
-	var shell := gold if operating else Color("#9a8a66")
+	var operating := str(shaft.get("lifecycle", "Operating")) == "Operating" and str(shaft.get("state", "")) != "Suspended"
+	var full := riders >= int(shaft.get("capacity", 9999))
+	var shell := (Color("#e07a5f") if full else gold) if operating else Color("#8a8f98")
 	c.draw_rect(car.grow(3.0 * K), Color(1.0, 0.8, 0.45, 0.12 + 0.18 * night))
 	c.draw_rect(car, shell)
 	c.draw_rect(Rect2(car.position + Vector2(inset, inset), car.size - Vector2(inset, inset) * 2.0), Color("#ffe9bf").lerp(Color("#ffd28a"), night))
@@ -554,6 +574,9 @@ static func paint_shaft(c: CanvasItem, shaft: Dictionary, x: float, line_of: Cal
 	c.draw_colored_polygon(PackedVector2Array([Vector2(ind.position.x + 9.0, ind.position.y + 0.5 * K), Vector2(ind.position.x + 13.0, ind.position.y + 0.5 * K), Vector2(ind.position.x + 11.0, ind.end.y - 0.5 * K)]), Color("#80d9ff"))
 	if riders > 6:
 		c.draw_string(ThemeDB.fallback_font, car.position + Vector2(0, 12.0 * K), "+%d" % (riders - 6), HORIZONTAL_ALIGNMENT_CENTER, car.size.x, maxi(6, int(10.0 * K)), Color("#2b3440"))
+	if not operating:
+		# Out of service: hazard band across the car.
+		_hazard_stripes(c, Rect2(Vector2(car.position.x, car.get_center().y - 4.0 * K), Vector2(car.size.x, 8.0 * K)))
 
 
 static func paint_stairs(c: CanvasItem, x: float, lower_line: float, upper_line: float, operating: bool, night: float) -> void:
@@ -601,8 +624,9 @@ static func paint_person(c: CanvasItem, person_id: int, kind: String, foot: Vect
 		c.draw_rect(Rect2(foot + Vector2(-3.0, -17.0 * tall), Vector2(6.0, 17.0 * tall)), top)
 		c.draw_circle(foot + Vector2(0, -21.0 * tall), 3.5, skin)
 		return
-	var hip := foot + Vector2(0, -10.0 * tall)
-	var shoulder := foot + Vector2(0, -19.0 * tall)
+	# ~5 heads tall, closer to the illustrated interiors than a big-headed chibi.
+	var hip := foot + Vector2(0, -12.5 * tall)
+	var shoulder := foot + Vector2(0, -23.0 * tall)
 	var outline := Color(0.08, 0.1, 0.14, 0.55)
 	if pose == "sit":
 		hip = foot + Vector2(-2.0 * facing, -8.0)
@@ -631,12 +655,12 @@ static func paint_person(c: CanvasItem, person_id: int, kind: String, foot: Vect
 	c.draw_line(shoulder + Vector2(0.5 * facing, 1.0), hand, top.darkened(0.15), 2.2)
 	c.draw_circle(hand, 1.1, skin)
 	# Head + hair.
-	var head := shoulder + Vector2(0.4 * facing, -4.2)
-	c.draw_circle(head, 3.8, outline)
-	c.draw_circle(head, 3.3, skin)
+	var head := shoulder + Vector2(0.4 * facing, -3.6)
+	c.draw_circle(head, 3.2, outline)
+	c.draw_circle(head, 2.8, skin)
 	c.draw_colored_polygon(PackedVector2Array([
-		head + Vector2(-3.6, 0.2), head + Vector2(-3.2, -2.4), head + Vector2(0, -3.9),
-		head + Vector2(3.2, -2.4), head + Vector2(3.6, 0.2), head + Vector2(-1.5 * facing, -1.4),
+		head + Vector2(-3.0, 0.2), head + Vector2(-2.7, -2.0), head + Vector2(0, -3.3),
+		head + Vector2(2.7, -2.0), head + Vector2(3.0, 0.2), head + Vector2(-1.3 * facing, -1.2),
 	]), hair)
 	if (h >> 15) % 3 == 0 and kind != "worker":
 		c.draw_line(head + Vector2(-3.4 * facing, -0.5), head + Vector2(-4.4 * facing, 4.5), hair, 2.0)

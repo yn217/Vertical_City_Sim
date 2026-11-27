@@ -22,6 +22,11 @@ const BY_EVENT := {
 	"seasonal_market": ["seasonal_market", "季節の商業キャンペーン", "商業キャンペーンの機会です。広告の規模を選びましょう。"],
 }
 
+## Emitted when a new illustrated event is ready; main shows a small button that calls open_pending().
+## The CG never opens by itself, so it never covers the world or other notices uninvited.
+signal available(title: String)
+
+var _pending: Array = []
 var _sim: Object = null
 var _seen_ms := -1
 var _shown := {}
@@ -31,16 +36,16 @@ var _line: Label
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
 	var dim := ColorRect.new()
 	dim.color = Color(0.02, 0.04, 0.08, 0.72)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
 	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 	var card := PanelContainer.new()
@@ -104,16 +109,30 @@ func refresh() -> void:
 		if at <= _seen_ms:
 			continue
 		_seen_ms = at
-		if visible:
-			continue
 		var pick: Array = BY_CODE.get(str(entry.get("code", "")), [])
 		if str(entry.get("code", "")) == "EVENT_STARTED":
 			var target: Variant = entry.get("target", {})
 			pick = BY_EVENT.get(str(target.get("eventId", "")) if target is Dictionary else "", [])
-		if pick.is_empty() or _shown.has(pick[0]):
+		if pick.is_empty() or _shown.has(pick[0]) or not ResourceLoader.exists(CG_PATH % str(pick[0])):
 			continue
-		if _show(pick):
-			_shown[pick[0]] = true
+		_shown[pick[0]] = true
+		_pending.append(pick)
+		available.emit(Locale.translate_text(str(pick[1])))
+
+
+func has_pending() -> bool:
+	return not _pending.is_empty()
+
+
+func pending_title() -> String:
+	return Locale.translate_text(str(_pending[0][1])) if not _pending.is_empty() else ""
+
+
+## Opens the oldest waiting event illustration (called from the event button).
+func open_pending() -> void:
+	if _pending.is_empty():
+		return
+	_show(_pending.pop_front())
 
 
 func _show(pick: Array) -> bool:

@@ -151,6 +151,9 @@ func _message(sim) -> String:
 		# ASSET_PLACEHOLDER is a developer-facing registry notice; the art view draws interiors anyway.
 		if str(entry.get("code", "")) == "ASSET_PLACEHOLDER":
 			continue
+		# Warnings already appear once in the alert toast; the assistant gives advice instead of repeating them.
+		if str(entry.get("severity", "")) in ["warning", "critical", "error"]:
+			continue
 		if int(entry.get("day", -1)) == today and not str(entry.get("text", "")).is_empty():
 			return Locale.translate_text(str(entry.text))
 	var vacant := []

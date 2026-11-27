@@ -149,6 +149,7 @@ var _stage: Control
 var _status_box: PanelContainer
 var _tool_rail: VBoxContainer
 var _minimap: Control
+var _event_button: Button
 var _assistant_hidden := false
 var _advanced_tools: VBoxContainer
 var _advanced_toggle: Button
@@ -1055,8 +1056,9 @@ func _build_notification_toast() -> void:
 	_toast_panel.anchor_right = 0.5
 	_toast_panel.anchor_top = 0.0
 	_toast_panel.anchor_bottom = 0.0
-	_toast_panel.offset_left = -340.0
-	_toast_panel.offset_right = 340.0
+	# Narrow enough to clear the top-right assistant chip at 1280 px: alerts have one fixed place.
+	_toast_panel.offset_left = -260.0
+	_toast_panel.offset_right = 260.0
 	_toast_panel.offset_top = 62.0
 	_toast_panel.offset_bottom = 132.0
 	_toast_panel.z_index = 100
@@ -4226,6 +4228,24 @@ func _build_overlay_panels() -> void:
 	_game_root.add_child(_daily_report)
 	_event_cg = load("res://src/ui/event_cg_popup.gd").new()
 	_game_root.add_child(_event_cg)
+	_event_button = Button.new()
+	_event_button.visible = false
+	_event_button.custom_minimum_size = Vector2(0, 36)
+	_event_button.add_theme_color_override("font_color", Color("#1c2230"))
+	_event_button.add_theme_stylebox_override("normal", UiTheme.box(Color("#F2C96B"), Color("#fff1c4"), 18, 1, 8))
+	_event_button.add_theme_stylebox_override("hover", UiTheme.box(Color("#ffd98a"), Color.WHITE, 18, 1, 8))
+	_event_button.anchor_left = 0.5
+	_event_button.anchor_right = 0.5
+	_event_button.anchor_top = 1.0
+	_event_button.anchor_bottom = 1.0
+	_event_button.offset_top = -48.0
+	_event_button.offset_bottom = -12.0
+	_event_button.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_event_button.pressed.connect(func() -> void:
+		_event_cg.open_pending()
+		_update_event_button())
+	_stage.add_child(_event_button)
+	_event_cg.available.connect(func(_title: String) -> void: _update_event_button())
 	_world_view.resized.connect(_layout_overlays)
 	_world_view.visibility_changed.connect(_layout_overlays)
 
@@ -4498,7 +4518,18 @@ func _update_stage_panels() -> void:
 	_left_panel_scroll.visible = guide_open or _advanced_tools.visible
 	var selection := _selected_facility_id > 0 or _selected_transport_instance_id > 0 or _selected_floor_cell >= 0
 	_status_box.visible = selection
+	# With the facility card open, the debug text is redundant; only the action buttons stay.
+	_details_label.visible = not (is_instance_valid(_facility_card) and _facility_card.visible)
 	var wants_right := selection or _ev_panel.visible or _hint_panel.visible or _facility_card.visible
 	_right_panel_scroll.visible = wants_right
 	if is_instance_valid(_minimap):
 		_minimap.visible = not wants_right
+
+
+
+func _update_event_button() -> void:
+	if not is_instance_valid(_event_button):
+		return
+	_event_button.visible = _event_cg.has_pending()
+	if _event_button.visible:
+		_event_button.text = "★ " + _format_localized("イベント: %s（クリックで見る）", [_event_cg.pending_title()])

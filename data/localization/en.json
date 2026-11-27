@@ -613,6 +613,15 @@
     "選択・調査（クリックで詳細）": "Select / inspect (click for details)",
     "床建設（ドラッグで範囲 / 右クリック・Escで取消）": "Build floor (drag a range / right-click or Esc to cancel)",
     "施設配置（クリックで建設 / 右クリック・Escで取消）": "Place facility (click to build / right-click or Esc to cancel)",
-    "交通設備配置（クリックで建設 / 右クリック・Escで取消）": "Place transport (click to build / right-click or Esc to cancel)"
+    "交通設備配置（クリックで建設 / 右クリック・Escで取消）": "Place transport (click to build / right-click or Esc to cancel)",
+    "収支（本日）": "Net today",
+    "電力 / 給水": "Power / water",
+    "問題": "Issue",
+    "到達できません → 階段かEVで1Fとつなぐ": "Unreachable → connect to 1F with stairs or an elevator",
+    "空室 → 魅力度を上げると入居が決まりやすい": "Vacant → higher appeal attracts tenants",
+    "閉鎖中 → 下の「施設を再開」で営業再開": "Closed → press Reopen below",
+    "供給不足 → 電力・給水設備を増設": "Supply shortage → add power/water plant",
+    "満足度が低い → 待ち時間や混雑を改善": "Low satisfaction → reduce waits and crowding",
+    "イベント: %s（クリックで見る）": "Event: %s (click to view)"
   }
 }
