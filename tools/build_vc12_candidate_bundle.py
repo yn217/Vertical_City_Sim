@@ -40,6 +40,7 @@ MAIN_VIEW_CAPTURE = CANDIDATE_ROOT / "lobby_flat_candidate_v2" / "main_view_3x3_
 MAIN_VIEW_MANIFEST = CANDIDATE_ROOT / "lobby_flat_candidate_v2" / "main_view_3x3_1280x720_manifest.json"
 CONTACT_SHEET = CANDIDATE_ROOT / "flat_facility_candidates" / "flat_facility_candidates_contact_sheet.png"
 CONTACT_SHEET_MANIFEST = CANDIDATE_ROOT / "flat_facility_candidates" / "flat_facility_candidates_contact_sheet_manifest.json"
+ENTRY_CLEARANCE_REVIEW = CANDIDATE_ROOT / "entry_clearance_review.json"
 
 
 class BundleError(ValueError):
@@ -169,6 +170,38 @@ def build_room(room_id: str, files: dict[str, str]) -> dict[str, Any]:
 def main() -> int:
     try:
         facilities = [build_room(room_id, files) for room_id, files in ROOMS.items()]
+        entry_review_path = require_within(ENTRY_CLEARANCE_REVIEW, CANDIDATE_ROOT)
+        entry_review = read_json(entry_review_path)
+        if entry_review.get("result") != "pass_static_geometry_crosscheck":
+            raise BundleError("entry clearance review is not marked as a passing static geometry cross-check")
+        entry_records = {
+            str(record.get("facilityId", "")): record
+            for record in entry_review.get("facilities", [])
+            if isinstance(record, dict)
+        }
+        activity_review_records = []
+        for facility in facilities:
+            record = entry_records.get(facility["id"])
+            if not isinstance(record, dict):
+                raise BundleError(f"entry clearance review is missing {facility['id']}")
+            geometry = record.get("runtimeGeometry", {})
+            activity_ids = record.get("activitySlotIds", [])
+            if (
+                not isinstance(geometry, dict)
+                or geometry.get("matchesVisualSpec") is not True
+                or not activity_ids
+                or record.get("activitySlotsReachableInSpecWalkGraph") is not True
+                or int(record.get("renderedFurnitureAlphaPixelsInReservedEntranceBand", -1)) != 0
+            ):
+                raise BundleError(f"entry/activity geometry review is incomplete for {facility['id']}")
+            activity_review_records.append({
+                "facilityId": facility["id"],
+                "activitySlotIds": activity_ids,
+                "activitySlotCount": len(activity_ids),
+                "activitySlotsReachableInStaticSpecWalkGraph": True,
+                "renderedFurnitureAlphaPixelsInReservedEntranceBand": 0,
+            })
+        activity_slot_count = sum(record["activitySlotCount"] for record in activity_review_records)
         contact_sheet = require_within(CONTACT_SHEET, CANDIDATE_ROOT)
         contact_manifest_path = require_within(CONTACT_SHEET_MANIFEST, CANDIDATE_ROOT)
         contact_manifest = read_json(contact_manifest_path)
@@ -207,6 +240,20 @@ def main() -> int:
             placements = manifest.get("placements", [])
             if len(placements) != 9:
                 raise BundleError(f"main-view capture must contain nine facility placements; got {len(placements)}")
+            access_review = manifest.get("facilityAccessReview", {})
+            if not isinstance(access_review, dict):
+                raise BundleError("main-view capture is missing its facility access review")
+            access_records = access_review.get("facilities", [])
+            if (
+                access_review.get("status") != "static_fixture_routes_reachable"
+                or access_review.get("fixtureTransportLifecycleOverride") is not True
+                or access_review.get("persistentGameStateModified") is not False
+                or len(access_records) != len(placements)
+                or any(record.get("reachableFromBuildingEntrance") is not True for record in access_records)
+            ):
+                raise BundleError("main-view fixture must record a reachable entrance route for every facility placement")
+            if any(float(record.get("routeCostSeconds", -1)) < 0 for record in access_records):
+                raise BundleError("main-view fixture has an invalid facility route cost")
             facility_by_id = {facility["id"]: facility for facility in facilities}
             for placement in placements:
                 facility_id = str(placement.get("facilityId", ""))
@@ -226,6 +273,7 @@ def main() -> int:
                 "manifestSha256": sha256(capture_manifest),
                 "floorMappingPx": floor_mapping,
                 "facilityPlacementCount": len(placements),
+                "reachableFacilityEntranceCount": len(access_records),
                 "status": "review_capture_only_not_gameplay_acceptance",
             }
 
@@ -244,6 +292,14 @@ def main() -> int:
             },
             "facilityCount": len(facilities),
             "facilities": facilities,
+            "entryAndActivityGeometryReview": {
+                "sourceFile": entry_review_path.relative_to(ROOT).as_posix(),
+                "sourceSha256": sha256(entry_review_path),
+                "status": "static_geometry_and_spec_graph_only",
+                "facilityCount": len(activity_review_records),
+                "activitySlotCount": activity_slot_count,
+                "facilities": activity_review_records,
+            },
             "contactSheet": {
                 "image": contact_sheet.relative_to(ROOT).as_posix(),
                 "sha256": contact_hash,
@@ -260,8 +316,8 @@ def main() -> int:
                 "runtimeRegistration": "prohibited_until_art_and_rights_acceptance",
             },
             "limitations": [
-                "This bundle verifies files, dimensions, metadata, runtime-derived entrance anchors, and hashes only.",
-                "The main-game capture is a static 3-floor/9-facility preview and does not verify construction completion, route reachability, collision, or operations.",
+                "This bundle verifies files, dimensions, metadata, runtime-derived entrance anchors, hashes, static fixture route reachability to facility entrances, and static facility-spec graph reachability to activity slots.",
+                "The main-game capture is a static 3-floor/9-facility preview. Its disposable fixture temporarily activates transport connectors to verify that each defined entrance can route from the building entrance; it does not verify construction timing, interior pathfinding, collision, or operations. Activity-slot paths come from the static facility-spec walk graph, not runtime pathfinding.",
                 "Candidate textures remain under mockups/; no runtime facility asset or assetId is assigned by this tool.",
                 "The character candidates use a separate model/character rights review and are not covered by this facility bundle.",
             ],
@@ -272,8 +328,10 @@ def main() -> int:
         return 1
 
     print(f"PASS VC-12 review bundle: {len(facilities)} facilities, exact runtime dimensions/anchors and source/output hashes")
+    if "activity_slot_count" in locals():
+        print(f"PASS static facility walk graphs: {len(facilities)} facilities, {activity_slot_count} reachable activity slots; runtime pathfinding still covers entrances only")
     if main_view is not None:
-        print(f"PASS main-game capture: {main_view['sizePx'][0]}x{main_view['sizePx'][1]}, {main_view['facilityPlacementCount']} placements, {main_view['floorMappingPx']}")
+        print(f"PASS main-game capture: {main_view['sizePx'][0]}x{main_view['sizePx'][1]}, {main_view['facilityPlacementCount']} placements, {main_view['reachableFacilityEntranceCount']} reachable entrances, {main_view['floorMappingPx']}")
     print(f"Wrote {OUTPUT_PATH.relative_to(ROOT).as_posix()} (candidate only; rights and owner acceptance remain pending)")
     return 0
 

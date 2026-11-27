@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "purpose": "VC-12 power candidate visual comparison only; no acceptance implied",
+  "status": "owner_review_pending",
+  "inputImages": [
+    {
+      "path": "power_flat_candidate_v7.png",
+      "sha256": "ce92f67e2ddb0d60cce9aace091c0ed5f421e1888bfbd318528685cabee82a7f",
+      "sizePx": [
+        512,
+        160
+      ],
+      "label": "v7: corrected cabinet count"
+    },
+    {
+      "path": "power_flat_candidate_v8.png",
+      "sha256": "d8edbbcbb03ea32c964a0f4df5f2004742be147f0f64ead4f1a237bce2c5258a",
+      "sizePx": [
+        512,
+        160
+      ],
+      "label": "v8: simplified flat shapes"
+    }
+  ],
+  "comparisonScale": "native candidate pixels, no resize",
+  "observedDifferences": [
+    "v8 uses fewer internal panel lines and solid geometric shapes than v7",
+    "v8 equipment is shorter in its source crop and renders at 408x106 versus v7 at 408x124",
+    "v8 still shows mild tonal shading and thicker outlines than the office style reference"
+  ],
+  "output": {
+    "path": "power_flat_candidate_v7_v8_comparison.png",
+    "sizePx": [
+      1064,
+      216
+    ],
+    "sha256": "e3e6909c9113c8e00f727c4645a2195e548e451f0f399169c4a60af31a55bb13"
+  },
+  "acceptance": "pending owner visual review, runtime-scale review, and rights/distribution review"
+}

@@ -31,6 +31,27 @@ const OUTPUT_GRID_LOBBY_V2_PATH := "res://mockups/art_candidates/vc12_method_a_v
 const MANIFEST_GRID_LOBBY_V2_PATH := "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/main_view_3x3_1280x720_manifest.json"
 const OUTPUT_SIX_FLOOR_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_six_floor_1280x720.png"
 const MANIFEST_SIX_FLOOR_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_six_floor_1280x720_manifest.json"
+const OUTPUT_POWER_V3_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_power_v3_six_floor_1280x720.png"
+const MANIFEST_POWER_V3_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_power_v3_six_floor_1280x720_manifest.json"
+const POWER_V3_CANDIDATE_PATH := "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v3.png"
+const OUTPUT_POWER_V4_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_power_v4_six_floor_1280x720.png"
+const MANIFEST_POWER_V4_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_power_v4_six_floor_1280x720_manifest.json"
+const POWER_V4_CANDIDATE_PATH := "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v4.png"
+const OUTPUT_POWER_V5_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_power_v5_six_floor_1280x720.png"
+const MANIFEST_POWER_V5_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_power_v5_six_floor_1280x720_manifest.json"
+const POWER_V5_CANDIDATE_PATH := "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v5.png"
+const OUTPUT_POWER_V6_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_power_v6_six_floor_1280x720.png"
+const MANIFEST_POWER_V6_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_power_v6_six_floor_1280x720_manifest.json"
+const POWER_V6_CANDIDATE_PATH := "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v6.png"
+const OUTPUT_POWER_V7_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_power_v7_six_floor_1280x720.png"
+const MANIFEST_POWER_V7_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_power_v7_six_floor_1280x720_manifest.json"
+const POWER_V7_CANDIDATE_PATH := "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v7.png"
+const OUTPUT_POWER_V8_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_power_v8_six_floor_1280x720.png"
+const MANIFEST_POWER_V8_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_power_v8_six_floor_1280x720_manifest.json"
+const POWER_V8_CANDIDATE_PATH := "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v8.png"
+const OUTPUT_POWER_V9_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_power_v9_six_floor_1280x720.png"
+const MANIFEST_POWER_V9_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_power_v9_six_floor_1280x720_manifest.json"
+const POWER_V9_CANDIDATE_PATH := "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v9.png"
 const OUTPUT_S2_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_s2_1280x720.png"
 const MANIFEST_S2_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_s2_1280x720_manifest.json"
 const LOBBY_FLAT_V2_PATH := "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/lobby_flat_candidate_v2.png"
@@ -91,6 +112,16 @@ func _capture() -> void:
 	var lobby_v2_grid_preview := command_line_args.has("--vc12-art-preview-3x3-lobby-v2")
 	var s2_preview := command_line_args.has("--vc12-art-preview-six-floor-s2")
 	var six_floor_preview := command_line_args.has("--vc12-art-preview-six-floor") or s2_preview
+	var power_v3_preview := command_line_args.has("--vc12-art-preview-power-v3")
+	var power_v4_preview := command_line_args.has("--vc12-art-preview-power-v4")
+	var power_v5_preview := command_line_args.has("--vc12-art-preview-power-v5")
+	var power_v6_preview := command_line_args.has("--vc12-art-preview-power-v6")
+	var power_v7_preview := command_line_args.has("--vc12-art-preview-power-v7")
+	var power_v8_preview := command_line_args.has("--vc12-art-preview-power-v8")
+	var power_v9_preview := command_line_args.has("--vc12-art-preview-power-v9")
+	if int(power_v3_preview) + int(power_v4_preview) + int(power_v5_preview) + int(power_v6_preview) + int(power_v7_preview) + int(power_v8_preview) + int(power_v9_preview) > 1:
+		_fail("Select only one power candidate version")
+		return
 	var grid_preview := command_line_args.has("--vc12-art-preview-3x3") or legacy_64px_grid_preview or lobby_v2_grid_preview
 	var components_preview := command_line_args.has("--vc12-art-preview-components") or walk_sequence_preview or character_state_preview or grid_preview or foreground_occlusion_preview or six_floor_preview
 	var match_floor_scale := command_line_args.has("--vc12-art-preview-match-floor-scale") or (components_preview and not legacy_64px_grid_preview)
@@ -123,6 +154,18 @@ func _capture() -> void:
 	game.set_speed(0)
 	var simulation = game.sim
 	simulation.time_ms = 43_200_000
+	if power_v3_preview or power_v4_preview or power_v5_preview or power_v6_preview or power_v7_preview or power_v8_preview or power_v9_preview:
+		if not six_floor_preview or not main_ui._vc12_candidate_textures.has("power"):
+			_fail("Power candidate preview requires --vc12-art-preview-six-floor and the review-only power candidate texture")
+			return
+		var power_candidate_path := POWER_V9_CANDIDATE_PATH if power_v9_preview else (POWER_V8_CANDIDATE_PATH if power_v8_preview else (POWER_V7_CANDIDATE_PATH if power_v7_preview else (POWER_V6_CANDIDATE_PATH if power_v6_preview else (POWER_V5_CANDIDATE_PATH if power_v5_preview else (POWER_V4_CANDIDATE_PATH if power_v4_preview else POWER_V3_CANDIDATE_PATH)))))
+		var power_candidate_image := Image.new()
+		var power_candidate_load_error := power_candidate_image.load(ProjectSettings.globalize_path(power_candidate_path))
+		if power_candidate_load_error != OK or power_candidate_image.get_size() != Vector2i(512, 160):
+			_fail("Could not load 512x160 power candidate: error=%d size=%s" % [power_candidate_load_error, power_candidate_image.get_size()])
+			return
+		main_ui._vc12_candidate_textures["power"] = ImageTexture.create_from_image(power_candidate_image)
+		main_ui._world_view.queue_redraw()
 	if six_floor_preview:
 		for floor_number in range(2, 7):
 			var six_floor_result: Dictionary = simulation.submit("BuildFloor", {"floor": floor_number, "xStart": 24, "xEnd": 39})
@@ -177,6 +220,8 @@ func _capture() -> void:
 			return
 		var definition: Dictionary = simulation.definitions[str(record.id)]
 		var source_path := LOBBY_FLAT_V2_PATH if lobby_v2_grid_preview and str(record.id) == "lobby" else str(record.path)
+		if (power_v3_preview or power_v4_preview or power_v5_preview or power_v6_preview or power_v7_preview or power_v8_preview or power_v9_preview) and str(record.id) == "power":
+			source_path = POWER_V9_CANDIDATE_PATH if power_v9_preview else (POWER_V8_CANDIDATE_PATH if power_v8_preview else (POWER_V7_CANDIDATE_PATH if power_v7_preview else (POWER_V6_CANDIDATE_PATH if power_v6_preview else (POWER_V5_CANDIDATE_PATH if power_v5_preview else (POWER_V4_CANDIDATE_PATH if power_v4_preview else POWER_V3_CANDIDATE_PATH)))))
 		var source_size := Vector2i(int(definition.widthCells) * 128, int(definition.heightFloors) * 160)
 		var slot_size := Vector2i(int(definition.widthCells) * 24, roundi(float(definition.heightFloors) * main_ui._world_floor_step() - main_ui._world_floor_thickness()))
 		var drawn_size := slot_size
@@ -195,6 +240,37 @@ func _capture() -> void:
 			"xScale": float(drawn_size.x) / float(source_size.x),
 			"yScale": float(drawn_size.y) / float(source_size.y),
 		})
+	var facility_access_reviews: Array[Dictionary] = []
+	if grid_preview:
+		# The screenshot is taken before construction completes. Activate only the
+		# fixture's transport connectors so this review can verify entrance routes;
+		# this does not advance or alter a normal game session.
+		for shaft in simulation.shafts.values():
+			shaft["lifecycle"] = "Operating"
+		for stair in simulation.stairs.values():
+			stair["lifecycle"] = "Operating"
+		simulation.transport.mark_dirty()
+		for facility in simulation.facilities.values():
+			var entrance_floor: int = simulation.building.facility_entrance_floor(facility)
+			var entrance_x: float = simulation.building.facility_entrance_x(facility)
+			var route: Dictionary = simulation.transport.find_route(
+				int(simulation.entrance.floor), float(simulation.entrance.x), entrance_floor, entrance_x
+			)
+			if not bool(route.get("ok", false)):
+				_fail("Candidate fixture facility %s has no route from the building entrance" % str(facility.get("definitionId", "unknown")))
+				return
+			var transport_leg_count := 0
+			for leg in route.get("legs", []):
+				if str(leg.get("type", "")) != "walk":
+					transport_leg_count += 1
+			facility_access_reviews.append({
+				"facilityId": str(facility.definitionId),
+				"floor": entrance_floor,
+				"entranceXCell": entrance_x,
+				"reachableFromBuildingEntrance": true,
+				"transportLegCount": transport_leg_count,
+				"routeCostSeconds": float(route.get("cost", -1.0)),
+			})
 	if character_state_preview:
 		simulation.persons.clear()
 		var walk_duration_ms := int(simulation.transport.stair_travel_sec() * 1_000.0)
@@ -307,6 +383,27 @@ func _capture() -> void:
 	elif six_floor_preview:
 		output_path = OUTPUT_SIX_FLOOR_PATH
 		manifest_path = MANIFEST_SIX_FLOOR_PATH
+		if power_v3_preview:
+			output_path = OUTPUT_POWER_V3_PATH
+			manifest_path = MANIFEST_POWER_V3_PATH
+		elif power_v4_preview:
+			output_path = OUTPUT_POWER_V4_PATH
+			manifest_path = MANIFEST_POWER_V4_PATH
+		elif power_v5_preview:
+			output_path = OUTPUT_POWER_V5_PATH
+			manifest_path = MANIFEST_POWER_V5_PATH
+		elif power_v6_preview:
+			output_path = OUTPUT_POWER_V6_PATH
+			manifest_path = MANIFEST_POWER_V6_PATH
+		elif power_v7_preview:
+			output_path = OUTPUT_POWER_V7_PATH
+			manifest_path = MANIFEST_POWER_V7_PATH
+		elif power_v8_preview:
+			output_path = OUTPUT_POWER_V8_PATH
+			manifest_path = MANIFEST_POWER_V8_PATH
+		elif power_v9_preview:
+			output_path = OUTPUT_POWER_V9_PATH
+			manifest_path = MANIFEST_POWER_V9_PATH
 	elif character_state_preview:
 		output_path = OUTPUT_CHARACTER_STATE_PATH
 		manifest_path = MANIFEST_CHARACTER_STATE_PATH
@@ -325,10 +422,10 @@ func _capture() -> void:
 	if foreground_occlusion_preview:
 		output_path = OUTPUT_FOREGROUND_PATH
 		manifest_path = MANIFEST_FOREGROUND_PATH
-	elif match_floor_scale and not six_floor_preview:
+	elif match_floor_scale and not six_floor_preview and not lobby_v2_grid_preview:
 		output_path = OUTPUT_MATCH_PATH
 		manifest_path = MANIFEST_MATCH_PATH
-	elif preserve_aspect and not six_floor_preview:
+	elif preserve_aspect and not six_floor_preview and not lobby_v2_grid_preview:
 		output_path = OUTPUT_PRESERVE_PATH
 		manifest_path = MANIFEST_PRESERVE_PATH
 	var baseline_foreground_output_sha256 := ""
@@ -378,6 +475,50 @@ func _capture() -> void:
 				"foregroundCandidate": foreground_path.trim_prefix("res://"),
 				"foregroundSha256": FileAccess.get_sha256(ProjectSettings.globalize_path(foreground_path)),
 			})
+	var power_candidate_version := "not_applicable"
+	var power_candidate_scene_id := "not_applicable"
+	var power_candidate_image_path := ""
+	var power_candidate_manifest_path := ""
+	if power_v9_preview:
+		power_candidate_version = "v9"
+		power_candidate_scene_id = "VC12_six_floor_power_v9_review"
+		power_candidate_image_path = "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v9.png"
+		power_candidate_manifest_path = "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/manifest_v9.json"
+	elif power_v8_preview:
+		power_candidate_version = "v8"
+		power_candidate_scene_id = "VC12_six_floor_power_v8_review"
+		power_candidate_image_path = "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v8.png"
+		power_candidate_manifest_path = "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/manifest_v8.json"
+	elif power_v7_preview:
+		power_candidate_version = "v7"
+		power_candidate_scene_id = "VC12_six_floor_power_v7_review"
+		power_candidate_image_path = "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v7.png"
+		power_candidate_manifest_path = "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/manifest_v7.json"
+	elif power_v6_preview:
+		power_candidate_version = "v6"
+		power_candidate_scene_id = "VC12_six_floor_power_v6_review"
+		power_candidate_image_path = "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v6.png"
+		power_candidate_manifest_path = "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/manifest_v6.json"
+	elif power_v5_preview:
+		power_candidate_version = "v5"
+		power_candidate_scene_id = "VC12_six_floor_power_v5_review"
+		power_candidate_image_path = "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v5.png"
+		power_candidate_manifest_path = "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/manifest_v5.json"
+	elif power_v4_preview:
+		power_candidate_version = "v4"
+		power_candidate_scene_id = "VC12_six_floor_power_v4_review"
+		power_candidate_image_path = "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v4.png"
+		power_candidate_manifest_path = "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/manifest_v4.json"
+	elif power_v3_preview:
+		power_candidate_version = "v3"
+		power_candidate_scene_id = "VC12_six_floor_power_v3_review"
+		power_candidate_image_path = "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v3.png"
+		power_candidate_manifest_path = "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/manifest_v3.json"
+	elif six_floor_preview:
+		power_candidate_version = "v2"
+		power_candidate_scene_id = "VC12_six_floor_review"
+		power_candidate_image_path = "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v2.png"
+		power_candidate_manifest_path = "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/manifest_v2.json"
 	var manifest := {
 		"schemaVersion": 1,
 		"status": "candidate_preview_not_approved",
@@ -406,19 +547,26 @@ func _capture() -> void:
 			"sit": {"sheet": "mockups/art_candidates/vc12_method_a_v1/character_sit_loop_candidate_v2/sit_right_sheet_4f.png", "sha256": FileAccess.get_sha256(ProjectSettings.globalize_path("res://mockups/art_candidates/vc12_method_a_v1/character_sit_loop_candidate_v2/sit_right_sheet_4f.png")), "frames": 4, "fps": 4}
 		} if character_state_preview else {},
 		"gridPreview": grid_preview,
+		"facilityAccessReview": {
+			"status": "static_fixture_routes_reachable",
+			"fixtureTransportLifecycleOverride": grid_preview,
+			"persistentGameStateModified": false,
+			"facilities": facility_access_reviews,
+		} if grid_preview else {},
 		"sixFloorPreview": six_floor_preview,
-		"comparisonSceneId": "S2_v0.9" if s2_preview else ("VC12_six_floor_review" if six_floor_preview else "not_applicable"),
+		"powerCandidateVersion": power_candidate_version,
+		"comparisonSceneId": "S2_v0.9" if s2_preview else power_candidate_scene_id,
 		"lobbyCandidate": "flat_v2" if lobby_v2_grid_preview else ("flat_v1" if grid_preview else "not_applicable"),
 		"gridFloorScalePreview": "previous_runtime_64px_baseline" if legacy_64px_grid_preview else ("approved_runtime_30px" if grid_preview else "not_applicable"),
 		"gridFixtureNotes": [
 			"Upper stair placed at xCell 23 because the simulator rejects overlapping consecutive stair spans at the same x; visual stair design is not approved.",
-			"Captured immediately after placement while construction may be active; this preview does not verify route reachability or operational state.",
+			"Captured immediately after placement while facility construction may be active. Transport connectors are marked Operating only in this disposable review fixture to verify entrance reachability; this does not verify construction timing, operation, or gameplay acceptance.",
 		] if grid_preview else [],
 		"captureOutput": output_path,
 		"captureSha256": FileAccess.get_sha256(absolute_output),
 		"scene": SCENE_PATH,
 		"simulation": {"seed": 314159, "timeMs": simulation.time_ms, "speed": 0, "floorCount": simulation.floors.size(), "facilityCount": simulation.facilities.size(), "personCount": simulation.persons.size(), "minFloor": simulation.min_floor, "maxFloor": simulation.max_floor},
-		"facilityCandidateAssets": [{"facilityId": "power", "image": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v2.png", "manifest": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/manifest_v2.json", "status": "candidate_review_only_not_approved"}] if six_floor_preview else [],
+		"facilityCandidateAssets": [{"facilityId": "power", "image": power_candidate_image_path, "manifest": power_candidate_manifest_path, "status": "candidate_review_only_not_approved"}] if six_floor_preview else [],
 		"placements": placements,
 		"componentFixture": {
 			"floorCells": ["24..39 on 1F..6F; starting 1F span remains intact" if six_floor_preview else ("20..39 on 1F, 2F, and 3F" if grid_preview else "20..39 on 1F and 2F")],

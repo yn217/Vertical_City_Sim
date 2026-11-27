@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "purpose": "VC-12 power facility flat 2D candidate review only; not runtime art or approval",
+  "status": "candidate_review_only",
+  "facilityId": "power",
+  "generationTool": "ChatGPT ImageGen built-in",
+  "facilityLoRA": "none",
+  "candidateVersion": "v5",
+  "generationPrompt": "Create a new image edit for a 2D game facility sprite. Reference image 1 is a contact sheet of flat facility candidates: use only the illustrations in its right column as a style guide. Match their flat muted fills, simple hand-drawn 2D outlines, minimal shading, low detail, and small-sprite readability. Do not copy their room backgrounds, furniture, labels, windows, or layouts. Reference image 2 is the power-equipment content and composition to redraw. Preserve its wide transparent canvas and exact front-facing arrangement: long yellow overhead busbar and supports, three cream electrical cabinets on the left, central gray transformer with three orange insulators and downward leads, three cream electrical cabinets on the right, and a thin dark shared baseline. Use one uniform warm-ivory solid fill per cabinet body; one uniform cool-gray transformer fill with a few flat dark slots; one solid muted yellow busbar; solid orange insulators. Use crisp flat dark-brown outlines and solid color planes. No gradients, tonal transitions, highlights, rim light, cast shadows, metallic reflections, glossy surfaces, bevels, or texture. No perspective, extra equipment, text, logos, background, floor shell, people, or watermark. Keep the equipment legible at 512x160 pixels. This is a review candidate, not a final accepted game asset.",
+  "generationOutputPath": "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/exec-a8266ab6-aa44-44f7-a775-cd9a07a3340e.png",
+  "inputReferences": [
+    {
+      "path": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/flat_facility_candidates_contact_sheet.png",
+      "role": "visual style reference only: use the right-column flat facility art",
+      "sha256": "263d025fb4f54b367fd3f36398e36b4b55480f58ba85a8300dd38c35bbc778a6"
+    },
+    {
+      "path": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_equipment_flat_candidate_v4.png",
+      "role": "image-edit content reference: preserve the exact power equipment layout",
+      "sha256": "6f7e9be36ad110f4276c46bad5ad58db217750dce006ec32d7645165919e75c8"
+    }
+  ],
+  "sourceImage": {
+    "path": "power_equipment_flat_candidate_v5.png",
+    "sizePx": [
+      2172,
+      724
+    ],
+    "mode": "RGBA",
+    "sha256": "410ddf3aefb3d8b3228cbbf668b63e916e062dbafb8646be79761076fdfebb24",
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "visibleBoundsThreshold8Px": [
+      129,
+      48,
+      2045,
+      682
+    ]
+  },
+  "renderer": "fixed power-room wall, doorway, and floor shell plus uniformly scaled transparent equipment crop",
+  "runtimeDefinitionCrosscheck": {
+    "path": "data/facilities/power.json",
+    "previewSizePx": [
+      512,
+      160
+    ],
+    "runtimeDerivedSizePx": [
+      512,
+      160
+    ],
+    "previewEntranceAnchorPx": {
+      "x": 64,
+      "y": 144
+    },
+    "runtimeDerivedEntranceAnchorPx": {
+      "x": 64.0,
+      "y": 144.0
+    }
+  },
+  "geometryInspection": {
+    "sizePx": [
+      512,
+      160
+    ],
+    "runtimeDerivedSizePx": [
+      512,
+      160
+    ],
+    "entranceAnchorPx": [
+      64.0,
+      144
+    ],
+    "floorLineY": 144,
+    "entranceRegionOpaquePixels": 13824,
+    "floorRegionOpaquePixels": 8192,
+    "equipmentCropSourcePx": [
+      129,
+      48,
+      2045,
+      682
+    ],
+    "equipmentRenderedSizePx": [
+      408,
+      135
+    ],
+    "equipmentTargetBoxPx": [
+      96,
+      8,
+      504,
+      144
+    ]
+  },
+  "outputs": {
+    "power_flat_candidate_v5.png": {
+      "sizePx": [
+        512,
+        160
+      ],
+      "sha256": "e36d07342233b43150559576cfcc9a8e40b735d597afdbc5fcfc1ce7c56da733"
+    }
+  },
+  "rightsStatus": "not_approved_for_distribution",
+  "imageAcceptance": "pending_owner_visual_review",
+  "limitations": [
+    "This is a generated review candidate, not an approved asset or runtime registration.",
+    "The generated equipment may retain visible tonal shading; strict style consistency with other facility candidates remains pending visual review.",
+    "Entrance and floor checks validate the composed image only; they do not establish gameplay connectivity or semantic furniture masks."
+  ]
+}

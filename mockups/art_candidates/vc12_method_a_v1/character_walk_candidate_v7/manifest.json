@@ -5,6 +5,59 @@
   "generationTool": "ComfyUI local API",
   "sourceWorkflow": "assets/characters/koharu_rikka/reference_workflow.json",
   "sourceWorkflowSha256": "e73efe83a5405f1482faf8cbb9e2ca8bd1be72c048cb4404aa6b8958c9879108",
+  "sourceImageReference": {
+    "path": "ComfyUI/output/town_game_specs/char_student_reaction_b_v002_00001_.png",
+    "includedInRepository": false,
+    "sha256": "6d8baf6afe573ce95dc6bf1d40bc7b042a93dcf84b41c07ea93e082679b9792b",
+    "sizePx": [
+      1024,
+      1024
+    ],
+    "mode": "RGB",
+    "embeddedMetadata": "ComfyUI prompt JSON",
+    "embeddedMetadataSha256": "6b3308c9aabe915a7b431df8546e2e0a022100f56a0b1ca992ea3c31dcac98e7",
+    "embeddedSettings": {
+      "baseModel": "Anima-Base-v1.0.safetensors",
+      "characterLora": "Koharu-Koharu-epoch100.safetensors",
+      "characterLoraStrength": 0.8,
+      "styleLora": "anima-style-epoch35-lr5e5.safetensors",
+      "styleLoraStrength": 0.8,
+      "textEncoder": "qwen_3_06b_base.safetensors",
+      "textEncoderType": "qwen_image",
+      "vae": "qwen_image_vae.safetensors",
+      "seed": 75103,
+      "steps": 24,
+      "cfg": 4.5,
+      "sampler": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0
+    }
+  },
+  "characterLoraArtifact": {
+    "fileName": "Koharu-Koharu-epoch100.safetensors",
+    "resolvedSource": "local Anima LoRA training output; kept outside this repository",
+    "sha256": "d7b8ffe2fb9a19f0a98a566301041e5d81b095138ae744bb6655c5aa1139616d",
+    "sizeBytes": 138662176,
+    "installedFileIdentityCheck": {
+      "observedRelativePath": "ComfyUI/models/loras/koharu-char-epoch100.safetensors",
+      "observedSizeBytes": 138662176,
+      "observedSha256": "d7b8ffe2fb9a19f0a98a566301041e5d81b095138ae744bb6655c5aa1139616d",
+      "exactByteIdentityWithWorkflowArtifact": true,
+      "verifiedOn": "2026-11-28",
+      "safetensorsMetadata": {"format": "pt"},
+      "sourceAndTrainingRightsResolved": false
+    },
+    "safetensorsMetadata": {
+      "format": "pt"
+    },
+    "trainingConfigEvidence": {
+      "baseModel": "Anima-Base-v1.0.safetensors",
+      "adapterType": "lora",
+      "rank": 32,
+      "datasetSource": "local koharu-anima training dataset; not included or independently rights-reviewed"
+    },
+    "licenseStatus": "exact training-data terms not verified; character distribution rights depend on TOKYO6 guidelines"
+  },
   "settings": {
     "baseModel": "Anima-Base-v1.0.safetensors",
     "characterLora": "Koharu-Koharu-epoch100.safetensors",
@@ -289,5 +342,38 @@
     }
   ],
   "rights": "candidate_only; Anima model weights are non-commercial, Anima model card permits commercial use of outputs; Koharu Rikka commercial use requires separate TOKYO6 permission; exact character-LoRA terms are unverified; model weights are not included",
+  "modelLicenseEvidence": {
+    "retrievedAt": "2026-11-28",
+    "modelCard": "https://huggingface.co/circlestone-labs/Anima",
+    "licenseText": "https://huggingface.co/circlestone-labs/Anima/blob/main/LICENSE.md",
+    "licenseName": "CircleStone Labs Non-Commercial License",
+    "modelAndDerivativeUse": "The model card restricts the model and derivatives (including LoRAs under the license definition) to non-commercial purposes. Model weights and derivatives are not included in this repository or game build.",
+    "generatedOutputs": "The model card expressly allows commercial use of Outputs and gives generating concept art or assets for a paid video game or visual novel as an example.",
+    "remainingGates": [
+      "The output permission does not clear third-party character rights. Commercial use/distribution of Koharu Rikka requires separate TOKYO6 permission.",
+      "The exact source and training-data rights for the configured local Koharu LoRA remain unverified.",
+      "This record does not approve the candidate image, its art direction, or runtime use."
+    ],
+    "status": "candidate_only; Anima output terms support commercial image use, but character rights, local LoRA provenance, art acceptance, and runtime acceptance remain open"
+  },
+  "poseControlLicenseEvidence": {
+    "retrievedAt": "2026-11-28",
+    "configuredFile": "anima-lllite-pose-1.safetensors",
+    "localFile": {
+      "path": "ComfyUI/models/controlnet/anima-lllite-pose-1.safetensors",
+      "sizeBytes": 23310040,
+      "sha256": "ddb543be5e74ce8ca79ae45807aa0c1328a4888e00706727c6fd7100dde7c864"
+    },
+    "officialModelCard": "https://huggingface.co/kohya-ss/Anima-LLLite",
+    "officialLicenseSource": "https://huggingface.co/circlestone-labs/Anima/blob/main/LICENSE.md",
+    "terms": "The Anima-LLLite model card states its weights follow the Anima base model license. The local pose-control file is treated as a non-commercial model weight; this is not permission to distribute it or use model weights commercially.",
+    "identityLimit": "The local file is fingerprinted by size and SHA-256, but its bytes were not compared with an upstream repository file; exact upstream binary identity is unverified.",
+    "remainingGates": [
+      "This control-weight license does not clear Koharu Rikka character rights or the local character LoRA source/training-data rights.",
+      "The control weight is not included in the repository or game build.",
+      "Candidate art, art direction, and runtime use remain unapproved."
+    ],
+    "status": "candidate_only; control-model terms recorded, local binary identity and other rights/review gates remain open"
+  },
   "reviewStatus": "probe_pending_manual_visual_review"
 }

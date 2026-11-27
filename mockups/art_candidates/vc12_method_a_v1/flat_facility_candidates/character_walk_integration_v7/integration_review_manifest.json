@@ -439,8 +439,18 @@
     "sources": [
       "https://huggingface.co/circlestone-labs/Anima",
       "https://huggingface.co/kohya-ss/Anima-LLLite",
+      "https://huggingface.co/circlestone-labs/Anima/blob/main/LICENSE.md",
       "https://tokyo6.tokyo/guidelines/"
     ],
+    "poseControl": {
+      "file": "anima-lllite-pose-1.safetensors",
+      "localSizeBytes": 23310040,
+      "localSha256": "ddb543be5e74ce8ca79ae45807aa0c1328a4888e00706727c6fd7100dde7c864",
+      "licenseEvidence": "The official Anima-LLLite model card states its weights follow the Anima base model license. The base license restricts model weights and derivatives to non-commercial use while allowing generated Outputs for commercial purposes.",
+      "upstreamBinaryIdentity": "not verified; local file is fingerprinted but was not byte-compared with an upstream file",
+      "distributionStatus": "not included in repository/game build; not cleared for commercial distribution",
+      "source": "https://huggingface.co/kohya-ss/Anima-LLLite"
+    },
     "candidateUse": "prototype only; commercial distribution of this Koharu Rikka character asset is not cleared"
   },
   "findings": [

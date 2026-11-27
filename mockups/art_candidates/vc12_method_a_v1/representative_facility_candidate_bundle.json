@@ -174,6 +174,73 @@
       "imageAcceptance": "pending_owner_visual_review"
     }
   ],
+  "entryAndActivityGeometryReview": {
+    "sourceFile": "mockups/art_candidates/vc12_method_a_v1/entry_clearance_review.json",
+    "sourceSha256": "64964c2d86c458cc3b03fdc6f4a009018232284d8fa3db68252789e3c558583b",
+    "status": "static_geometry_and_spec_graph_only",
+    "facilityCount": 5,
+    "activitySlotCount": 18,
+    "facilities": [
+      {
+        "facilityId": "lobby",
+        "activitySlotIds": [
+          "f0_slot0",
+          "f0_slot1",
+          "f0_slot2"
+        ],
+        "activitySlotCount": 3,
+        "activitySlotsReachableInStaticSpecWalkGraph": true,
+        "renderedFurnitureAlphaPixelsInReservedEntranceBand": 0
+      },
+      {
+        "facilityId": "office",
+        "activitySlotIds": [
+          "f0_slot0",
+          "f0_slot1",
+          "f0_slot2",
+          "f0_slot3"
+        ],
+        "activitySlotCount": 4,
+        "activitySlotsReachableInStaticSpecWalkGraph": true,
+        "renderedFurnitureAlphaPixelsInReservedEntranceBand": 0
+      },
+      {
+        "facilityId": "apartment",
+        "activitySlotIds": [
+          "f0_slot0",
+          "f0_slot1",
+          "f0_slot2",
+          "f0_slot3",
+          "f0_slot4"
+        ],
+        "activitySlotCount": 5,
+        "activitySlotsReachableInStaticSpecWalkGraph": true,
+        "renderedFurnitureAlphaPixelsInReservedEntranceBand": 0
+      },
+      {
+        "facilityId": "convenience",
+        "activitySlotIds": [
+          "f0_slot0",
+          "f0_slot1",
+          "f0_slot2"
+        ],
+        "activitySlotCount": 3,
+        "activitySlotsReachableInStaticSpecWalkGraph": true,
+        "renderedFurnitureAlphaPixelsInReservedEntranceBand": 0
+      },
+      {
+        "facilityId": "cafe",
+        "activitySlotIds": [
+          "f0_slot0",
+          "f0_slot1",
+          "f0_slot2"
+        ],
+        "activitySlotCount": 3,
+        "activitySlotsReachableInStaticSpecWalkGraph": true,
+        "renderedFurnitureAlphaPixelsInReservedEntranceBand": 0
+      }
+    ]
+  },
   "contactSheet": {
     "image": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/flat_facility_candidates_contact_sheet.png",
     "sha256": "263d025fb4f54b367fd3f36398e36b4b55480f58ba85a8300dd38c35bbc778a6",
@@ -187,18 +254,25 @@
   },
   "mainGameReviewCapture": {
     "image": "mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/main_view_3x3_1280x720.png",
-    "sha256": "72dec61b5a7f5a7db71a1181a02c84cc1bb144399bb55e6ccb0a17849357ac4b",
+    "sha256": "bd8eb7123bb4c412d04464025bcc0d724e99f4727b2d8466b804075a6998f4ef",
     "sizePx": [
       1280,
       720
     ],
     "manifest": "mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/main_view_3x3_1280x720_manifest.json",
-    "manifestSha256": "ee78283a64bc5bd0d2a4d99da628dbd7287fb557b229c6e39991eb740d89b4db",
+    "manifestSha256": "171b4e37f03b60d4a953ddc3c378d8782915cd91e02b7f1ee8241359aa5f6543",
     "floorMappingPx": {
       "bandPx": 3.0,
-      "stepPx": 30.0
+      "cameraZoom": 1.51666666666667,
+      "screenStoreyPx": 45.5,
+      "stepPx": 30.0,
+      "worldViewportPx": [
+        772.0,
+        618.0
+      ]
     },
     "facilityPlacementCount": 9,
+    "reachableFacilityEntranceCount": 9,
     "status": "review_capture_only_not_gameplay_acceptance"
   },
   "acceptance": {
@@ -208,8 +282,8 @@
     "runtimeRegistration": "prohibited_until_art_and_rights_acceptance"
   },
   "limitations": [
-    "This bundle verifies files, dimensions, metadata, runtime-derived entrance anchors, and hashes only.",
-    "The main-game capture is a static 3-floor/9-facility preview and does not verify construction completion, route reachability, collision, or operations.",
+    "This bundle verifies files, dimensions, metadata, runtime-derived entrance anchors, hashes, static fixture route reachability to facility entrances, and static facility-spec graph reachability to activity slots.",
+    "The main-game capture is a static 3-floor/9-facility preview. Its disposable fixture temporarily activates transport connectors to verify that each defined entrance can route from the building entrance; it does not verify construction timing, interior pathfinding, collision, or operations. Activity-slot paths come from the static facility-spec walk graph, not runtime pathfinding.",
     "Candidate textures remain under mockups/; no runtime facility asset or assetId is assigned by this tool.",
     "The character candidates use a separate model/character rights review and are not covered by this facility bundle."
   ]
