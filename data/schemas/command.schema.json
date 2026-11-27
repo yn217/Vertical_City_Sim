@@ -2,42 +2,257 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "command",
   "type": "object",
-  "properties": {
-    "id": {
-      "type": "integer",
-      "minimum": 1
+  "$defs": {
+    "payloadBase": {
+      "type": "object",
+      "properties": {
+        "expectedRevision": { "type": "integer", "minimum": 0 }
+      }
     },
-    "submittedTickMs": {
-      "type": "integer",
-      "minimum": 0
+    "integer": { "type": "integer" },
+    "positiveId": { "type": "integer", "minimum": 1 },
+    "nonEmptyString": { "type": "string", "minLength": 1 },
+    "integerArray": { "type": "array", "items": { "type": "integer" } },
+    "buildFloor": {
+      "allOf": [
+        { "$ref": "#/$defs/payloadBase" },
+        {
+          "type": "object",
+          "properties": {
+            "floor": { "$ref": "#/$defs/integer" },
+            "xStart": { "$ref": "#/$defs/integer" },
+            "xEnd": { "$ref": "#/$defs/integer" }
+          },
+          "required": ["floor", "xStart", "xEnd"]
+        }
+      ],
+      "unevaluatedProperties": false
     },
-    "expectedRevision": {
-      "type": "integer",
-      "minimum": 0
+    "placeFacility": {
+      "allOf": [
+        { "$ref": "#/$defs/payloadBase" },
+        {
+          "type": "object",
+          "properties": {
+            "definitionId": { "$ref": "#/$defs/nonEmptyString" },
+            "floor": { "$ref": "#/$defs/integer" },
+            "x": { "$ref": "#/$defs/integer" }
+          },
+          "required": ["definitionId", "floor", "x"]
+        }
+      ],
+      "unevaluatedProperties": false
     },
-    "kind": {
-      "enum": [
-        "BuildFloor",
-        "PlaceFacility",
-        "BuildStairs",
-        "BuildElevator",
-        "SetStops",
-        "SetRent",
-        "RemoveFacility",
-        "SetSpeed",
-        "Pause"
-      ]
+    "facilityId": {
+      "allOf": [
+        { "$ref": "#/$defs/payloadBase" },
+        {
+          "type": "object",
+          "properties": {
+            "facilityId": { "$ref": "#/$defs/positiveId" },
+            "confirmTermination": { "type": "boolean" }
+          },
+          "required": ["facilityId"]
+        }
+      ],
+      "unevaluatedProperties": false
     },
-    "payload": {
-      "type": "object"
+    "facilityIdRequired": {
+      "allOf": [
+        { "$ref": "#/$defs/payloadBase" },
+        {
+          "type": "object",
+          "properties": {
+            "facilityId": { "$ref": "#/$defs/positiveId" }
+          },
+          "required": ["facilityId"]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "buildStairs": {
+      "allOf": [
+        { "$ref": "#/$defs/payloadBase" },
+        {
+          "type": "object",
+          "properties": {
+            "lowerFloor": { "$ref": "#/$defs/integer" },
+            "x": { "$ref": "#/$defs/integer" }
+          },
+          "required": ["lowerFloor", "x"]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "buildElevator": {
+      "allOf": [
+        { "$ref": "#/$defs/payloadBase" },
+        {
+          "type": "object",
+          "properties": {
+            "minFloor": { "$ref": "#/$defs/integer" },
+            "maxFloor": { "$ref": "#/$defs/integer" },
+            "x": { "$ref": "#/$defs/integer" },
+            "stops": { "$ref": "#/$defs/integerArray" }
+          },
+          "required": ["minFloor", "maxFloor", "x"]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "extendShaft": {
+      "allOf": [
+        { "$ref": "#/$defs/payloadBase" },
+        {
+          "type": "object",
+          "properties": {
+            "shaftId": { "$ref": "#/$defs/positiveId" },
+            "minFloor": { "$ref": "#/$defs/integer" },
+            "maxFloor": { "$ref": "#/$defs/integer" }
+          },
+          "required": ["shaftId", "minFloor", "maxFloor"]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "setStops": {
+      "allOf": [
+        { "$ref": "#/$defs/payloadBase" },
+        {
+          "type": "object",
+          "properties": {
+            "shaftId": { "$ref": "#/$defs/positiveId" },
+            "stops": { "$ref": "#/$defs/integerArray" }
+          },
+          "required": ["shaftId", "stops"]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "removeTransport": {
+      "allOf": [
+        { "$ref": "#/$defs/payloadBase" },
+        {
+          "type": "object",
+          "properties": {
+            "transportId": { "$ref": "#/$defs/positiveId" }
+          },
+          "required": ["transportId"]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "setRent": {
+      "allOf": [
+        { "$ref": "#/$defs/payloadBase" },
+        {
+          "type": "object",
+          "properties": {
+            "facilityId": { "$ref": "#/$defs/positiveId" },
+            "rentYenPerDay": { "type": "integer", "minimum": 0 }
+          },
+          "required": ["facilityId", "rentYenPerDay"]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "resolveEventChoice": {
+      "allOf": [
+        { "$ref": "#/$defs/payloadBase" },
+        {
+          "type": "object",
+          "properties": {
+            "eventInstanceId": { "$ref": "#/$defs/positiveId" },
+            "choiceId": { "$ref": "#/$defs/nonEmptyString" }
+          },
+          "required": ["eventInstanceId", "choiceId"]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "setSpeed": {
+      "allOf": [
+        { "$ref": "#/$defs/payloadBase" },
+        {
+          "type": "object",
+          "properties": { "speed": { "enum": [0, 1, 2, 4, 8] } },
+          "required": ["speed"]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "pause": {
+      "allOf": [
+        { "$ref": "#/$defs/payloadBase" },
+        {
+          "type": "object",
+          "properties": { "paused": { "type": "boolean" } },
+          "required": ["paused"]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "tutorialProgress": {
+      "allOf": [
+        { "$ref": "#/$defs/payloadBase" },
+        {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": { "action": { "const": "start" } },
+              "required": ["action"]
+            },
+            {
+              "type": "object",
+              "properties": { "action": { "const": "complete_step" }, "stepId": { "enum": ["T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09"] } },
+              "required": ["action", "stepId"]
+            },
+            {
+              "type": "object",
+              "properties": { "action": { "const": "skip_step" }, "stepId": { "enum": ["T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09"] } },
+              "required": ["action", "stepId"]
+            },
+            {
+              "type": "object",
+              "properties": { "action": { "const": "skip_all" } },
+              "required": ["action"]
+            }
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "emptyPayload": {
+      "allOf": [{ "$ref": "#/$defs/payloadBase" }],
+      "unevaluatedProperties": false
     }
   },
-  "required": [
-    "id",
-    "submittedTickMs",
-    "expectedRevision",
-    "kind",
-    "payload"
+  "properties": {
+    "id": { "type": "integer", "minimum": 1 },
+    "submittedTickMs": { "type": "integer", "minimum": 0 },
+    "expectedRevision": { "type": "integer", "minimum": 0 },
+    "kind": { "type": "string" },
+    "payload": { "type": "object" }
+  },
+  "required": ["id", "submittedTickMs", "expectedRevision", "kind", "payload"],
+  "oneOf": [
+    { "properties": { "kind": { "const": "BuildFloor" }, "payload": { "$ref": "#/$defs/buildFloor" } } },
+    { "properties": { "kind": { "const": "RemoveFloor" }, "payload": { "$ref": "#/$defs/buildFloor" } } },
+    { "properties": { "kind": { "const": "PlaceFacility" }, "payload": { "$ref": "#/$defs/placeFacility" } } },
+    { "properties": { "kind": { "const": "CloseFacility" }, "payload": { "$ref": "#/$defs/facilityId" } } },
+    { "properties": { "kind": { "const": "OpenFacility" }, "payload": { "$ref": "#/$defs/facilityIdRequired" } } },
+    { "properties": { "kind": { "const": "RemoveFacility" }, "payload": { "$ref": "#/$defs/facilityId" } } },
+    { "properties": { "kind": { "const": "BuildStairs" }, "payload": { "$ref": "#/$defs/buildStairs" } } },
+    { "properties": { "kind": { "const": "BuildElevator" }, "payload": { "$ref": "#/$defs/buildElevator" } } },
+    { "properties": { "kind": { "const": "ExtendShaft" }, "payload": { "$ref": "#/$defs/extendShaft" } } },
+    { "properties": { "kind": { "const": "SetStops" }, "payload": { "$ref": "#/$defs/setStops" } } },
+    { "properties": { "kind": { "const": "SetRent" }, "payload": { "$ref": "#/$defs/setRent" } } },
+    { "properties": { "kind": { "const": "RemoveTransport" }, "payload": { "$ref": "#/$defs/removeTransport" } } },
+    { "properties": { "kind": { "const": "SetSpeed" }, "payload": { "$ref": "#/$defs/setSpeed" } } },
+    { "properties": { "kind": { "const": "Pause" }, "payload": { "$ref": "#/$defs/pause" } } },
+    { "properties": { "kind": { "const": "ResolveEventChoice" }, "payload": { "$ref": "#/$defs/resolveEventChoice" } } },
+    { "properties": { "kind": { "const": "TutorialProgress" }, "payload": { "$ref": "#/$defs/tutorialProgress" } } },
+    { "properties": { "kind": { "const": "RunTrafficChallengeTrial" }, "payload": { "$ref": "#/$defs/emptyPayload" } } }
   ],
   "additionalProperties": false
 }

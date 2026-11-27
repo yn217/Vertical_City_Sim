@@ -1,0 +1,3778 @@
+extends Control
+
+const AgentLodRenderer = preload("res://src/ui/agent_lod_renderer.gd")
+const ElevatorPassengerRenderer = preload("res://src/ui/elevator_passenger_renderer.gd")
+const CharacterStateRenderer = preload("res://src/ui/character_state_renderer.gd")
+
+const TUTORIAL_STEPS: Array[Dictionary] = [
+	{"id": "T01", "title": "2Fに連続16セルの床を作る", "help": "床ツールで2Fの空き位置をドラッグします。床を置くセルは支持条件を満たす必要があります。"},
+	{"id": "T02", "title": "一般オフィスを完成させる", "help": "施設カードから一般オフィスを選び、完成まで時間を進めます。"},
+	{"id": "T03", "title": "階段かEVで入口とオフィスを接続する", "help": "接続後、オフィスの詳細に接続可能と表示されることを確認します。"},
+	{"id": "T04", "title": "専用シナリオで契約と出勤を確認する", "help": "契約が確定した専用ビルへ移り、会社員がオフィスへ出勤する様子を見ます。確認後は元の都市へ戻れます。"},
+	{"id": "T05", "title": "交通分析で待ち時間を見る", "help": "交通分析を開き、階・方向別の待ち人数と待ち時間を確認します。"},
+	{"id": "T06", "title": "同じ需要で交通設備を改善する", "help": "固定24人トレースで基準を計測し、交通設備を改善して同じトレースを再実行します。"},
+	{"id": "T07", "title": "飲食施設と住宅を稼働させる", "help": "飲食カテゴリと住宅カテゴリから1施設ずつ建て、稼働状態にします。"},
+	{"id": "T08", "title": "経営画面で収支を確認する", "help": "経営タブで売上・賃料・費用・利益の内訳を見ます。"},
+	{"id": "T09", "title": "手動セーブを作る", "help": "左パネルの保存ボタンを使います。自動セーブとは別のスロットです。"},
+]
+const VC12_CANDIDATE_ART_PATHS := {
+	"lobby": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v1_method_a.png",
+	"office": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png",
+	"apartment": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/apartment_flat_candidate_v1.png",
+	"convenience": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/convenience_flat_candidate_v1.png",
+	"cafe": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/cafe_flat_candidate_v1.png",
+	"power": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v2.png",
+}
+const VC12_LOBBY_FLAT_V2_CANDIDATE_PATH := "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/lobby_flat_candidate_v2.png"
+const VC12_FOREGROUND_REVIEW_DIR := "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/foreground_occlusion_review"
+
+var _title_root: Control
+var _game_root: Control
+var _new_game_window: Window
+var _new_game_seed: LineEdit
+var _new_game_difficulty: OptionButton
+var _new_game_map_option: OptionButton
+var _new_game_sandbox: CheckBox
+var _new_game_message: Label
+var _settings_window: Window
+var _language_option: OptionButton
+var _resolution_option: OptionButton
+var _fullscreen_toggle: CheckButton
+var _ui_scale_option: OptionButton
+var _resume_speed_option: OptionButton
+var _autosave_option: OptionButton
+var _color_vision_toggle: CheckButton
+var _notification_level_option: OptionButton
+var _notification_toast_option: OptionButton
+var _pause_on_serious_toggle: CheckButton
+var _master_volume_slider: HSlider
+var _master_volume_value: Label
+var _ui_scale_percent: int = 100
+var _resume_speed: int = 1
+var _autosave_minutes: int = 5
+var _autosave_elapsed: float = 0.0
+var _color_vision_assist: bool = false
+var _notification_min_severity: int = 0
+var _notification_toast_min_severity: int = 1
+var _pause_on_serious_notification: bool = false
+var _master_volume_percent: int = 100
+var _locale_id: String = "ja"
+var _toast_panel: PanelContainer
+var _toast_label: Label
+var _toast_portrait: TextureRect
+var _toast_action_button: Button
+var _toast_queue: Array[Dictionary] = []
+var _toast_seen: Dictionary = {}
+var _toast_visible_seconds: float = 0.0
+var _exit_dialog: Window
+var _exit_message: Label
+var _exit_save_button: Button
+var _clock_label: Label
+var _simulation_delay_label: Label
+var _cash_label: Label
+var _profit_label: Label
+var _population_label: Label
+var _rank_label: Label
+var _left_panel_scroll: ScrollContainer
+var _right_panel_scroll: ScrollContainer
+var _left_panel_toggle: Button
+var _right_panel_toggle: Button
+var _status_label: Label
+var _details_label: Label
+var _remove_button: Button
+var _facility_state_button: Button
+var _facility_close_dialog: ConfirmationDialog
+var _facility_close_pending_id: int = 0
+var _extend_shaft_up_button: Button
+var _extend_shaft_down_button: Button
+var _elevator_window: Window
+var _shaft_selector: OptionButton
+var _shaft_summary: Label
+var _shaft_validation: Label
+var _stops_container: VBoxContainer
+var _stop_checks: Array[CheckButton] = []
+var _management_window: Window
+var _management_tabs: TabContainer
+var _management_summary: Label
+var _management_facility_heading: Label
+var _management_facilities: VBoxContainer
+var _management_facility_search: LineEdit
+var _management_facility_category: OptionButton
+var _management_facility_sort: OptionButton
+var _management_utility_summary: Label
+var _management_utility_facilities: VBoxContainer
+var _management_daily: VBoxContainer
+var _traffic_window_option: OptionButton
+var _traffic_shaft_option: OptionButton
+var _traffic_summary: Label
+var _traffic_rows: VBoxContainer
+var _notification_filter: OptionButton
+var _notification_rows: VBoxContainer
+var _event_rows: VBoxContainer
+var _last_management_refresh_ms: int = -1
+var _speed_buttons: Dictionary = {}
+var _floor_selector: SpinBox
+var _facility_ids: Array[String] = []
+var _facility_category_option: OptionButton
+var _facility_search: LineEdit
+var _facility_cards: VBoxContainer
+var _facility_card_group: ButtonGroup
+var _selected_definition_id: String = ""
+var _transport_option: OptionButton
+var _transport_ids: Array[String] = []
+var _selected_transport_id: String = "stairs"
+var _facility_card_rank: int = -1
+var _tool_label: Label
+var _world_view: Control
+var _selected_facility_id: int = 0
+var _selected_transport_instance_id: int = 0
+var _selected_transport_instance_kind: String = ""
+var _selected_floor_cell: int = -1
+var _selected_floor_index: int = 1
+var _remove_dialog: ConfirmationDialog
+var _load_dialog: ConfirmationDialog
+var _load_dialog_resume_speed: int = 0
+var _tutorial_window: Window
+var _tutorial_heading: Label
+var _tutorial_help: Label
+var _tutorial_portrait: TextureRect
+var _tutorial_progress_label: Label
+var _tutorial_skip_step_button: Button
+var _tutorial_challenge_button: Button
+var _tutorial_employment_button: Button
+var _tutorial_trial_button: Button
+var _tutorial_return_button: Button
+var _tutorial_improvement_button: Button
+var _camera_offset := Vector2.ZERO
+var _camera_zoom: float = 1.0
+var _is_panning: bool = false
+var _space_pressed: bool = false
+var _space_used_for_pan: bool = false
+var _active_tool: String = "select"
+var _dragging_floor: bool = false
+var _drag_start_cell: int = -1
+var _preview_cell: int = -1
+var _preview_result: Dictionary = {}
+var _vc12_candidate_textures: Dictionary = {}
+var _vc12_candidate_preview_requested: bool = false
+var _vc12_candidate_lobby_v2_preview: bool = false
+var _vc12_candidate_preserve_aspect: bool = false
+var _vc12_candidate_match_floor_scale: bool = false
+var _vc12_candidate_components_preview: bool = false
+var _vc12_candidate_foreground_occlusion_preview: bool = false
+var _vc12_candidate_six_floor_preview: bool = false
+var _vc12_legacy_floor_scale_preview: bool = false
+var _vc12_candidate_component_textures: Dictionary = {}
+var _vc12_candidate_foreground_backgrounds: Dictionary = {}
+var _vc12_candidate_foreground_layers: Dictionary = {}
+var _vc12_candidate_character_frames: Array[Texture2D] = []
+var _vc12_candidate_character_frames_flipped: Array[Texture2D] = []
+var _vc12_candidate_idle_frames: Array[Texture2D] = []
+var _vc12_candidate_sit_frames: Array[Texture2D] = []
+
+
+func _ready() -> void:
+	Game.world_replaced.connect(_on_world_replaced)
+	Game.ticked.connect(_refresh)
+	Game.speed_changed.connect(_refresh)
+	get_window().close_requested.connect(_confirm_exit)
+	_load_display_settings()
+	var command_line_args := OS.get_cmdline_user_args()
+	_vc12_candidate_lobby_v2_preview = command_line_args.has("--vc12-art-preview-3x3-lobby-v2")
+	_vc12_candidate_foreground_occlusion_preview = command_line_args.has("--vc12-art-preview-foreground-occlusion")
+	_vc12_candidate_six_floor_preview = command_line_args.has("--vc12-art-preview-six-floor") or command_line_args.has("--vc12-art-preview-six-floor-s2")
+	_vc12_legacy_floor_scale_preview = command_line_args.has("--vc12-art-preview-3x3-64px-baseline")
+	_vc12_candidate_components_preview = command_line_args.has("--vc12-art-preview-components") or command_line_args.has("--vc12-art-preview-walk-sequence") or command_line_args.has("--vc12-art-preview-walk-integration") or command_line_args.has("--vc12-art-preview-character-state") or command_line_args.has("--vc12-art-preview-sit-sequence") or command_line_args.has("--vc12-art-preview-rider-sequence") or command_line_args.has("--vc12-art-preview-rider-integration") or command_line_args.has("--vc12-art-preview-3x3") or command_line_args.has("--vc12-art-preview-six-floor") or command_line_args.has("--vc12-art-preview-six-floor-s2") or _vc12_candidate_lobby_v2_preview or _vc12_candidate_foreground_occlusion_preview
+	_vc12_candidate_components_preview = _vc12_candidate_components_preview or _vc12_legacy_floor_scale_preview
+	_vc12_candidate_match_floor_scale = command_line_args.has("--vc12-art-preview-match-floor-scale") or (_vc12_candidate_components_preview and not _vc12_legacy_floor_scale_preview)
+	_vc12_candidate_preserve_aspect = command_line_args.has("--vc12-art-preview-preserve-aspect") or _vc12_candidate_match_floor_scale or _vc12_candidate_components_preview
+	_vc12_candidate_preview_requested = command_line_args.has("--vc12-art-preview") or _vc12_candidate_preserve_aspect or _vc12_candidate_components_preview
+	if _vc12_candidate_preview_requested and Game.sim != null:
+		_load_vc12_candidate_textures()
+	if Game.sim == null:
+		_show_title()
+	else:
+		_build_ui()
+		_bind_world()
+		_refresh()
+
+
+func _process(delta: float) -> void:
+	if Game.sim == null:
+		return
+	if _vc12_candidate_components_preview and Game.speed > 0 and is_instance_valid(_world_view):
+		_world_view.queue_redraw()
+	_refresh_simulation_delay_label()
+	_collect_notification_toasts()
+	if is_instance_valid(_toast_panel):
+		if _toast_panel.visible:
+			_toast_visible_seconds -= delta
+			if _toast_visible_seconds <= 0.0:
+				_toast_panel.hide()
+		if not _toast_panel.visible and not _toast_queue.is_empty():
+			_show_next_notification_toast()
+	if _autosave_minutes <= 0:
+		return
+	_autosave_elapsed += delta
+	if _autosave_elapsed >= float(_autosave_minutes * 60):
+		_autosave_elapsed = 0.0
+		var result: Dictionary = Game.save_game(true)
+		if not result.success and is_instance_valid(_status_label):
+			_status_label.text = _format_localized("自動保存に失敗しました: %s", [_reason_label(str(result.reasonCode))])
+
+
+func _collect_notification_toasts() -> void:
+	if not is_instance_valid(_toast_panel):
+		return
+	for notification in Game.sim.notifications:
+		var signature := "%d|%s|%s" % [int(notification.get("timeMs", 0)), str(notification.get("code", "")), str(notification.get("targetKey", ""))]
+		if _toast_seen.has(signature):
+			continue
+		_toast_seen[signature] = true
+		var severity := str(notification.get("severity", "info"))
+		if _notification_toast_min_severity >= 3:
+			continue
+		var severity_level := 2 if severity == "serious" else (1 if severity == "warning" else 0)
+		if severity_level < _notification_toast_min_severity:
+			continue
+		if _toast_queue.size() >= 8:
+			if severity_level < 2:
+				continue
+			_toast_queue.pop_front()
+		_toast_queue.append({"severity": severity, "text": Locale.translate_text(str(notification.get("text", ""))), "openEvents": str(notification.get("code", "")) == "EVENT_STARTED"})
+
+
+func _show_next_notification_toast() -> void:
+	if _toast_queue.is_empty() or not is_instance_valid(_toast_label):
+		return
+	var notification: Dictionary = _toast_queue.pop_front()
+	var severity := str(notification.get("severity", "info"))
+	var prefix_source := "重大" if severity == "serious" else ("注意" if severity == "warning" else "お知らせ")
+	_toast_label.text = "%s  %s" % [Locale.translate_text(prefix_source), str(notification.get("text", ""))]
+	_toast_portrait.visible = severity == "serious"
+	_toast_action_button.visible = bool(notification.get("openEvents", false))
+	_toast_panel.show()
+	_toast_visible_seconds = 5.0
+
+
+func _show_title(message: String = "") -> void:
+	_title_root = Control.new()
+	_title_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_title_root)
+	var background := ColorRect.new()
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.color = Color("#101c2d")
+	_title_root.add_child(background)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_title_root.add_child(center)
+	var content := HBoxContainer.new()
+	content.custom_minimum_size = Vector2(900.0, 520.0)
+	content.add_theme_constant_override("separation", 28)
+	center.add_child(content)
+	var portrait := TextureRect.new()
+	portrait.custom_minimum_size = Vector2(320.0, 420.0)
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	portrait.texture = load("res://assets/characters/koharu_rikka/reaction_b.png")
+	content.add_child(portrait)
+	var menu := VBoxContainer.new()
+	menu.custom_minimum_size.x = 480
+	menu.add_theme_constant_override("separation", 14)
+	content.add_child(menu)
+	var title := make_label("VERTICAL CITY SIM\nバーティカルシティ", 30)
+	title.custom_minimum_size.y = 130
+	menu.add_child(title)
+	menu.add_child(make_label("一本のビルに、ひとつの都市を。", 17))
+	if not message.is_empty():
+		var message_label := make_label(message, 13)
+		message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		menu.add_child(message_label)
+	var new_game_button := _add_action(menu, "新しいゲーム", _start_new_game)
+	new_game_button.custom_minimum_size.y = 46
+	var continue_button := _add_action(menu, "続きから", _continue_game)
+	continue_button.custom_minimum_size.y = 46
+	continue_button.disabled = not Game.has_save()
+	var settings_button := _add_action(menu, "設定", _open_settings)
+	settings_button.custom_minimum_size.y = 42
+	var exit_button := _add_action(menu, "終了", _confirm_exit)
+	exit_button.custom_minimum_size.y = 42
+	menu.add_child(make_label("Godot 4.7 prototype", 12))
+
+
+func _clear_title() -> void:
+	if is_instance_valid(_title_root):
+		remove_child(_title_root)
+		_title_root.queue_free()
+	_title_root = null
+
+
+func _clear_game_ui() -> void:
+	if is_instance_valid(_game_root):
+		remove_child(_game_root)
+		_game_root.queue_free()
+	_game_root = null
+	if is_instance_valid(_toast_panel):
+		remove_child(_toast_panel)
+		_toast_panel.queue_free()
+	_toast_panel = null
+	_toast_label = null
+	_toast_portrait = null
+	_toast_queue.clear()
+	_toast_seen.clear()
+
+
+func _start_new_game() -> void:
+	if not is_instance_valid(_new_game_window):
+		_build_new_game_window()
+	_new_game_seed.text = "580217"
+	_new_game_message.text = "フリープレイ / 難易度を選択"
+	_new_game_map_option.select(0)
+	_new_game_window.popup_centered(Vector2i(560, 430))
+
+
+func _build_new_game_window() -> void:
+	_new_game_window = Window.new()
+	_new_game_window.title = "新しいゲーム"
+	_new_game_window.size = Vector2i(560, 430)
+	_new_game_window.close_requested.connect(func() -> void: _new_game_window.hide())
+	add_child(_new_game_window)
+	var panel := VBoxContainer.new()
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	panel.add_theme_constant_override("separation", 12)
+	_new_game_window.add_child(panel)
+	panel.add_child(make_label("ゲームモード", 18))
+	panel.add_child(make_label("開始マップ", 13))
+	_new_game_map_option = OptionButton.new()
+	_add_option_item(_new_game_map_option, "標準ビル（1F中心）")
+	_new_game_map_option.set_item_metadata(0, "res://data/scenarios/freeplay_normal.json")
+	_add_option_item(_new_game_map_option, "地下商業ビル（B1・1F）")
+	_new_game_map_option.set_item_metadata(1, "res://data/scenarios/underground_commerce.json")
+	panel.add_child(_new_game_map_option)
+	_new_game_sandbox = CheckBox.new()
+	_new_game_sandbox.text = Locale.translate_text("サンドボックス（資金・ランク制限なし）")
+	panel.add_child(_new_game_sandbox)
+	panel.add_child(make_label("難易度", 13))
+	_new_game_difficulty = OptionButton.new()
+	_add_option_item(_new_game_difficulty, "Easy（資金1.5億・建設費0.8倍・需要1.15倍）")
+	_new_game_difficulty.set_item_metadata(0, "easy")
+	_add_option_item(_new_game_difficulty, "Normal（標準）")
+	_new_game_difficulty.set_item_metadata(1, "normal")
+	_new_game_difficulty.select(1)
+	_add_option_item(_new_game_difficulty, "Hard（資金7000万・建設費1.2倍・需要0.85倍）")
+	_new_game_difficulty.set_item_metadata(2, "hard")
+	panel.add_child(_new_game_difficulty)
+	panel.add_child(make_label("乱数シード", 13))
+	_new_game_seed = LineEdit.new()
+	_new_game_seed.text = "580217"
+	_new_game_seed.placeholder_text = "整数"
+	_new_game_seed.max_length = 12
+	panel.add_child(_new_game_seed)
+	_new_game_message = make_label("", 12)
+	_new_game_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	panel.add_child(_new_game_message)
+	var actions := HBoxContainer.new()
+	_add_action(actions, "開始", _launch_new_game)
+	_add_action(actions, "キャンセル", func() -> void: _new_game_window.hide())
+	panel.add_child(actions)
+
+
+func _launch_new_game() -> void:
+	if not _new_game_seed.text.is_valid_int():
+		_new_game_message.text = "乱数シードは整数で入力してください。"
+		return
+	var seed_value := int(_new_game_seed.text)
+	var difficulty_id := str(_new_game_difficulty.get_item_metadata(_new_game_difficulty.selected))
+	var difficulty := _difficulty_parameters(difficulty_id)
+	difficulty["seed"] = seed_value
+	difficulty["scenarioPath"] = str(_new_game_map_option.get_item_metadata(_new_game_map_option.selected))
+	difficulty["difficultyId"] = difficulty_id
+	difficulty["sandbox"] = _new_game_sandbox.button_pressed
+	_new_game_window.hide()
+	_clear_title()
+	_build_ui()
+	var error := Game.new_game(difficulty)
+	if not error.is_empty():
+		_clear_game_ui()
+		_show_title(_format_localized("ゲームを開始できませんでした: %s", [error]))
+
+
+func _difficulty_parameters(difficulty_id: String) -> Dictionary:
+	match difficulty_id:
+		"easy":
+			return {"initialCashYen": 150_000_000, "constructionCostMultiplier": 0.8, "demandMultiplier": 1.15}
+		"hard":
+			return {"initialCashYen": 70_000_000, "constructionCostMultiplier": 1.2, "demandMultiplier": 0.85}
+		_:
+			return {"initialCashYen": 100_000_000, "constructionCostMultiplier": 1.0, "demandMultiplier": 1.0}
+
+
+func _continue_game() -> void:
+	if not Game.has_save():
+		return
+	_clear_title()
+	_build_ui()
+	var result: Dictionary = Game.load_game()
+	if not result.success:
+		_clear_game_ui()
+		_show_title(_format_localized("セーブを読み込めませんでした: %s", [_reason_label(str(result.reasonCode))]))
+
+
+func _confirm_exit() -> void:
+	if not is_instance_valid(_exit_dialog):
+		_exit_dialog = Window.new()
+		_exit_dialog.title = "ゲームを終了"
+		_exit_dialog.size = Vector2i(460, 210)
+		_exit_dialog.close_requested.connect(func() -> void: _exit_dialog.hide())
+		add_child(_exit_dialog)
+		var panel := VBoxContainer.new()
+		panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		panel.add_theme_constant_override("separation", 12)
+		_exit_dialog.add_child(panel)
+		panel.add_child(make_label("終了方法を選んでください。", 15))
+		_exit_message = make_label("", 12)
+		_exit_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		panel.add_child(_exit_message)
+		var actions := HBoxContainer.new()
+		panel.add_child(actions)
+		_exit_save_button = _add_action(actions, "保存して終了", _save_and_exit)
+		_add_action(actions, "保存せず終了", func() -> void: get_tree().quit())
+		_add_action(actions, "キャンセル", func() -> void: _exit_dialog.hide())
+	_exit_message.text = ""
+	_exit_save_button.disabled = Game.sim == null
+	_exit_dialog.popup_centered()
+
+
+func _save_and_exit() -> void:
+	if Game.sim == null:
+		return
+	var result: Dictionary = Game.save_game()
+	if result.success:
+		get_tree().quit()
+		return
+	_exit_message.text = _format_localized("保存に失敗したため終了しませんでした: %s", [_reason_label(str(result.reasonCode))])
+
+
+func _load_display_settings() -> void:
+	var config := ConfigFile.new()
+	if config.load("user://settings.cfg") != OK:
+		return
+	var width := int(config.get_value("display", "width", 1280))
+	var height := int(config.get_value("display", "height", 720))
+	var fullscreen := bool(config.get_value("display", "fullscreen", false))
+	_locale_id = str(config.get_value("display", "locale", "ja"))
+	if not Locale.set_locale(_locale_id):
+		_locale_id = "ja"
+		Locale.set_locale(_locale_id)
+	_ui_scale_percent = int(config.get_value("display", "ui_scale_percent", 100))
+	_resume_speed = int(config.get_value("simulation", "resume_speed", 1))
+	if not [1, 2, 4, 8].has(_resume_speed):
+		_resume_speed = 1
+	Game.resume_speed = _resume_speed
+	_autosave_minutes = int(config.get_value("save", "autosave_minutes", 5))
+	_color_vision_assist = bool(config.get_value("accessibility", "color_vision_assist", false))
+	_master_volume_percent = clampi(int(config.get_value("audio", "master_volume_percent", 100)), 0, 100)
+	_apply_master_volume(_master_volume_percent)
+	_notification_min_severity = int(config.get_value("notifications", "min_severity", 0))
+	if not [0, 1, 2].has(_notification_min_severity):
+		_notification_min_severity = 0
+	_notification_toast_min_severity = int(config.get_value("notifications", "toast_min_severity", 1))
+	if not [0, 1, 2, 3].has(_notification_toast_min_severity):
+		_notification_toast_min_severity = 1
+	_pause_on_serious_notification = bool(config.get_value("notifications", "pause_on_serious", false))
+	Game.pause_on_serious_notifications = _pause_on_serious_notification
+	if not [0, 5, 10, 15].has(_autosave_minutes):
+		_autosave_minutes = 5
+	_apply_display_settings(width, height, fullscreen)
+	_apply_ui_scale(_ui_scale_percent)
+
+
+func _open_settings() -> void:
+	if not is_instance_valid(_settings_window):
+		_build_settings_window()
+	var current_size := DisplayServer.window_get_size()
+	var current_mode := DisplayServer.window_get_mode()
+	for index in _resolution_option.item_count:
+		var size: Vector2i = _resolution_option.get_item_metadata(index)
+		if size == current_size:
+			_resolution_option.select(index)
+			break
+	_fullscreen_toggle.button_pressed = current_mode == DisplayServer.WINDOW_MODE_FULLSCREEN
+	for index in _autosave_option.item_count:
+		if int(_autosave_option.get_item_metadata(index)) == _autosave_minutes:
+			_autosave_option.select(index)
+			break
+	for index in _ui_scale_option.item_count:
+		if int(_ui_scale_option.get_item_metadata(index)) == _ui_scale_percent:
+			_ui_scale_option.select(index)
+			break
+	for index in _language_option.item_count:
+		if str(_language_option.get_item_metadata(index)) == _locale_id:
+			_language_option.select(index)
+			break
+	for index in _resume_speed_option.item_count:
+		if int(_resume_speed_option.get_item_metadata(index)) == _resume_speed:
+			_resume_speed_option.select(index)
+			break
+	_color_vision_toggle.button_pressed = _color_vision_assist
+	_pause_on_serious_toggle.button_pressed = _pause_on_serious_notification
+	_master_volume_slider.set_value_no_signal(_master_volume_percent)
+	_master_volume_value.text = "%d%%" % _master_volume_percent
+	for index in _notification_level_option.item_count:
+		if int(_notification_level_option.get_item_metadata(index)) == _notification_min_severity:
+			_notification_level_option.select(index)
+			break
+	for index in _notification_toast_option.item_count:
+		if int(_notification_toast_option.get_item_metadata(index)) == _notification_toast_min_severity:
+			_notification_toast_option.select(index)
+			break
+	_settings_window.popup_centered(Vector2i(460, 680))
+
+
+func _build_settings_window() -> void:
+	_settings_window = Window.new()
+	_settings_window.title = Locale.translate_text("設定")
+	_settings_window.size = Vector2i(460, 680)
+	_settings_window.close_requested.connect(func() -> void: _settings_window.hide())
+	add_child(_settings_window)
+	var window_content := VBoxContainer.new()
+	window_content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	window_content.add_theme_constant_override("separation", 8)
+	_settings_window.add_child(window_content)
+	var settings_scroll := ScrollContainer.new()
+	settings_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	window_content.add_child(settings_scroll)
+	var panel := VBoxContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.add_theme_constant_override("separation", 8)
+	settings_scroll.add_child(panel)
+	panel.add_child(make_label("ウィンドウ", 15))
+	panel.add_child(make_label("言語", 13))
+	_language_option = OptionButton.new()
+	_add_option_item(_language_option, "日本語")
+	_language_option.set_item_metadata(0, "ja")
+	_add_option_item(_language_option, "English")
+	_language_option.set_item_metadata(1, "en")
+	panel.add_child(_language_option)
+	_resolution_option = OptionButton.new()
+	for size in [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080)]:
+		_add_option_item(_resolution_option, "%d×%d" % [size.x, size.y])
+		_resolution_option.set_item_metadata(_resolution_option.item_count - 1, size)
+	panel.add_child(_resolution_option)
+	_fullscreen_toggle = CheckButton.new()
+	_fullscreen_toggle.text = Locale.translate_text("フルスクリーン")
+	panel.add_child(_fullscreen_toggle)
+	panel.add_child(make_label("主音量", 13))
+	var volume_row := HBoxContainer.new()
+	_master_volume_slider = HSlider.new()
+	_master_volume_slider.min_value = 0
+	_master_volume_slider.max_value = 100
+	_master_volume_slider.step = 1
+	_master_volume_slider.value = _master_volume_percent
+	_master_volume_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_master_volume_value = make_label("%d%%" % _master_volume_percent, 13)
+	_master_volume_value.custom_minimum_size.x = 48
+	_master_volume_slider.value_changed.connect(func(value: float) -> void: _master_volume_value.text = "%d%%" % int(value))
+	volume_row.add_child(_master_volume_slider)
+	volume_row.add_child(_master_volume_value)
+	panel.add_child(volume_row)
+	panel.add_child(make_label("UI倍率", 13))
+	_ui_scale_option = OptionButton.new()
+	for scale_percent in [80, 100, 125, 150]:
+		_add_option_item(_ui_scale_option, "%d%%" % scale_percent)
+		_ui_scale_option.set_item_metadata(_ui_scale_option.item_count - 1, scale_percent)
+	panel.add_child(_ui_scale_option)
+	panel.add_child(make_label("停止中の再開速度（ロード時はセーブ値を使用）", 13))
+	_resume_speed_option = OptionButton.new()
+	for speed in [1, 2, 4, 8]:
+		_add_option_item(_resume_speed_option, _format_localized("%d倍速", [speed]))
+		_resume_speed_option.set_item_metadata(_resume_speed_option.item_count - 1, speed)
+	panel.add_child(_resume_speed_option)
+	panel.add_child(make_label("自動保存（実時間）", 13))
+	_autosave_option = OptionButton.new()
+	for option in [{"label": "無効", "minutes": 0}, {"label": "5分ごと", "minutes": 5}, {"label": "10分ごと", "minutes": 10}, {"label": "15分ごと", "minutes": 15}]:
+		_add_option_item(_autosave_option, str(option.label))
+		_autosave_option.set_item_metadata(_autosave_option.item_count - 1, int(option.minutes))
+	panel.add_child(_autosave_option)
+	_color_vision_toggle = CheckButton.new()
+	_color_vision_toggle.text = Locale.translate_text("色覚補助（状態記号と高コントラスト）")
+	panel.add_child(_color_vision_toggle)
+	panel.add_child(make_label("通知履歴の最低表示レベル", 13))
+	_notification_level_option = OptionButton.new()
+	for option in [{"label": "すべて", "level": 0}, {"label": "注意以上", "level": 1}, {"label": "重大のみ", "level": 2}]:
+		_add_option_item(_notification_level_option, str(option.label))
+		_notification_level_option.set_item_metadata(_notification_level_option.item_count - 1, int(option.level))
+	panel.add_child(_notification_level_option)
+	panel.add_child(make_label("画面通知の頻度", 13))
+	_notification_toast_option = OptionButton.new()
+	for option in [{"label": "すべて", "level": 0}, {"label": "注意以上", "level": 1}, {"label": "重大のみ", "level": 2}, {"label": "表示しない", "level": 3}]:
+		_add_option_item(_notification_toast_option, str(option.label))
+		_notification_toast_option.set_item_metadata(_notification_toast_option.item_count - 1, int(option.level))
+	panel.add_child(_notification_toast_option)
+	_pause_on_serious_toggle = CheckButton.new()
+	_pause_on_serious_toggle.text = Locale.translate_text("重大通知で一時停止")
+	panel.add_child(_pause_on_serious_toggle)
+	var actions := HBoxContainer.new()
+	_add_action(actions, "適用", _apply_settings)
+	_add_action(actions, "キャンセル", func() -> void: _settings_window.hide())
+	window_content.add_child(actions)
+
+
+func _apply_settings() -> void:
+	if _resolution_option.selected < 0:
+		return
+	var size: Vector2i = _resolution_option.get_item_metadata(_resolution_option.selected)
+	var fullscreen := _fullscreen_toggle.button_pressed
+	var ui_scale_percent := int(_ui_scale_option.get_item_metadata(_ui_scale_option.selected)) if _ui_scale_option.selected >= 0 else 100
+	var resume_speed := int(_resume_speed_option.get_item_metadata(_resume_speed_option.selected)) if _resume_speed_option.selected >= 0 else 1
+	var autosave_minutes := int(_autosave_option.get_item_metadata(_autosave_option.selected)) if _autosave_option.selected >= 0 else 5
+	var notification_min_severity := int(_notification_level_option.get_item_metadata(_notification_level_option.selected)) if _notification_level_option.selected >= 0 else 0
+	var notification_toast_min_severity := int(_notification_toast_option.get_item_metadata(_notification_toast_option.selected)) if _notification_toast_option.selected >= 0 else 1
+	var pause_on_serious_notification := _pause_on_serious_toggle.button_pressed
+	var master_volume_percent := clampi(int(_master_volume_slider.value), 0, 100)
+	var locale_id := str(_language_option.get_item_metadata(_language_option.selected)) if _language_option.selected >= 0 else "ja"
+	var locale_changed := locale_id != _locale_id
+	_apply_display_settings(size.x, size.y, fullscreen)
+	var config := ConfigFile.new()
+	config.set_value("display", "width", size.x)
+	config.set_value("display", "height", size.y)
+	config.set_value("display", "fullscreen", fullscreen)
+	config.set_value("display", "ui_scale_percent", ui_scale_percent)
+	config.set_value("display", "locale", locale_id)
+	config.set_value("simulation", "resume_speed", resume_speed)
+	config.set_value("save", "autosave_minutes", autosave_minutes)
+	config.set_value("accessibility", "color_vision_assist", _color_vision_toggle.button_pressed)
+	config.set_value("notifications", "min_severity", notification_min_severity)
+	config.set_value("notifications", "toast_min_severity", notification_toast_min_severity)
+	config.set_value("notifications", "pause_on_serious", pause_on_serious_notification)
+	config.set_value("audio", "master_volume_percent", master_volume_percent)
+	var error := config.save("user://settings.cfg")
+	if error == OK:
+		_locale_id = locale_id
+		Locale.set_locale(locale_id)
+		_ui_scale_percent = ui_scale_percent
+		_apply_ui_scale(ui_scale_percent)
+		_resume_speed = resume_speed
+		Game.resume_speed = resume_speed
+		_autosave_minutes = autosave_minutes
+		_color_vision_assist = _color_vision_toggle.button_pressed
+		_notification_min_severity = notification_min_severity
+		_notification_toast_min_severity = notification_toast_min_severity
+		_pause_on_serious_notification = pause_on_serious_notification
+		Game.pause_on_serious_notifications = pause_on_serious_notification
+		_master_volume_percent = master_volume_percent
+		_apply_master_volume(master_volume_percent)
+		_toast_queue.clear()
+		_autosave_elapsed = 0.0
+		_refresh_notification_list()
+		if is_instance_valid(_world_view):
+			_world_view.queue_redraw()
+	_settings_window.hide()
+	if error != OK:
+		if is_instance_valid(_status_label):
+			_status_label.text = "設定の保存に失敗しました。"
+	elif locale_changed and get_tree().current_scene == self:
+		get_tree().reload_current_scene()
+
+
+func _apply_master_volume(volume_percent: int) -> void:
+	var master_bus := AudioServer.get_bus_index("Master")
+	if master_bus < 0:
+		return
+	AudioServer.set_bus_volume_db(master_bus, -80.0 if volume_percent <= 0 else linear_to_db(float(volume_percent) / 100.0))
+
+
+func _apply_display_settings(width: int, height: int, fullscreen: bool) -> void:
+	if fullscreen:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		DisplayServer.window_set_size(Vector2i(width, height))
+
+
+func _apply_ui_scale(scale_percent: int) -> void:
+	if not [80, 100, 125, 150].has(scale_percent):
+		scale_percent = 100
+	_ui_scale_percent = scale_percent
+	get_tree().root.content_scale_factor = float(scale_percent) / 100.0
+
+
+func _build_ui() -> void:
+	var root := VBoxContainer.new()
+	_game_root = root
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_theme_constant_override("separation", 0)
+	add_child(root)
+	_build_notification_toast()
+	var header := HBoxContainer.new()
+	header.custom_minimum_size.y = 56
+	header.add_theme_constant_override("separation", 18)
+	style_panel(header, Color("#111c2d"))
+	root.add_child(header)
+	_clock_label = make_label("Day 1 平日 06:00", 20)
+	_cash_label = make_label("¥100,000,000", 18)
+	_profit_label = make_label("日次利益 —", 15)
+	_population_label = make_label("人口 0 / 館内 0", 15)
+	_rank_label = make_label("RANK 1", 15)
+	header.add_child(_clock_label)
+	header.add_child(_cash_label)
+	header.add_child(_profit_label)
+	header.add_child(_population_label)
+	header.add_child(_rank_label)
+	_left_panel_toggle = Button.new()
+	_left_panel_toggle.text = "建設を隠す"
+	_left_panel_toggle.tooltip_text = "建設パネルを折りたたむ"
+	_left_panel_toggle.pressed.connect(_toggle_left_panel)
+	header.add_child(_left_panel_toggle)
+	_right_panel_toggle = Button.new()
+	_right_panel_toggle.text = "状況を隠す"
+	_right_panel_toggle.tooltip_text = "状況パネルを折りたたむ"
+	_right_panel_toggle.pressed.connect(_toggle_right_panel)
+	header.add_child(_right_panel_toggle)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(spacer)
+	for value in Game.SPEEDS:
+		var button := Button.new()
+		button.text = "停止" if value == 0 else "%d×" % value
+		button.toggle_mode = true
+		button.pressed.connect(func() -> void: Game.submit_command("SetSpeed", {"speed": value}))
+		header.add_child(button)
+		_speed_buttons[value] = button
+	var body := HBoxContainer.new()
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(body)
+	_left_panel_scroll = ScrollContainer.new()
+	_left_panel_scroll.custom_minimum_size.x = 230
+	_left_panel_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(_left_panel_scroll)
+	var left_panel := VBoxContainer.new()
+	left_panel.custom_minimum_size.x = 230
+	left_panel.add_theme_constant_override("separation", 8)
+	style_panel(left_panel, Color("#172438"))
+	_left_panel_scroll.add_child(left_panel)
+	left_panel.add_child(make_label("建設・操作", 18))
+	_tool_label = make_label("ツール: 選択・調査", 13)
+	left_panel.add_child(_tool_label)
+	_add_action(left_panel, "チュートリアルを開く", _open_tutorial)
+	_add_action(left_panel, "選択・調査", func() -> void: _set_tool("select"))
+	_add_action(left_panel, "床をドラッグ建設", func() -> void: _set_tool("floor"))
+	_add_action(left_panel, "施設をプレビュー配置", func() -> void: _set_tool("facility"))
+	var floor_row := HBoxContainer.new()
+	floor_row.add_child(make_label("対象階", 12))
+	_floor_selector = SpinBox.new()
+	_floor_selector.min_value = -3
+	_floor_selector.max_value = 10
+	_floor_selector.value = 1
+	_floor_selector.step = 1
+	_floor_selector.custom_minimum_size.x = 92
+	_floor_selector.value_changed.connect(_on_floor_selector_changed)
+	floor_row.add_child(_floor_selector)
+	left_panel.add_child(floor_row)
+	_facility_category_option = OptionButton.new()
+	_facility_category_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_facility_category_option.item_selected.connect(func(_index: int) -> void: _refresh_facility_cards())
+	left_panel.add_child(_facility_category_option)
+	_facility_search = LineEdit.new()
+	_facility_search.placeholder_text = "施設名・IDで検索"
+	_facility_search.text_changed.connect(_on_facility_search_changed)
+	left_panel.add_child(_facility_search)
+	left_panel.add_child(make_label("交通設備", 12))
+	_transport_option = OptionButton.new()
+	_transport_option.item_selected.connect(_on_transport_option_selected)
+	left_panel.add_child(_transport_option)
+	_add_action(left_panel, "交通設備をプレビュー配置", _activate_transport_tool)
+	var facility_cards_scroll := ScrollContainer.new()
+	facility_cards_scroll.custom_minimum_size.y = 250
+	facility_cards_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left_panel.add_child(facility_cards_scroll)
+	_facility_cards = VBoxContainer.new()
+	_facility_cards.add_theme_constant_override("separation", 5)
+	facility_cards_scroll.add_child(_facility_cards)
+	_add_action(left_panel, "1F床を40～51セル拡張", _build_sample_floor)
+	_add_action(left_panel, "1Fにオフィスを建設", func() -> void: _build_office_on_floor(1))
+	_add_action(left_panel, "2F床を40～51セル建設", func() -> void: _build_floor_at(2, 40, 51))
+	_add_action(left_panel, "2Fにオフィスを建設", func() -> void: _build_office_on_floor(2))
+	_add_action(left_panel, "EV管理・停止階", _open_elevator_editor)
+	_add_action(left_panel, "B1床を24～39セル建設", func() -> void: _build_floor_at(-1, 24, 39))
+	_add_action(left_panel, "保存", _save_game)
+	_add_action(left_panel, "読み込み", _load_game)
+	left_panel.add_child(make_label("床: 左ドラッグで範囲指定。施設/交通: 対象位置を左クリックで配置。交通は階段または一般EVを選び、対象階の隣階と接続します。既設EVは選択後に上下階へ延長できます。右クリック/Escでプレビュー解除。\nホイール:ズーム / 中ボタンまたはSpace+ドラッグ:パン", 12))
+	_world_view = Control.new()
+	_world_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_world_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_world_view.clip_contents = true
+	_world_view.draw.connect(_draw_world)
+	_world_view.gui_input.connect(_on_world_input)
+	body.add_child(_world_view)
+	_right_panel_scroll = ScrollContainer.new()
+	_right_panel_scroll.custom_minimum_size.x = 270
+	_right_panel_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(_right_panel_scroll)
+	var right_panel := VBoxContainer.new()
+	right_panel.custom_minimum_size.x = 270
+	right_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	style_panel(right_panel, Color("#172438"))
+	_right_panel_scroll.add_child(right_panel)
+	right_panel.add_child(make_label("都市の状況", 18))
+	_simulation_delay_label = make_label("", 13)
+	_simulation_delay_label.add_theme_color_override("font_color", Color("#ffd166"))
+	_simulation_delay_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_simulation_delay_label.visible = false
+	right_panel.add_child(_simulation_delay_label)
+	_status_label = make_label("床・施設を建設して都市を作りましょう。", 14)
+	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	right_panel.add_child(_status_label)
+	_details_label = make_label("施設または床を選択すると詳細を表示します。", 13)
+	_details_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	right_panel.add_child(_details_label)
+	_remove_button = Button.new()
+	_remove_button.text = "選択施設を撤去"
+	_remove_button.pressed.connect(_confirm_remove_selected)
+	_remove_button.visible = false
+	right_panel.add_child(_remove_button)
+	_facility_state_button = _add_action(right_panel, "施設を閉鎖", _toggle_selected_facility_state)
+	_facility_state_button.visible = false
+	_extend_shaft_up_button = _add_action(right_panel, "選択EVを上へ延長", func() -> void: _extend_selected_shaft(true))
+	_extend_shaft_up_button.visible = false
+	_extend_shaft_down_button = _add_action(right_panel, "選択EVを下へ延長", func() -> void: _extend_selected_shaft(false))
+	_extend_shaft_down_button.visible = false
+	_remove_dialog = ConfirmationDialog.new()
+	_remove_dialog.title = "撤去確認"
+	_remove_dialog.confirmed.connect(_remove_selected)
+	add_child(_remove_dialog)
+	_facility_close_dialog = ConfirmationDialog.new()
+	_facility_close_dialog.title = "施設を閉鎖"
+	_facility_close_dialog.confirmed.connect(_confirm_close_selected_facility)
+	add_child(_facility_close_dialog)
+	_build_elevator_editor()
+	var footer := HBoxContainer.new()
+	footer.custom_minimum_size.y = 46
+	footer.add_theme_constant_override("separation", 24)
+	style_panel(footer, Color("#111c2d"))
+	root.add_child(footer)
+	_add_action(footer, "建設", func() -> void: _set_tool("select"))
+	_add_action(footer, "経営", func() -> void: _open_management_tab(0))
+	_add_action(footer, "交通", _open_elevator_editor)
+	_add_action(footer, "設備", func() -> void: _open_management_tab(1))
+	_add_action(footer, "分析", func() -> void: _open_management_tab(3))
+	_add_action(footer, "イベント", func() -> void: _open_management_tab(5))
+	_add_action(footer, "設定", _open_settings)
+	_add_action(footer, "終了", _confirm_exit)
+
+
+func _toggle_left_panel() -> void:
+	if not is_instance_valid(_left_panel_scroll):
+		return
+	_left_panel_scroll.visible = not _left_panel_scroll.visible
+	_left_panel_toggle.text = "建設を隠す" if _left_panel_scroll.visible else "建設を表示"
+	_left_panel_toggle.tooltip_text = "建設パネルを折りたたむ" if _left_panel_scroll.visible else "建設パネルを展開する"
+
+
+func _toggle_right_panel() -> void:
+	if not is_instance_valid(_right_panel_scroll):
+		return
+	_right_panel_scroll.visible = not _right_panel_scroll.visible
+	_right_panel_toggle.text = "状況を隠す" if _right_panel_scroll.visible else "状況を表示"
+	_right_panel_toggle.tooltip_text = "状況パネルを折りたたむ" if _right_panel_scroll.visible else "状況パネルを展開する"
+
+
+func _build_notification_toast() -> void:
+	_toast_panel = PanelContainer.new()
+	_toast_panel.anchor_left = 0.5
+	_toast_panel.anchor_right = 0.5
+	_toast_panel.anchor_top = 0.0
+	_toast_panel.anchor_bottom = 0.0
+	_toast_panel.offset_left = -340.0
+	_toast_panel.offset_right = 340.0
+	_toast_panel.offset_top = 62.0
+	_toast_panel.offset_bottom = 132.0
+	_toast_panel.z_index = 100
+	_toast_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	var toast_style := StyleBoxFlat.new()
+	toast_style.bg_color = Color("#253a53")
+	toast_style.content_margin_left = 12.0
+	toast_style.content_margin_right = 12.0
+	toast_style.content_margin_top = 8.0
+	toast_style.content_margin_bottom = 8.0
+	toast_style.border_color = Color("#8aa8c8")
+	toast_style.set_border_width_all(1)
+	toast_style.set_corner_radius_all(8)
+	_toast_panel.add_theme_stylebox_override("panel", toast_style)
+	var toast_content := HBoxContainer.new()
+	toast_content.add_theme_constant_override("separation", 10)
+	_toast_portrait = TextureRect.new()
+	_toast_portrait.custom_minimum_size = Vector2(52.0, 52.0)
+	_toast_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_toast_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_toast_portrait.texture = load("res://assets/characters/koharu_rikka/reaction_b.png")
+	_toast_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast_portrait.visible = false
+	toast_content.add_child(_toast_portrait)
+	_toast_label = make_label("", 14)
+	_toast_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toast_content.add_child(_toast_label)
+	_toast_action_button = Button.new()
+	_toast_action_button.text = "イベントへ"
+	_toast_action_button.pressed.connect(func() -> void:
+		_open_management_tab(5)
+		_toast_panel.hide()
+	)
+	toast_content.add_child(_toast_action_button)
+	_toast_panel.add_child(toast_content)
+	add_child(_toast_panel)
+	_toast_panel.hide()
+
+
+func _open_tutorial() -> void:
+	Game.start_tutorial()
+	if not is_instance_valid(_tutorial_window):
+		_build_tutorial_window()
+	_refresh_tutorial()
+	_tutorial_window.popup_centered(Vector2i(560, 420))
+
+
+func _build_tutorial_window() -> void:
+	_tutorial_window = Window.new()
+	_tutorial_window.title = "フリープレイガイド"
+	_tutorial_window.size = Vector2i(560, 420)
+	_tutorial_window.close_requested.connect(func() -> void: _tutorial_window.hide())
+	add_child(_tutorial_window)
+	var panel := VBoxContainer.new()
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	panel.add_theme_constant_override("separation", 10)
+	_tutorial_window.add_child(panel)
+	var guide_intro := HBoxContainer.new()
+	guide_intro.add_theme_constant_override("separation", 12)
+	_tutorial_portrait = TextureRect.new()
+	_tutorial_portrait.custom_minimum_size = Vector2(112.0, 150.0)
+	_tutorial_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_tutorial_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_tutorial_portrait.texture = load("res://assets/characters/koharu_rikka/reaction_b.png")
+	guide_intro.add_child(_tutorial_portrait)
+	var guide_text := VBoxContainer.new()
+	guide_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	guide_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_tutorial_heading = make_label("", 18)
+	_tutorial_heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	guide_text.add_child(_tutorial_heading)
+	_tutorial_help = make_label("", 14)
+	_tutorial_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tutorial_help.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	guide_text.add_child(_tutorial_help)
+	guide_intro.add_child(guide_text)
+	guide_intro.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel.add_child(guide_intro)
+	_tutorial_progress_label = make_label("", 12)
+	_tutorial_progress_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	panel.add_child(_tutorial_progress_label)
+	var actions := HBoxContainer.new()
+	_tutorial_skip_step_button = _add_action(actions, "この項目を飛ばす", _skip_tutorial_step)
+	_add_action(actions, "ガイドを終了", _finish_tutorial)
+	_add_action(actions, "閉じる", func() -> void: _tutorial_window.hide())
+	panel.add_child(actions)
+	var challenge_actions := HBoxContainer.new()
+	_tutorial_challenge_button = _add_action(challenge_actions, "交通チャレンジへ", _enter_or_return_traffic_challenge)
+	_tutorial_employment_button = _add_action(challenge_actions, "T04出勤シナリオへ", _enter_or_return_employment_tutorial)
+	_tutorial_trial_button = _add_action(challenge_actions, "基準トレースを開始", _run_traffic_challenge_trial)
+	_tutorial_return_button = _add_action(challenge_actions, "フリープレイに戻る", _enter_or_return_traffic_challenge)
+	panel.add_child(challenge_actions)
+	var improvement_actions := HBoxContainer.new()
+	_tutorial_improvement_button = _add_action(improvement_actions, "追加全階EVを建設", _add_challenge_elevator)
+	panel.add_child(improvement_actions)
+
+
+func _refresh_tutorial() -> void:
+	if Game.sim == null:
+		return
+	var challenge_active := str(Game.sim.scenario.get("id", "")) == "traffic_challenge"
+	var employment_tutorial_active := str(Game.sim.scenario.get("id", "")) == "employment_tutorial"
+	var progress := Game.tutorial_progress()
+	if not bool(progress.get("enabled", false)) and not challenge_active and not employment_tutorial_active:
+		return
+	if bool(progress.get("enabled", false)) and not challenge_active:
+		_update_tutorial_world_steps(progress)
+	progress = Game.tutorial_progress()
+	if not is_instance_valid(_tutorial_window):
+		return
+	var completed: Array = progress.get("completed", [])
+	var skipped: Array = progress.get("skipped", [])
+	var current_index := -1
+	for index in TUTORIAL_STEPS.size():
+		var step_id := str(TUTORIAL_STEPS[index].id)
+		if not completed.has(step_id) and not skipped.has(step_id):
+			current_index = index
+			break
+	if current_index < 0:
+		_tutorial_heading.text = "ガイド完了"
+		_tutorial_help.text = "確認可能なガイド項目はすべて完了またはスキップしました。"
+		_tutorial_skip_step_button.disabled = true
+	else:
+		var step: Dictionary = TUTORIAL_STEPS[current_index]
+		_tutorial_heading.text = "%s / %s" % [step.id, step.title]
+		_tutorial_help.text = str(step.help)
+		_tutorial_skip_step_button.disabled = false
+	_tutorial_challenge_button.visible = not challenge_active and current_index == 5
+	_tutorial_employment_button.visible = not challenge_active and not employment_tutorial_active and current_index == 3
+	_tutorial_trial_button.visible = challenge_active
+	_tutorial_return_button.visible = challenge_active
+	_tutorial_improvement_button.visible = challenge_active
+	if employment_tutorial_active:
+		var employment_status := Game.employment_tutorial_status()
+		var employment_complete := bool(employment_status.get("complete", false))
+		_tutorial_window.title = "入居と出勤チュートリアル"
+		_tutorial_heading.text = "契約成立と会社員の出勤" if not employment_complete else "契約成立・出勤を確認"
+		_tutorial_help.text = _format_localized("固定のオフィス契約を用意しました。ゲーム時間を進め、会社員がEVまたは階段で出勤する様子を確認してください。\n出勤中: %d人", [int(employment_status.get("workersAtWork", 0))])
+		_tutorial_employment_button.visible = true
+		_tutorial_employment_button.text = "戻ってT04を完了" if employment_complete else "元の都市へ戻る（T04は未完了）"
+		_tutorial_skip_step_button.visible = false
+		_tutorial_challenge_button.visible = false
+		_tutorial_trial_button.visible = false
+		_tutorial_return_button.visible = false
+		_tutorial_improvement_button.visible = false
+	elif challenge_active:
+		_tutorial_window.title = "交通改善チャレンジ"
+		var challenge_status := Game.traffic_challenge_status()
+		var stage := str(challenge_status.get("stage", "ready"))
+		var metrics: Dictionary = challenge_status.get("metrics", {})
+		var baseline: Dictionary = challenge_status.get("baseline", {})
+		if stage == "ready":
+			_tutorial_heading.text = "固定トレース / 基準計測"
+			_tutorial_help.text = "6F・1Fロビー・2〜6Fのオフィス・一般EV 1台で、24人を1秒間隔で目的階へ送り、出口まで戻します。まず基準を計測してください。"
+			_tutorial_trial_button.text = "基準トレースを開始"
+		elif stage in ["baseline_running", "comparison_running"] and not bool(challenge_status.get("trialComplete", false)):
+			_tutorial_heading.text = "固定トレースを計測中"
+			_tutorial_help.text = _format_localized("出発済み %d / %d 人。目的階への移動後、出口まで戻る往復を計測中です。", [int(challenge_status.arrivalsProcessed), int(challenge_status.arrivalTotal)])
+			_tutorial_trial_button.text = "計測中…"
+		elif stage == "baseline_running":
+			_tutorial_heading.text = "基準結果 / 交通設備を改善"
+			_tutorial_help.text = _format_localized("基準P95待ち %.1f秒、完了 %d、人の失敗 %d。交通設備を増設または接続変更してから、同じトレースを再実行してください。", [float(metrics.get("p95WaitSec", -1.0)), int(metrics.get("completed", 0)), int(metrics.get("failed", 0))])
+			_tutorial_trial_button.text = "改善後トレースを実行"
+		elif stage == "comparison_running" and bool(challenge_status.get("trialComplete", false)):
+			_tutorial_heading.text = "比較結果"
+			var investment := int(metrics.get("additionalInvestmentYen", 0))
+			var passed := bool(challenge_status.get("improved", false))
+			_tutorial_help.text = _format_localized("基準P95 %.1f秒 → 改善後 %.1f秒（%.0f%%）\n失敗 %d → %d / 追加投資 ¥%s\n%s", [
+				float(baseline.get("p95WaitSec", -1.0)), float(metrics.get("p95WaitSec", -1.0)),
+				100.0 * (1.0 - float(metrics.get("p95WaitSec", 0.0)) / maxf(0.001, float(baseline.get("p95WaitSec", 0.0)))),
+				int(baseline.get("failed", 0)), int(metrics.get("failed", 0)), _format_yen(investment),
+				"目標達成です。フリープレイへ戻るとT06が完了します。" if passed else "P95 30%改善・失敗率非増加・投資2,000万円以内を満たしていません。設備を調整して再試行できます。",
+			])
+			_tutorial_trial_button.text = "比較トレースを再試行"
+		else:
+			_tutorial_heading.text = "同じトレースで改善を比較"
+			_tutorial_help.text = "同じ24人の到着順と目的階を往復で再生します。改善後のP95待ちを基準より30%以上減らし、失敗率を増やさず、追加投資を2,000万円以内に抑えると完了です。"
+			_tutorial_trial_button.text = "基準トレースを開始" if stage == "ready" else "同じトレースを再実行"
+		var extra_elevator_exists := false
+		var extra_elevator_constructing := false
+		for shaft in Game.sim.shafts.values():
+			if int(shaft.x) == 37 and int(shaft.bottom) == 1 and int(shaft.top) == 6:
+				extra_elevator_exists = true
+				extra_elevator_constructing = str(shaft.lifecycle) == "Constructing"
+		_tutorial_trial_button.disabled = (stage in ["baseline_running", "comparison_running"] and not bool(challenge_status.get("trialComplete", false))) or extra_elevator_constructing
+		_tutorial_improvement_button.disabled = extra_elevator_exists or stage == "ready" or (stage in ["baseline_running", "comparison_running"] and not bool(challenge_status.get("trialComplete", false)))
+		if extra_elevator_constructing:
+			_tutorial_improvement_button.text = "追加全階EVの工事中"
+		elif extra_elevator_exists:
+			_tutorial_improvement_button.text = "追加全階EVは設置済み"
+		elif stage == "ready":
+			_tutorial_improvement_button.text = "基準計測後に全階EVを建設"
+		elif stage in ["baseline_running", "comparison_running"] and not bool(challenge_status.get("trialComplete", false)):
+			_tutorial_improvement_button.text = "トレース完了後に増設できます"
+		else:
+			_tutorial_improvement_button.text = "追加全階EVを建設"
+		_tutorial_skip_step_button.visible = false
+		_tutorial_return_button.text = "フリープレイに戻る"
+	else:
+		_tutorial_window.title = "フリープレイガイド"
+		_tutorial_skip_step_button.visible = true
+		_tutorial_return_button.visible = false
+		_tutorial_trial_button.visible = false
+		_tutorial_improvement_button.visible = false
+		_tutorial_skip_step_button.disabled = current_index < 0
+		_tutorial_challenge_button.text = "交通チャレンジへ" if current_index == 5 else "T06交通チャレンジ"
+		_tutorial_challenge_button.disabled = current_index != 5
+		_tutorial_employment_button.text = "契約・出勤確認シナリオへ" if current_index == 3 else "T04出勤シナリオ"
+		_tutorial_employment_button.disabled = current_index != 3
+	var progress_lines: Array[String] = []
+	for step in TUTORIAL_STEPS:
+		var step_id := str(step.id)
+		var mark := "○"
+		if completed.has(step_id):
+			mark = "✓"
+		elif skipped.has(step_id):
+			mark = "↷"
+		progress_lines.append("%s %s %s" % [mark, step_id, step.title])
+	_tutorial_progress_label.text = "\n".join(PackedStringArray(progress_lines))
+
+
+func _enter_or_return_traffic_challenge() -> void:
+	if str(Game.sim.scenario.get("id", "")) == "traffic_challenge":
+		var result := Game.return_from_traffic_challenge()
+		if not result.success:
+			_status_label.text = "フリープレイへ戻れません: %s" % _reason_label(str(result.reasonCode))
+		else:
+			_status_label.text = "フリープレイへ戻りました。"
+			_tutorial_window.title = "フリープレイガイド"
+		_refresh()
+		return
+	var error := Game.start_traffic_challenge()
+	if not error.is_empty():
+		_status_label.text = "交通チャレンジを開始できません: %s" % error
+	else:
+		_status_label.text = "交通改善チャレンジを開始しました。元のフリープレイは保持されています。"
+		_tutorial_window.title = "交通改善チャレンジ"
+		_refresh()
+
+
+func _enter_or_return_employment_tutorial() -> void:
+	if str(Game.sim.scenario.get("id", "")) == "employment_tutorial":
+		var result := Game.return_from_employment_tutorial()
+		if not result.success:
+			_status_label.text = "元の都市へ戻れません: %s" % _reason_label(str(result.reasonCode))
+		else:
+			_status_label.text = "出勤チュートリアルから戻りました。" if Game.tutorial_progress().get("completed", []).has("T04") else "T04は未達成のまま元の都市へ戻りました。"
+	else:
+		var error := Game.start_employment_tutorial()
+		if not error.is_empty():
+			_status_label.text = "出勤チュートリアルを開始できません: %s" % _reason_label(error)
+		else:
+			_status_label.text = "契約と出勤の専用シナリオを開始しました。元の都市は保持されています。"
+	_refresh()
+
+
+func _run_traffic_challenge_trial() -> void:
+	var result := Game.begin_traffic_challenge_trial()
+	if not result.success:
+		_tutorial_help.text = "トレースを開始できません: %s" % _reason_label(str(result.reasonCode))
+	else:
+		_tutorial_help.text = "固定24人トレースを開始しました。時間を進めて全員の移動を完了してください。"
+	_refresh_tutorial()
+
+
+func _add_challenge_elevator() -> void:
+	var result := Game.add_traffic_challenge_elevator()
+	if not result.success:
+		_tutorial_help.text = "EVを建設できません: %s" % _reason_label(str(result.reasonCode))
+	else:
+		_status_label.text = "全階EVの工事を開始しました。費用: ¥%s" % _format_yen(int(result.costYen))
+		_tutorial_help.text = "全階EVの工事中です。工事完了後、同じ24人トレースを再実行してください。"
+	_refresh_tutorial()
+
+
+func _update_tutorial_world_steps(progress: Dictionary) -> void:
+	var completed: Array = progress.get("completed", [])
+	for step in TUTORIAL_STEPS:
+		var step_id := str(step.id)
+		if completed.has(step_id) or progress.get("skipped", []).has(step_id):
+			continue
+		if _tutorial_world_condition(step_id):
+			Game.mark_tutorial_step(step_id)
+			completed.append(step_id)
+
+
+func _tutorial_world_condition(step_id: String) -> bool:
+	var sim = Game.sim
+	match step_id:
+		"T01":
+			var row: Array = sim.floors.get(2, [])
+			var continuous := 0
+			for cell_value in row:
+				continuous = continuous + 1 if int(cell_value) > 0 else 0
+				if continuous >= 16:
+					return true
+			return false
+		"T02", "T03":
+			for facility in sim.facilities.values():
+				if str(facility.definitionId) != "office":
+					continue
+				if str(facility.state) == "Constructing" or int(facility.get("remainingMs", 0)) > 0:
+					continue
+				if step_id == "T02":
+					return true
+				if float(facility.get("accessSec", -1.0)) >= 0.0:
+					return true
+			return false
+		"T04":
+			if str(sim.scenario.get("id", "")) != "employment_tutorial":
+				return false
+			return bool(Game.employment_tutorial_status().get("complete", false))
+		"T07":
+			var operating_categories := {}
+			for facility in sim.facilities.values():
+				if str(facility.state) == "Operating":
+					var definition: Dictionary = sim.definitions[str(facility.definitionId)]
+					operating_categories[str(definition.category)] = true
+			return operating_categories.has("food") and operating_categories.has("residential")
+	return false
+
+
+func _skip_tutorial_step() -> void:
+	var progress := Game.tutorial_progress()
+	var completed: Array = progress.get("completed", [])
+	var skipped: Array = progress.get("skipped", [])
+	for step in TUTORIAL_STEPS:
+		var step_id := str(step.id)
+		if not completed.has(step_id) and not skipped.has(step_id):
+			Game.skip_tutorial_step(step_id)
+			break
+	_refresh_tutorial()
+
+
+func _finish_tutorial() -> void:
+	Game.skip_tutorial()
+	_tutorial_window.hide()
+
+
+func _bind_world() -> void:
+	if Game.sim == null:
+		return
+	_floor_selector.min_value = Game.sim.min_floor
+	_floor_selector.max_value = Game.sim.max_floor
+	var selected_floor := clampf(_floor_selector.value, Game.sim.min_floor, Game.sim.max_floor)
+	_floor_selector.set_value_no_signal(selected_floor)
+	_facility_ids.clear()
+	_transport_ids.clear()
+	_facility_category_option.clear()
+	_transport_option.clear()
+	_add_option_item(_facility_category_option, "全カテゴリ")
+	_facility_category_option.set_item_metadata(0, "")
+	var definition_ids: Array = Game.sim.definitions.keys()
+	definition_ids.sort()
+	var categories: Dictionary = {}
+	for definition_id in definition_ids:
+		var definition: Dictionary = Game.sim.definitions[definition_id]
+		if str(definition.lifecycleKind) == "transport":
+			_transport_ids.append(str(definition_id))
+			continue
+		categories[str(definition.category)] = true
+		_facility_ids.append(str(definition_id))
+	var category_ids: Array = categories.keys()
+	category_ids.sort()
+	for category_id in category_ids:
+		var category_index := _facility_category_option.item_count
+		_add_option_item(_facility_category_option, _facility_category_label(str(category_id)))
+		_facility_category_option.set_item_metadata(category_index, str(category_id))
+	_transport_ids.sort()
+	for transport_id in _transport_ids:
+		var transport_definition: Dictionary = Game.sim.definitions[transport_id]
+		_add_option_item(_transport_option, str(transport_definition.name))
+		_transport_option.set_item_metadata(_transport_option.item_count - 1, transport_id)
+	if not _transport_ids.has(_selected_transport_id) and not _transport_ids.is_empty():
+		_selected_transport_id = _transport_ids[0]
+	if not _transport_ids.is_empty():
+		_transport_option.select(_transport_ids.find(_selected_transport_id))
+	if not _facility_ids.is_empty() and not _facility_ids.has(_selected_definition_id):
+		_selected_definition_id = _facility_ids[0]
+	_facility_category_option.select(0)
+	_refresh_facility_cards()
+	_bind_shafts()
+	_refresh()
+
+
+func _on_facility_search_changed(_text: String) -> void:
+	_refresh_facility_cards()
+
+
+func _select_facility_card(definition_id: String) -> void:
+	if not _facility_ids.has(definition_id):
+		return
+	_selected_definition_id = definition_id
+	_refresh_facility_cards()
+	if _active_tool == "facility":
+		_refresh_preview()
+
+
+func _refresh_facility_cards() -> void:
+	if Game.sim == null or not is_instance_valid(_facility_cards):
+		return
+	for child in _facility_cards.get_children():
+		_facility_cards.remove_child(child)
+		child.queue_free()
+	_facility_card_group = ButtonGroup.new()
+	var selected_category := ""
+	if _facility_category_option.selected >= 0:
+		selected_category = str(_facility_category_option.get_item_metadata(_facility_category_option.selected))
+	var query := _facility_search.text.strip_edges().to_lower()
+	var definitions: Array = Game.sim.definitions.values()
+	definitions.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return str(a.get("name", a.id)) < str(b.get("name", b.id))
+	)
+	var visible_count := 0
+	for definition in definitions:
+		var definition_id := str(definition.id)
+		var category := str(definition.category)
+		if str(definition.lifecycleKind) == "transport":
+			continue
+		if not selected_category.is_empty() and category != selected_category:
+			continue
+		var name := str(definition.get("name", definition_id))
+		if not query.is_empty() and not name.to_lower().contains(query) and not definition_id.to_lower().contains(query):
+			continue
+		var unlock_rank := int(definition.get("unlockRank", 1))
+		var locked: bool = int(Game.sim.rank) < unlock_rank and not Game.sim.all_unlocked
+		var asset_text := "画像: %s" % str(definition.get("assetId", "")) if not str(definition.get("assetId", "")).is_empty() else "画像:未登録"
+		var lock_text := "解放済み" if not locked else "解放:ランク%d" % unlock_rank
+		var card := VBoxContainer.new()
+		card.add_theme_constant_override("separation", 2)
+		var select_button := Button.new()
+		select_button.toggle_mode = true
+		select_button.button_group = _facility_card_group
+		select_button.button_pressed = definition_id == _selected_definition_id
+		select_button.disabled = locked
+		select_button.text = name
+		select_button.pressed.connect(Callable(self, "_select_facility_card").bind(definition_id))
+		card.add_child(select_button)
+		var details := make_label("%d×%dセル  建設 ¥%s\n維持 ¥%s/日  %s  %s" % [
+			int(definition.widthCells), int(definition.heightFloors),
+			_format_yen(int(round(float(definition.buildCostYen) * float(Game.sim.scenario.get("constructionCostMultiplier", 1.0))))), _format_yen(int(definition.fixedCostYenPerDay)),
+			lock_text, asset_text,
+		], 11)
+		details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		card.add_child(details)
+		_facility_cards.add_child(card)
+		visible_count += 1
+	if visible_count == 0:
+		_facility_cards.add_child(make_label("条件に合う施設がありません。", 13))
+
+
+func _facility_category_label(category: String) -> String:
+	var labels := {
+		"office": "オフィス", "residential": "住宅", "public": "公共",
+		"retail": "小売", "food": "飲食", "management": "管理",
+		"utility": "設備",
+	}
+	return str(labels.get(category, category))
+
+
+func _build_elevator_editor() -> void:
+	_elevator_window = Window.new()
+	_elevator_window.title = "EV管理 / 停止階"
+	_elevator_window.size = Vector2i(480, 620)
+	_elevator_window.close_requested.connect(_cancel_elevator_edit)
+	add_child(_elevator_window)
+	var panel := VBoxContainer.new()
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	panel.add_theme_constant_override("separation", 10)
+	_elevator_window.add_child(panel)
+	panel.add_child(make_label("対象シャフト", 14))
+	_shaft_selector = OptionButton.new()
+	_shaft_selector.item_selected.connect(func(_index: int) -> void: _refresh_elevator_editor())
+	panel.add_child(_shaft_selector)
+	_shaft_summary = make_label("", 13)
+	_shaft_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	panel.add_child(_shaft_summary)
+	var presets := HBoxContainer.new()
+	_add_action(presets, "全階", func() -> void: _set_elevator_stop_preset("all"))
+	_add_action(presets, "低層", func() -> void: _set_elevator_stop_preset("low"))
+	_add_action(presets, "高層", func() -> void: _set_elevator_stop_preset("high"))
+	panel.add_child(presets)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel.add_child(scroll)
+	_stops_container = VBoxContainer.new()
+	scroll.add_child(_stops_container)
+	_shaft_validation = make_label("停止階の変更は適用まで運行に影響しません。", 13)
+	_shaft_validation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	panel.add_child(_shaft_validation)
+	var actions := HBoxContainer.new()
+	_add_action(actions, "適用", _apply_elevator_stops)
+	_add_action(actions, "取消", _cancel_elevator_edit)
+	panel.add_child(actions)
+	_build_management_window()
+
+
+func _build_management_window() -> void:
+	_management_window = Window.new()
+	_management_window.title = "経営・設備レポート"
+	_management_window.size = Vector2i(900, 680)
+	_management_window.close_requested.connect(func() -> void: _management_window.hide())
+	add_child(_management_window)
+	_management_tabs = TabContainer.new()
+	_management_tabs.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_management_window.add_child(_management_tabs)
+	var economy_scroll := ScrollContainer.new()
+	economy_scroll.name = "経営"
+	_management_tabs.add_child(economy_scroll)
+	var economy_panel := VBoxContainer.new()
+	economy_panel.add_theme_constant_override("separation", 10)
+	economy_scroll.add_child(economy_panel)
+	_management_summary = make_label("", 14)
+	_management_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	economy_panel.add_child(_management_summary)
+	_management_facility_heading = make_label("施設別 計上額（収入・費用・利益）", 15)
+	economy_panel.add_child(_management_facility_heading)
+	var facility_filters := HBoxContainer.new()
+	_management_facility_search = LineEdit.new()
+	_management_facility_search.placeholder_text = "施設名・IDで検索"
+	_management_facility_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_management_facility_search.text_changed.connect(func(_text: String) -> void: _refresh_management_window())
+	facility_filters.add_child(_management_facility_search)
+	_management_facility_category = OptionButton.new()
+	for category in ["", "office", "residential", "public", "retail", "food", "management", "utility"]:
+		var category_id := str(category)
+		var index := _management_facility_category.item_count
+		_add_option_item(_management_facility_category, "すべて" if category_id.is_empty() else _facility_category_label(category_id))
+		_management_facility_category.set_item_metadata(index, category_id)
+	_management_facility_category.select(0)
+	_management_facility_category.item_selected.connect(func(_index: int) -> void: _refresh_management_window())
+	facility_filters.add_child(_management_facility_category)
+	_management_facility_sort = OptionButton.new()
+	for option in [
+		{"label": "階順", "value": "floor"},
+		{"label": "利益が高い順", "value": "profit"},
+		{"label": "売上が高い順", "value": "income"},
+		{"label": "満足度が高い順", "value": "rating"},
+		{"label": "稼働率が低い順", "value": "utility"},
+	]:
+		var index := _management_facility_sort.item_count
+		_add_option_item(_management_facility_sort, str(option.label))
+		_management_facility_sort.set_item_metadata(index, str(option.value))
+	_management_facility_sort.select(0)
+	_management_facility_sort.item_selected.connect(func(_index: int) -> void: _refresh_management_window())
+	facility_filters.add_child(_management_facility_sort)
+	economy_panel.add_child(facility_filters)
+	_management_facilities = VBoxContainer.new()
+	_management_facilities.add_theme_constant_override("separation", 4)
+	economy_panel.add_child(_management_facilities)
+	var utility_scroll := ScrollContainer.new()
+	utility_scroll.name = "設備"
+	_management_tabs.add_child(utility_scroll)
+	var utility_panel := VBoxContainer.new()
+	utility_panel.add_theme_constant_override("separation", 10)
+	utility_scroll.add_child(utility_panel)
+	_management_utility_summary = make_label("", 15)
+	_management_utility_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	utility_panel.add_child(_management_utility_summary)
+	utility_panel.add_child(make_label("供給不足の稼働施設", 15))
+	_management_utility_facilities = VBoxContainer.new()
+	utility_panel.add_child(_management_utility_facilities)
+	var daily_scroll := ScrollContainer.new()
+	daily_scroll.name = "日次推移"
+	_management_tabs.add_child(daily_scroll)
+	_management_daily = VBoxContainer.new()
+	_management_daily.add_theme_constant_override("separation", 6)
+	daily_scroll.add_child(_management_daily)
+	var traffic_scroll := ScrollContainer.new()
+	traffic_scroll.name = "交通分析"
+	_management_tabs.add_child(traffic_scroll)
+	var traffic_panel := VBoxContainer.new()
+	traffic_panel.add_theme_constant_override("separation", 10)
+	traffic_scroll.add_child(traffic_panel)
+	var traffic_filters := HBoxContainer.new()
+	_traffic_shaft_option = OptionButton.new()
+	_traffic_shaft_option.custom_minimum_size.x = 220
+	_traffic_shaft_option.item_selected.connect(func(_index: int) -> void: _refresh_traffic_window())
+	traffic_filters.add_child(_traffic_shaft_option)
+	_traffic_window_option = OptionButton.new()
+	_add_option_item(_traffic_window_option, "直近5分")
+	_traffic_window_option.set_item_metadata(0, 300_000)
+	_add_option_item(_traffic_window_option, "直近30分")
+	_traffic_window_option.set_item_metadata(1, 1_800_000)
+	_add_option_item(_traffic_window_option, "直近24時間")
+	_traffic_window_option.set_item_metadata(2, 86_400_000)
+	_traffic_window_option.select(1)
+	_traffic_window_option.item_selected.connect(func(_index: int) -> void: _refresh_traffic_window())
+	traffic_filters.add_child(_traffic_window_option)
+	traffic_panel.add_child(traffic_filters)
+	_traffic_summary = make_label("", 14)
+	_traffic_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	traffic_panel.add_child(_traffic_summary)
+	traffic_panel.add_child(make_label("階・方向別待ち人数と、選択期間に輸送を完了した人の待ち時間", 14))
+	_traffic_rows = VBoxContainer.new()
+	_traffic_rows.add_theme_constant_override("separation", 5)
+	traffic_panel.add_child(_traffic_rows)
+	_management_tabs.set_tab_title(0, "経営")
+	_management_tabs.set_tab_title(1, "設備")
+	_management_tabs.set_tab_title(2, "日次推移")
+	_management_tabs.set_tab_title(3, "交通分析")
+	var notification_scroll := ScrollContainer.new()
+	notification_scroll.name = "通知履歴"
+	_management_tabs.add_child(notification_scroll)
+	var notification_panel := VBoxContainer.new()
+	notification_panel.add_theme_constant_override("separation", 8)
+	notification_scroll.add_child(notification_panel)
+	_notification_filter = OptionButton.new()
+	for severity in [
+		{"label": "すべて", "value": ""},
+		{"label": "重大", "value": "serious"},
+		{"label": "注意", "value": "warning"},
+		{"label": "情報・達成", "value": "info"},
+	]:
+		var index := _notification_filter.item_count
+		_add_option_item(_notification_filter, str(severity.label))
+		_notification_filter.set_item_metadata(index, str(severity.value))
+	_notification_filter.select(0)
+	_notification_filter.item_selected.connect(func(_index: int) -> void: _refresh_notification_list())
+	notification_panel.add_child(_notification_filter)
+	notification_panel.add_child(make_label("通知を選ぶと対象へ移動します。状態は現在のシミュレーションから再評価します。", 13))
+	_notification_rows = VBoxContainer.new()
+	_notification_rows.add_theme_constant_override("separation", 6)
+	notification_panel.add_child(_notification_rows)
+	_management_tabs.set_tab_title(4, "通知履歴")
+	var event_scroll := ScrollContainer.new()
+	event_scroll.name = "イベント"
+	_management_tabs.add_child(event_scroll)
+	var event_panel := VBoxContainer.new()
+	event_panel.add_theme_constant_override("separation", 8)
+	event_scroll.add_child(event_panel)
+	event_panel.add_child(make_label("ゲーム内イベントの発生履歴", 15))
+	_event_rows = VBoxContainer.new()
+	_event_rows.add_theme_constant_override("separation", 6)
+	event_panel.add_child(_event_rows)
+	_management_tabs.set_tab_title(5, "イベント")
+
+
+func _open_management_tab(tab_index: int) -> void:
+	_management_tabs.current_tab = tab_index
+	_refresh_management_window()
+	_management_window.popup_centered(Vector2i(900, 680))
+	if tab_index == 0:
+		Game.mark_tutorial_step("T08")
+	elif tab_index == 3:
+		Game.mark_tutorial_step("T05")
+	_refresh_tutorial()
+
+
+func _refresh_management_window() -> void:
+	if Game.sim == null or not is_instance_valid(_management_window):
+		return
+	var sim = Game.sim
+	var last_report: Dictionary = sim.reports[-1] if not sim.reports.is_empty() else {}
+	var report_day := int(last_report.get("day", sim.day_number()))
+	var current_report: Dictionary = sim.day_report
+	var profit_text := "未締め"
+	if not last_report.is_empty():
+		profit_text = "¥%s" % _format_yen(int(last_report.get("operatingProfit", 0)))
+	_management_summary.text = _format_localized("資金 ¥%s    当日売上 ¥%s    当日賃料 ¥%s    前日営業利益 %s\n恒常人口 %d    館内人数 %d    ランク %d    当日来客 %d", [
+		_format_yen(int(sim.cash)), _format_yen(int(current_report.get("sales", 0))),
+		_format_yen(int(current_report.get("rent", 0))), profit_text,
+		sim.population(), sim.people_in_building(), int(sim.rank), int(current_report.get("customers", 0)),
+	])
+	_management_facility_heading.text = _format_localized("施設別 Day %d 計上額（収入・費用・利益）", [report_day])
+	_clear_children(_management_facilities)
+	var facility_ids: Array = sim.facilities.keys()
+	var facility_totals: Dictionary = {}
+	for entry in sim.ledger:
+		if int(entry.get("day", 0)) != report_day:
+			continue
+		var entry_facility_id := int(entry.get("facilityId", 0))
+		var entry_totals: Dictionary = facility_totals.get(entry_facility_id, {"income": 0, "cost": 0})
+		match str(entry.category):
+			"sales", "rent": entry_totals["income"] = int(entry_totals.income) + int(entry.amountYen)
+			"variable_cost", "fixed_cost": entry_totals["cost"] = int(entry_totals.cost) - int(entry.amountYen)
+		facility_totals[entry_facility_id] = entry_totals
+	var sort_mode := str(_management_facility_sort.get_item_metadata(_management_facility_sort.selected)) if is_instance_valid(_management_facility_sort) and _management_facility_sort.selected >= 0 else "floor"
+	facility_ids.sort_custom(func(a: int, b: int) -> bool:
+		var first: Dictionary = sim.facilities[a]
+		var second: Dictionary = sim.facilities[b]
+		var first_totals: Dictionary = facility_totals.get(int(a), {"income": 0, "cost": 0})
+		var second_totals: Dictionary = facility_totals.get(int(b), {"income": 0, "cost": 0})
+		match sort_mode:
+			"profit":
+				var first_profit := int(first_totals.income) - int(first_totals.cost)
+				var second_profit := int(second_totals.income) - int(second_totals.cost)
+				if first_profit != second_profit:
+					return first_profit > second_profit
+			"income":
+				if int(first_totals.income) != int(second_totals.income):
+					return int(first_totals.income) > int(second_totals.income)
+			"rating":
+				var first_rating: float = sim.economy.rating(first)
+				var second_rating: float = sim.economy.rating(second)
+				if not is_equal_approx(first_rating, second_rating):
+					return first_rating > second_rating
+			"utility":
+				var first_rate := float(first.get("utilityRate", sim.utility.get("ratio", 1.0)))
+				var second_rate := float(second.get("utilityRate", sim.utility.get("ratio", 1.0)))
+				if not is_equal_approx(first_rate, second_rate):
+					return first_rate < second_rate
+		if int(first.floor) == int(second.floor):
+			return int(first.x) < int(second.x)
+		return int(first.floor) < int(second.floor)
+	)
+	var selected_category := str(_management_facility_category.get_item_metadata(_management_facility_category.selected)) if is_instance_valid(_management_facility_category) and _management_facility_category.selected >= 0 else ""
+	var query := _management_facility_search.text.strip_edges().to_lower() if is_instance_valid(_management_facility_search) else ""
+	var visible_facility_count := 0
+	for listed_facility_id in facility_ids:
+		var listed_facility: Dictionary = sim.facilities[listed_facility_id]
+		var listed_definition: Dictionary = sim.definitions[str(listed_facility.definitionId)]
+		var listed_category := str(listed_definition.category)
+		var listed_name := str(listed_definition.get("name", listed_facility.definitionId))
+		if not selected_category.is_empty() and listed_category != selected_category:
+			continue
+		if not query.is_empty() and not listed_name.to_lower().contains(query) and not str(listed_facility.definitionId).to_lower().contains(query):
+			continue
+		var facility_day_totals: Dictionary = facility_totals.get(int(listed_facility_id), {"income": 0, "cost": 0})
+		var income := int(facility_day_totals.income)
+		var cost := int(facility_day_totals.cost)
+		var contract_text := "なし"
+		var listed_contract_id := int(listed_facility.get("contractId", 0))
+		if listed_contract_id != 0 and sim.contracts.has(listed_contract_id):
+			var listed_contract: Dictionary = sim.contracts[listed_contract_id]
+			contract_text = _format_localized("残%d日", [int(listed_contract.daysLeft)])
+		var row := make_label(_format_localized("%s  %dF  %s  対象日収入 ¥%s / 費用 ¥%s / 利益 ¥%s  満足度 %.0f  稼働率 %.0f%%  契約 %s  来客(当日) %d", [
+			listed_definition.get("name", listed_facility.definitionId), int(listed_facility.floor), _state_label(str(listed_facility.state)),
+			_format_yen(income), _format_yen(cost), _format_yen(income - cost), sim.economy.rating(listed_facility),
+			float(listed_facility.get("utilityRate", sim.utility.get("ratio", 1.0))) * 100.0, contract_text, int(listed_facility.get("customersToday", 0)),
+		]), 12)
+		row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_management_facilities.add_child(row)
+		visible_facility_count += 1
+	if visible_facility_count == 0:
+		_management_facilities.add_child(make_label("施設はありません。" if facility_ids.is_empty() else "条件に合う施設がありません。", 13))
+	var utility: Dictionary = sim.utility
+	var power_ratio := float(utility.get("powerRatio", 1.0))
+	var water_ratio := float(utility.get("waterRatio", 1.0))
+	_management_utility_summary.text = _format_localized("電力 %.0f / %d kW  (%.0f%%)\n給水 %.0f / %d 単位/日  (%.0f%%)\n全体供給率 %.0f%%  優先順: 設備・ロビー・交通 → 住宅 → 一般施設。同順位は比例配分。", [
+		float(utility.get("powerSupply", 0)), int(utility.get("powerDemand", 0)), power_ratio * 100.0,
+		float(utility.get("waterSupply", 0)), int(utility.get("waterDemand", 0)), water_ratio * 100.0,
+		float(utility.get("ratio", 1.0)) * 100.0,
+	])
+	_clear_children(_management_utility_facilities)
+	var shortage_count := 0
+	for shortage_facility_id in facility_ids:
+		var shortage_facility: Dictionary = sim.facilities[shortage_facility_id]
+		var facility_rate := float(shortage_facility.get("utilityRate", utility.get("ratio", 1.0)))
+		if str(shortage_facility.state) != "Operating" or facility_rate >= 0.999:
+			continue
+		var shortage_definition: Dictionary = sim.definitions[str(shortage_facility.definitionId)]
+		_management_utility_facilities.add_child(make_label(_format_localized("%s (%dF) 稼働率 %.0f%%", [shortage_definition.get("name", "施設"), int(shortage_facility.floor), facility_rate * 100.0]), 13))
+		shortage_count += 1
+	if shortage_count == 0:
+		_management_utility_facilities.add_child(make_label("供給不足の稼働施設はありません。", 13))
+	_clear_children(_management_daily)
+	_management_daily.add_child(make_label("直近の日次実績（最大30日）", 16))
+	for report in sim.reports:
+		var net_revenue := int(report.get("sales", 0)) + int(report.get("rent", 0))
+		var expenses := -int(report.get("variableCost", 0)) - int(report.get("fixedCost", 0))
+		_management_daily.add_child(make_label(_format_localized("Day %d  売上 ¥%s / 賃料 ¥%s / 費用 ¥%s / 営業利益 ¥%s / 人口 %d / 満足度 %.0f / 平均待ち %s秒 / P95 %s秒", [
+			int(report.get("day", 0)), _format_yen(int(report.get("sales", 0))), _format_yen(int(report.get("rent", 0))),
+			_format_yen(expenses), _format_yen(int(report.get("operatingProfit", net_revenue - expenses))),
+			int(report.get("population", 0)), float(report.get("satisfaction", 0)),
+			_format_seconds(float(report.get("avgWaitSec", -1.0))), _format_seconds(float(report.get("p95WaitSec", -1.0))),
+		]), 13))
+	if sim.reports.is_empty():
+		_management_daily.add_child(make_label("日次締め後に実績が表示されます。", 13))
+	_refresh_traffic_shaft_options()
+	_refresh_traffic_window()
+	_refresh_notification_list()
+	_refresh_event_list()
+	_last_management_refresh_ms = int(sim.time_ms)
+
+
+func _refresh_event_list() -> void:
+	if not is_instance_valid(_event_rows) or Game.sim == null:
+		return
+	_clear_children(_event_rows)
+	var instances: Array = Game.sim.event_history.duplicate(true)
+	instances.sort_custom(func(first: Dictionary, second: Dictionary) -> bool:
+		return int(first.get("startTimeMs", 0)) > int(second.get("startTimeMs", 0))
+	)
+	for event_instance in instances:
+		var definition: Dictionary = Game.sim.event_definitions.get(str(event_instance.get("definitionId", "")), {})
+		var target: Dictionary = event_instance.get("targets", {})
+		var location := _notification_location(target)
+		var count := int(event_instance.get("occurrences", 1))
+		var summary := str(event_instance.get("summary", ""))
+		var title := str(definition.get("title", event_instance.get("definitionId", "イベント")))
+		var time_text := _format_game_time(int(event_instance.get("startTimeMs", 0)))
+		var end_time_ms := int(event_instance.get("endTimeMs", event_instance.get("startTimeMs", 0)))
+		if end_time_ms > int(event_instance.get("startTimeMs", 0)):
+			time_text += "～" + _format_game_time(end_time_ms)
+		var instance_state := str(event_instance.get("state", "completed"))
+		var state_text := "選択待ち" if instance_state == "choice_pending" else ("発生中" if instance_state == "active" else "終了済み")
+		if state_text == "発生中" and end_time_ms > Game.sim.time_ms:
+			var remaining_ms: int = end_time_ms - int(Game.sim.time_ms)
+			var remaining_minutes := ceili(float(remaining_ms) / 60_000.0)
+			state_text += _format_localized("（残り%d日 %02d:%02d）", [int(remaining_minutes / 1440), int((remaining_minutes % 1440) / 60), remaining_minutes % 60])
+		var message := _format_localized("%s  %s  %s  ×%d\n%s%s%s", [
+			time_text, title, state_text, count,
+			_format_localized("場所: %s\n", [location]) if not location.is_empty() else "", summary,
+			_format_localized("\n終了: %s", [str(event_instance.endSummary)]) if event_instance.has("endSummary") else "",
+		])
+		var row := VBoxContainer.new()
+		var label := make_label(message, 13)
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		row.add_child(label)
+		var actions := HBoxContainer.new()
+		if instance_state == "choice_pending":
+			for choice in definition.get("choices", []):
+				var choose := Button.new()
+				var choice_label := str(choice.get("label", choice.get("id", "選択")))
+				var choice_cost := int(choice.get("costYen", 0))
+				choose.text = "%s%s" % [choice_label, "（%s）" % _format_yen(choice_cost) if choice_cost > 0 else ""]
+				choose.pressed.connect(Callable(self, "_resolve_event_choice").bind(int(event_instance.get("id", 0)), str(choice.get("id", ""))))
+				actions.add_child(choose)
+		elif not target.is_empty():
+			var jump := Button.new()
+			jump.text = "対象へ"
+			jump.pressed.connect(Callable(self, "_jump_to_notification").bind(target.duplicate(true)))
+			actions.add_child(jump)
+		if actions.get_child_count() > 0:
+			row.add_child(actions)
+		_event_rows.add_child(row)
+	if instances.is_empty():
+		_event_rows.add_child(make_label("記録されたイベントはありません。", 13))
+
+
+func _resolve_event_choice(event_instance_id: int, choice_id: String) -> void:
+	if Game.sim == null:
+		return
+	var result: Dictionary = Game.submit_command("ResolveEventChoice", {
+		"eventInstanceId": event_instance_id,
+		"choiceId": choice_id,
+	})
+	if bool(result.get("success", false)):
+		_status_label.text = "イベントの選択を適用しました。"
+	else:
+		_status_label.text = "選択できません: %s" % _reason_label(str(result.get("reasonCode", "EVENT_CHOICE_INVALID")))
+	_refresh_event_list()
+
+
+func _refresh_traffic_shaft_options() -> void:
+	if not is_instance_valid(_traffic_shaft_option) or Game.sim == null:
+		return
+	var previous_id := 0
+	if _traffic_shaft_option.selected >= 0:
+		previous_id = int(_traffic_shaft_option.get_item_metadata(_traffic_shaft_option.selected))
+	_traffic_shaft_option.clear()
+	_add_option_item(_traffic_shaft_option, "全EV / 全階")
+	_traffic_shaft_option.set_item_metadata(0, 0)
+	var shaft_ids: Array = Game.sim.shafts.keys()
+	shaft_ids.sort()
+	var selection_index := 0
+	for shaft_id in shaft_ids:
+		var shaft: Dictionary = Game.sim.shafts[shaft_id]
+		_add_option_item(_traffic_shaft_option, "EV #%d (%dF～%dF)" % [int(shaft.id), int(shaft.bottom), int(shaft.top)])
+		_traffic_shaft_option.set_item_metadata(_traffic_shaft_option.item_count - 1, int(shaft.id))
+		if int(shaft_id) == previous_id:
+			selection_index = _traffic_shaft_option.item_count - 1
+	_traffic_shaft_option.select(selection_index)
+
+
+func _refresh_traffic_window() -> void:
+	if not is_instance_valid(_traffic_rows) or Game.sim == null or not is_instance_valid(_traffic_shaft_option):
+		return
+	var sim = Game.sim
+	var selected_shaft := 0
+	if _traffic_shaft_option.selected >= 0:
+		selected_shaft = int(_traffic_shaft_option.get_item_metadata(_traffic_shaft_option.selected))
+	var window_ms := 1_800_000
+	if is_instance_valid(_traffic_window_option) and _traffic_window_option.selected >= 0:
+		window_ms = int(_traffic_window_option.get_item_metadata(_traffic_window_option.selected))
+	var current_waiting: Dictionary = {}
+	var wait_values: Dictionary = {}
+	var all_wait_values: Array = []
+	var request_rows: Dictionary = {}
+	var cutoff_ms := maxi(0, sim.time_ms - window_ms)
+	var bucket_ms := 3_600_000 if window_ms >= 86_400_000 else 300_000
+	var first_bucket := maxi(0, floori(float(cutoff_ms) / float(bucket_ms)) * bucket_ms)
+	var last_bucket := floori(float(sim.time_ms) / float(bucket_ms)) * bucket_ms
+	for bucket_start_init in range(first_bucket, last_bucket + 1, bucket_ms):
+		request_rows[bucket_start_init] = {"requests": 0, "completed": 0, "pending": 0, "failed": 0, "cancelled": 0, "transported": 0}
+	var selected_waiting := 0
+	for queue_key in sim.queues:
+		var parts := str(queue_key).split(":")
+		if parts.size() != 3:
+			continue
+		var shaft_id := int(parts[0])
+		if selected_shaft != 0 and shaft_id != selected_shaft:
+			continue
+		var queue_floor := int(parts[1])
+		var queue_direction := 1 if int(parts[2]) > 0 else -1
+		var floor_stats: Dictionary = current_waiting.get(queue_floor, {"up": 0, "down": 0})
+		floor_stats["up" if queue_direction > 0 else "down"] = int(floor_stats["up" if queue_direction > 0 else "down"]) + sim.queues[queue_key].size()
+		current_waiting[queue_floor] = floor_stats
+		selected_waiting += sim.queues[queue_key].size()
+	for sample in sim.stats.get("waitSamples", []):
+		if sim.time_ms - int(sample[0]) > window_ms:
+			continue
+		if selected_shaft != 0 and int(sample[1]) != selected_shaft:
+			continue
+		var sample_floor := int(sample[3])
+		var sample_direction := 1 if int(sample[2]) > 0 else -1
+		var key := "%d:%d" % [sample_floor, sample_direction]
+		var values: Array = wait_values.get(key, [])
+		values.append(int(sample[4]))
+		wait_values[key] = values
+		all_wait_values.append(int(sample[4]))
+	var censored_by_floor := {}
+	var censored_count := 0
+	var abandoned_visitors := 0
+	for sample in sim.stats.get("censoredWaits", []):
+		if int(sample[0]) < cutoff_ms or int(sample[0]) > sim.time_ms:
+			continue
+		if selected_shaft != 0 and int(sample[1]) != selected_shaft:
+			continue
+		var censored_floor := int(sample[3])
+		var censored_direction := 1 if int(sample[2]) > 0 else -1
+		var censored_entry: Dictionary = censored_by_floor.get(censored_floor, {"up": [], "down": []})
+		censored_entry["up" if censored_direction > 0 else "down"].append(int(sample[4]))
+		censored_by_floor[censored_floor] = censored_entry
+		censored_count += 1
+		if str(sample[5]) == "visitor_abandoned":
+			abandoned_visitors += 1
+	var request_count := 0
+	var completed_count := 0
+	var pending_count := 0
+	var failed_count := 0
+	var cancelled_count := 0
+	for trip in sim.stats.get("tripSamples", []):
+		var start_ms := int(trip.get("startMs", -1))
+		if start_ms < cutoff_ms or start_ms > sim.time_ms:
+			continue
+		if selected_shaft != 0 and not trip.get("shafts", []).has(selected_shaft):
+			continue
+		var trip_bucket_start := floori(float(start_ms) / float(bucket_ms)) * bucket_ms
+		if not request_rows.has(trip_bucket_start):
+			continue
+		var trip_bucket: Dictionary = request_rows[trip_bucket_start]
+		trip_bucket["requests"] = int(trip_bucket.requests) + 1
+		match str(trip.get("status", "pending")):
+			"completed":
+				trip_bucket["completed"] = int(trip_bucket.completed) + 1
+				completed_count += 1
+			"pending":
+				trip_bucket["pending"] = int(trip_bucket.pending) + 1
+				pending_count += 1
+			"failed":
+				trip_bucket["failed"] = int(trip_bucket.failed) + 1
+				failed_count += 1
+			"cancelled":
+				trip_bucket["cancelled"] = int(trip_bucket.cancelled) + 1
+				cancelled_count += 1
+		request_count += 1
+	var period_transported := 0
+	var transported_by_floor := {}
+	for event in sim.stats.get("transportEvents", []):
+		var event_ms := int(event[0])
+		if event_ms < cutoff_ms or event_ms > sim.time_ms:
+			continue
+		if selected_shaft != 0 and int(event[1]) != selected_shaft:
+			continue
+		var transport_bucket_start := floori(float(event_ms) / float(bucket_ms)) * bucket_ms
+		if request_rows.has(transport_bucket_start):
+			var transport_bucket: Dictionary = request_rows[transport_bucket_start]
+			transport_bucket["transported"] = int(transport_bucket.transported) + 1
+			period_transported += 1
+		if event.size() > 5:
+			var transport_floor := int(event[4])
+			var transport_direction := 1 if int(event[5]) > 0 else -1
+			var transport_entry: Dictionary = transported_by_floor.get(transport_floor, {"up": 0, "down": 0})
+			transport_entry["up" if transport_direction > 0 else "down"] = int(transport_entry["up" if transport_direction > 0 else "down"]) + 1
+			transported_by_floor[transport_floor] = transport_entry
+	var load_passenger_ms := 0
+	var load_capacity_ms := 0
+	for load_segment in sim.stats.get("rideLoadSegments", []):
+		if selected_shaft != 0 and int(load_segment[2]) != selected_shaft:
+			continue
+		var occupied_ms := maxi(0, mini(int(load_segment[1]), sim.time_ms) - maxi(int(load_segment[0]), cutoff_ms))
+		if occupied_ms <= 0 or int(load_segment[4]) <= 0:
+			continue
+		load_passenger_ms += occupied_ms * int(load_segment[3])
+		load_capacity_ms += occupied_ms * int(load_segment[4])
+	var occupancy_text := "—" if load_capacity_ms <= 0 else "%.1f%%" % (100.0 * float(load_passenger_ms) / float(load_capacity_ms))
+	var moving := 0
+	for person in sim.persons.values():
+		if str(person.state) in ["Walking", "StairQueue", "Waiting", "Stairs", "Riding", "Boarding"]:
+			moving += 1
+	var average: float = sim.transport.average_sec(all_wait_values)
+	var p95: float = sim.transport.p95_sec(all_wait_values)
+	var transported := int(sim.stats.get("transported", 0))
+	if selected_shaft != 0 and sim.shafts.has(selected_shaft):
+		transported = int(sim.shafts[selected_shaft].get("transported", 0))
+	_traffic_summary.text = _format_localized("現在の待ち人数 %d    館内移動中 %d    EV輸送累計 %d    選択期間輸送 %d\n", [selected_waiting, moving, transported, period_transported])
+	_traffic_summary.text += _format_localized("期間内要求 %d / 完了 %d / 未完了 %d / 経路失敗 %d / 再計画取消 %d / 未乗車打切 %d / 訪問者断念 %d    待ち標本 %d / 平均 %s秒 / P95 %s秒 / 移動中乗車率 %s    累計来客発生 %d / 離脱 %d", [
+		request_count, completed_count, pending_count, failed_count, cancelled_count, censored_count, abandoned_visitors,
+		all_wait_values.size(), _format_seconds(average), _format_seconds(p95),
+		occupancy_text,
+		int(sim.stats.get("visitorsSpawned", 0)), int(sim.stats.get("visitorsLost", 0)),
+	])
+	_clear_children(_traffic_rows)
+	_traffic_rows.add_child(make_label("時間別  要求 / 完了 / 未完了 / 失敗 / 再計画取消 / EV輸送", 14))
+	var bucket_times: Array = request_rows.keys()
+	bucket_times.sort()
+	for bucket_start_display in bucket_times:
+		var display_bucket: Dictionary = request_rows[bucket_start_display]
+		_traffic_rows.add_child(make_label(_format_localized("%s  %d / %d / %d / %d / %d / %d", [
+			_traffic_bucket_label(int(bucket_start_display)), int(display_bucket.requests), int(display_bucket.completed),
+			int(display_bucket.pending), int(display_bucket.failed), int(display_bucket.cancelled), int(display_bucket.transported),
+		]), 13))
+	_traffic_rows.add_child(make_label("階・方向別待ち人数 / 輸送人数 / 輸送完了待ち時間", 14))
+	var floor_numbers: Array = current_waiting.keys()
+	for key in wait_values:
+		var sample_floor := int(str(key).split(":")[0])
+		if not floor_numbers.has(sample_floor):
+			floor_numbers.append(sample_floor)
+	for floor_key in transported_by_floor:
+		var transport_floor := int(floor_key)
+		if not floor_numbers.has(transport_floor):
+			floor_numbers.append(transport_floor)
+	floor_numbers.sort()
+	for floor_number in floor_numbers:
+		var queue_data: Dictionary = current_waiting.get(floor_number, {"up": 0, "down": 0})
+		var up_values: Array = wait_values.get("%d:1" % floor_number, [])
+		var down_values: Array = wait_values.get("%d:-1" % floor_number, [])
+		var transport_data: Dictionary = transported_by_floor.get(floor_number, {"up": 0, "down": 0})
+		var row := make_label(_format_localized("%dF  待ち 上り%d / 下り%d    輸送 上り%d / 下り%d    上り平均%s・P95%s・最大%s (%d件)    下り平均%s・P95%s・最大%s (%d件)", [
+			int(floor_number), int(queue_data.up), int(queue_data.down),
+			int(transport_data.up), int(transport_data.down),
+			_format_seconds(sim.transport.average_sec(up_values)), _format_seconds(sim.transport.p95_sec(up_values)), _format_seconds(sim.transport.max_sec(up_values)), up_values.size(),
+			_format_seconds(sim.transport.average_sec(down_values)), _format_seconds(sim.transport.p95_sec(down_values)), _format_seconds(sim.transport.max_sec(down_values)), down_values.size(),
+		]), 13)
+		_traffic_rows.add_child(row)
+	if floor_numbers.is_empty():
+		_traffic_rows.add_child(make_label("選択期間に待ち行列・完了待ち標本はありません。", 13))
+	_traffic_rows.add_child(make_label("未乗車で打ち切られた待ち時間（乗車完了標本とは別集計）", 14))
+	var censored_floors: Array = censored_by_floor.keys()
+	censored_floors.sort()
+	for censored_floor_value in censored_floors:
+		var censored_data: Dictionary = censored_by_floor[censored_floor_value]
+		var up_censored: Array = censored_data.up
+		var down_censored: Array = censored_data.down
+		_traffic_rows.add_child(make_label(_format_localized("%dF  上り %d件 / 平均%s秒  下り %d件 / 平均%s秒", [
+			int(censored_floor_value), up_censored.size(), _format_seconds(sim.transport.average_sec(up_censored)),
+			down_censored.size(), _format_seconds(sim.transport.average_sec(down_censored)),
+		]), 13))
+	if censored_floors.is_empty():
+		_traffic_rows.add_child(make_label("選択期間に打ち切り待ちはありません。", 13))
+
+
+func _traffic_bucket_label(bucket_start_ms: int) -> String:
+	var day := floori(float(bucket_start_ms) / float(Game.sim.DAY_MS)) + 1
+	var minute := int((bucket_start_ms % Game.sim.DAY_MS) / 60_000)
+	return "Day %d %02d:%02d" % [day, int(minute / 60), minute % 60]
+
+
+func _refresh_notification_list() -> void:
+	if not is_instance_valid(_notification_rows) or Game.sim == null:
+		return
+	_clear_children(_notification_rows)
+	var filter_value := ""
+	if is_instance_valid(_notification_filter) and _notification_filter.selected >= 0:
+		filter_value = str(_notification_filter.get_item_metadata(_notification_filter.selected))
+	var notifications: Array = Game.sim.notifications.duplicate()
+	notifications.sort_custom(func(first: Dictionary, second: Dictionary) -> bool:
+		return int(first.get("lastMs", first.get("timeMs", 0))) > int(second.get("lastMs", second.get("timeMs", 0)))
+	)
+	var shown := 0
+	for notification in notifications:
+		var severity := str(notification.get("severity", "info"))
+		var severity_level := 0
+		if severity == "serious":
+			severity_level = 2
+		elif severity == "warning":
+			severity_level = 1
+		if severity_level < _notification_min_severity:
+			continue
+		if filter_value == "info" and severity not in ["info", "success", "celebrate"]:
+			continue
+		if not filter_value.is_empty() and filter_value != "info" and severity != filter_value:
+			continue
+		var target: Dictionary = notification.get("target", {})
+		var location := _notification_location(target)
+		var state := _notification_state(notification)
+		var time_text := _format_game_time(int(notification.get("timeMs", 0)))
+		var severity_text := _severity_label(severity)
+		var message := _format_localized("%s  %s  ×%d  [%s]\n原因: %s  場所: %s\n影響・対策: %s", [
+			severity_text, time_text, int(notification.get("count", 1)), state,
+			str(notification.get("code", "EVENT")), location, str(notification.get("text", "")),
+		])
+		var row := HBoxContainer.new()
+		var label := make_label(message, 12)
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(label)
+		if not target.is_empty():
+			var jump := Button.new()
+			jump.text = "対象へ"
+			jump.pressed.connect(Callable(self, "_jump_to_notification").bind(target.duplicate(true)))
+			row.add_child(jump)
+		_notification_rows.add_child(row)
+		shown += 1
+	if shown == 0:
+		_notification_rows.add_child(make_label("該当する通知はありません。", 13))
+
+
+func _notification_state(notification: Dictionary) -> String:
+	var severity := str(notification.get("severity", "info"))
+	if severity not in ["warning", "serious"]:
+		return "記録"
+	var target: Dictionary = notification.get("target", {})
+	var sim = Game.sim
+	match str(notification.get("code", "")):
+		"CASH_DEFICIT_ADVICE":
+			return "解決" if sim.cash >= 0 else "継続中"
+		"UTILITY_SHORTAGE":
+			for utility_facility in sim.facilities.values():
+				if str(utility_facility.state) == "Operating" and float(utility_facility.get("utilityRate", sim.utility.get("ratio", 1.0))) < 0.95:
+					return "継続中"
+			for utility_shaft in sim.shafts.values():
+				if str(utility_shaft.lifecycle) == "Operating" and bool(utility_shaft.get("powerRestricted", false)):
+					return "継続中"
+			return "解決"
+		"ACCESS_LOST":
+			var access_facility_id := int(target.get("facilityId", 0))
+			if not sim.facilities.has(access_facility_id):
+				return "解決"
+			var access_facility: Dictionary = sim.facilities[access_facility_id]
+			var access_floor: int = sim.building.facility_entrance_floor(access_facility)
+			var access_x: float = sim.building.facility_entrance_x(access_facility)
+			return "解決" if sim.transport.is_reachable(access_floor, access_x) else "継続中"
+		"PERSON_STRANDED":
+			var stranded_floor := int(target.get("floor", 0))
+			for person in sim.persons.values():
+				if str(person.state) == "Stranded" and int(person.floor) == stranded_floor:
+					return "継続中"
+			return "解決"
+		"CONGESTION":
+			var congestion_shaft_id := int(target.get("shaftId", 0))
+			if not sim.shafts.has(congestion_shaft_id):
+				return "解決"
+			var congestion_stats: Dictionary = sim.transport.shaft_stats(congestion_shaft_id)
+			var recovered := float(congestion_stats.averageSec) >= 0.0 and float(congestion_stats.averageSec) < 45.0 and float(congestion_stats.currentMaxSec) < 60.0
+			if not recovered:
+				return "継続中"
+			var resolved_since := int(notification.get("resolvedSinceMs", -1))
+			if resolved_since < 0:
+				return "回復確認中"
+			return "解決" if sim.time_ms - resolved_since >= 300_000 else "回復確認中"
+		"LONG_EV_WAIT":
+			var long_wait_shaft_id := int(target.get("shaftId", 0))
+			var long_wait_floor := int(target.get("floor", 0))
+			for queue_key in sim.queues:
+				var queue_parts := str(queue_key).split(":")
+				if queue_parts.size() != 3 or int(queue_parts[0]) != long_wait_shaft_id or int(queue_parts[1]) != long_wait_floor:
+					continue
+				for waiting_id in sim.queues[queue_key]:
+					if not sim.persons.has(int(waiting_id)):
+						continue
+					var waiting_person: Dictionary = sim.persons[int(waiting_id)]
+					if sim.time_ms - int(waiting_person.get("queueEnterMs", sim.time_ms)) >= 600_000:
+						return "継続中"
+			return "解決"
+		"ELEVATOR_POWER_RESTRICTED":
+			var power_shaft_id := int(target.get("shaftId", 0))
+			return "解決" if not sim.shafts.has(power_shaft_id) or not bool(sim.shafts[power_shaft_id].get("powerRestricted", false)) else "継続中"
+		"TENANT_NOTICE", "TENANT_LEFT":
+			var tenant_facility_id := int(target.get("facilityId", 0))
+			if not sim.facilities.has(tenant_facility_id):
+				return "解決"
+			var tenant_facility: Dictionary = sim.facilities[tenant_facility_id]
+			var tenant_contract_id := int(tenant_facility.get("contractId", 0))
+			if not sim.contracts.has(tenant_contract_id):
+				return "解決" if str(tenant_facility.state) == "Vacant" else "継続中"
+			var tenant_contract: Dictionary = sim.contracts[tenant_contract_id]
+			return "解決" if not bool(tenant_contract.get("leaving", false)) else "継続中"
+	return "継続中"
+
+
+func _notification_location(target: Dictionary) -> String:
+	if target.has("facilityId"):
+		var located_facility_id := int(target.facilityId)
+		if Game.sim.facilities.has(located_facility_id):
+			var located_facility: Dictionary = Game.sim.facilities[located_facility_id]
+			var located_definition: Dictionary = Game.sim.definitions[str(located_facility.definitionId)]
+			return "%s・%dF" % [located_definition.get("name", "施設"), int(located_facility.floor)]
+		var removed_location := "位置不明"
+		if target.has("floor"):
+			removed_location = "%dF" % int(target.floor)
+		return "撤去済み施設 #%d・%s" % [located_facility_id, removed_location]
+	if target.has("shaftId"):
+		var located_shaft_id := int(target.shaftId)
+		if Game.sim.shafts.has(located_shaft_id):
+			var located_shaft: Dictionary = Game.sim.shafts[located_shaft_id]
+			return "EV #%d・%dF～%dF" % [located_shaft_id, int(located_shaft.bottom), int(located_shaft.top)]
+		return "撤去済みEV #%d" % located_shaft_id
+	if target.has("floor"):
+		return "%dF" % int(target.floor)
+	return "全体"
+
+
+func _jump_to_notification(target: Dictionary) -> void:
+	_management_window.hide()
+	_selected_facility_id = 0
+	_selected_floor_cell = -1
+	var center_x := _world_view.size.x / 2.0
+	var focus := Vector2(center_x, _floor_base_line(1) - 200.0)
+	if target.has("facilityId") and Game.sim.facilities.has(int(target.facilityId)):
+		var focus_facility: Dictionary = Game.sim.facilities[int(target.facilityId)]
+		var focus_definition: Dictionary = Game.sim.definitions[str(focus_facility.definitionId)]
+		_selected_facility_id = int(focus_facility.id)
+		var facility_x := center_x + (float(focus_facility.x) + float(focus_definition.widthCells) / 2.0 - 32.0) * 24.0
+		var facility_y := _floor_base_line(int(focus_facility.floor)) - float(focus_definition.heightFloors) * _world_floor_step() * 0.5
+		focus = Vector2(facility_x, facility_y)
+	elif target.has("shaftId") and Game.sim.shafts.has(int(target.shaftId)):
+		var focus_shaft_id := int(target.shaftId)
+		var focus_shaft: Dictionary = Game.sim.shafts[focus_shaft_id]
+		var shaft_x := center_x + (float(focus_shaft.x) - 32.0) * 24.0 + 24.0
+		var shaft_y := _floor_base_line(int(focus_shaft.floor)) - _world_floor_step() * 0.5
+		focus = Vector2(shaft_x, shaft_y)
+		_bind_shafts()
+		for index in _shaft_selector.item_count:
+			if int(_shaft_selector.get_item_metadata(index)) == focus_shaft_id:
+				_shaft_selector.select(index)
+				_refresh_elevator_editor()
+				break
+	elif target.has("floor"):
+		var floor_number := int(target.floor)
+		if floor_number != 0:
+			_selected_floor_index = floor_number
+			var focus_x := center_x
+			if target.has("x"):
+				focus_x += (float(target.x) - 32.0) * 24.0 + 12.0
+			focus = Vector2(focus_x, _floor_base_line(floor_number))
+	_camera_offset = _world_view.size / 2.0 - focus * _camera_zoom
+	_clamp_camera()
+	_world_view.queue_redraw()
+	_refresh()
+	if target.has("shaftId") and Game.sim.shafts.has(int(target.shaftId)):
+		_elevator_window.popup_centered(Vector2i(480, 620))
+
+
+func _format_game_time(time_ms: int) -> String:
+	var day := floori(float(time_ms) / float(Game.sim.DAY_MS)) + 1
+	var minute := int((time_ms % Game.sim.DAY_MS) / 60_000)
+	return "Day %d %02d:%02d" % [day, int(minute / 60), minute % 60]
+
+
+func _severity_label(severity: String) -> String:
+	match severity:
+		"serious":
+			return "重大"
+		"warning":
+			return "注意"
+		"success", "celebrate":
+			return "達成"
+		_:
+			return "情報"
+
+
+func _clear_children(container: Container) -> void:
+	for child in container.get_children():
+		container.remove_child(child)
+		child.queue_free()
+
+
+func _format_seconds(value: float) -> String:
+	return "—" if value < 0.0 else "%.1f" % value
+
+
+func _bind_shafts() -> void:
+	_shaft_selector.clear()
+	var shaft_ids: Array = Game.sim.shafts.keys()
+	shaft_ids.sort()
+	for shaft_id in shaft_ids:
+		var shaft: Dictionary = Game.sim.shafts[shaft_id]
+		_add_option_item(_shaft_selector, "EV #%d / %dF～%dF" % [int(shaft.id), int(shaft.bottom), int(shaft.top)])
+		_shaft_selector.set_item_metadata(_shaft_selector.item_count - 1, int(shaft.id))
+	if _shaft_selector.item_count > 0:
+		_shaft_selector.select(0)
+	_refresh_elevator_editor()
+
+
+func _open_elevator_editor() -> void:
+	_bind_shafts()
+	if _shaft_selector.item_count == 0:
+		_status_label.text = "管理できるEVがありません。先にEVを建設してください。"
+		return
+	_elevator_window.popup_centered(Vector2i(480, 620))
+
+
+func _selected_shaft_id() -> int:
+	if _shaft_selector.item_count == 0 or _shaft_selector.selected < 0:
+		return 0
+	return int(_shaft_selector.get_item_metadata(_shaft_selector.selected))
+
+
+func _refresh_elevator_editor() -> void:
+	if not is_instance_valid(_shaft_summary):
+		return
+	for child in _stops_container.get_children():
+		_stops_container.remove_child(child)
+		child.queue_free()
+	_stop_checks.clear()
+	var shaft_id := _selected_shaft_id()
+	if shaft_id == 0 or not Game.sim.shafts.has(shaft_id):
+		_shaft_summary.text = "EVがありません。"
+		_shaft_validation.text = "停止階の変更は適用まで運行に影響しません。"
+		return
+	var shaft: Dictionary = Game.sim.shafts[shaft_id]
+	var occupants: int = shaft.passengers.size() + shaft.boarding.size() + shaft.alighting.size()
+	var direction := "上昇" if int(shaft.dir) > 0 else "下降" if int(shaft.dir) < 0 else "待機"
+	var state_text := "運休" if str(shaft.state) == "Suspended" else str(shaft.state)
+	if bool(shaft.get("powerRestricted", false)) and str(shaft.state) != "Suspended":
+		state_text += "（待ち列・乗客を解消後に運休）"
+	var stats: Dictionary = Game.sim.transport.shaft_stats(shaft_id)
+	var average := "—" if float(stats.averageSec) < 0.0 else _format_localized("%.1f秒", [float(stats.averageSec)])
+	var p95 := "—" if float(stats.p95Sec) < 0.0 else _format_localized("%.1f秒", [float(stats.p95Sec)])
+	_shaft_summary.text = _format_localized("現在階 %dF / %s / 状態:%s\n定員 %d人・乗車中 %d人 / 待ち %d人\n待ち時間 平均%s・P95%s", [
+		int(shaft.floor), direction, state_text, int(shaft.capacity), occupants, int(stats.waiting), average, p95,
+	])
+	if not shaft.pendingStops.is_empty():
+		_shaft_summary.text += _format_localized("\n予約中の停止階: %s", [_floor_list_text(shaft.pendingStops)])
+	var per_floor: Dictionary = stats.get("perFloor", {})
+	for floor_number in range(int(shaft.bottom), int(shaft.top) + 1):
+		if floor_number == 0:
+			continue
+		var queues: Dictionary = per_floor.get(floor_number, {"up": 0, "down": 0})
+		var check := CheckButton.new()
+		check.text = _format_localized("%dF  上り待ち%d / 下り待ち%d", [floor_number, int(queues.get("up", 0)), int(queues.get("down", 0))])
+		var visible_stops: Array = shaft.pendingStops if not shaft.pendingStops.is_empty() else shaft.stops
+		check.button_pressed = visible_stops.has(floor_number)
+		check.set_meta("floor", floor_number)
+		check.toggled.connect(func(_pressed: bool) -> void: _preview_elevator_stops())
+		_stops_container.add_child(check)
+		_stop_checks.append(check)
+	_preview_elevator_stops()
+
+
+func _draft_elevator_stops() -> Array:
+	var stops: Array = []
+	for check in _stop_checks:
+		if check.button_pressed:
+			stops.append(int(check.get_meta("floor")))
+	return stops
+
+
+func _preview_elevator_stops() -> void:
+	var shaft_id := _selected_shaft_id()
+	if shaft_id == 0:
+		return
+	var result: Dictionary = Game.sim.preview("SetStops", {"shaftId": shaft_id, "stops": _draft_elevator_stops()})
+	if not bool(result.get("ok", false)):
+		var affected: Array = result.get("affected", [])
+		var targets: Array[String] = []
+		for value in affected:
+			if int(value) == 0:
+				targets.append("人物")
+			elif Game.sim.facilities.has(int(value)):
+				var facility: Dictionary = Game.sim.facilities[int(value)]
+				var definition: Dictionary = Game.sim.definitions[str(facility.definitionId)]
+				targets.append("%s (%dF)" % [definition.get("name", "施設"), int(facility.floor)])
+		var isolated_targets := Locale.translate_text(" / 孤立対象: ") + ", ".join(PackedStringArray(targets)) if not targets.is_empty() else ""
+		_shaft_validation.text = _format_localized("適用できません: %s%s", [
+			_reason_label(str(result.get("reason", ""))), isolated_targets,
+		])
+		return
+	_shaft_validation.text = _format_localized("変更案: %s", [_floor_list_text(result.get("stops", []))])
+	if bool(result.get("pending", false)):
+		_shaft_validation.text += Locale.translate_text("\n乗客または運行中のため、EVが待機状態になってから適用されます。")
+
+
+func _set_elevator_stop_preset(mode: String) -> void:
+	if _stop_checks.is_empty():
+		return
+	for index in _stop_checks.size():
+		var check := _stop_checks[index]
+		check.set_pressed_no_signal(mode == "all" or (mode == "low" and index < ceili(float(_stop_checks.size()) / 2.0)) or (mode == "high" and index >= floori(float(_stop_checks.size()) / 2.0)))
+	_preview_elevator_stops()
+
+
+func _apply_elevator_stops() -> void:
+	var shaft_id := _selected_shaft_id()
+	var stops := _draft_elevator_stops()
+	var preview: Dictionary = Game.sim.preview("SetStops", {"shaftId": shaft_id, "stops": stops})
+	if not bool(preview.get("ok", false)):
+		_preview_elevator_stops()
+		return
+	var result: Dictionary = Game.submit_command("SetStops", {"shaftId": shaft_id, "stops": stops, "expectedRevision": Game.sim.revision})
+	if not result.success:
+		_shaft_validation.text = _format_localized("適用できません: %s", [_reason_label(str(result.reasonCode))])
+		return
+	_status_label.text = "停止階を更新しました。" if not bool(result.get("pending", false)) else "乗客の降車後に停止階を更新します。"
+	_bind_shafts()
+	_refresh_elevator_editor()
+
+
+func _cancel_elevator_edit() -> void:
+	if is_instance_valid(_elevator_window):
+		_elevator_window.hide()
+	_bind_shafts()
+
+
+func _floor_list_text(floors: Array) -> String:
+	var labels: Array[String] = []
+	for floor_number in floors:
+		labels.append("%dF" % int(floor_number))
+	return ", ".join(PackedStringArray(labels))
+
+
+func _on_world_replaced() -> void:
+	_autosave_elapsed = 0.0
+	_toast_queue.clear()
+	_toast_seen.clear()
+	if Game.sim != null:
+		for notification in Game.sim.notifications:
+			var signature := "%d|%s|%s" % [int(notification.get("timeMs", 0)), str(notification.get("code", "")), str(notification.get("targetKey", ""))]
+			_toast_seen[signature] = true
+	if is_instance_valid(_toast_panel):
+		_toast_panel.hide()
+	_facility_close_pending_id = 0
+	if _vc12_candidate_preview_requested and Game.sim != null and _vc12_candidate_textures.is_empty():
+		_load_vc12_candidate_textures()
+	if is_instance_valid(_facility_close_dialog):
+		_facility_close_dialog.hide()
+	_selected_facility_id = 0
+	_selected_transport_instance_id = 0
+	_selected_transport_instance_kind = ""
+	_selected_floor_cell = -1
+	_camera_offset = Vector2.ZERO
+	_camera_zoom = 1.0
+	_set_tool("select")
+	_bind_world()
+	if is_instance_valid(_management_window) and _management_window.visible:
+		_refresh_management_window()
+
+
+func _add_action(parent: Control, title: String, callback: Callable) -> Button:
+	var button := Button.new()
+	button.text = Locale.translate_text(title)
+	button.pressed.connect(callback)
+	parent.add_child(button)
+	return button
+
+
+func _add_option_item(option: OptionButton, source_text: String) -> void:
+	option.add_item(Locale.translate_text(source_text))
+
+
+func _set_tool(tool: String) -> void:
+	_active_tool = tool
+	_dragging_floor = false
+	_drag_start_cell = -1
+	_preview_cell = -1
+	_preview_result.clear()
+	var tool_labels := {"select": "選択・調査", "floor": "床建設", "facility": "施設配置", "transport": "交通設備配置"}
+	_tool_label.text = _format_localized("ツール: %s", [str(tool_labels.get(tool, tool))])
+	if tool == "select":
+		_status_label.text = "選択・調査モードです。"
+	else:
+		_status_label.text = "ワールド上の配置候補を確認してください。"
+		_refresh_preview()
+	_world_view.queue_redraw()
+
+
+func _on_transport_option_selected(index: int) -> void:
+	if index < 0 or index >= _transport_option.item_count:
+		return
+	_selected_transport_id = str(_transport_option.get_item_metadata(index))
+	if _active_tool == "transport":
+		_refresh_preview()
+
+
+func _activate_transport_tool() -> void:
+	if _transport_ids.is_empty():
+		_status_label.text = "交通設備の定義がありません。"
+		return
+	_set_tool("transport")
+
+
+func _transport_preview_spec(x_cell: int) -> Dictionary:
+	var lower_floor := int(_floor_selector.value)
+	var upper_floor: int = Game.sim.floor_from_index(Game.sim.floor_index(lower_floor) + 1)
+	if _selected_transport_id == "stairs":
+		return {
+			"kind": "BuildStairs",
+			"payload": {"lowerFloor": lower_floor, "x": x_cell},
+			"lowerFloor": lower_floor,
+			"upperFloor": upper_floor,
+		}
+	return {
+		"kind": "BuildElevator",
+		"payload": {"minFloor": lower_floor, "maxFloor": upper_floor, "x": x_cell, "stops": [lower_floor, upper_floor]},
+		"lowerFloor": lower_floor,
+		"upperFloor": upper_floor,
+	}
+
+
+func _on_floor_selector_changed(value: float) -> void:
+	if int(value) == 0:
+		_floor_selector.set_value_no_signal(-1 if _selected_floor_index < 0 else 1)
+	_refresh_preview()
+
+
+func _cell_at(screen_position: Vector2) -> int:
+	var world_position := (screen_position - _camera_offset) / _camera_zoom
+	var center_x := _world_view.size.x / 2.0
+	return int(floor((world_position.x - center_x) / 24.0)) + 32
+
+
+func _refresh_preview() -> void:
+	if Game.sim == null or _active_tool == "select" or _preview_cell < 0:
+		_preview_result.clear()
+		if is_instance_valid(_world_view):
+			_world_view.queue_redraw()
+		return
+	if _active_tool == "facility" and (_facility_ids.is_empty() or _selected_definition_id.is_empty()):
+		_preview_result.clear()
+		_status_label.text = "配置可能な施設がありません。"
+		_world_view.queue_redraw()
+		return
+	var floor_number := int(_floor_selector.value)
+	if _active_tool == "floor":
+		var first := _preview_cell if not _dragging_floor else _drag_start_cell
+		_preview_result = Game.sim.preview("BuildFloor", {"floor": floor_number, "xStart": first, "xEnd": _preview_cell})
+		var cost := int(_preview_result.get("cost", 0))
+		_status_label.text = _format_localized("床範囲 %d～%dセル / ¥%s", [mini(first, _preview_cell), maxi(first, _preview_cell), _format_yen(cost)])
+	elif _active_tool == "transport":
+		if _transport_ids.is_empty() or not Game.sim.definitions.has(_selected_transport_id):
+			_preview_result.clear()
+			_status_label.text = "配置可能な交通設備がありません。"
+			_world_view.queue_redraw()
+			return
+		var spec := _transport_preview_spec(_preview_cell)
+		_preview_result = Game.sim.preview(str(spec.kind), spec.payload)
+		var transport_definition: Dictionary = Game.sim.definitions[_selected_transport_id]
+		var transport_reason := str(_preview_result.get("reason", ""))
+		var transport_reason_text := "" if transport_reason.is_empty() else Locale.translate_text(" / ") + _reason_label(transport_reason)
+		_status_label.text = _format_localized("%s %dF↔%dF x%d / 工事費¥%s%s", [
+			transport_definition.get("name", _selected_transport_id), int(spec.lowerFloor), int(spec.upperFloor), _preview_cell,
+			_format_yen(int(_preview_result.get("cost", 0))),
+			transport_reason_text,
+		])
+	else:
+		var definition_id := _selected_definition_id
+		_preview_result = Game.sim.preview("PlaceFacility", {"definitionId": definition_id, "floor": floor_number, "x": _preview_cell})
+		var facility_reason := str(_preview_result.get("reason", ""))
+		var warning := " " + Locale.translate_text("接続なしで建設可能") if _preview_result.get("warnings", []).has("WARN_ACCESS_MISSING") else ""
+		var facility_reason_text := "" if facility_reason.is_empty() else Locale.translate_text(" / ") + _reason_label(facility_reason)
+		var facility_definition: Dictionary = Game.sim.definitions.get(definition_id, {})
+		_status_label.text = _format_localized("%s %dF x%d / 工事費¥%s 工期%d時間%s%s", [
+			facility_definition.get("name", definition_id), floor_number, _preview_cell,
+			_format_yen(int(_preview_result.get("cost", 0))),
+			int(int(facility_definition.get("buildDurationMs", 0)) / 3_600_000),
+			facility_reason_text, warning,
+		])
+	_world_view.queue_redraw()
+
+
+func _build_sample_floor() -> void:
+	_build_floor_at(1, 40, 51)
+
+
+func _build_floor_at(floor_number: int, first_cell: int, last_cell: int) -> void:
+	var result: Dictionary = Game.submit_command("BuildFloor", {"floor": floor_number, "xStart": first_cell, "xEnd": last_cell})
+	if not result.success:
+		_status_label.text = _format_localized("床を建設できません: %s", [_reason_label(str(result.reasonCode))])
+	else:
+		_status_label.text = _format_localized("%dFの床を建設しました。支出: ¥%s", [floor_number, _format_yen(int(result.costYen))])
+		_refresh()
+
+
+func _build_office_on_floor(floor_number: int) -> void:
+	var start_cell := 34 if floor_number == 1 else 46
+	var result: Dictionary = Game.submit_command("PlaceFacility", {"definitionId": "office", "floor": floor_number, "x": start_cell})
+	if not result.success:
+		_status_label.text = _format_localized("施設を建設できません: %s", [_reason_label(str(result.reasonCode))])
+		return
+	_selected_facility_id = int(result.affectedIds[0])
+	_status_label.text = _format_localized("%dFの一般オフィスの工事を開始しました。", [floor_number])
+	if result.get("warnings", []).has("WARN_ACCESS_MISSING"):
+		_status_label.text += " 接続が完成するまで入居しません。"
+	_refresh()
+
+
+func _save_game() -> void:
+	var result := Game.save_game()
+	if result.success:
+		var tutorial := Game.tutorial_progress()
+		if bool(tutorial.get("enabled", false)) and not tutorial.get("completed", []).has("T09"):
+			Game.mark_tutorial_step("T09")
+			var progress_save: Dictionary = Game.save_game()
+			if not progress_save.success:
+				_status_label.text = Locale.translate_text("ゲームは保存しましたが、ガイド進捗の保存に失敗しました。")
+				_refresh_tutorial()
+				return
+		_status_label.text = Locale.translate_text("保存しました。")
+	else:
+		_status_label.text = _format_localized("保存できません: %s", [_reason_label(str(result.reasonCode))])
+	_refresh_tutorial()
+
+
+func _load_game() -> void:
+	if not Game.has_save():
+		_status_label.text = "読み込みできません: 保存データがありません。"
+		return
+	if Game.has_unsaved_changes():
+		if not is_instance_valid(_load_dialog):
+			_load_dialog = ConfirmationDialog.new()
+			_load_dialog.title = "読み込み確認"
+			_load_dialog.ok_button_text = "読み込む"
+			_load_dialog.cancel_button_text = "キャンセル"
+			_load_dialog.dialog_autowrap = true
+			_load_dialog.confirmed.connect(_perform_load_game)
+			_load_dialog.canceled.connect(_cancel_load_game)
+			add_child(_load_dialog)
+		_load_dialog.dialog_text = "現在の進行状況を破棄して、最新の保存データを読み込みますか？"
+		_load_dialog_resume_speed = Game.speed
+		Game.submit_command("Pause", {"paused": true})
+		_load_dialog.popup_centered()
+		return
+	_perform_load_game()
+
+
+func _perform_load_game() -> void:
+	var result := Game.load_game()
+	_status_label.text = Locale.translate_text("保存データを読み込みました。") if result.success else _format_localized("読み込みできません: %s", [_reason_label(str(result.reasonCode))])
+	if not result.success and _load_dialog_resume_speed > 0:
+		Game.submit_command("SetSpeed", {"speed": _load_dialog_resume_speed})
+	_load_dialog_resume_speed = 0
+
+
+func _cancel_load_game() -> void:
+	if _load_dialog_resume_speed > 0:
+		Game.submit_command("SetSpeed", {"speed": _load_dialog_resume_speed})
+	_load_dialog_resume_speed = 0
+	_status_label.text = "読み込みをキャンセルしました。"
+
+
+func _on_world_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		var motion := event as InputEventMouseMotion
+		if _is_panning:
+			_camera_offset += motion.relative
+			_clamp_camera()
+			_world_view.queue_redraw()
+			_world_view.accept_event()
+		elif _active_tool != "select":
+			_preview_cell = _cell_at(motion.position)
+			_refresh_preview()
+		return
+	if not event is InputEventMouseButton:
+		return
+	var mouse_event := event as InputEventMouseButton
+	if mouse_event.button_index == MOUSE_BUTTON_WHEEL_UP and mouse_event.pressed:
+		_zoom_at(mouse_event.position, 1.12)
+		_world_view.accept_event()
+		return
+	if mouse_event.button_index == MOUSE_BUTTON_WHEEL_DOWN and mouse_event.pressed:
+		_zoom_at(mouse_event.position, 1.0 / 1.12)
+		_world_view.accept_event()
+		return
+	if mouse_event.button_index == MOUSE_BUTTON_RIGHT and mouse_event.pressed:
+		_dragging_floor = false
+		_drag_start_cell = -1
+		_preview_cell = -1
+		_preview_result.clear()
+		_status_label.text = "未確定の建設プレビューを解除しました。"
+		_world_view.queue_redraw()
+		_world_view.accept_event()
+		return
+	if mouse_event.button_index == MOUSE_BUTTON_MIDDLE or (mouse_event.button_index == MOUSE_BUTTON_LEFT and _space_pressed):
+		if mouse_event.pressed:
+			_is_panning = true
+			if mouse_event.button_index == MOUSE_BUTTON_LEFT:
+				_space_used_for_pan = true
+		else:
+			_is_panning = false
+		_world_view.accept_event()
+		return
+	if mouse_event.button_index == MOUSE_BUTTON_LEFT and not mouse_event.pressed and _dragging_floor:
+		_preview_cell = _cell_at(mouse_event.position)
+		_refresh_preview()
+		if bool(_preview_result.get("ok", false)):
+			var result: Dictionary = Game.submit_command("BuildFloor", {"floor": int(_floor_selector.value), "xStart": _drag_start_cell, "xEnd": _preview_cell})
+			if result.success:
+				_status_label.text = _format_localized("床を建設しました。支出: ¥%s", [_format_yen(int(result.costYen))])
+			else:
+				_status_label.text = _format_localized("床を建設できません: %s", [_reason_label(str(result.reasonCode))])
+		else:
+			_status_label.text = _format_localized("床を建設できません: %s", [_reason_label(str(_preview_result.get("reason", "")))])
+		_dragging_floor = false
+		_drag_start_cell = -1
+		_preview_cell = -1
+		_preview_result.clear()
+		_refresh()
+		_world_view.accept_event()
+		return
+	if mouse_event.button_index != MOUSE_BUTTON_LEFT or not mouse_event.pressed:
+		return
+	var sim = Game.sim
+	if _active_tool == "floor":
+		_dragging_floor = true
+		_drag_start_cell = _cell_at(mouse_event.position)
+		_preview_cell = _drag_start_cell
+		_refresh_preview()
+		_world_view.accept_event()
+		return
+	if _active_tool == "facility":
+		_preview_cell = _cell_at(mouse_event.position)
+		_refresh_preview()
+		if not bool(_preview_result.get("ok", false)):
+			_status_label.text = _format_localized("配置できません: %s", [_reason_label(str(_preview_result.get("reason", "")))])
+			_world_view.accept_event()
+			return
+		var definition_id := _selected_definition_id
+		var result: Dictionary = Game.submit_command("PlaceFacility", {"definitionId": definition_id, "floor": int(_floor_selector.value), "x": _preview_cell})
+		if result.success:
+			_selected_facility_id = int(result.affectedIds[0])
+			_status_label.text = _format_localized("施設の工事を開始しました。費用: ¥%s", [_format_yen(int(result.costYen))])
+			if result.get("warnings", []).has("WARN_ACCESS_MISSING"):
+				_status_label.text += " 交通接続が必要です。"
+			_preview_cell = -1
+			_preview_result.clear()
+		else:
+			_status_label.text = _format_localized("配置できません: %s", [_reason_label(str(result.reasonCode))])
+		_refresh()
+		_world_view.accept_event()
+		return
+	if _active_tool == "transport":
+		_preview_cell = _cell_at(mouse_event.position)
+		_refresh_preview()
+		if bool(_preview_result.get("ok", false)):
+			var spec := _transport_preview_spec(_preview_cell)
+			var transport_result: Dictionary = Game.submit_command(str(spec.kind), spec.payload)
+			if transport_result.success:
+				_selected_transport_instance_id = int(transport_result.affectedIds[0])
+				_selected_transport_instance_kind = "stairs" if str(spec.kind) == "BuildStairs" else "elevator"
+				_status_label.text = _format_localized("交通設備を配置しました。費用: ¥%s", [_format_yen(int(transport_result.costYen))])
+			else:
+				_status_label.text = _format_localized("配置できません: %s", [_reason_label(str(transport_result.reasonCode))])
+		else:
+			_status_label.text = _format_localized("配置できません: %s", [_reason_label(str(_preview_result.get("reason", "")))])
+		_preview_cell = -1
+		_preview_result.clear()
+		_refresh()
+		_world_view.accept_event()
+		return
+	var world_position := (mouse_event.position - _camera_offset) / _camera_zoom
+	var center_x := _world_view.size.x / 2.0
+	_selected_facility_id = 0
+	_selected_transport_instance_id = 0
+	_selected_transport_instance_kind = ""
+	_selected_floor_cell = -1
+	for shaft in sim.shafts.values():
+		var shaft_x := center_x + (float(shaft.x) - 32.0) * 24.0
+		var shaft_top := _floor_base_line(int(shaft.top)) - (_world_floor_step() - _world_floor_thickness())
+		var shaft_bottom := _floor_base_line(int(shaft.bottom)) - _world_floor_thickness()
+		var shaft_rect := Rect2(Vector2(shaft_x, shaft_top), Vector2(48.0, shaft_bottom - shaft_top))
+		if shaft_rect.has_point(world_position):
+			_selected_transport_instance_id = int(shaft.id)
+			_selected_transport_instance_kind = "elevator"
+			break
+	if _selected_transport_instance_id == 0:
+		for stair in sim.stairs.values():
+			var stair_x := _stair_center_world_x(stair, center_x)
+			var stair_margin := _world_floor_step() * 0.09375
+			var stair_y1 := _floor_base_line(int(stair.lower)) - _world_floor_thickness()
+			var stair_y2 := _floor_base_line(int(stair.upper)) - _world_floor_thickness()
+			var stair_rect := Rect2(Vector2(stair_x - 8.0, minf(stair_y1, stair_y2) - stair_margin), Vector2(16.0, absf(stair_y2 - stair_y1) + stair_margin * 2.0))
+			if stair_rect.has_point(world_position):
+				_selected_transport_instance_id = int(stair.id)
+				_selected_transport_instance_kind = "stairs"
+				break
+	var facility_ids: Array = sim.facilities.keys()
+	facility_ids.sort()
+	facility_ids.reverse()
+	if _selected_transport_instance_id == 0:
+		for facility_id in facility_ids:
+			var facility: Dictionary = sim.facilities[facility_id]
+			var definition: Dictionary = sim.definitions[str(facility.definitionId)]
+			var x := center_x + (float(facility.x) - 32.0) * 24.0
+			var base_line := _floor_base_line(int(facility.floor))
+			var height := float(int(definition.heightFloors)) * _world_floor_step()
+			var rect := Rect2(Vector2(x, base_line - height + _world_floor_thickness()), Vector2(float(definition.widthCells) * 24.0, height - _world_floor_thickness()))
+			if rect.has_point(world_position):
+				_selected_facility_id = int(facility.id)
+				break
+	if _selected_facility_id == 0 and _selected_transport_instance_id == 0:
+		var cell := int(floor((world_position.x - center_x) / 24.0)) + 32
+		for floor_number in sim.floors:
+			var line := _floor_base_line(int(floor_number))
+			var row: Array = sim.floors[floor_number]
+			if world_position.y >= line - _world_floor_thickness() and world_position.y <= line and cell >= 0 and cell < sim.width and int(row[cell]) != 0:
+				_selected_floor_cell = cell
+				_selected_floor_index = int(floor_number)
+				break
+	_refresh()
+	_world_view.accept_event()
+
+
+func _confirm_remove_selected() -> void:
+	if _selected_facility_id <= 0 and _selected_transport_instance_id <= 0 and _selected_floor_cell < 0:
+		return
+	if _selected_facility_id > 0 and Game.sim.facilities.has(_selected_facility_id):
+		var facility: Dictionary = Game.sim.facilities[_selected_facility_id]
+		var definition: Dictionary = Game.sim.definitions[str(facility.definitionId)]
+		var contract_id := int(facility.get("contractId", 0))
+		var fee := 0
+		if contract_id != 0 and Game.sim.contracts.has(contract_id):
+			fee = int(Game.sim.contracts[contract_id].rent) * 2
+		_remove_dialog.dialog_text = _format_localized("%sを撤去します。", [str(definition.get("name", "施設"))])
+		_remove_dialog.dialog_text += "\n" + _facility_removal_impact(facility, definition)
+		if fee > 0:
+			_remove_dialog.dialog_text += _format_localized(" 契約解約費は¥%sです。", [_format_yen(fee)])
+		else:
+			_remove_dialog.dialog_text += Locale.translate_text(" 建設費は返金されません。")
+	elif _selected_transport_instance_id > 0:
+		var kind_name := "階段" if _selected_transport_instance_kind == "stairs" else "一般EV"
+		_remove_dialog.dialog_text = _format_localized("%s #%dを撤去します。利用中の乗客がいる場合や、施設・人物が孤立する場合は撤去できません。", [kind_name, _selected_transport_instance_id])
+		var change := {"excludeStair": _selected_transport_instance_id} if _selected_transport_instance_kind == "stairs" else {"excludeShaft": _selected_transport_instance_id}
+		_remove_dialog.dialog_text += "\n" + _transport_removal_impact(change, _selected_transport_instance_id)
+	else:
+		_remove_dialog.dialog_text = _format_localized("%dFの床セル%dを撤去します。支持・交通接続に必要な床は撤去できません。", [_selected_floor_index, _selected_floor_cell])
+		var structure_id: int = Game.sim.building.structure_at(_selected_floor_index, _selected_floor_cell)
+		if structure_id > 0:
+			_remove_dialog.dialog_text += "\n" + _format_localized("セル上の設備: %s", [_structure_name(structure_id)])
+		var dependent_floors := _dependent_support_floors_for_cell(_selected_floor_index, _selected_floor_cell)
+		if not dependent_floors.is_empty():
+			_remove_dialog.dialog_text += "\n" + _format_localized("このセルに支持される階: %s", [", ".join(PackedStringArray(dependent_floors))])
+		var removed_cells := {_selected_floor_index: {_selected_floor_cell: true}}
+		var impact: Dictionary = Game.sim.transport.isolation_impact({"removedCells": removed_cells})
+		_remove_dialog.dialog_text += "\n" + _isolation_impact_text(impact)
+	_remove_dialog.popup_centered()
+
+
+func _facility_removal_impact(facility: Dictionary, definition: Dictionary) -> String:
+	var facility_id := int(facility.id)
+	var contract_id := int(facility.get("contractId", 0))
+	var rent_per_day := int(Game.sim.contracts.get(contract_id, {}).get("rent", 0)) if contract_id > 0 else 0
+	var income_text: String
+	if str(definition.get("lifecycleKind", "")) == "directly_operated":
+		var sales_today := 0
+		var current_day: int = Game.sim.day_number()
+		for entry in Game.sim.ledger:
+			if int(entry.get("facilityId", 0)) == facility_id and int(entry.get("day", -1)) == current_day and str(entry.get("category", "")) == "sales":
+				sales_today += int(entry.get("amountYen", 0))
+		income_text = _format_localized("本日の直営売上累計: ¥%s", [_format_yen(sales_today)])
+	else:
+		income_text = _format_localized("契約日額賃料: ¥%s/日", [_format_yen(rent_per_day)])
+	var contract_people := int(Game.sim.contracts.get(contract_id, {}).get("people", 0)) if contract_id > 0 else 0
+	var people_text := _format_localized(
+		"契約人数: %d人 / 館内: %d人 / 利用中: %d人 / 待ち: %d人",
+		[contract_people, int(facility.get("present", 0)), int(facility.get("inUse", 0)), facility.get("queue", []).size()]
+	)
+	return "%s\n%s" % [income_text, people_text]
+
+
+func _transport_removal_impact(change: Dictionary, transport_id: int) -> String:
+	var impact: Dictionary = Game.sim.transport.isolation_impact(change)
+	var active_people := {}
+	if _selected_transport_instance_kind == "stairs":
+		for person in Game.sim.persons.values():
+			if str(person.get("state", "")) in ["Stairs", "StairQueue"] and int(person.get("legRef", 0)) == transport_id:
+				active_people[int(person.id)] = true
+	else:
+		var shaft: Dictionary = Game.sim.shafts.get(transport_id, {})
+		var passengers: Array = shaft.get("passengers", [])
+		var boarding: Array = shaft.get("boarding", [])
+		for person_id in passengers + boarding:
+			if Game.sim.persons.has(int(person_id)):
+				active_people[int(person_id)] = true
+		for queue_key in Game.sim.queues:
+			if str(queue_key).begins_with("%d:" % transport_id):
+				for person_id in Game.sim.queues[queue_key]:
+					if Game.sim.persons.has(int(person_id)):
+						active_people[int(person_id)] = true
+	var lines := PackedStringArray([
+		_format_localized("現在この交通設備を利用中・待機中の人物: %d人", [active_people.size()]),
+		_isolation_impact_text(impact),
+	])
+	return "\n".join(lines)
+
+
+func _isolation_impact_text(impact: Dictionary) -> String:
+	var facility_names: Array[String] = []
+	for facility_id in impact.get("facilityIds", []):
+		facility_names.append(_structure_name(int(facility_id)))
+	var people_count: int = impact.get("personIds", []).size()
+	var names_text := Locale.translate_text("依存施設なし") if facility_names.is_empty() else ", ".join(PackedStringArray(facility_names))
+	return "%s\n%s" % [
+		_format_localized("退出経路を失う施設: %s", [names_text]),
+		_format_localized("退出経路を失う人物: %d人", [people_count]),
+	]
+
+
+func _structure_name(structure_id: int) -> String:
+	if Game.sim.facilities.has(structure_id):
+		var facility: Dictionary = Game.sim.facilities[structure_id]
+		var definition: Dictionary = Game.sim.definitions.get(str(facility.get("definitionId", "")), {})
+		return _format_localized("%s %dF", [Locale.translate_text(str(definition.get("name", "施設"))), int(facility.get("floor", 0))])
+	if Game.sim.stairs.has(structure_id):
+		var stairs: Dictionary = Game.sim.stairs[structure_id]
+		return _format_localized("階段 #%d (%dF–%dF)", [structure_id, int(stairs.get("lower", 0)), int(stairs.get("upper", 0))])
+	if Game.sim.shafts.has(structure_id):
+		var shaft: Dictionary = Game.sim.shafts[structure_id]
+		return _format_localized("一般EV #%d (%dF–%dF)", [structure_id, int(shaft.get("bottom", 0)), int(shaft.get("top", 0))])
+	return _format_localized("設備 #%d", [structure_id])
+
+
+func _dependent_support_floors_for_cell(floor_number: int, cell: int) -> Array[String]:
+	var candidates: Array[int] = [2, -1] if floor_number == 1 else ([floor_number + 1] if floor_number > 1 else [floor_number - 1])
+	var dependent: Array[String] = []
+	for candidate in candidates:
+		if Game.sim.has_floor(candidate, cell):
+			dependent.append("%dF" % candidate)
+	return dependent
+
+
+func _remove_selected() -> void:
+	var result: Dictionary
+	if _selected_facility_id > 0:
+		result = Game.submit_command("RemoveFacility", {"facilityId": _selected_facility_id, "confirmTermination": true})
+	elif _selected_transport_instance_id > 0:
+		result = Game.submit_command("RemoveTransport", {"transportId": _selected_transport_instance_id})
+	else:
+		result = Game.submit_command("RemoveFloor", {"floor": _selected_floor_index, "xStart": _selected_floor_cell, "xEnd": _selected_floor_cell})
+	if result.success:
+		_status_label.text = "撤去を開始しました。"
+		_selected_facility_id = 0
+		_selected_transport_instance_id = 0
+		_selected_transport_instance_kind = ""
+		_selected_floor_cell = -1
+	else:
+		_status_label.text = _format_localized("撤去できません: %s", [_reason_label(str(result.reasonCode))])
+	_refresh()
+
+
+func _extend_selected_shaft(upward: bool) -> void:
+	if not Game.sim.shafts.has(_selected_transport_instance_id):
+		return
+	var shaft: Dictionary = Game.sim.shafts[_selected_transport_instance_id]
+	var new_bottom := int(shaft.bottom)
+	var new_top := int(shaft.top)
+	if upward:
+		new_top = Game.sim.floor_from_index(Game.sim.floor_index(new_top) + 1)
+	else:
+		new_bottom = Game.sim.floor_from_index(Game.sim.floor_index(new_bottom) - 1)
+	var payload := {"shaftId": _selected_transport_instance_id, "minFloor": new_bottom, "maxFloor": new_top}
+	var preview: Dictionary = Game.sim.preview("ExtendShaft", payload)
+	if not bool(preview.get("ok", false)):
+		_status_label.text = _format_localized("EVを延長できません: %s", [_reason_label(str(preview.get("reason", "")))])
+		return
+	var result: Dictionary = Game.submit_command("ExtendShaft", payload)
+	if result.success:
+		var duration_min := ceili(float(preview.get("buildDurationMs", 0)) / 60_000.0)
+		_status_label.text = _format_localized("EVの延長工事を開始しました。費用: ¥%s / 工期: %d分", [_format_yen(int(result.costYen)), duration_min])
+	else:
+		_status_label.text = _format_localized("EVを延長できません: %s", [_reason_label(str(result.reasonCode))])
+	_refresh()
+
+
+func _toggle_selected_facility_state() -> void:
+	if not Game.sim.facilities.has(_selected_facility_id):
+		return
+	var facility: Dictionary = Game.sim.facilities[_selected_facility_id]
+	var command := "OpenFacility" if str(facility.state) == "Closed" else "CloseFacility"
+	var payload := {"facilityId": _selected_facility_id}
+	var preview: Dictionary = Game.sim.preview(command, payload)
+	if not bool(preview.get("ok", false)):
+		if command == "CloseFacility" and str(preview.get("reason", "")) == "CONTRACT_ACTIVE":
+			var contract_id := int(facility.get("contractId", 0))
+			var fee := int(Game.sim.contracts.get(contract_id, {}).get("rent", 0)) * 2
+			_facility_close_pending_id = _selected_facility_id
+			_facility_close_dialog.dialog_text = _format_localized("契約を終了して施設を閉鎖します。解約費¥%sが発生します。", [_format_yen(fee)])
+			_facility_close_dialog.popup_centered()
+			return
+		_status_label.text = _format_localized("施設を操作できません: %s", [_reason_label(str(preview.get("reason", "")))])
+		return
+	var result: Dictionary = Game.submit_command(command, payload)
+	if result.success:
+		_status_label.text = Locale.translate_text("施設を再開しました。") if command == "OpenFacility" else Locale.translate_text("施設の閉鎖処理を開始しました。")
+	else:
+		_status_label.text = _format_localized("施設を操作できません: %s", [_reason_label(str(result.reasonCode))])
+	_refresh()
+
+
+func _confirm_close_selected_facility() -> void:
+	if _facility_close_pending_id <= 0 or not Game.sim.facilities.has(_facility_close_pending_id):
+		_facility_close_pending_id = 0
+		return
+	var result: Dictionary = Game.submit_command("CloseFacility", {"facilityId": _facility_close_pending_id, "confirmTermination": true})
+	_status_label.text = Locale.translate_text("施設の閉鎖を開始しました。") if result.success else _format_localized("施設を閉鎖できません: %s", [_reason_label(str(result.reasonCode))])
+	_facility_close_pending_id = 0
+	_refresh()
+
+
+func _draw_world() -> void:
+	var sim = Game.sim
+	if sim == null:
+		return
+	var area := _world_view.size
+	var center_x := area.x / 2.0
+	var daylight := _daylight_factor(int(sim.time_ms))
+	var night_amount := 1.0 - daylight
+	var sky_color := Color("#111b30").lerp(Color("#dfe9f1"), daylight)
+	_world_view.draw_rect(Rect2(Vector2.ZERO, area), sky_color)
+	_world_view.draw_set_transform(_camera_offset, 0.0, Vector2(_camera_zoom, _camera_zoom))
+	var ground_y := _floor_base_line(1)
+	var ground_color := Color("#202a36").lerp(Color("#c6d3df"), daylight)
+	var ground_left_world := -_camera_offset.x / _camera_zoom
+	var ground_right_world := (area.x - _camera_offset.x) / _camera_zoom
+	_world_view.draw_rect(Rect2(Vector2(ground_left_world, ground_y), Vector2(ground_right_world - ground_left_world, _world_ground_height())), ground_color)
+	var candidate_foreground_draws: Array[Dictionary] = []
+	for floor_number in sim.floors:
+		var row: Array = sim.floors[floor_number]
+		var line := _floor_base_line(int(floor_number))
+		for cell in sim.width:
+			if int(row[cell]) == 0:
+				continue
+			var x := center_x + float(cell - 32) * 24.0
+			var color := Color("#476b83") if int(floor_number) > 0 else Color("#718477")
+			if _color_vision_assist:
+				color = Color("#527ba4") if int(floor_number) > 0 else Color("#6f7785")
+			color = color.lerp(Color("#1d2a3c"), night_amount * 0.72)
+			var floor_texture: Texture2D = _vc12_candidate_component_textures.get("floor")
+			if _vc12_candidate_components_preview and floor_texture != null:
+				_world_view.draw_texture_rect(floor_texture, Rect2(Vector2(x, line - 3.0), Vector2(24.0, 3.0)), false)
+			else:
+				_world_view.draw_rect(Rect2(Vector2(x, line - _world_floor_thickness()), Vector2(24.0, _world_floor_thickness())), color)
+			if _selected_floor_cell == cell and _selected_floor_index == int(floor_number):
+				_world_view.draw_rect(Rect2(Vector2(x - 2.0, line - 14.0), Vector2(28.0, 16.0)), Color("#d19b4a"), false, 3.0)
+	var facility_ids: Array = sim.facilities.keys()
+	facility_ids.sort()
+	for facility_id in facility_ids:
+		var facility: Dictionary = sim.facilities[facility_id]
+		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
+		var line := _floor_base_line(int(facility.floor))
+		var x := center_x + (float(facility.x) - 32.0) * 24.0
+		var w := float(definition.widthCells) * 24.0
+		var h := float(definition.heightFloors) * _world_floor_step() - _world_floor_thickness()
+		var color := Color("#70a4aa") if str(facility.state) == "Operating" else Color("#aab7c2")
+		var candidate_texture: Texture2D = _vc12_candidate_textures.get(str(definition.get("assetId", "")))
+		var candidate_foreground: Texture2D
+		if _vc12_candidate_foreground_occlusion_preview:
+			var facility_asset_id := str(definition.get("assetId", ""))
+			candidate_foreground = _vc12_candidate_foreground_layers.get(facility_asset_id)
+			var foreground_background: Texture2D = _vc12_candidate_foreground_backgrounds.get(facility_asset_id)
+			if foreground_background != null:
+				candidate_texture = foreground_background
+		if str(facility.state) == "BlockedAccess":
+			color = Color("#d6a15d")
+		if _color_vision_assist:
+			color = Color("#4e85b6") if str(facility.state) == "Operating" else Color("#c3ccd6")
+			if str(facility.state) == "BlockedAccess":
+				color = Color("#f0c44e")
+		color = color.lerp(Color("#18263a"), night_amount * 0.74)
+		var facility_rect := Rect2(Vector2(x, line - h), Vector2(w, h))
+		if candidate_texture != null:
+			var candidate_rect := facility_rect
+			if _vc12_candidate_preserve_aspect:
+				var uniform_scale := w / float(candidate_texture.get_width())
+				candidate_rect.size.y = float(candidate_texture.get_height()) * uniform_scale
+				candidate_rect.position.y = line - candidate_rect.size.y
+			_world_view.draw_texture_rect(candidate_texture, candidate_rect, false)
+			if candidate_foreground != null:
+				candidate_foreground_draws.append({"texture": candidate_foreground, "rect": candidate_rect})
+		else:
+			_world_view.draw_rect(facility_rect, color)
+			_world_view.draw_rect(facility_rect, Color("#365163"), false, 2.0)
+		if candidate_texture == null and night_amount > 0.12 and not _color_vision_assist:
+			var window_color := Color(1.0, 0.79, 0.43, 0.28 + night_amount * 0.58)
+			var window_y := line - h + 5.0
+			while window_y + 7.0 <= line - _world_floor_thickness() - 4.0:
+				var window_x := x + 7.0
+				while window_x + 6.0 < x + w - 5.0:
+					_world_view.draw_rect(Rect2(Vector2(window_x, window_y), Vector2(6.0, 7.0)), window_color)
+					window_x += 14.0
+				window_y += 18.0
+		if _color_vision_assist and candidate_texture == null:
+			var state_mark := "—"
+			if str(facility.state) == "Operating":
+				state_mark = "OK"
+			elif str(facility.state) == "BlockedAccess":
+				state_mark = "!"
+			_world_view.draw_string(ThemeDB.fallback_font, Vector2(x + 5.0, line - h + 14.0), state_mark, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#122432"))
+		if int(facility.id) == _selected_facility_id:
+			_world_view.draw_rect(Rect2(Vector2(x - 2.0, line - h - 2.0), Vector2(w + 4.0, h + 4.0)), Color("#d19b4a"), false, 3.0)
+		var facility_label_color := Color("#122432").lerp(Color("#eff5fc"), night_amount * 0.9)
+		if candidate_texture == null:
+			_world_view.draw_string(ThemeDB.fallback_font, Vector2(x + 5.0, line - 20.0), str(definition.get("name", "施設")), HORIZONTAL_ALIGNMENT_LEFT, w - 8.0, 12, facility_label_color)
+	for stair in sim.stairs.values():
+		var x := _stair_center_world_x(stair, center_x)
+		var y1 := _floor_base_line(int(stair.lower)) - _world_floor_thickness()
+		var y2 := _floor_base_line(int(stair.upper)) - _world_floor_thickness()
+		var stair_color := Color("#b26c39") if str(stair.get("lifecycle", "Operating")) == "Operating" else Color("#caa866")
+		var stair_shadow := stair_color.darkened(0.38)
+		var stair_texture: Texture2D = _vc12_candidate_component_textures.get("stairs")
+		if _vc12_candidate_components_preview and stair_texture != null:
+			var source_scale := 24.0 / 128.0
+			var lower_line := _floor_base_line(int(stair.lower))
+			var stair_left := center_x + (float(stair.x) - 32.0) * 24.0 + 6.0
+			_world_view.draw_texture_rect(stair_texture, Rect2(Vector2(stair_left, lower_line - 304.0 * source_scale), Vector2(128.0 * source_scale, 320.0 * source_scale)), false)
+		else:
+			var stair_left := x - 9.0
+			var stair_right := x + 9.0
+			_world_view.draw_line(Vector2(x, y1), Vector2(stair_left, y1), stair_color, 2.0)
+			_world_view.draw_line(Vector2(stair_right, y2), Vector2(x, y2), stair_color, 2.0)
+			var step_count := 12
+			var tread_width := (stair_right - stair_left) / float(step_count)
+			var step_rise := (y1 - y2) / float(step_count)
+			var step_x := stair_left
+			var step_y := y1
+			for step_index in step_count:
+				var next_x := stair_left + tread_width * float(step_index + 1)
+				var next_y := y1 - step_rise * float(step_index + 1)
+				_world_view.draw_line(Vector2(step_x, step_y), Vector2(next_x, step_y), stair_color, 2.0)
+				_world_view.draw_line(Vector2(next_x, step_y), Vector2(next_x, next_y), stair_shadow, 1.5)
+				step_x = next_x
+				step_y = next_y
+	var render_ms := float(sim.time_ms) + Game.interpolation_ms()
+	for shaft in sim.shafts.values():
+		var x := center_x + (float(shaft.x) - 32.0) * 24.0
+		var top := _floor_base_line(int(shaft.top)) - (_world_floor_step() - _world_floor_thickness())
+		var bottom := _floor_base_line(int(shaft.bottom)) - _world_floor_thickness()
+		var car_index: float = sim.transport.car_position(shaft, render_ms)
+		var elevator_background: Texture2D = _vc12_candidate_component_textures.get("elevatorBackground")
+		var elevator_car: Texture2D = _vc12_candidate_component_textures.get("elevatorCar")
+		var elevator_doors_closed: Texture2D = _vc12_candidate_component_textures.get("elevatorDoorsClosed")
+		var elevator_doors_open: Texture2D = _vc12_candidate_component_textures.get("elevatorDoorsOpen")
+		if _vc12_candidate_components_preview and elevator_background != null and elevator_doors_closed != null and elevator_doors_open != null and elevator_car != null:
+			var source_scale := 24.0 / 128.0
+			for floor_number in range(int(shaft.bottom), int(shaft.top) + 1):
+				var floor_line := _floor_base_line(floor_number)
+				var module_rect := Rect2(Vector2(x, floor_line - 144.0 * source_scale), Vector2(256.0 * source_scale, 160.0 * source_scale))
+				_world_view.draw_texture_rect(elevator_background, module_rect, false)
+			var car_floor_line := area.y - _world_ground_height() - car_index * _world_floor_step()
+			var car_rect := Rect2(
+				Vector2(x + 128.0 * source_scale - 32.0 * source_scale, car_floor_line - 104.0 * source_scale),
+				Vector2(64.0 * source_scale, 104.0 * source_scale)
+			)
+			_world_view.draw_texture_rect(elevator_car, car_rect, false)
+			_draw_elevator_passenger_markers(shaft, car_rect)
+			for floor_number in range(int(shaft.bottom), int(shaft.top) + 1):
+				var floor_line := _floor_base_line(floor_number)
+				var module_rect := Rect2(Vector2(x, floor_line - 144.0 * source_scale), Vector2(256.0 * source_scale, 160.0 * source_scale))
+				var door_fraction: float = sim.transport.door_open_fraction(shaft, floor_number, render_ms)
+				_draw_vc12_candidate_elevator_doors(elevator_doors_closed, module_rect, door_fraction)
+		else:
+			_world_view.draw_rect(Rect2(Vector2(x, top), Vector2(48.0, bottom - top)), Color("#4f7d9a"), false, 3.0)
+			var car_height := 30.0
+			var car_y: float = area.y - _world_ground_height() - car_index * _world_floor_step() - (car_height + _world_floor_thickness())
+			var car_color := Color("#94bdc3") if str(shaft.lifecycle) == "Operating" else Color("#b7a67c")
+			var car_rect := Rect2(Vector2(x + 4.0, car_y), Vector2(40.0, car_height))
+			_world_view.draw_rect(car_rect, car_color)
+			_draw_elevator_passenger_markers(shaft, car_rect)
+			for floor_number in range(int(shaft.bottom), int(shaft.top) + 1):
+				var landing_line := _floor_base_line(floor_number)
+				var door_rect := Rect2(Vector2(x + 4.0, landing_line - 18.0), Vector2(40.0, 15.0))
+				var door_frame := Color("#294352")
+				var door_panel := Color("#7997a4")
+				var door_open_fraction: float = sim.transport.door_open_fraction(shaft, floor_number, render_ms)
+				_world_view.draw_rect(door_rect, Color("#263942"))
+				var panel_width := door_rect.size.x * 0.5 * (1.0 - door_open_fraction)
+				if panel_width > 0.0:
+					_world_view.draw_rect(Rect2(door_rect.position, Vector2(panel_width, door_rect.size.y)), door_panel)
+					_world_view.draw_rect(Rect2(Vector2(door_rect.end.x - panel_width, door_rect.position.y), Vector2(panel_width, door_rect.size.y)), door_panel)
+				_world_view.draw_rect(door_rect, door_frame, false, 1.0)
+	if _camera_zoom <= AgentLodRenderer.INDIVIDUAL_ZOOM_THRESHOLD:
+		for batch in AgentLodRenderer.build_batches(
+				sim.persons,
+				_camera_zoom,
+				true,
+				Game.interpolation_ms(),
+				float(Game.sim.transport.WALK_CELLS_PER_SEC)):
+			var px := center_x + (float(batch.x) - 32.0) * 24.0 + 12.0
+			var py := _floor_base_line(int(batch.floor)) - 13.0
+			var person_color := Color("#bb5369") if bool(batch.visitor) else Color("#365d96")
+			var radius := clampf(2.0 + sqrt(float(batch.count)), 3.0, 7.0)
+			_world_view.draw_circle(Vector2(px, py), radius, person_color)
+		for person in sim.persons.values():
+			if str(person.get("state", "")) != "Stairs":
+				continue
+			var stair_px := center_x + (_render_person_world_x(person) - 32.0) * 24.0 + 12.0
+			var stair_py := _render_person_floor_line(person) - 13.0
+			var stair_person_color := Color("#bb5369") if str(person.get("kind", "")) == "visitor" else Color("#365d96")
+			_world_view.draw_circle(Vector2(stair_px, stair_py), 3.0, stair_person_color)
+	else:
+		for person in sim.persons.values():
+			if str(person.state) in ["Outside", "Riding", "Boarding"]:
+				continue
+			var px := center_x + (_render_person_world_x(person) - 32.0) * 24.0 + 12.0
+			var person_floor_line := _render_person_floor_line(person)
+			var py := person_floor_line - 13.0
+			var person_state := str(person.get("state", ""))
+			var review_action := str(person.get("candidateReviewAction", "")) if _vc12_candidate_components_preview else ""
+			var candidate_action := CharacterStateRenderer.candidate_animation_for_state(person_state, review_action)
+			var candidate_frames: Array[Texture2D] = []
+			var frame_interval_ms := 100.0
+			if candidate_action == "walk":
+				candidate_frames = _vc12_candidate_character_frames
+			elif candidate_action == "idle":
+				candidate_frames = _vc12_candidate_idle_frames
+				frame_interval_ms = 250.0
+			elif candidate_action == "sit":
+				candidate_frames = _vc12_candidate_sit_frames
+				frame_interval_ms = 250.0
+			if _vc12_candidate_components_preview and not candidate_frames.is_empty():
+				var frame_index := posmod(floori(render_ms / frame_interval_ms), candidate_frames.size())
+				var character_texture: Texture2D = candidate_frames[frame_index]
+				if candidate_action == "walk":
+					var leg_index := int(person.get("legIndex", -1))
+					var legs: Array = person.get("legs", [])
+					if leg_index >= 0 and leg_index < legs.size():
+						var leg: Dictionary = legs[leg_index]
+						var person_floor := int(person.get("floor", 0))
+						var flip_walk := CharacterStateRenderer.candidate_walk_flips_horizontally(
+							person_state,
+							float(person.get("x", 0.0)),
+							float(leg.get("x", person.get("x", 0.0))),
+							int(leg.get("from", person_floor)),
+							int(leg.get("to", person_floor))
+						)
+						if flip_walk and _vc12_candidate_character_frames_flipped.size() == candidate_frames.size():
+							character_texture = _vc12_candidate_character_frames_flipped[frame_index]
+				var character_scale := 24.0 / 128.0
+				_world_view.draw_texture_rect(character_texture, Rect2(Vector2(px - 48.0 * character_scale, person_floor_line - 88.0 * character_scale), Vector2(96.0 * character_scale, 96.0 * character_scale)), false)
+			else:
+				_world_view.draw_circle(Vector2(px, py), 4.0, Color("#bb5369") if str(person.kind) == "visitor" else Color("#365d96"))
+	if _vc12_candidate_components_preview and not _vc12_candidate_character_frames.is_empty() and sim.persons.is_empty():
+		var preview_floor := 1
+		var preview_x := center_x + (23.5 - 32.0) * 24.0 + 12.0
+		var preview_floor_line := _floor_base_line(preview_floor)
+		var preview_scale := 24.0 / 128.0
+		var preview_frame_index := posmod(floori(render_ms / 100.0), _vc12_candidate_character_frames.size())
+		var preview_frame := _vc12_candidate_character_frames[preview_frame_index]
+		_world_view.draw_texture_rect(preview_frame, Rect2(Vector2(preview_x - 48.0 * preview_scale, preview_floor_line - 88.0 * preview_scale), Vector2(96.0 * preview_scale, 96.0 * preview_scale)), false)
+	for foreground_draw in candidate_foreground_draws:
+		_world_view.draw_texture_rect(foreground_draw.texture, foreground_draw.rect, false)
+	_draw_build_preview(center_x)
+	var caption_color := Color("#526a79").lerp(Color("#d7e5f3"), night_amount * 0.9)
+	_world_view.draw_string(ThemeDB.fallback_font, Vector2(20.0, 28.0), "正面断面 / 1セル=4m", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, caption_color)
+	_world_view.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if not _vc12_candidate_textures.is_empty():
+		_world_view.draw_rect(Rect2(Vector2(10.0, 8.0), Vector2(minf(742.0, area.x - 20.0), 28.0)), Color("#fff0d8"))
+		var scale_mode := "uniform source ratio + floor scale" if _vc12_candidate_match_floor_scale else ("uniform source ratio" if _vc12_candidate_preserve_aspect else "fit current floor slot")
+		var component_suffix := " / floor-stair-elevator-character" if _vc12_candidate_components_preview else ""
+		if _vc12_candidate_foreground_occlusion_preview:
+			component_suffix += " / foreground-layer-candidate"
+		var candidate_variant_suffix := " / lobby flat v2" if _vc12_candidate_lobby_v2_preview else ""
+		_world_view.draw_string(ThemeDB.fallback_font, Vector2(18.0, 27.0), "VC-12 ART PREVIEW / candidate only / %s%s%s" % [scale_mode, component_suffix, candidate_variant_suffix], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#8b2e36"))
+
+
+func _draw_elevator_passenger_markers(shaft: Dictionary, car_rect: Rect2) -> void:
+	var markers := ElevatorPassengerRenderer.marker_layout(shaft, Game.sim.persons, car_rect, _camera_zoom)
+	for marker in markers:
+		var person_id := int(marker.get("personId", -1))
+		var passenger: Dictionary = Game.sim.persons.get(person_id, {})
+		var candidate_action := CharacterStateRenderer.candidate_animation_for_state(str(passenger.get("state", "")))
+		if _vc12_candidate_components_preview and candidate_action == "idle" and not _vc12_candidate_idle_frames.is_empty() and marker.has("personId"):
+			var frame_index := posmod(floori((float(Game.sim.time_ms) + Game.interpolation_ms()) / 250.0), _vc12_candidate_idle_frames.size())
+			# Interior glass bounds match elevator_car_64x104.svg (x=12..52, y=14..70).
+			var glass_left := car_rect.position.x + car_rect.size.x * 12.0 / 64.0
+			var glass_top := car_rect.position.y + car_rect.size.y * 14.0 / 104.0
+			var glass_width := car_rect.size.x * 40.0 / 64.0
+			var glass_height := car_rect.size.y * 56.0 / 104.0
+			var sprite_size := glass_height
+			var visible_half_width := sprite_size * 8.0 / 96.0
+			var sprite_center_x := clampf(float(marker.position.x), glass_left + visible_half_width, glass_left + glass_width - visible_half_width)
+			var sprite_rect := Rect2(Vector2(sprite_center_x - sprite_size * 0.5, glass_top), Vector2(sprite_size, sprite_size))
+			_world_view.draw_texture_rect(_vc12_candidate_idle_frames[frame_index], sprite_rect, false)
+			continue
+		var position: Vector2 = marker.position
+		var radius := float(marker.radius)
+		_world_view.draw_circle(position, radius + 0.8, Color("#24333c"))
+		_world_view.draw_circle(position, radius, marker.color)
+
+
+func _draw_vc12_candidate_elevator_doors(closed_doors: Texture2D, module_rect: Rect2, open_fraction: float) -> void:
+	var scale_x := module_rect.size.x / 256.0
+	var scale_y := module_rect.size.y / 160.0
+	var frame_rect := Rect2(module_rect.position + Vector2(80.0 * scale_x, 28.0 * scale_y), Vector2(96.0 * scale_x, 116.0 * scale_y))
+	_world_view.draw_rect(frame_rect, Color("#526268"), false, maxf(1.0, 3.0 * scale_x))
+	var button_rect := Rect2(module_rect.position + Vector2(178.0 * scale_x, 113.0 * scale_y), Vector2(8.0 * scale_x, 20.0 * scale_y))
+	_world_view.draw_rect(button_rect, Color("#526166"))
+	_world_view.draw_circle(module_rect.position + Vector2(182.0 * scale_x, 119.0 * scale_y), maxf(0.7, 1.5 * scale_x), Color("#d7c88c"))
+	var fraction := clampf(open_fraction, 0.0, 1.0)
+	var panel_width := lerpf(32.0, 13.0, fraction)
+	var left_x := lerpf(96.0, 84.0, fraction)
+	var right_x := lerpf(128.0, 159.0, fraction)
+	var panel_height := 105.0 * scale_y
+	var panel_y := module_rect.position.y + 39.0 * scale_y
+	var left_rect := Rect2(module_rect.position.x + left_x * scale_x, panel_y, panel_width * scale_x, panel_height)
+	var right_rect := Rect2(module_rect.position.x + right_x * scale_x, panel_y, panel_width * scale_x, panel_height)
+	_world_view.draw_texture_rect_region(closed_doors, left_rect, Rect2(96.0, 39.0, 32.0, 105.0))
+	_world_view.draw_texture_rect_region(closed_doors, right_rect, Rect2(128.0, 39.0, 32.0, 105.0))
+
+
+func _daylight_factor(time_ms: int) -> float:
+	var day_ms: int = posmod(time_ms, Game.sim.DAY_MS)
+	var hour := float(day_ms) / 3_600_000.0
+	if hour < 5.0 or hour >= 21.0:
+		return 0.06
+	if hour < 7.0:
+		return lerpf(0.06, 1.0, (hour - 5.0) / 2.0)
+	if hour < 18.0:
+		return 1.0
+	return lerpf(1.0, 0.06, (hour - 18.0) / 3.0)
+
+
+func _draw_build_preview(center_x: float) -> void:
+	if _active_tool == "select" or _preview_cell < 0 or _preview_result.is_empty():
+		return
+	var valid := bool(_preview_result.get("ok", false))
+	var color := Color(0.12, 0.72, 0.34, 0.34) if valid else Color(0.86, 0.14, 0.12, 0.34)
+	var outline := Color("#168c45") if valid else Color("#c63731")
+	if _color_vision_assist:
+		color = Color(0.12, 0.38, 0.82, 0.30) if valid else Color(0.96, 0.68, 0.08, 0.38)
+		outline = Color("#225c9a") if valid else Color("#986400")
+	var floor_number := int(_floor_selector.value)
+	var floor_line := _floor_base_line(floor_number)
+	if _active_tool == "floor":
+		var first := _preview_cell if not _dragging_floor else _drag_start_cell
+		var low := mini(first, _preview_cell)
+		var high := maxi(first, _preview_cell)
+		for cell in range(low, high + 1):
+			var x := center_x + float(cell - 32) * 24.0
+			var rect := Rect2(Vector2(x, floor_line - _world_floor_thickness()), Vector2(24.0, _world_floor_thickness()))
+			_world_view.draw_rect(rect, color)
+			_world_view.draw_rect(rect, outline, false, 2.0)
+		var label := "¥%s" % _format_yen(int(_preview_result.get("cost", 0)))
+		if _color_vision_assist:
+			label = "%s  %s" % ["OK" if valid else "!", label]
+		_world_view.draw_string(ThemeDB.fallback_font, Vector2(center_x + float(low - 32) * 24.0, floor_line - 20.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, outline)
+		return
+	if _active_tool == "transport":
+		if not Game.sim.definitions.has(_selected_transport_id):
+			return
+		var spec := _transport_preview_spec(_preview_cell)
+		var transport_definition: Dictionary = Game.sim.definitions[_selected_transport_id]
+		var x := center_x + float(_preview_cell - 32) * 24.0
+		var lower_line := _floor_base_line(int(spec.lowerFloor))
+		var upper_line := _floor_base_line(int(spec.upperFloor))
+		if _selected_transport_id == "stairs":
+			_world_view.draw_line(Vector2(x + 12.0, lower_line - _world_floor_thickness()), Vector2(x + 12.0, upper_line - _world_floor_thickness()), outline, maxf(2.0, _world_floor_step() * 0.125))
+		else:
+			var shaft_rect := Rect2(Vector2(x, upper_line - (_world_floor_step() - _world_floor_thickness())), Vector2(float(transport_definition.widthCells) * 24.0, lower_line - upper_line + _world_floor_step() - 2.0 * _world_floor_thickness()))
+			_world_view.draw_rect(shaft_rect, color)
+			_world_view.draw_rect(shaft_rect, outline, false, 3.0)
+		var mark := "OK" if valid else "!"
+		var transport_text := "%s %s / ¥%s" % [mark if _color_vision_assist else "", transport_definition.get("name", _selected_transport_id), _format_yen(int(_preview_result.get("cost", 0)))]
+		_world_view.draw_string(ThemeDB.fallback_font, Vector2(x, upper_line - _world_floor_step()), transport_text, HORIZONTAL_ALIGNMENT_LEFT, 200.0, 13, outline)
+		return
+	var definition_id := _selected_definition_id
+	var definition: Dictionary = Game.sim.definitions.get(definition_id, {})
+	if definition.is_empty():
+		return
+	var x := center_x + float(_preview_cell - 32) * 24.0
+	var width := float(definition.widthCells) * 24.0
+	var height := float(definition.heightFloors) * _world_floor_step() - _world_floor_thickness()
+	var facility_rect := Rect2(Vector2(x, floor_line - height), Vector2(width, height))
+	_world_view.draw_rect(facility_rect, color)
+	_world_view.draw_rect(facility_rect, outline, false, 3.0)
+	var state_mark := ("OK " if valid else "! ") if _color_vision_assist else ""
+	var label_text := "%s%s / ¥%s" % [state_mark, definition.get("name", definition_id), _format_yen(int(_preview_result.get("cost", 0)))]
+	_world_view.draw_string(ThemeDB.fallback_font, Vector2(x, floor_line - height - 5.0), label_text, HORIZONTAL_ALIGNMENT_LEFT, maxf(width, 180.0), 13, outline)
+
+
+func _load_vc12_candidate_textures() -> void:
+	for facility_id in VC12_CANDIDATE_ART_PATHS:
+		if facility_id == "power" and not _vc12_candidate_six_floor_preview:
+			continue
+		if not Game.sim.definitions.has(facility_id):
+			continue
+		var path := VC12_LOBBY_FLAT_V2_CANDIDATE_PATH if facility_id == "lobby" and _vc12_candidate_lobby_v2_preview else str(VC12_CANDIDATE_ART_PATHS[facility_id])
+		var image := Image.new()
+		var load_error := image.load(ProjectSettings.globalize_path(path))
+		var definition: Dictionary = Game.sim.definitions[facility_id]
+		var expected_size := Vector2i(int(definition.widthCells) * 128, int(definition.heightFloors) * 160)
+		if load_error != OK or image.get_size() != expected_size:
+			push_warning("VC12 candidate preview skipped %s: size=%s expected=%s error=%s" % [facility_id, image.get_size(), expected_size, load_error])
+			continue
+		_vc12_candidate_textures[facility_id] = ImageTexture.create_from_image(image)
+	print("VC12 candidate art preview enabled for %d facilities; candidates are not runtime assets." % _vc12_candidate_textures.size())
+	if _vc12_candidate_components_preview:
+		_load_vc12_candidate_component_textures()
+	if _vc12_candidate_foreground_occlusion_preview:
+		_load_vc12_candidate_foreground_layers()
+
+
+func _load_vc12_candidate_foreground_layers() -> void:
+	for facility_asset_id in _vc12_candidate_textures:
+		if not Game.sim.definitions.has(facility_asset_id):
+			continue
+		var definition: Dictionary = Game.sim.definitions[facility_asset_id]
+		var expected_size := Vector2i(int(definition.widthCells) * 128, int(definition.heightFloors) * 160)
+		var background_path := "%s/%s_background_for_character.png" % [VC12_FOREGROUND_REVIEW_DIR, facility_asset_id]
+		var foreground_path := "%s/%s_foreground_candidate.png" % [VC12_FOREGROUND_REVIEW_DIR, facility_asset_id]
+		for entry in [{"path": background_path, "destination": _vc12_candidate_foreground_backgrounds}, {"path": foreground_path, "destination": _vc12_candidate_foreground_layers}]:
+			var path := str(entry.path)
+			var image := Image.new()
+			var load_error := image.load(ProjectSettings.globalize_path(path))
+			if load_error != OK or image.get_size() != expected_size:
+				push_warning("VC12 foreground candidate skipped %s: size=%s expected=%s error=%s" % [path, image.get_size(), expected_size, load_error])
+				continue
+			(entry.destination as Dictionary)[facility_asset_id] = ImageTexture.create_from_image(image)
+	print("VC12 candidate foreground review loaded %d/%d background and foreground layer pairs; masks remain unapproved." % [_vc12_candidate_foreground_layers.size(), _vc12_candidate_textures.size()])
+
+
+func _load_vc12_candidate_component_textures() -> void:
+	var base_path := "res://mockups/art_candidates/vc12_method_a_v1/structure/"
+	var component_paths := {
+		"floor": base_path + "floor_slab_128x16.png",
+		"stairs": base_path + "stairs_two_floor_128x320.png",
+		"elevatorBackground": base_path + "elevator_shaft_bg_256x160.png",
+		"elevatorDoorsClosed": base_path + "elevator_doors_closed_256x160.png",
+		"elevatorDoorsOpen": base_path + "elevator_doors_open_256x160.png",
+		"elevatorCar": base_path + "elevator_car_64x104.png",
+	}
+	var expected_sizes := {
+		"floor": Vector2i(128, 16),
+		"stairs": Vector2i(128, 320),
+		"elevatorBackground": Vector2i(256, 160),
+		"elevatorDoorsClosed": Vector2i(256, 160),
+		"elevatorDoorsOpen": Vector2i(256, 160),
+		"elevatorCar": Vector2i(64, 104),
+	}
+	for component_id in component_paths:
+		var path := str(component_paths[component_id])
+		var image := Image.new()
+		var load_error := image.load(ProjectSettings.globalize_path(path))
+		var expected_size: Vector2i = expected_sizes[component_id]
+		if load_error != OK or image.get_size() != expected_size:
+			push_warning("VC12 component preview skipped %s: size=%s expected=%s error=%s" % [component_id, image.get_size(), expected_size, load_error])
+			continue
+		_vc12_candidate_component_textures[component_id] = ImageTexture.create_from_image(image)
+	var character_path := "res://mockups/art_candidates/vc12_method_a_v1/character_walk_candidate_v7/walk_right_sheet_8f.png"
+	var character_image := Image.new()
+	var character_error := character_image.load(ProjectSettings.globalize_path(character_path))
+	if character_error == OK and character_image.get_size() == Vector2i(768, 96):
+		for frame_index in 8:
+			var frame_image := character_image.get_region(Rect2i(frame_index * 96, 0, 96, 96))
+			_vc12_candidate_character_frames.append(ImageTexture.create_from_image(frame_image))
+			var flipped_frame_image := frame_image.duplicate()
+			flipped_frame_image.flip_x()
+			_vc12_candidate_character_frames_flipped.append(ImageTexture.create_from_image(flipped_frame_image))
+	else:
+		push_warning("VC12 character preview skipped: size=%s expected=768×96 error=%s" % [character_image.get_size(), character_error])
+	var idle_path := "res://mockups/art_candidates/vc12_method_a_v1/character_idle_loop_candidate_v2/idle_right_sheet_4f.png"
+	var idle_image := Image.new()
+	var idle_error := idle_image.load(ProjectSettings.globalize_path(idle_path))
+	if idle_error == OK and idle_image.get_size() == Vector2i(384, 96):
+		for frame_index in 4:
+			var frame_image := idle_image.get_region(Rect2i(frame_index * 96, 0, 96, 96))
+			_vc12_candidate_idle_frames.append(ImageTexture.create_from_image(frame_image))
+	else:
+		push_warning("VC12 idle candidate skipped: size=%s expected=384×96 error=%s" % [idle_image.get_size(), idle_error])
+	var sit_path := "res://mockups/art_candidates/vc12_method_a_v1/character_sit_loop_candidate_v2/sit_right_sheet_4f.png"
+	var sit_image := Image.new()
+	var sit_error := sit_image.load(ProjectSettings.globalize_path(sit_path))
+	if sit_error == OK and sit_image.get_size() == Vector2i(384, 96):
+		for frame_index in 4:
+			var frame_image := sit_image.get_region(Rect2i(frame_index * 96, 0, 96, 96))
+			_vc12_candidate_sit_frames.append(ImageTexture.create_from_image(frame_image))
+	else:
+		push_warning("VC12 sit candidate skipped: size=%s expected=384×96 error=%s" % [sit_image.get_size(), sit_error])
+	print("VC12 structure preview loaded %d components, %d walk frames, %d idle frames and %d sit frames; candidates are not runtime assets." % [_vc12_candidate_component_textures.size(), _vc12_candidate_character_frames.size(), _vc12_candidate_idle_frames.size(), _vc12_candidate_sit_frames.size()])
+
+
+func _refresh_simulation_delay_label() -> void:
+	if not is_instance_valid(_simulation_delay_label):
+		return
+	_simulation_delay_label.visible = Game.slowed
+	if Game.slowed:
+		_simulation_delay_label.text = _format_localized(
+			"処理遅延: ゲーム時間%d秒が未処理です",
+			[maxi(1, floori(float(Game.accumulator)))]
+		)
+
+
+func _refresh() -> void:
+	if Game.sim == null or not is_instance_valid(_clock_label):
+		return
+	_refresh_simulation_delay_label()
+	var sim = Game.sim
+	if is_instance_valid(_management_window) and _management_window.visible and sim.time_ms - _last_management_refresh_ms >= 60_000:
+		_refresh_management_window()
+	_floor_selector.min_value = sim.min_floor
+	_floor_selector.max_value = sim.max_floor
+	if int(_floor_selector.value) == 0:
+		_floor_selector.set_value_no_signal(1)
+	_clock_label.text = sim.format_clock()
+	_cash_label.text = "¥%s" % _format_yen(int(sim.cash))
+	if sim.reports.is_empty():
+		_profit_label.text = "日次利益 —"
+	else:
+		var latest_report: Dictionary = sim.reports[-1]
+		var latest_profit := int(latest_report.get("operatingProfit", 0))
+		var profit_sign := "−" if latest_profit < 0 else "+"
+		_profit_label.text = _format_localized("Day %d 利益 %s¥%s", [int(latest_report.get("day", 0)), profit_sign, _format_yen(absi(latest_profit))])
+	_population_label.text = _format_localized("人口 %d / 館内 %d", [sim.population(), sim.people_in_building()])
+	_rank_label.text = "RANK %d" % int(sim.rank)
+	if _facility_card_rank != int(sim.rank):
+		_facility_card_rank = int(sim.rank)
+		_refresh_facility_cards()
+	for value in _speed_buttons:
+		_speed_buttons[value].button_pressed = Game.speed == int(value)
+	_refresh_tutorial()
+	if is_instance_valid(_world_view):
+		_world_view.queue_redraw()
+	if _active_tool != "select" and _preview_cell >= 0:
+		_refresh_preview()
+	if not is_instance_valid(_details_label):
+		return
+	_remove_button.visible = (_selected_facility_id > 0 and sim.facilities.has(_selected_facility_id)) or (_selected_transport_instance_id > 0 and (sim.stairs.has(_selected_transport_instance_id) or sim.shafts.has(_selected_transport_instance_id))) or _selected_floor_cell >= 0
+	_facility_state_button.visible = false
+	_extend_shaft_up_button.visible = false
+	_extend_shaft_down_button.visible = false
+	_remove_button.disabled = false
+	if _selected_facility_id > 0 and sim.facilities.has(_selected_facility_id):
+		var facility: Dictionary = sim.facilities[_selected_facility_id]
+		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
+		var remaining := maxi(0, int(facility.get("remainingMs", 0)))
+		var displayed_state := _state_label(str(facility.state))
+		if str(facility.state) == "Closing" and bool(facility.get("closeOnEmpty", false)):
+			displayed_state = "閉鎖処理中"
+		_details_label.text = _format_localized("%s\n階:%dF  状態:%s\n工事残り:%d秒\n利用:%d/%d  待ち:%d", [
+			definition.get("name", "施設"), int(facility.floor), displayed_state, ceili(float(remaining) / 1000.0),
+			int(facility.get("inUse", 0)), sim.economy.effective_capacity(facility), facility.get("queue", []).size(),
+		])
+		var contract_id := int(facility.get("contractId", 0))
+		if contract_id != 0 and sim.contracts.has(contract_id):
+			var contract: Dictionary = sim.contracts[contract_id]
+			_details_label.text += "\n" + _format_localized("賃料:¥%s/日  契約残り:%d日", [_format_yen(int(contract.rent)), int(contract.daysLeft)])
+		_details_label.text += "\n" + _format_localized("満足度:%d  接続:%s", [int(sim.economy.rating(facility)), "可" if float(facility.get("accessSec", -1.0)) >= 0.0 else "不可"])
+		_remove_button.text = "選択施設を撤去"
+		var facility_state := str(facility.state)
+		if facility_state == "Closed":
+			_facility_state_button.visible = true
+			_facility_state_button.text = "施設を再開"
+		elif facility_state in ["Operating", "Vacant", "BlockedAccess"]:
+			_facility_state_button.visible = true
+			_facility_state_button.text = "施設を閉鎖"
+	elif _selected_transport_instance_id > 0 and (sim.stairs.has(_selected_transport_instance_id) or sim.shafts.has(_selected_transport_instance_id)):
+		_remove_button.text = "選択交通設備を撤去"
+		if _selected_transport_instance_kind == "stairs" and sim.stairs.has(_selected_transport_instance_id):
+			var stair: Dictionary = sim.stairs[_selected_transport_instance_id]
+			var stair_remaining := maxi(0, int(stair.get("remainingMs", 0)))
+			var stair_definition: Dictionary = sim.definitions.get("stairs", {})
+			_details_label.text = _format_localized("階段 #%d\n接続: %dF ↔ %dF\nセル: %d\n状態: %s\n工事残り:%d秒\n定員:%d人/秒", [
+				_selected_transport_instance_id, int(stair.lower), int(stair.upper), int(stair.x),
+				_state_label(str(stair.get("lifecycle", "Operating"))), ceili(float(stair_remaining) / 1000.0), int(stair_definition.get("capacity", 6)),
+			])
+		else:
+			var shaft: Dictionary = sim.shafts[_selected_transport_instance_id]
+			var extension_remaining := int(shaft.get("extensionRemainingMs", 0))
+			_details_label.text = _format_localized("一般EV #%d\n範囲: %dF～%dF\n停止階: %d\n状態: %s\n乗客: %d", [
+				_selected_transport_instance_id, int(shaft.bottom), int(shaft.top), shaft.stops.size(), _state_label(str(shaft.lifecycle)), shaft.passengers.size() + shaft.boarding.size(),
+			])
+			if bool(shaft.get("powerRestricted", false)):
+				_details_label.text += Locale.translate_text("\n電力不足: 既存の待ち列と乗客を解消してから運休します。")
+			if extension_remaining > 0:
+				_details_label.text += _format_localized("\n延長工事残り:%d分", [ceili(float(extension_remaining) / 60_000.0)])
+			_extend_shaft_up_button.visible = true
+			_extend_shaft_down_button.visible = true
+			_remove_button.disabled = extension_remaining > 0
+			var up_floor: int = sim.floor_from_index(sim.floor_index(int(shaft.top)) + 1)
+			var up_payload := {"shaftId": _selected_transport_instance_id, "minFloor": int(shaft.bottom), "maxFloor": up_floor}
+			var up_preview: Dictionary = sim.preview("ExtendShaft", up_payload)
+			_extend_shaft_up_button.disabled = not bool(up_preview.get("ok", false))
+			_extend_shaft_up_button.text = _format_localized("上へ%dF / ¥%s", [up_floor, _format_yen(int(up_preview.get("cost", 0)))]) if bool(up_preview.get("ok", false)) else _format_localized("上へ延長不可: %s", [_reason_label(str(up_preview.get("reason", "")))])
+			var down_floor: int = sim.floor_from_index(sim.floor_index(int(shaft.bottom)) - 1)
+			var down_payload := {"shaftId": _selected_transport_instance_id, "minFloor": down_floor, "maxFloor": int(shaft.top)}
+			var down_preview: Dictionary = sim.preview("ExtendShaft", down_payload)
+			_extend_shaft_down_button.disabled = not bool(down_preview.get("ok", false))
+			_extend_shaft_down_button.text = _format_localized("下へ%dF / ¥%s", [down_floor, _format_yen(int(down_preview.get("cost", 0)))]) if bool(down_preview.get("ok", false)) else _format_localized("下へ延長不可: %s", [_reason_label(str(down_preview.get("reason", "")))])
+	elif _selected_floor_cell >= 0:
+		_remove_button.text = "選択床を撤去"
+		var floor_unit_cost := 200_000 if _selected_floor_index < 0 else 100_000
+		var floor_cost := int(round(float(floor_unit_cost) * float(sim.scenario.get("constructionCostMultiplier", 1.0))))
+		_details_label.text = _format_localized("%dF 床セル %d\n床費:¥%s", [_selected_floor_index, _selected_floor_cell, _format_yen(floor_cost)])
+	else:
+		_remove_button.text = "選択施設を撤去"
+		_details_label.text = "施設・交通設備・床を選択すると詳細を表示します。"
+
+
+func _confirm_result(result: Dictionary, success_text: String) -> void:
+	_status_label.text = Locale.translate_text(success_text) if result.success else _format_localized("操作できません: %s", [_reason_label(str(result.reasonCode))])
+
+
+func make_label(text: String, font_size: int) -> Label:
+	var label := Label.new()
+	label.text = Locale.translate_text(text)
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", Color("#edf4fb"))
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return label
+
+
+func _format_localized(source_text: String, values: Array) -> String:
+	var localized_values := values.duplicate()
+	for index in range(localized_values.size()):
+		if localized_values[index] is String:
+			localized_values[index] = Locale.translate_text(str(localized_values[index]))
+	return Locale.translate_text(source_text) % localized_values
+
+
+func style_panel(control: Control, color: Color) -> void:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.content_margin_left = 12.0
+	style.content_margin_right = 12.0
+	style.content_margin_top = 8.0
+	style.content_margin_bottom = 8.0
+	control.add_theme_stylebox_override("panel", style)
+
+
+func _format_yen(value: int) -> String:
+	var source := str(value)
+	var sign := ""
+	if source.begins_with("-"):
+		sign = "-"
+		source = source.substr(1)
+	var result := ""
+	while source.length() > 3:
+		result = "," + source.substr(source.length() - 3) + result
+		source = source.substr(0, source.length() - 3)
+	return sign + source + result
+
+
+func _floor_base_line(floor_number: int) -> float:
+	var level_offset: int = Game.sim.floor_index(floor_number)
+	return _world_view.size.y - _world_ground_height() - float(level_offset) * _world_floor_step()
+
+
+func _render_person_floor_line(person: Dictionary) -> float:
+	var floor_line := _floor_base_line(int(person.floor))
+	if str(person.get("state", "")) != "Stairs":
+		return floor_line
+	var leg_index := int(person.get("legIndex", -1))
+	var legs: Array = person.get("legs", [])
+	if leg_index < 0 or leg_index >= legs.size():
+		return floor_line
+	var leg: Dictionary = legs[leg_index]
+	if str(leg.get("type", "")) != "stair":
+		return floor_line
+	var duration_ms: float = Game.sim.transport.stair_travel_sec() * 1000.0
+	if duration_ms <= 0.0:
+		return floor_line
+	var remaining_ms := float(person.get("legTimerMs", 0)) - Game.interpolation_ms()
+	var progress := clampf(1.0 - remaining_ms / duration_ms, 0.0, 1.0)
+	var from_line := _floor_base_line(int(leg.get("from", person.floor)))
+	var to_line := _floor_base_line(int(leg.get("to", person.floor)))
+	return lerpf(from_line, to_line, progress)
+
+
+func _render_person_world_x(person: Dictionary) -> float:
+	var person_x := float(person.get("x", 0.0))
+	var person_state := str(person.get("state", ""))
+	if person_state == "Walking":
+		var walk_leg_index := int(person.get("legIndex", -1))
+		var walk_legs: Array = person.get("legs", [])
+		if walk_leg_index >= 0 and walk_leg_index < walk_legs.size():
+			var walk_leg: Dictionary = walk_legs[walk_leg_index]
+			if str(walk_leg.get("type", "")) == "walk":
+				return CharacterStateRenderer.interpolated_walk_x(
+					person_state,
+					person_x,
+					float(walk_leg.get("x", person_x)),
+					Game.interpolation_ms(),
+					float(Game.sim.transport.WALK_CELLS_PER_SEC)
+				)
+	if person_state != "Stairs":
+		return person_x
+	var leg_index := int(person.get("legIndex", -1))
+	var legs: Array = person.get("legs", [])
+	if leg_index < 0 or leg_index >= legs.size():
+		return person_x
+	var leg: Dictionary = legs[leg_index]
+	if str(leg.get("type", "")) != "stair":
+		return person_x
+	var duration_ms: float = Game.sim.transport.stair_travel_sec() * 1000.0
+	if duration_ms <= 0.0:
+		return person_x
+	var remaining_ms := float(person.get("legTimerMs", 0)) - Game.interpolation_ms()
+	var progress := clampf(1.0 - remaining_ms / duration_ms, 0.0, 1.0)
+	var from_index: int = Game.sim.floor_index(int(leg.get("from", person.floor)))
+	var to_index: int = Game.sim.floor_index(int(leg.get("to", person.floor)))
+	var flight_progress := progress if from_index < to_index else 1.0 - progress
+	var lower_landing_progress := 0.08
+	var upper_landing_progress := 0.92
+	var lateral_offset_cells: float
+	if flight_progress < lower_landing_progress:
+		lateral_offset_cells = lerpf(0.0, -0.375, flight_progress / lower_landing_progress)
+	elif flight_progress > upper_landing_progress:
+		lateral_offset_cells = lerpf(0.375, 0.0, (flight_progress - upper_landing_progress) / (1.0 - upper_landing_progress))
+	else:
+		var tread_progress := (flight_progress - lower_landing_progress) / (upper_landing_progress - lower_landing_progress)
+		lateral_offset_cells = lerpf(-0.375, 0.375, tread_progress)
+	return person_x + lateral_offset_cells
+
+
+func _world_floor_step() -> float:
+	return 64.0 if _vc12_legacy_floor_scale_preview else 30.0
+
+
+func _stair_center_world_x(stair: Dictionary, center_x: float) -> float:
+	return center_x + (float(stair.x) + 0.5 - 32.0) * 24.0 + 12.0
+
+
+func _world_floor_thickness() -> float:
+	return 12.0 if _vc12_legacy_floor_scale_preview else 3.0
+
+
+func _world_ground_height() -> float:
+	return 90.0 * _world_floor_step() / 64.0
+
+
+func _zoom_at(screen_position: Vector2, factor: float) -> void:
+	var old_zoom := _camera_zoom
+	var next_zoom := _camera_zoom * factor
+	if old_zoom < 0.05:
+		_camera_zoom = minf(next_zoom, 2.0) if factor > 1.0 else old_zoom
+	else:
+		_camera_zoom = clampf(next_zoom, 0.05, 2.0)
+	var world_position := (screen_position - _camera_offset) / old_zoom
+	_camera_offset = screen_position - world_position * _camera_zoom
+	_clamp_camera()
+	_world_view.queue_redraw()
+
+
+func _fit_building() -> void:
+	if Game.sim == null:
+		return
+	var center_x := _world_view.size.x / 2.0
+	var ground_y := _floor_base_line(1)
+	var top_y := ground_y - float(Game.sim.floor_index(Game.sim.max_floor) + 1) * _world_floor_step()
+	var bottom_y := ground_y - float(Game.sim.floor_index(Game.sim.min_floor)) * _world_floor_step() + _world_ground_height()
+	var bounds := Rect2(
+		Vector2(center_x - float(Game.sim.width) * 12.0, top_y),
+		Vector2(float(Game.sim.width) * 24.0, bottom_y - top_y)
+	)
+	_fit_camera_to_rect(bounds)
+
+
+func _fit_selection() -> void:
+	if Game.sim == null:
+		return
+	var center_x := _world_view.size.x / 2.0
+	var bounds := Rect2()
+	if Game.sim.facilities.has(_selected_facility_id):
+		var facility: Dictionary = Game.sim.facilities[_selected_facility_id]
+		var definition: Dictionary = Game.sim.definitions[str(facility.definitionId)]
+		var x := center_x + (float(facility.x) - 32.0) * 24.0
+		var floor_line := _floor_base_line(int(facility.floor))
+		var height := float(definition.heightFloors) * _world_floor_step()
+		bounds = Rect2(Vector2(x, floor_line - height), Vector2(float(definition.widthCells) * 24.0, height))
+	elif Game.sim.stairs.has(_selected_transport_instance_id):
+		var stair: Dictionary = Game.sim.stairs[_selected_transport_instance_id]
+		var x := _stair_center_world_x(stair, center_x)
+		var lower_line := _floor_base_line(int(stair.lower))
+		var upper_line := _floor_base_line(int(stair.upper))
+		var top := minf(lower_line, upper_line)
+		var bottom := maxf(lower_line, upper_line)
+		bounds = Rect2(Vector2(x - 24.0, top - _world_floor_step()), Vector2(48.0, bottom - top + _world_floor_step()))
+	elif Game.sim.shafts.has(_selected_transport_instance_id):
+		var shaft: Dictionary = Game.sim.shafts[_selected_transport_instance_id]
+		var x := center_x + (float(shaft.x) - 32.0) * 24.0
+		var bottom_line := _floor_base_line(int(shaft.bottom))
+		var top_line := _floor_base_line(int(shaft.top))
+		var top := minf(bottom_line, top_line)
+		var bottom := maxf(bottom_line, top_line)
+		bounds = Rect2(Vector2(x, top - _world_floor_step()), Vector2(48.0, bottom - top + _world_floor_step()))
+	elif _selected_floor_cell >= 0:
+		var x := center_x + float(_selected_floor_cell - 32) * 24.0
+		var floor_line := _floor_base_line(_selected_floor_index)
+		bounds = Rect2(Vector2(x, floor_line - _world_floor_step()), Vector2(24.0, _world_floor_step()))
+	else:
+		var floor_line := _floor_base_line(_selected_floor_index)
+		bounds = Rect2(Vector2(center_x - float(Game.sim.width) * 12.0, floor_line - _world_floor_step()), Vector2(float(Game.sim.width) * 24.0, _world_floor_step()))
+	_fit_camera_to_rect(bounds)
+
+
+func _fit_camera_to_rect(bounds: Rect2) -> void:
+	var available := _world_view.size - Vector2(96.0, 96.0)
+	if available.x <= 0.0 or available.y <= 0.0 or bounds.size.x <= 0.0 or bounds.size.y <= 0.0:
+		return
+	_camera_zoom = minf(minf(available.x / bounds.size.x, available.y / bounds.size.y), 2.0)
+	_camera_offset = _world_view.size / 2.0 - bounds.get_center() * _camera_zoom
+	_clamp_camera()
+	_world_view.queue_redraw()
+
+
+func _clamp_camera() -> void:
+	var width_extent := float(Game.sim.width) * 24.0 * _camera_zoom * 0.5 + _world_view.size.x * 0.5
+	var top_extent := absf(float(Game.sim.floor_index(Game.sim.max_floor)) * _world_floor_step() * _camera_zoom) + _world_view.size.y * 0.5
+	var bottom_extent := absf(float(Game.sim.floor_index(Game.sim.min_floor)) * _world_floor_step() * _camera_zoom) + _world_view.size.y * 0.5
+	var horizontal_limit := maxf(_world_view.size.x * 1.5, width_extent)
+	var vertical_limit := maxf(_world_view.size.y * 1.5, maxf(top_extent, bottom_extent))
+	_camera_offset.x = clampf(_camera_offset.x, -horizontal_limit, horizontal_limit)
+	_camera_offset.y = clampf(_camera_offset.y, -vertical_limit, vertical_limit)
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not event is InputEventKey:
+		return
+	var key_event := event as InputEventKey
+	if not is_instance_valid(_game_root):
+		if key_event.pressed and not key_event.echo and key_event.keycode == KEY_ESCAPE:
+			_confirm_exit()
+			get_viewport().set_input_as_handled()
+		return
+	if is_instance_valid(_settings_window) and _settings_window.visible:
+		return
+	var focus_owner := get_viewport().gui_get_focus_owner()
+	if focus_owner is LineEdit or focus_owner is TextEdit:
+		return
+	if key_event.keycode == KEY_SPACE:
+		if key_event.pressed and not key_event.echo:
+			_space_pressed = true
+		elif not key_event.pressed:
+			if not _space_used_for_pan:
+				Game.submit_command("Pause", {"paused": Game.speed != 0})
+			_space_pressed = false
+			_space_used_for_pan = false
+		get_viewport().set_input_as_handled()
+		return
+	if not key_event.pressed or key_event.echo:
+		return
+	match key_event.keycode:
+		KEY_ESCAPE:
+			if _active_tool != "select":
+				_set_tool("select")
+			elif _remove_dialog.visible:
+				_remove_dialog.hide()
+		KEY_DELETE:
+			_confirm_remove_selected()
+		KEY_1:
+			Game.submit_command("SetSpeed", {"speed": 1})
+		KEY_2:
+			Game.submit_command("SetSpeed", {"speed": 2})
+		KEY_3:
+			Game.submit_command("SetSpeed", {"speed": 4})
+		KEY_4:
+			Game.submit_command("SetSpeed", {"speed": 8})
+		KEY_F:
+			_fit_selection()
+		KEY_HOME:
+			_fit_building()
+	get_viewport().set_input_as_handled()
+
+
+func _state_label(state: String) -> String:
+	var labels := {
+		"Constructing": "工事中", "BlockedAccess": "接続待ち", "Vacant": "空室",
+		"Operating": "営業中", "Closing": "処理中", "Closed": "休業中",
+	}
+	return str(labels.get(state, state))
+
+
+func _reason_label(reason_code: String) -> String:
+	var labels := {
+		"OUT_OF_BOUNDS": "建設可能な範囲外です", "NO_SUPPORT": "支持床がありません",
+		"OCCUPIED": "別の構造物があります", "DEPENDENT_STRUCTURE": "他の構造物が参照しています",
+		"WOULD_ISOLATE": "接続中の施設や人物が孤立します", "INSUFFICIENT_FUNDS": "資金が足りません",
+		"RANK_LOCKED": "ランク条件を満たしていません", "WARN_ACCESS_MISSING": "交通接続がありません",
+		"UNKNOWN_FACILITY": "施設定義が見つかりません", "CONTRACT_ACTIVE": "賃貸契約の解約確認が必要です",
+		"ALREADY_CLOSED": "施設はすでに閉鎖されています", "INVALID_FACILITY_STATE": "この状態では施設を操作できません",
+		"ACCESS_MISSING": "交通接続がないため再開できません", "ALREADY_CLOSING": "すでに処理中です",
+		"ACTIVE_PASSENGERS": "乗客が降りるまで撤去できません", "NOT_FOUND": "対象が見つかりません",
+		"SHAFT_EXTENDING": "シャフト工事中または設定変更中です", "INVALID_EXTENSION": "延長先は現在の範囲の外側に指定してください",
+		"INVALID_STOP": "停止階の設定が不正です", "STALE_REVISION": "状態が更新されました。操作をやり直してください",
+		"SAVE_NOT_FOUND": "保存データがありません", "SAVE_PARSE_FAILED": "保存データを読み取れません",
+		"NO_ACTIVE_GAME": "保存できるゲームがありません",
+		"EVENT_CHOICE_UNAVAILABLE": "このイベントの選択期限が過ぎています", "EVENT_CHOICE_INVALID": "選択肢の定義が不正です",
+		"CHALLENGE_NOT_ACTIVE": "交通チャレンジ中ではありません", "CHALLENGE_TRIAL_RUNNING": "現在のトレースが完了するまでお待ちください",
+		"CHALLENGE_BASELINE_REQUIRED": "基準トレースを先に完了してください",
+		"EMPLOYMENT_TUTORIAL_UNAVAILABLE": "出勤チュートリアルを開始できない状態です",
+		"EMPLOYMENT_TUTORIAL_NOT_ACTIVE": "出勤チュートリアル中ではありません",
+		"EMPLOYMENT_TUTORIAL_SETUP_CONTRACT_FAILED": "出勤チュートリアルの契約を設定できませんでした",
+		"CHALLENGE_TRIAL_NOT_READY": "トレースを開始できる状態ではありません", "CHALLENGE_CHECKPOINT_MISSING": "復帰用チェックポイントがありません",
+	}
+	return str(labels.get(reason_code, reason_code))

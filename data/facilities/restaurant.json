@@ -1,4 +1,5 @@
 {
+  "schemaVersion": 1,
   "id": "restaurant",
   "category": "food",
   "lifecycleKind": "direct",

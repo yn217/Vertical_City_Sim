@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 1,
+  "purpose": "VC-12 apartment flat facility-art candidate review; not runtime art or approval",
+  "status": "candidate_review_only",
+  "generationTool": "ChatGPT ImageGen",
+  "facilityLoRA": "none",
+  "generationPrompt": "Create a new isolated apartment furniture sprite sheet for a 2D management simulation. Canvas 3:2 landscape with transparent background. Six separate groups: a cream two-seat sofa with muted navy and sage cushions; one low oval wooden coffee table; a compact wooden dining table with two matching chairs; a straight-on kitchenette with sink, stovetop, oven and refrigerator; a front-facing double bed with cream pillows and teal/navy bedding; a tall simple two-door wooden wardrobe. Arrange sofa, coffee table and dining set across upper row; kitchenette, bed and wardrobe across lower row. Generous transparent gaps, no overlap. Front elevation, orthographic, clean flat 2D game illustration, crisp consistent dark outlines, solid muted warm wood/cream/teal/navy fills, minimal cel shading. No wall/floor, glow, shadows, gradients, blur, texture, 3D, people, text, logos or watermark.",
+  "generationOutputPath": "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/exec-2ae28887-13b3-44a7-bd40-eeda6a4719ce.png",
+  "sourceImage": {
+    "path": "apartment_furniture_flat_candidate_v1.png",
+    "sizePx": [
+      1536,
+      1024
+    ],
+    "mode": "RGBA",
+    "sha256": "b0eade3b0da8da6384b51f75b22b5f20b17ff72181e1527d1c90448d0435add6",
+    "alpha": {
+      "extrema": [
+        0,
+        254
+      ],
+      "transparentPixels": 865637,
+      "partialAlphaPixels": 707227,
+      "opaquePixels": 0
+    }
+  },
+  "renderer": "existing fixed SVG shell and candidate-only crops",
+  "runtimeDefinitionCrosscheck": {
+    "path": "data/facilities/apartment.json",
+    "previewSizePx": [
+      640,
+      160
+    ],
+    "runtimeDerivedSizePx": [
+      640,
+      160
+    ],
+    "previewEntranceAnchorPx": {
+      "x": 64,
+      "y": 144
+    },
+    "runtimeDerivedEntranceAnchorPx": {
+      "x": 64.0,
+      "y": 144
+    }
+  },
+  "layout": [
+    {
+      "sourceCropPx": {
+        "x": 30,
+        "y": 140,
+        "width": 510,
+        "height": 285
+      },
+      "targetBoxPx": {
+        "x": 108,
+        "y": 81,
+        "width": 143,
+        "height": 63
+      },
+      "scaling": "uniform-meet-bottom-aligned"
+    },
+    {
+      "sourceCropPx": {
+        "x": 980,
+        "y": 135,
+        "width": 520,
+        "height": 310
+      },
+      "targetBoxPx": {
+        "x": 260,
+        "y": 81,
+        "width": 145,
+        "height": 63
+      },
+      "scaling": "uniform-meet-bottom-aligned"
+    },
+    {
+      "sourceCropPx": {
+        "x": 20,
+        "y": 535,
+        "width": 520,
+        "height": 440
+      },
+      "targetBoxPx": {
+        "x": 420,
+        "y": 78,
+        "width": 105,
+        "height": 66
+      },
+      "scaling": "uniform-meet-bottom-aligned"
+    },
+    {
+      "sourceCropPx": {
+        "x": 565,
+        "y": 555,
+        "width": 530,
+        "height": 430
+      },
+      "targetBoxPx": {
+        "x": 520,
+        "y": 82,
+        "width": 100,
+        "height": 62
+      },
+      "scaling": "uniform-meet-bottom-aligned"
+    }
+  ],
+  "projectedGeometryInspection": {
+    "projectedFurnitureAlphaPixels": 17620,
+    "projectedFurnitureBoundsPx": [
+      123,
+      81,
+      606,
+      144
+    ],
+    "entranceReservationAlphaPixelsX0To95": 0,
+    "doorFrameAlphaPixels": 0,
+    "floorSlabAlphaPixelsY144AndBelow": 0,
+    "floorTopY": 144,
+    "entranceAnchorPx": {
+      "x": 64,
+      "y": 144
+    }
+  },
+  "outputs": {
+    "apartment_flat_candidate_v1.png": {
+      "sizePx": [
+        640,
+        160
+      ],
+      "sha256": "7c49efeb8e7c432903a34f24e26427057ae3e19a418d89edb7e5a800d47d5d4d"
+    },
+    "apartment_flat_candidate_v1_comparison.png": {
+      "sha256": "dad1586407f69222d0188e672a8fcc95a1e919ebad43b417283006bbbb5589c3"
+    },
+    "apartment_flat_candidate_v1.svg": {
+      "sha256": "c42b74c0838aef77b6265574df717f5ec2af9ebd98b1989213dfc2913cb90d8d"
+    }
+  },
+  "limitations": [
+    "Generated illustration contains semi-transparent antialiased/soft-edge pixels; alpha and visual style need review.",
+    "Only the furniture groups selected by this candidate layout appear in the room preview.",
+    "No runtime registration, art-style approval, rights acceptance, or VC-12 acceptance is implied."
+  ],
+  "rightsStatus": "unreviewed for distribution; generated with no facility LoRA; candidate only"
+}

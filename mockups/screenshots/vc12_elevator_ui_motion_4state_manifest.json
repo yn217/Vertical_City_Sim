@@ -1,0 +1,63 @@
+{
+	"captureSizePx": [
+		1544,
+		1236
+	],
+	"captureTool": "tools/capture_vc12_elevator_ui_motion.gd",
+	"limitations": [
+		"Uses code-drawn elevator geometry and one synthetic passenger; no candidate or unapproved art is loaded.",
+		"This captures car interpolation and the opening/boarding versus closing door state in the game renderer. Stair animation and formal art approval remain unverified."
+	],
+	"output": "res://mockups/screenshots/vc12_elevator_ui_motion_4state.png",
+	"outputSha256": "672084540e97d6be75cf30719ab680ff948591d6823bfa02e986a1ea074b7bc1",
+	"renderer": "Godot 4.7.2-stable (official) main game UI / Compatibility renderer",
+	"samples": [
+		{
+			"carFloorIndex": 0.0,
+			"doorsOpen": false,
+			"name": "depart",
+			"renderTimeMs": 31207000,
+			"shaftState": "Moving"
+		},
+		{
+			"carFloorIndex": 4.84375,
+			"doorsOpen": false,
+			"name": "mid_travel",
+			"renderTimeMs": 31216000,
+			"shaftState": "Moving"
+		},
+		{
+			"carFloorIndex": 9.0,
+			"doorsOpen": true,
+			"name": "arrived_opening",
+			"renderTimeMs": 31224000,
+			"shaftState": "Opening"
+		},
+		{
+			"carFloorIndex": 9.0,
+			"doorsOpen": false,
+			"name": "closing",
+			"renderTimeMs": 31228000,
+			"shaftState": "Closing"
+		}
+	],
+	"schemaVersion": 1,
+	"simulation": {
+		"elevatorId": 1,
+		"fromFloor": 1,
+		"seed": 314159,
+		"toFloor": 10,
+		"travelMs": 16900
+	},
+	"status": "runtime_renderer_motion_review",
+	"tileOrder": [
+		"depart",
+		"mid_travel",
+		"arrived_opening",
+		"closing"
+	],
+	"tileSizePx": [
+		772,
+		618
+	]
+}

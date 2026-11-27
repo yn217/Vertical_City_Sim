@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "definitionVersion": "0.1.0",
+  "events": [
+    {"id":"first_contract","title":"初めてのテナント","category":"economy","notificationCode":"FIRST_CONTRACT","cooldownMs":0,"durationMs":0,"effect":"none"},
+    {"id":"new_tenant","title":"新規テナント","category":"economy","notificationCode":"NEW_TENANT","cooldownMs":0,"durationMs":0,"effect":"none"},
+    {"id":"first_profit","title":"初めての黒字","category":"economy","notificationCode":"FIRST_PROFIT","cooldownMs":0,"durationMs":0,"effect":"none"},
+    {"id":"congestion_warning","title":"交通混雑","category":"transport","notificationCode":"CONGESTION","cooldownMs":1800000,"durationMs":0,"effect":"none"},
+    {"id":"rank_up","title":"ランク昇格","category":"progression","notificationCode":"RANK_UP","cooldownMs":0,"durationMs":0,"effect":"none"},
+    {"id":"utility_shortage","title":"設備供給不足","category":"utility","notificationCode":"UTILITY_SHORTAGE","endNotificationCode":"UTILITY_RECOVERED","cooldownMs":1800000,"durationMs":0,"effect":"none"},
+    {"id":"elevator_power_restricted","title":"EV電力不足","category":"transport","notificationCode":"ELEVATOR_POWER_RESTRICTED","endNotificationCode":"ELEVATOR_POWER_RESTORED","cooldownMs":1800000,"durationMs":0,"effect":"none"},
+    {"id":"person_stranded","title":"利用者が孤立","category":"transport","notificationCode":"PERSON_STRANDED","cooldownMs":1800000,"durationMs":0,"effect":"none"},
+    {"id":"construction_complete","title":"工事完了","category":"construction","notificationCode":"CONSTRUCTION_DONE","cooldownMs":0,"durationMs":0,"effect":"none"},
+    {"id":"seasonal_market","title":"季節の商業キャンペーン","category":"economy","trigger":"daily_weighted","weight":1.0,"activationProbability":0.08,"eligibility":{"minimumRank":1,"anyOperatingCategory":["food","retail"]},"cooldownMs":1209600000,"durationMs":172800000,"effect":{"type":"demand_multiplier","value":1.25,"categories":["food","retail"]},"choices":[{"id":"local_campaign","label":"地域向け広告（需要+15%）","effectId":"local_campaign_demand","effect":{"type":"demand_multiplier","value":1.15,"categories":["food","retail"]}},{"id":"large_campaign","label":"大型広告（需要+25%）","costYen":500000,"effectId":"large_campaign_demand","effect":{"type":"demand_multiplier","value":1.25,"categories":["food","retail"]}}],"message":"季節の商業キャンペーンが始まりました。イベント欄で広告規模を選択できます。"}
+  ]
+}

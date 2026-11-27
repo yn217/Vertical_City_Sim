@@ -1,0 +1,34 @@
+{
+	"captureSizePx": [
+		1280,
+		720
+	],
+	"captureTool": "tools/capture_vc12_stair_focus.gd",
+	"fixture": {
+		"constructionSeconds": 1800,
+		"lowerFloor": 1,
+		"seed": 314159,
+		"stairId": 1,
+		"stairX": 30,
+		"upperFloor": 2
+	},
+	"limitations": [
+		"Uses the production main UI and code-drawn stair fixture; no candidate art is loaded.",
+		"Checks one selected stair at the owner-selected floor scale; it does not accept stair art, full camera navigation, or all-resolution behavior."
+	],
+	"output": "res://mockups/screenshots/vc12_stair_focus_1280x720.png",
+	"outputSha256": "bd5b99ce7eb60e33962282facb7d80224f75cb64f23b06b86ba9fd151071b416",
+	"renderer": "Godot 4.7.2-stable (official) main game UI / Compatibility renderer",
+	"schemaVersion": 1,
+	"selection": {
+		"clickAtRenderedStairCenter": true,
+		"focusCenterErrorPx": 0.0,
+		"selectedTransportId": 1
+	},
+	"status": "runtime_selection_focus_review",
+	"worldScale": {
+		"floorBandPx": 3.0,
+		"floorStepPx": 30.0,
+		"measuredAdjacentFloorDeltaPx": 30.0
+	}
+}

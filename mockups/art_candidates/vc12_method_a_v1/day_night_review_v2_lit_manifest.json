@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "purpose": "VC-12 ART-07 day/night tone prototype only; not runtime assets",
+  "variant": "v2_lit",
+  "method": "cool-tint daytime composite and lower brightness without shape regeneration; recolor alternating window pane interiors only",
+  "parameters": {
+    "nightTintRgb": [
+      24,
+      43,
+      76
+    ],
+    "tintWeight": 0.4,
+    "brightness": 0.9,
+    "windowPaneFillRgb": [
+      233,
+      187,
+      104
+    ]
+  },
+  "windowLighting": "alternating window cells, preserving pane frames and mullions",
+  "contactSheet": {
+    "path": "day_night_review_v2_lit.png",
+    "sizePx": [
+      2350,
+      2028
+    ],
+    "sha256": "f64009b36cc792db56616210857d4970e204350047f039d80934abad193804e1"
+  },
+  "acceptance": "not accepted; lighting quality, state switching, palette review, and runtime registration remain open",
+  "facilities": [
+    {
+      "facilityId": "lobby",
+      "sizePx": [
+        512,
+        160
+      ],
+      "dayPath": "lobby_method_a.png",
+      "nightPath": "lobby_night_candidate_v2_lit.png",
+      "daySha256": "0730b3df94392be83993feb78cba2a3b02fec25cb6c5ef163344723c37ac0fc1",
+      "nightSha256": "1051744107d46f0f263fd0725053bee63d710ee35ce5130aaf1bd42658f82d7b",
+      "savedOutputMismatchPixels": 0,
+      "geometryPreservationMethod": "pixelwise tint/brightness transform plus fixed-coordinate window-pane recolor; no crop, resize, warp, or geometry regeneration",
+      "warmLitWindowCells": [
+        0,
+        2
+      ]
+    },
+    {
+      "facilityId": "office",
+      "sizePx": [
+        768,
+        160
+      ],
+      "dayPath": "office_method_a.png",
+      "nightPath": "office_night_candidate_v2_lit.png",
+      "daySha256": "a8ba350fca9736ff114cc628802548efcd8531ea91d974673c4525eac1220ea7",
+      "nightSha256": "f5871c5270993430f3eb5c578de07d09d98e72b8ff81a3dcb5f16a6250638f65",
+      "savedOutputMismatchPixels": 0,
+      "geometryPreservationMethod": "pixelwise tint/brightness transform plus fixed-coordinate window-pane recolor; no crop, resize, warp, or geometry regeneration",
+      "warmLitWindowCells": [
+        0,
+        2,
+        4
+      ]
+    },
+    {
+      "facilityId": "apartment",
+      "sizePx": [
+        640,
+        160
+      ],
+      "dayPath": "apartment_method_a.png",
+      "nightPath": "apartment_night_candidate_v2_lit.png",
+      "daySha256": "573024650224e83e9ca6229dd223ca29a7f5d0d61fe3169296a6374fc061afdc",
+      "nightSha256": "71833ca3b916bed16d24a656053ee5298c2dcbef61f88f10fe85a6b3161e043c",
+      "savedOutputMismatchPixels": 0,
+      "geometryPreservationMethod": "pixelwise tint/brightness transform plus fixed-coordinate window-pane recolor; no crop, resize, warp, or geometry regeneration",
+      "warmLitWindowCells": [
+        0,
+        2,
+        4
+      ]
+    },
+    {
+      "facilityId": "convenience",
+      "sizePx": [
+        512,
+        160
+      ],
+      "dayPath": "convenience_method_a.png",
+      "nightPath": "convenience_night_candidate_v2_lit.png",
+      "daySha256": "891dfc5d062ba9b71d1e17845c01f5cc71a5014380aa339c06f3d99e5cd75f6f",
+      "nightSha256": "00ce225db76813e03274a8dc1b6c8edaef83d7af6bcd0682e10a52a1119fa0a9",
+      "savedOutputMismatchPixels": 0,
+      "geometryPreservationMethod": "pixelwise tint/brightness transform plus fixed-coordinate window-pane recolor; no crop, resize, warp, or geometry regeneration",
+      "warmLitWindowCells": [
+        0,
+        2
+      ]
+    },
+    {
+      "facilityId": "cafe",
+      "sizePx": [
+        640,
+        160
+      ],
+      "dayPath": "cafe_method_a.png",
+      "nightPath": "cafe_night_candidate_v2_lit.png",
+      "daySha256": "bb5450da676779953e22155257be6acca7d06a631294cf7ffb9b33d5a590772d",
+      "nightSha256": "2b9b13c52c700ebf0050ca96b1161c23f52595377dfd8195bab59405115025d3",
+      "savedOutputMismatchPixels": 0,
+      "geometryPreservationMethod": "pixelwise tint/brightness transform plus fixed-coordinate window-pane recolor; no crop, resize, warp, or geometry regeneration",
+      "warmLitWindowCells": [
+        0,
+        2,
+        4
+      ]
+    }
+  ]
+}

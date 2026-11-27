@@ -1,0 +1,573 @@
+{
+  "schemaVersion": 1,
+  "id": "koharu_rikka_office_f_idle_loop_candidate_v1",
+  "purpose": "four-frame standing idle loop candidate; review only, no runtime registration or approval",
+  "generationTool": "ComfyUI local API with Anima LLLite pose control",
+  "sourceWorkflow": "assets/characters/koharu_rikka/reference_workflow.json",
+  "sourceWorkflowSha256": "e73efe83a5405f1482faf8cbb9e2ca8bd1be72c048cb4404aa6b8958c9879108",
+  "settings": {
+    "baseModel": "Anima-Base-v1.0.safetensors",
+    "characterLora": "Koharu-Koharu-epoch100.safetensors",
+    "characterLoraStrength": 0.8,
+    "styleLora": "anima-style-epoch35-lr5e5.safetensors",
+    "styleLoraStrength": 0.0,
+    "textEncoder": "qwen_3_06b_base.safetensors",
+    "textEncoderType": "qwen_image",
+    "vae": "qwen_image_vae.safetensors",
+    "steps": 24,
+    "cfg": 4.5,
+    "sampler": "euler",
+    "scheduler": "simple",
+    "denoise": 1.0,
+    "referenceWidth": 1024,
+    "referenceHeight": 1024
+  },
+  "characterLoraRights": "exact Koharu LoRA terms and TOKYO6 character distribution permission remain unverified",
+  "poseControl": {
+    "node": "AnimaLLLiteApply_sdscripts",
+    "model": "anima-lllite-pose-1.safetensors",
+    "strength": 0.9
+  },
+  "frameSizePx": [
+    96,
+    96
+  ],
+  "frames": 4,
+  "fps": 4,
+  "loop": true,
+  "direction": "right",
+  "anchor": {
+    "x": 48,
+    "y": 88
+  },
+  "frameManifest": [
+    {
+      "index": 0,
+      "phase": "neutral",
+      "seed": 80411,
+      "prompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, adult city operations assistant, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, narrow muted teal neck ribbon, small plain gold circular building insignia pin, navy knee-length pencil skirt, dark tights, simple black low heel shoes, full body miniature 2D side-view game sprite, strict side profile facing right, upright relaxed standing idle pose, both feet planted flat and parallel, knees relaxed, shoulders at rest, arms resting naturally by sides, calm polite expression, same body proportions, clean lineart, soft cel shading, transparent background, entire head and both shoes visible, no floor, no chair, no ground shadow",
+      "comfyPromptId": "ecc1d9e4-863b-4a2b-a408-407e52e1adff",
+      "guide": {
+        "file": "idle_pose_00.png",
+        "sha256": "415612de0e7211470b0d97cf3315701bb91a880585348988d718750c2e5796ac",
+        "openPose18PointsPx": [
+          [
+            278,
+            76
+          ],
+          [
+            256,
+            128
+          ],
+          [
+            244,
+            140
+          ],
+          [
+            236,
+            174
+          ],
+          [
+            246,
+            225
+          ],
+          [
+            268,
+            140
+          ],
+          [
+            278,
+            174
+          ],
+          [
+            286,
+            225
+          ],
+          [
+            246,
+            252
+          ],
+          [
+            246,
+            326
+          ],
+          [
+            246,
+            405
+          ],
+          [
+            264,
+            252
+          ],
+          [
+            264,
+            326
+          ],
+          [
+            264,
+            405
+          ],
+          [
+            273,
+            73
+          ],
+          [
+            284,
+            74
+          ],
+          [
+            264,
+            80
+          ],
+          [
+            290,
+            81
+          ]
+        ]
+      },
+      "raw": {
+        "file": "idle_00_raw.png",
+        "sha256": "1f0462433c643e9c8b085ca19c2aa69184746433113f9cdffc245a403fb78877",
+        "sizePx": [
+          512,
+          512
+        ]
+      },
+      "alpha": {
+        "file": "idle_00_alpha.png",
+        "sha256": "85c0e4f3e304a5339218ca11fc4c33124ccf40d781050df8fced38aa77f9b57d",
+        "sizePx": [
+          512,
+          512
+        ]
+      },
+      "sprite": {
+        "file": "idle_right_00.png",
+        "sha256": "9afdab45e1f1527bbc127a58b49c11da353de48d2af72d0efb20d7a82fb1a4e0",
+        "sizePx": [
+          96,
+          96
+        ],
+        "fitChecks": {
+          "sourceAlphaBounds": [
+            211,
+            16,
+            318,
+            504
+          ],
+          "fittedAlphaBounds": [
+            40,
+            16,
+            56,
+            88
+          ],
+          "fittedSubjectSizePx": [
+            16,
+            72
+          ]
+        }
+      }
+    },
+    {
+      "index": 1,
+      "phase": "breathe_in",
+      "seed": 80411,
+      "prompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, adult city operations assistant, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, narrow muted teal neck ribbon, small plain gold circular building insignia pin, navy knee-length pencil skirt, dark tights, simple black low heel shoes, full body miniature 2D side-view game sprite, strict side profile facing right, upright relaxed standing idle pose, both feet planted flat and parallel, knees relaxed, shoulders at rest, arms resting naturally by sides, calm polite expression, same body proportions, clean lineart, soft cel shading, transparent background, entire head and both shoes visible, no floor, no chair, no ground shadow",
+      "comfyPromptId": "3ef6260d-92ef-402d-9c59-45712a23bc3c",
+      "guide": {
+        "file": "idle_pose_01.png",
+        "sha256": "b3a931d484f61f454573ccd73d58f43ddf806ad34f26eebad50a81db5a0e2ad6",
+        "openPose18PointsPx": [
+          [
+            278,
+            75
+          ],
+          [
+            256,
+            127
+          ],
+          [
+            244,
+            139
+          ],
+          [
+            235,
+            173
+          ],
+          [
+            244,
+            224
+          ],
+          [
+            268,
+            139
+          ],
+          [
+            279,
+            173
+          ],
+          [
+            288,
+            224
+          ],
+          [
+            246,
+            252
+          ],
+          [
+            246,
+            326
+          ],
+          [
+            246,
+            405
+          ],
+          [
+            264,
+            252
+          ],
+          [
+            264,
+            326
+          ],
+          [
+            264,
+            405
+          ],
+          [
+            273,
+            73
+          ],
+          [
+            284,
+            74
+          ],
+          [
+            264,
+            80
+          ],
+          [
+            290,
+            81
+          ]
+        ]
+      },
+      "raw": {
+        "file": "idle_01_raw.png",
+        "sha256": "9bd4e260e9e6c14d7afe48afd0d741d725e418ce623d294d42391c0c45edbe61",
+        "sizePx": [
+          512,
+          512
+        ]
+      },
+      "alpha": {
+        "file": "idle_01_alpha.png",
+        "sha256": "a9766d0f3b06d7ce2aff414acea63171c32cc58a556361a423f717e32bbc35c0",
+        "sizePx": [
+          512,
+          512
+        ]
+      },
+      "sprite": {
+        "file": "idle_right_01.png",
+        "sha256": "eb8347f15c85f902f6932c29fa1b2c4ab82f4b80d051a8b60add389ab952ac5c",
+        "sizePx": [
+          96,
+          96
+        ],
+        "fitChecks": {
+          "sourceAlphaBounds": [
+            211,
+            16,
+            319,
+            504
+          ],
+          "fittedAlphaBounds": [
+            40,
+            16,
+            56,
+            88
+          ],
+          "fittedSubjectSizePx": [
+            16,
+            72
+          ]
+        }
+      }
+    },
+    {
+      "index": 2,
+      "phase": "breathe_out",
+      "seed": 80411,
+      "prompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, adult city operations assistant, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, narrow muted teal neck ribbon, small plain gold circular building insignia pin, navy knee-length pencil skirt, dark tights, simple black low heel shoes, full body miniature 2D side-view game sprite, strict side profile facing right, upright relaxed standing idle pose, both feet planted flat and parallel, knees relaxed, shoulders at rest, arms resting naturally by sides, calm polite expression, same body proportions, clean lineart, soft cel shading, transparent background, entire head and both shoes visible, no floor, no chair, no ground shadow",
+      "comfyPromptId": "480d13bf-7baf-48e0-911a-0057b6640dc0",
+      "guide": {
+        "file": "idle_pose_02.png",
+        "sha256": "4dcde142d93b88520ed72dbee9459ec7fc50011e660bb7f81a8b531fb7237ef9",
+        "openPose18PointsPx": [
+          [
+            278,
+            77
+          ],
+          [
+            256,
+            129
+          ],
+          [
+            244,
+            141
+          ],
+          [
+            237,
+            175
+          ],
+          [
+            248,
+            226
+          ],
+          [
+            268,
+            141
+          ],
+          [
+            277,
+            175
+          ],
+          [
+            284,
+            226
+          ],
+          [
+            246,
+            252
+          ],
+          [
+            246,
+            326
+          ],
+          [
+            246,
+            405
+          ],
+          [
+            264,
+            252
+          ],
+          [
+            264,
+            326
+          ],
+          [
+            264,
+            405
+          ],
+          [
+            273,
+            73
+          ],
+          [
+            284,
+            74
+          ],
+          [
+            264,
+            80
+          ],
+          [
+            290,
+            81
+          ]
+        ]
+      },
+      "raw": {
+        "file": "idle_02_raw.png",
+        "sha256": "38cf1c77f8c75f39adc115d9ac1fd3a2c7bfcb1255760fdf6076ac5e54bd4716",
+        "sizePx": [
+          512,
+          512
+        ]
+      },
+      "alpha": {
+        "file": "idle_02_alpha.png",
+        "sha256": "520adf9da5bbb4a98424720ebfbfb59f158b2fabfa747bfa561f2c173ed2be74",
+        "sizePx": [
+          512,
+          512
+        ]
+      },
+      "sprite": {
+        "file": "idle_right_02.png",
+        "sha256": "734f00e3f2d737113793e1351408b4082b9804d4bbba803c5970b92e730d1dd9",
+        "sizePx": [
+          96,
+          96
+        ],
+        "fitChecks": {
+          "sourceAlphaBounds": [
+            212,
+            16,
+            318,
+            504
+          ],
+          "fittedAlphaBounds": [
+            40,
+            16,
+            56,
+            88
+          ],
+          "fittedSubjectSizePx": [
+            16,
+            72
+          ]
+        }
+      }
+    },
+    {
+      "index": 3,
+      "phase": "return",
+      "seed": 80411,
+      "prompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, adult city operations assistant, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, narrow muted teal neck ribbon, small plain gold circular building insignia pin, navy knee-length pencil skirt, dark tights, simple black low heel shoes, full body miniature 2D side-view game sprite, strict side profile facing right, upright relaxed standing idle pose, both feet planted flat and parallel, knees relaxed, shoulders at rest, arms resting naturally by sides, calm polite expression, same body proportions, clean lineart, soft cel shading, transparent background, entire head and both shoes visible, no floor, no chair, no ground shadow",
+      "comfyPromptId": "bad14e1c-f1f4-4688-bd86-92649acb2529",
+      "guide": {
+        "file": "idle_pose_03.png",
+        "sha256": "75549e69f49fc4bf984881b85f089c99d68b949462cf35d445893f009ba32870",
+        "openPose18PointsPx": [
+          [
+            278,
+            76
+          ],
+          [
+            256,
+            128
+          ],
+          [
+            244,
+            140
+          ],
+          [
+            236,
+            174
+          ],
+          [
+            245,
+            225
+          ],
+          [
+            268,
+            140
+          ],
+          [
+            278,
+            174
+          ],
+          [
+            287,
+            225
+          ],
+          [
+            246,
+            252
+          ],
+          [
+            246,
+            326
+          ],
+          [
+            246,
+            405
+          ],
+          [
+            264,
+            252
+          ],
+          [
+            264,
+            326
+          ],
+          [
+            264,
+            405
+          ],
+          [
+            273,
+            73
+          ],
+          [
+            284,
+            74
+          ],
+          [
+            264,
+            80
+          ],
+          [
+            290,
+            81
+          ]
+        ]
+      },
+      "raw": {
+        "file": "idle_03_raw.png",
+        "sha256": "285850aedeed33e9a7d9cce489633fa01bfdf7c3b224503d76b4909018752329",
+        "sizePx": [
+          512,
+          512
+        ]
+      },
+      "alpha": {
+        "file": "idle_03_alpha.png",
+        "sha256": "049c4633e6237fe63454e3c8b8e99adfb6ba431843dad558a3850ff3eef0d629",
+        "sizePx": [
+          512,
+          512
+        ]
+      },
+      "sprite": {
+        "file": "idle_right_03.png",
+        "sha256": "64b3d3941675bc72d3eac5c7d0e0338c25947eb28c7777c26077e3155fe1e2a6",
+        "sizePx": [
+          96,
+          96
+        ],
+        "fitChecks": {
+          "sourceAlphaBounds": [
+            211,
+            16,
+            318,
+            504
+          ],
+          "fittedAlphaBounds": [
+            40,
+            16,
+            56,
+            88
+          ],
+          "fittedSubjectSizePx": [
+            16,
+            72
+          ]
+        }
+      }
+    }
+  ],
+  "generationMode": "constant_seed_and_prompt_pose_guide_variation",
+  "spriteSheet": {
+    "file": "idle_right_sheet_4f.png",
+    "sizePx": [
+      384,
+      96
+    ],
+    "sha256": "4ad1c29b6705026ce600a392cd0f43d88ad162cb81a0cfe88da3b622db5db6ee"
+  },
+  "previewGif": {
+    "file": "idle_right_preview_4f.gif",
+    "durationMsPerFrame": 250,
+    "sha256": "492db3575e09a48c62b22ecd06805ab9bc58a5b653d72da15067e18f0ccb0459"
+  },
+  "limitations": [
+    "Frames are separate generations; identity, outfit, silhouette, and loop continuity require manual visual review.",
+    "The pose guide keeps ankle points fixed but does not prove pixel-level foot registration in generated output.",
+    "This candidate is not assigned to every Waiting actor and is not a runtime asset."
+  ],
+  "status": "candidate_pending_visual_loop_review"
+}

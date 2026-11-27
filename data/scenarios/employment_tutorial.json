@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "employment_tutorial",
+  "mode": "tutorial",
+  "name": "入居と出勤チュートリアル",
+  "seed": 580217,
+  "width": 64,
+  "aboveGroundLimit": 10,
+  "basementLimit": 3,
+  "initialRank": 1,
+  "initialCashYen": 100000000,
+  "startMinute": 360,
+  "initialFloorSpans": [
+    { "floor": 1, "xStart": 24, "length": 16 },
+    { "floor": 2, "xStart": 24, "length": 16 }
+  ],
+  "entry": { "floor": 1, "xCell": 32 },
+  "basePowerKw": 50,
+  "baseWaterUnitsPerDay": 20,
+  "demandCoefficient": 0,
+  "regionDemand": 80,
+  "flags": { "unlimitedCash": false, "allUnlocked": false, "disasters": false, "logistics": false }
+}

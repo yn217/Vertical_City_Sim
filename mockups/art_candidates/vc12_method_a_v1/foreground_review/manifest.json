@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "purpose": "ART-08 foreground occlusion candidate only; not runtime art or acceptance",
+  "status": "candidate_review_only",
+  "facilityId": "lobby",
+  "inputs": {
+    "background": {
+      "path": "lobby_method_a.png",
+      "sha256": "0730b3df94392be83993feb78cba2a3b02fec25cb6c5ef163344723c37ac0fc1"
+    },
+    "furnitureSheet": {
+      "path": "lobby_furniture_sheet.png",
+      "sha256": "eee95ebfc04cc94dfb9a07f907e5c6e2f96535b2479a6fe8b152da578cc7b76a"
+    },
+    "character": {
+      "path": "character_walk_candidate_v7/walk_right_00.png",
+      "sha256": "2777a22acd05f4c82490de08e2b3bd94bcd8881a914c3f27be34ee2a0a759ae9",
+      "note": "walking pose used only to demonstrate draw order; not a seated pose"
+    }
+  },
+  "layerOrder": [
+    "background",
+    "character",
+    "candidateForeground"
+  ],
+  "characterAnchorPx": [
+    360,
+    144
+  ],
+  "characterTopLeftPx": [
+    312,
+    56
+  ],
+  "foregroundGeometry": {
+    "sourceCropPx": [
+      575,
+      210,
+      520,
+      250
+    ],
+    "targetBoxPx": [
+      282,
+      91,
+      150,
+      53
+    ],
+    "scale": 0.212,
+    "foregroundStartSourceY": 300,
+    "foregroundStartTargetY": 110,
+    "foregroundEndTargetYExclusive": 144
+  },
+  "checks": {
+    "foregroundHasAlpha": true,
+    "foregroundNonTransparentPixelCount": 2121,
+    "foregroundChangedPersonCompositePixels": 2109,
+    "foregroundOverlapsCharacterPixels": 311,
+    "floorTopLineExcluded": true
+  },
+  "limitations": [
+    "The character is upright because a seated sprite is not available.",
+    "The bottom-edge cut and foreground coordinates are experimental, not approved masks.",
+    "The current design data marks furniture as bg; this image demonstrates a candidate layer order only.",
+    "Character and furniture candidate rights and runtime acceptance remain unreviewed."
+  ],
+  "files": {
+    "lobby_sofa_fg_candidate.png": {
+      "sha256": "4b7814bc54b13c3ec3a0d862325940a1293ff6690a64799840cc84de0128b69a",
+      "sizePx": [
+        512,
+        160
+      ]
+    },
+    "lobby_character_layer.png": {
+      "sha256": "e2b46097521306afa472f37ba6eda3e0523d1b923789731ee26ad411881a3580",
+      "sizePx": [
+        512,
+        160
+      ]
+    },
+    "lobby_walker_without_fg.png": {
+      "sha256": "ecf2ead37dc3f623a98e5051a20b11d162e8c78a80da7ab2a5a0d1dac333969d",
+      "sizePx": [
+        512,
+        160
+      ]
+    },
+    "lobby_walker_with_fg.png": {
+      "sha256": "8d4b56473626617a12278c7fa27961e0ef57ec532082a3cc426dd42e76fe0a0c",
+      "sizePx": [
+        512,
+        160
+      ]
+    },
+    "lobby_seating_occlusion_review.png": {
+      "sha256": "2568336cef72c490bafa4fe6d92fe59216187c1f0b94b72405b06c2648bd01df",
+      "sizePx": [
+        2048,
+        350
+      ]
+    }
+  }
+}

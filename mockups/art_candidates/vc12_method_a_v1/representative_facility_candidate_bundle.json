@@ -1,0 +1,216 @@
+{
+  "schemaVersion": 1,
+  "id": "vc12_representative_facility_candidate_bundle",
+  "purpose": "Consolidated review index for the five representative facility art candidates.",
+  "status": "candidate_review_only",
+  "runtimeAssetRegistryChanged": false,
+  "approvedArtDirection": {
+    "projection": "front_flat_2d",
+    "generationTool": "ChatGPT ImageGen",
+    "facilityLoRA": "none",
+    "floorStepPx": 30,
+    "floorBandPx": 3
+  },
+  "facilityCount": 5,
+  "facilities": [
+    {
+      "id": "lobby",
+      "status": "candidate_review_only",
+      "candidateImage": "mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/lobby_flat_candidate_v2.png",
+      "candidateImageSha256": "5f39b16d94aaf01d9692a0f4f691ad52464bc56674b7c8b0614a0ad14ad522f0",
+      "candidateImageSizePx": [
+        512,
+        160
+      ],
+      "candidateImageMode": "RGB",
+      "expectedRuntimeDimensionsPx": [
+        512,
+        160
+      ],
+      "sourceManifest": "mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/manifest.json",
+      "sourceManifestSha256": "ba49ea8bf91c78ad63ccb1f8895fd8047f216192f2e012fd6f8ff52a1a7683cb",
+      "sourceImage": "mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/lobby_furniture_flat_candidate_v2.png",
+      "sourceImageSha256": "51cb6dfa66e5cb9bd946de8d87ff41f16e5f8239ff1c99c1577467177640a998",
+      "generationTool": "ChatGPT ImageGen built-in",
+      "facilityLoRA": "none",
+      "entrances": [
+        {
+          "x": 64.0,
+          "floorIndex": 0
+        }
+      ],
+      "floorAnchorsPx": [
+        144
+      ],
+      "rightsStatus": "not_approved_for_distribution",
+      "imageAcceptance": "pending_owner_visual_review"
+    },
+    {
+      "id": "office",
+      "status": "candidate_review_only",
+      "candidateImage": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png",
+      "candidateImageSha256": "53d2829469b49b973b481566284033f1f0b0a43183591c188bf49278e88dab7b",
+      "candidateImageSizePx": [
+        768,
+        160
+      ],
+      "candidateImageMode": "RGB",
+      "expectedRuntimeDimensionsPx": [
+        768,
+        160
+      ],
+      "sourceManifest": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1_manifest.json",
+      "sourceManifestSha256": "fecb9f8bd7ad4d26851acaa7c99b923330c5c3c09a515b8e4fd1db60c0d10114",
+      "sourceImage": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_furniture_flat_candidate_v1.png",
+      "sourceImageSha256": "b2498e0b9adb1dbdab448f9813036298ca41a279dbfd905fe2b0b17f173fde2e",
+      "generationTool": "ChatGPT ImageGen",
+      "facilityLoRA": "none",
+      "entrances": [
+        {
+          "x": 64.0,
+          "floorIndex": 0
+        }
+      ],
+      "floorAnchorsPx": [
+        144
+      ],
+      "rightsStatus": "not_approved_for_distribution",
+      "imageAcceptance": "pending_owner_visual_review"
+    },
+    {
+      "id": "apartment",
+      "status": "candidate_review_only",
+      "candidateImage": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/apartment_flat_candidate_v1.png",
+      "candidateImageSha256": "7c49efeb8e7c432903a34f24e26427057ae3e19a418d89edb7e5a800d47d5d4d",
+      "candidateImageSizePx": [
+        640,
+        160
+      ],
+      "candidateImageMode": "RGB",
+      "expectedRuntimeDimensionsPx": [
+        640,
+        160
+      ],
+      "sourceManifest": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/apartment_flat_candidate_v1_manifest.json",
+      "sourceManifestSha256": "90afbdd0f64d4a40b9e31775816594b25efe91643087c083cb4304927f3eb751",
+      "sourceImage": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/apartment_furniture_flat_candidate_v1.png",
+      "sourceImageSha256": "b0eade3b0da8da6384b51f75b22b5f20b17ff72181e1527d1c90448d0435add6",
+      "generationTool": "ChatGPT ImageGen",
+      "facilityLoRA": "none",
+      "entrances": [
+        {
+          "x": 64.0,
+          "floorIndex": 0
+        }
+      ],
+      "floorAnchorsPx": [
+        144
+      ],
+      "rightsStatus": "not_approved_for_distribution",
+      "imageAcceptance": "pending_owner_visual_review"
+    },
+    {
+      "id": "convenience",
+      "status": "candidate_review_only",
+      "candidateImage": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/convenience_flat_candidate_v1.png",
+      "candidateImageSha256": "bc924b454f4d564460ab594673710fd2b3fede32b73396a34339687e0bd9408a",
+      "candidateImageSizePx": [
+        512,
+        160
+      ],
+      "candidateImageMode": "RGB",
+      "expectedRuntimeDimensionsPx": [
+        512,
+        160
+      ],
+      "sourceManifest": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/convenience_flat_candidate_v1_manifest.json",
+      "sourceManifestSha256": "b99a78f225c8ccb9eafd1932a6f2c64c3aade53b98823630071dced95e919fde",
+      "sourceImage": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/convenience_furniture_flat_candidate_v1.png",
+      "sourceImageSha256": "4c40ac4a4529c0a413605334acc44e37e08a9464863744f8abdbacbb36450cc9",
+      "generationTool": "ChatGPT ImageGen",
+      "facilityLoRA": "none",
+      "entrances": [
+        {
+          "x": 64.0,
+          "floorIndex": 0
+        }
+      ],
+      "floorAnchorsPx": [
+        144
+      ],
+      "rightsStatus": "not_approved_for_distribution",
+      "imageAcceptance": "pending_owner_visual_review"
+    },
+    {
+      "id": "cafe",
+      "status": "candidate_review_only",
+      "candidateImage": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/cafe_flat_candidate_v1.png",
+      "candidateImageSha256": "6a5c9df140ac756c2785cc776ecf693dc4ce735f164ecb41cfd8e2a7eaf1f788",
+      "candidateImageSizePx": [
+        640,
+        160
+      ],
+      "candidateImageMode": "RGB",
+      "expectedRuntimeDimensionsPx": [
+        640,
+        160
+      ],
+      "sourceManifest": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/cafe_flat_candidate_v1_manifest.json",
+      "sourceManifestSha256": "2867aa97bc6c952c6dc669caf3a692576c3a2096378484474ea4bb6c5cce0628",
+      "sourceImage": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/cafe_furniture_flat_candidate_v1.png",
+      "sourceImageSha256": "6d9fd0b665779bd3e430e300a2e514f75b50877a4dc1e620bbb5b017235fedb3",
+      "generationTool": "ChatGPT ImageGen",
+      "facilityLoRA": "none",
+      "entrances": [
+        {
+          "x": 64.0,
+          "floorIndex": 0
+        }
+      ],
+      "floorAnchorsPx": [
+        144
+      ],
+      "rightsStatus": "not_approved_for_distribution",
+      "imageAcceptance": "pending_owner_visual_review"
+    }
+  ],
+  "contactSheet": {
+    "image": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/flat_facility_candidates_contact_sheet.png",
+    "sha256": "263d025fb4f54b367fd3f36398e36b4b55480f58ba85a8300dd38c35bbc778a6",
+    "sizePx": [
+      1536,
+      1014
+    ],
+    "manifest": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/flat_facility_candidates_contact_sheet_manifest.json",
+    "manifestSha256": "0d21f28c687580b0648662369246bde41327047f7be50314126d43e7f524e099",
+    "status": "same_scale_current_vs_candidate_review_only"
+  },
+  "mainGameReviewCapture": {
+    "image": "mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/main_view_3x3_1280x720.png",
+    "sha256": "72dec61b5a7f5a7db71a1181a02c84cc1bb144399bb55e6ccb0a17849357ac4b",
+    "sizePx": [
+      1280,
+      720
+    ],
+    "manifest": "mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/main_view_3x3_1280x720_manifest.json",
+    "manifestSha256": "ee78283a64bc5bd0d2a4d99da628dbd7287fb557b229c6e39991eb740d89b4db",
+    "floorMappingPx": {
+      "bandPx": 3.0,
+      "stepPx": 30.0
+    },
+    "facilityPlacementCount": 9,
+    "status": "review_capture_only_not_gameplay_acceptance"
+  },
+  "acceptance": {
+    "imageStyleAndContent": "pending_owner_visual_review",
+    "rightsAndDistribution": "pending_source_review",
+    "foregroundOcclusion": "pending_semantic_masks_and_owner_decision",
+    "runtimeRegistration": "prohibited_until_art_and_rights_acceptance"
+  },
+  "limitations": [
+    "This bundle verifies files, dimensions, metadata, runtime-derived entrance anchors, and hashes only.",
+    "The main-game capture is a static 3-floor/9-facility preview and does not verify construction completion, route reachability, collision, or operations.",
+    "Candidate textures remain under mockups/; no runtime facility asset or assetId is assigned by this tool.",
+    "The character candidates use a separate model/character rights review and are not covered by this facility bundle."
+  ]
+}

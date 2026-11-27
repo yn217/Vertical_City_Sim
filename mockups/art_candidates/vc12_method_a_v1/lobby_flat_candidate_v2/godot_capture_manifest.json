@@ -1,0 +1,74 @@
+{
+	"captureSizePx": [
+		1920,
+		720
+	],
+	"captureTool": "Godot 4.7.2 SceneTree viewport capture",
+	"displayScale": 1.75,
+	"limitations": [
+		"Standalone review board, not the main gameplay viewport.",
+		"Does not prove owner approval, semantic foreground masks, gameplay zoom/LOD, runtime asset loading, or rights clearance."
+	],
+	"output": "mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/lobby_flat_candidates_v1_v2_godot_1920x720.png",
+	"outputSha256": "157159152bec15f1d1d205a4e65819d19ec2b12ed28f3d734af2ef7c3ba1003c",
+	"purpose": "Godot-rendered lobby candidate scale/layout review; no runtime registration",
+	"schemaVersion": 1,
+	"sources": [
+		{
+			"displaySizePx": [
+				896,
+				280
+			],
+			"id": "current_method_a",
+			"label": "Current method A",
+			"path": "res://mockups/art_candidates/vc12_method_a_v1/lobby_method_a.png",
+			"positionPx": [
+				36,
+				112
+			],
+			"sha256": "0730b3df94392be83993feb78cba2a3b02fec25cb6c5ef163344723c37ac0fc1",
+			"sourceSizePx": [
+				512,
+				160
+			]
+		},
+		{
+			"displaySizePx": [
+				896,
+				280
+			],
+			"id": "flat_candidate_v1",
+			"label": "Flat candidate v1",
+			"path": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v1_method_a.png",
+			"positionPx": [
+				988,
+				112
+			],
+			"sha256": "7f10e6969bf2bdbd5e80583d97c447668f4c291f1fc886f8facbc37f52d841a0",
+			"sourceSizePx": [
+				512,
+				160
+			]
+		},
+		{
+			"displaySizePx": [
+				896,
+				280
+			],
+			"id": "flat_candidate_v2",
+			"label": "Flat candidate v2",
+			"path": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/lobby_flat_candidate_v2.png",
+			"positionPx": [
+				512,
+				430
+			],
+			"sha256": "5f39b16d94aaf01d9692a0f4f691ad52464bc56674b7c8b0614a0ad14ad522f0",
+			"sourceSizePx": [
+				512,
+				160
+			]
+		}
+	],
+	"status": "candidate_review_only",
+	"textureFilter": "linear"
+}

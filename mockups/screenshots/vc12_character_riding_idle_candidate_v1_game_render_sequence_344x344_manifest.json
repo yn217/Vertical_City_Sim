@@ -1,0 +1,161 @@
+{
+	"cameraZoom": 2.0,
+	"captureTool": "tools/capture_vc12_main_view_candidate_art.gd",
+	"cropSizePx": [
+		96,
+		96
+	],
+	"floorMapping": {
+		"bandPx": 3.0,
+		"stepPx": 30.0
+	},
+	"fps": 4.0,
+	"frames": [
+		{
+			"captureCropPx": [
+				572,
+				317,
+				96,
+				96
+			],
+			"captureCropSha256": "e94df6f6e035c04967c885342a7c805700ea0a78bc893007a0c0e9c772c6e7a6",
+			"carFloorIndex": 0.0,
+			"carRectWorldPx": [
+				116.0,
+				556.3125,
+				12.0,
+				19.5
+			],
+			"doorOpenFraction": 1.0,
+			"idleSheetFrameIndex": 0,
+			"simulationTimeMs": 43200000
+		},
+		{
+			"captureCropPx": [
+				572,
+				317,
+				96,
+				96
+			],
+			"captureCropSha256": "4b2dc5fd9c2664c64282004ba05f7396816273f23b2af3f52366899658761bc5",
+			"carFloorIndex": 0.0,
+			"carRectWorldPx": [
+				116.0,
+				556.3125,
+				12.0,
+				19.5
+			],
+			"doorOpenFraction": 1.0,
+			"idleSheetFrameIndex": 1,
+			"simulationTimeMs": 43200250
+		},
+		{
+			"captureCropPx": [
+				572,
+				317,
+				96,
+				96
+			],
+			"captureCropSha256": "2302d345be940cc2a263077336886deff95f6d6d615156024cbc7195f975976c",
+			"carFloorIndex": 0.0,
+			"carRectWorldPx": [
+				116.0,
+				556.3125,
+				12.0,
+				19.5
+			],
+			"doorOpenFraction": 1.0,
+			"idleSheetFrameIndex": 2,
+			"simulationTimeMs": 43200500
+		},
+		{
+			"captureCropPx": [
+				572,
+				317,
+				96,
+				96
+			],
+			"captureCropSha256": "3f41be037051d0168727d18c75a81777288a8ca2c387821f905d14c1ecfac905",
+			"carFloorIndex": 0.0,
+			"carRectWorldPx": [
+				116.0,
+				556.3125,
+				12.0,
+				19.5
+			],
+			"doorOpenFraction": 1.0,
+			"idleSheetFrameIndex": 3,
+			"simulationTimeMs": 43200750
+		}
+	],
+	"limitations": [
+		"Riders are synthetic review fixtures attached to the elevator passenger roster; this proves renderer placement and idle frame switching, not a real Sim boarding trip.",
+		"The candidate character is drawn in the elevator-car window region and candidate landing doors are rendered afterward; this is not final car foreground art, an approved runtime asset, or style/rights acceptance.",
+		"The character art remains a candidate, and ART-03/ART-06/VC-12 gates remain open."
+	],
+	"loop": true,
+	"magnifiedTileSizePx": [
+		160,
+		160
+	],
+	"output": "res://mockups/screenshots/vc12_character_riding_idle_candidate_v1_game_render_sequence_344x344.png",
+	"outputSha256": "f1035e3ee40087f68cacd3cb7660b8e27784e7f657949ca4b7303eeb0fa4dcd3",
+	"outputSizePx": [
+		344,
+		344
+	],
+	"riderFixture": [
+		{
+			"id": 9001,
+			"kind": "visitor",
+			"state": "Riding"
+		},
+		{
+			"id": 9002,
+			"kind": "visitor",
+			"state": "Riding"
+		},
+		{
+			"id": 9003,
+			"kind": "visitor",
+			"state": "Riding"
+		}
+	],
+	"riderMarkerIds": [
+		9001,
+		9002,
+		9003
+	],
+	"runtimeAssetRegistryChanged": false,
+	"schemaVersion": 1,
+	"shaftFloor": 1,
+	"shaftId": 1,
+	"shaftState": "Boarding",
+	"sourceCandidateSheet": "res://mockups/art_candidates/vc12_method_a_v1/character_idle_loop_candidate_v2/idle_right_sheet_4f.png",
+	"sourceCandidateSheetSha256": "4ad1c29b6705026ce600a392cd0f43d88ad162cb81a0cfe88da3b622db5db6ee",
+	"sourceFrames": 4,
+	"sourceGameCaptureSizePx": [
+		1280,
+		720
+	],
+	"status": "candidate_animation_review_only",
+	"tilePositionsPx": [
+		[
+			8,
+			8
+		],
+		[
+			176,
+			8
+		],
+		[
+			8,
+			176
+		],
+		[
+			176,
+			176
+		]
+	],
+	"uniqueRenderedCropCount": 4
+}

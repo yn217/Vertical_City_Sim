@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "purpose": "VC-12 power candidate same-size visual comparison; no acceptance implied",
+  "status": "owner_review_pending",
+  "inputImages": [
+    {
+      "path": "power_flat_candidate_v1.png",
+      "sha256": "ec9076600059f35b022e5374ec0abd8fcc24f568f0ba117b38b7f586cb655b31",
+      "sizePx": [
+        512,
+        160
+      ],
+      "label": "Power candidate v1 (earlier style)"
+    },
+    {
+      "path": "power_flat_candidate_v2.png",
+      "sha256": "8679919b721f3ded870d9c0490d02fca4fd399edc3169dc70b189c1b49d7a5ed",
+      "sizePx": [
+        512,
+        160
+      ],
+      "label": "Power candidate v2 (style reference)"
+    }
+  ],
+  "comparisonScale": "native candidate pixels, no resize",
+  "output": {
+    "path": "power_flat_candidate_v1_v2_comparison.png",
+    "sizePx": [
+      1072,
+      216
+    ],
+    "sha256": "fda26edb7fc9dd5a552db1a4c8a00cfe16634f6d3e4806a901377d9ccb22016c"
+  },
+  "acceptance": "pending owner visual review and rights/distribution review"
+}

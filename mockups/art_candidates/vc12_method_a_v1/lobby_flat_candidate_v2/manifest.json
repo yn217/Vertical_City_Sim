@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "id": "vc12_lobby_flat_candidate_v2",
+  "purpose": "review-only lobby furniture candidate; not runtime art or owner acceptance",
+  "status": "candidate_review_only",
+  "generationTool": "ChatGPT ImageGen built-in",
+  "facilityLoRA": "none",
+  "generationOutputPath": "C:\\Users\\yuuna\\.codex\\generated_images\\01a21280-a9a4-72b0-8f91-3a0003aa768a\\exec-2cf38542-7602-4cd3-a739-9cfcccf24658.png",
+  "generationPrompt": "Use case: stylized-concept\nAsset type: review-only furniture sprite sheet for a 2D vertical-city management game\nPrimary request: Create one transparent sheet with three separate, clearly spaced front-facing lobby furniture cutouts: a reception counter with a small monitor and one small potted plant on top; a low three-seat sofa; and a tall potted leafy plant. Keep each object fully inside the canvas and do not crop any part.\nScene/backdrop: transparent background, no room shell, no floor, no wall, no shadow plane.\nSubject: only the three furniture groups listed above, with no people.\nStyle/medium: clean flat 2D game illustration, crisp dark-brown outlines of consistent medium thickness, simple readable silhouettes, broad solid color planes, restrained shading with at most one darker facet per object, small palette of warm wood, navy upholstery, muted green leaves, and beige/cream surfaces.\nComposition/framing: wide horizontal sprite sheet, three groups aligned along the bottom with generous transparent gaps; each item viewed directly from the front with no perspective; furniture proportions should remain readable when displayed at small game scale.\nLighting/mood: even neutral illustration lighting.\nMaterials/textures: smooth matte colors; no texture noise, no gradients, no glossy highlights.\nConstraints: genuine transparent background; front-facing orthographic views; clean, closed outlines; no overlap between the three groups; no text.\nAvoid: room/background elements, floor line, cast shadows, glow, bloom, reflections, photorealism, 3D, perspective, extra furniture, extra decor, logos, labels, watermark.",
+  "sourceImage": {
+    "path": "lobby_furniture_flat_candidate_v2.png",
+    "sizePx": [
+      1983,
+      793
+    ],
+    "sha256": "51cb6dfa66e5cb9bd946de8d87ff41f16e5f8239ff1c99c1577467177640a998",
+    "alpha": {
+      "extrema": [
+        0,
+        255
+      ],
+      "transparentPixels": 968869,
+      "partialAlphaPixels": 600641,
+      "opaquePixels": 3009,
+      "bbox": [
+        26,
+        39,
+        1956,
+        753
+      ]
+    }
+  },
+  "renderer": "existing lobby method-A SVG shell with versioned source crops",
+  "targetSizePx": [
+    512,
+    160
+  ],
+  "floorLineY": 144,
+  "entranceAnchorPx": {
+    "x": 64,
+    "y": 144
+  },
+  "layout": [
+    {
+      "sourceCropPx": {
+        "x": 18,
+        "y": 250,
+        "width": 700,
+        "height": 485
+      },
+      "targetBoxPx": {
+        "x": 105,
+        "y": 78,
+        "width": 165,
+        "height": 66
+      },
+      "scaling": "uniform-meet-bottom-aligned"
+    },
+    {
+      "sourceCropPx": {
+        "x": 742,
+        "y": 360,
+        "width": 805,
+        "height": 370
+      },
+      "targetBoxPx": {
+        "x": 282,
+        "y": 91,
+        "width": 150,
+        "height": 53
+      },
+      "scaling": "uniform-meet-bottom-aligned"
+    },
+    {
+      "sourceCropPx": {
+        "x": 1570,
+        "y": 90,
+        "width": 400,
+        "height": 665
+      },
+      "targetBoxPx": {
+        "x": 435,
+        "y": 83,
+        "width": 60,
+        "height": 61
+      },
+      "scaling": "uniform-meet-bottom-aligned"
+    }
+  ],
+  "staticClearance": {
+    "projectedAlphaPixels": 11198,
+    "projectedAlphaBoundsPx": [
+      140,
+      78,
+      483,
+      144
+    ],
+    "entranceReservationAlphaPixelsX0To95Y0To143": 0,
+    "floorSlabAlphaPixelsY144To159": 0
+  },
+  "outputs": {
+    "lobby_flat_candidate_v2.svg": {
+      "sha256": "0d335644ec3bfe1a88b74e7772b66bb99d2d308f16766d6e19f2f5fc0367892a"
+    },
+    "lobby_flat_candidate_v2.png": {
+      "sizePx": [
+        512,
+        160
+      ],
+      "sha256": "5f39b16d94aaf01d9692a0f4f691ad52464bc56674b7c8b0614a0ad14ad522f0"
+    },
+    "lobby_flat_candidates_v1_v2_comparison.png": {
+      "sizePx": [
+        3072,
+        354
+      ],
+      "sha256": "4a25d5906df46d97d6e67e8bcdfbd463664dbb407567d9d5005f41a622aea8ef"
+    }
+  },
+  "limitations": [
+    "Only three furniture groups are present; this is a style candidate, not a complete lobby asset contract.",
+    "No runtime registry or data/spec contract changed.",
+    "The preview does not establish semantic furniture masks, dynamic character occlusion, game-wide LOD, or rights clearance.",
+    "Owner acceptance of this particular image is pending."
+  ]
+}

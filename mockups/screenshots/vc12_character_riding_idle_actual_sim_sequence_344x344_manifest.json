@@ -1,0 +1,104 @@
+{
+	"cameraZoom": 2.0,
+	"captureTool": "tools/capture_vc12_elevator_ui_motion.gd",
+	"floorMapping": {
+		"bandPx": 3.0,
+		"stepPx": 30.0
+	},
+	"fps": 4.0,
+	"frames": [
+		{
+			"carFloorIndex": 9.0,
+			"cropPx": [
+				338,
+				261,
+				96,
+				96
+			],
+			"cropSha256": "c96c4722675c18b6d5f28f370ba3442ad7ceed80f67ae93bf302dee127aac37d",
+			"doorOpenFraction": 1.0,
+			"idleSheetFrameIndex": 0,
+			"personState": "Riding",
+			"renderTimeMs": 31226000,
+			"shaftState": "Boarding"
+		},
+		{
+			"carFloorIndex": 9.0,
+			"cropPx": [
+				338,
+				261,
+				96,
+				96
+			],
+			"cropSha256": "aea59170e7ffae8ed8f3c806d15354a1f85b894814e352eac498866cd9045371",
+			"doorOpenFraction": 1.0,
+			"idleSheetFrameIndex": 1,
+			"personState": "Riding",
+			"renderTimeMs": 31226250,
+			"shaftState": "Boarding"
+		},
+		{
+			"carFloorIndex": 9.0,
+			"cropPx": [
+				338,
+				261,
+				96,
+				96
+			],
+			"cropSha256": "61e0d783387cd00ad2ee7f0296bead0773c1fda89577727c5570af7a1dd591b8",
+			"doorOpenFraction": 1.0,
+			"idleSheetFrameIndex": 2,
+			"personState": "Riding",
+			"renderTimeMs": 31226500,
+			"shaftState": "Boarding"
+		},
+		{
+			"carFloorIndex": 9.0,
+			"cropPx": [
+				338,
+				261,
+				96,
+				96
+			],
+			"cropSha256": "6c821fbc05b791f3f5fbb54969e0980b77194d0682dbde2c48c6597d9a65f14c",
+			"doorOpenFraction": 1.0,
+			"idleSheetFrameIndex": 3,
+			"personState": "Riding",
+			"renderTimeMs": 31226750,
+			"shaftState": "Boarding"
+		}
+	],
+	"limitations": [
+		"The rider and elevator trip are produced by the seeded game simulation; this capture covers the open-door alighting dwell only.",
+		"The idle sheet remains an unapproved candidate. This does not establish character style/rights acceptance, final car foreground masking, or runtime asset registration.",
+		"ART-03/ART-06/VC-12 acceptance remains open."
+	],
+	"loop": true,
+	"output": "res://mockups/screenshots/vc12_character_riding_idle_actual_sim_sequence_344x344.png",
+	"outputSha256": "90e918420185aaaf45052af4ca745995d4550b3ce4f59715d006fe185b42b8a5",
+	"outputSizePx": [
+		344,
+		344
+	],
+	"pixelsChangedWhenActorHidden": 47,
+	"renderer": "Godot 4.7.2-stable (official) main game UI / Compatibility renderer",
+	"runtimeAssetRegistryChanged": false,
+	"schemaVersion": 1,
+	"simulation": {
+		"alightingIds": [
+			1
+		],
+		"elevatorId": 1,
+		"fromFloor": 1,
+		"openDoorState": "Boarding",
+		"passengerIds": [],
+		"personState": "Riding",
+		"riderId": 1,
+		"seed": 314159,
+		"toFloor": 10
+	},
+	"sourceCandidateSheet": "res://mockups/art_candidates/vc12_method_a_v1/character_idle_loop_candidate_v2/idle_right_sheet_4f.png",
+	"sourceCandidateSheetSha256": "4ad1c29b6705026ce600a392cd0f43d88ad162cb81a0cfe88da3b622db5db6ee",
+	"status": "actual_sim_candidate_character_review_only",
+	"uniqueRenderedCropCount": 4
+}

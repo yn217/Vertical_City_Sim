@@ -1,0 +1,614 @@
+{
+  "schemaVersion": 1,
+  "purpose": "VC-12 five-facility foreground occlusion review; candidate masks only",
+  "status": "candidate_review_only",
+  "generationStyle": "owner-directed front-facing flat 2D; facility art without facility LoRA",
+  "sourceImageGenerationTool": "ChatGPT ImageGen",
+  "sheet": {
+    "path": "five_facility_foreground_occlusion_review.png",
+    "sha256": "879c2d8ed0aa14bad1d37044f4bbcb20a9adc8ee2b28aed201f70f11006c3750",
+    "sizePx": [
+      3132,
+      1860
+    ]
+  },
+  "facilities": [
+    {
+      "facilityId": "lobby",
+      "roomSizePx": [
+        512,
+        160
+      ],
+      "inputs": {
+        "furnitureSheet": {
+          "path": "lobby_furniture_sheet.png",
+          "sha256": "eee95ebfc04cc94dfb9a07f907e5c6e2f96535b2479a6fe8b152da578cc7b76a"
+        },
+        "characterFrame": {
+          "path": "character_walk_candidate_v7\\walk_right_00.png",
+          "sha256": "2777a22acd05f4c82490de08e2b3bd94bcd8881a914c3f27be34ee2a0a759ae9"
+        }
+      },
+      "candidateFurnitureGeometry": {
+        "sourceCropPx": [
+          575,
+          210,
+          520,
+          250
+        ],
+        "targetBoxPx": [
+          282,
+          91,
+          150,
+          53
+        ],
+        "renderedItemBoundsPx": [
+          302,
+          91,
+          110,
+          53
+        ],
+        "uniformScale": 0.212
+      },
+      "foregroundCandidateBand": {
+        "startY": 110,
+        "endYExclusive": 144
+      },
+      "characterAnchorPx": [
+        360,
+        144
+      ],
+      "characterTopLeftPx": [
+        312,
+        56
+      ],
+      "baselineLayerOrder": [
+        "shell_and_all_furniture_bg",
+        "front_walking_lane_character"
+      ],
+      "candidateLayerOrder": [
+        "shell_and_other_background_furniture",
+        "selected_furniture_back_part",
+        "character",
+        "selected_furniture_foreground_part"
+      ],
+      "checks": {
+        "foregroundAlphaPixels": 2215,
+        "foregroundOverlapsCharacterAlphaPixels": 321,
+        "compositeChangedPixels": 1944,
+        "entranceReservationOverlapPixels": 0,
+        "floorSlabOverlapPixels": 0,
+        "foregroundHasTransparentPixels": true
+      },
+      "outputs": {
+        "lobby_full_background_furniture.png": {
+          "sha256": "3169b825997be53a319e0c1f84a5a02d2b514aec7920ef87a339d876ba14e771",
+          "sizePx": [
+            512,
+            160
+          ]
+        },
+        "lobby_background_for_character.png": {
+          "sha256": "6a56b15cfe78d1286ada0f25d3942ab03fb0eb231768b4eda7afa19d02959819",
+          "sizePx": [
+            512,
+            160
+          ]
+        },
+        "lobby_walker_without_foreground.png": {
+          "sha256": "d7aa9a1eac64c1b0d17f28775c8669854cf145a705489240e7b194f9c06df86e",
+          "sizePx": [
+            512,
+            160
+          ]
+        },
+        "lobby_walker_with_foreground.png": {
+          "sha256": "79fac1ff150408a727249ec9f046a10b72d450a2a8ce1a50ec69571c6f6ed0ab",
+          "sizePx": [
+            512,
+            160
+          ]
+        },
+        "lobby_foreground_candidate.png": {
+          "sha256": "e85ab5e103d085cab5289c249b40f3b6302ae390083b49661c2873d14c97b3e5",
+          "sizePx": [
+            512,
+            160
+          ]
+        },
+        "lobby_character_layer.png": {
+          "sha256": "e2b46097521306afa472f37ba6eda3e0523d1b923789731ee26ad411881a3580",
+          "sizePx": [
+            512,
+            160
+          ]
+        }
+      },
+      "limitations": [
+        "Foreground split line and furniture assignment are review candidates, not approved masks or data-spec changes.",
+        "The upright walking frame demonstrates draw order; it is not a seated pose or runtime agent.",
+        "Furniture input alpha has generated semi-transparent edges; per-pixel visual review remains required.",
+        "No runtime registration, collision/path acceptance, rights approval, or VC-12 acceptance is implied."
+      ]
+    },
+    {
+      "facilityId": "office",
+      "roomSizePx": [
+        768,
+        160
+      ],
+      "inputs": {
+        "furnitureSheet": {
+          "path": "flat_facility_candidates\\office_furniture_flat_candidate_v1.png",
+          "sha256": "b2498e0b9adb1dbdab448f9813036298ca41a279dbfd905fe2b0b17f173fde2e"
+        },
+        "characterFrame": {
+          "path": "character_walk_candidate_v7\\walk_right_00.png",
+          "sha256": "2777a22acd05f4c82490de08e2b3bd94bcd8881a914c3f27be34ee2a0a759ae9"
+        }
+      },
+      "candidateFurnitureGeometry": {
+        "sourceCropPx": [
+          50,
+          90,
+          680,
+          410
+        ],
+        "targetBoxPx": [
+          112,
+          77,
+          230,
+          67
+        ],
+        "renderedItemBoundsPx": [
+          172,
+          77,
+          111,
+          67
+        ],
+        "uniformScale": 0.16341463414634147
+      },
+      "foregroundCandidateBand": {
+        "startY": 118,
+        "endYExclusive": 144
+      },
+      "characterAnchorPx": [
+        227,
+        144
+      ],
+      "characterTopLeftPx": [
+        179,
+        56
+      ],
+      "baselineLayerOrder": [
+        "shell_and_all_furniture_bg",
+        "front_walking_lane_character"
+      ],
+      "candidateLayerOrder": [
+        "shell_and_other_background_furniture",
+        "selected_furniture_back_part",
+        "character",
+        "selected_furniture_foreground_part"
+      ],
+      "checks": {
+        "foregroundAlphaPixels": 2507,
+        "foregroundOverlapsCharacterAlphaPixels": 358,
+        "compositeChangedPixels": 2295,
+        "entranceReservationOverlapPixels": 0,
+        "floorSlabOverlapPixels": 0,
+        "foregroundHasTransparentPixels": true
+      },
+      "outputs": {
+        "office_full_background_furniture.png": {
+          "sha256": "fd9beca90002f2522483d28d1cdfd9b0eeafb88dc19c225992c23a4145a56cb5",
+          "sizePx": [
+            768,
+            160
+          ]
+        },
+        "office_background_for_character.png": {
+          "sha256": "246454992690b3924e921cdc16a1d964d8b1dc92f7a424ac926820878a4936ed",
+          "sizePx": [
+            768,
+            160
+          ]
+        },
+        "office_walker_without_foreground.png": {
+          "sha256": "215dfaa144529ac557878d8944cc89953863a985f02346bd72e35cd0f3e8712a",
+          "sizePx": [
+            768,
+            160
+          ]
+        },
+        "office_walker_with_foreground.png": {
+          "sha256": "f810d00592c9fc7d706c3f703cb8d30cc1ab19d5fa48efa879dc4587d01b8ad5",
+          "sizePx": [
+            768,
+            160
+          ]
+        },
+        "office_foreground_candidate.png": {
+          "sha256": "6aef95f6f540b0cf5ec74c4e573169040538e8cc6c4a4abfb149763940037ed9",
+          "sizePx": [
+            768,
+            160
+          ]
+        },
+        "office_character_layer.png": {
+          "sha256": "54a51eadd35e55420b76a8a757069b754b466d814e17639eec89b1de21b4e549",
+          "sizePx": [
+            768,
+            160
+          ]
+        }
+      },
+      "limitations": [
+        "Foreground split line and furniture assignment are review candidates, not approved masks or data-spec changes.",
+        "The upright walking frame demonstrates draw order; it is not a seated pose or runtime agent.",
+        "Furniture input alpha has generated semi-transparent edges; per-pixel visual review remains required.",
+        "No runtime registration, collision/path acceptance, rights approval, or VC-12 acceptance is implied."
+      ]
+    },
+    {
+      "facilityId": "apartment",
+      "roomSizePx": [
+        640,
+        160
+      ],
+      "inputs": {
+        "furnitureSheet": {
+          "path": "flat_facility_candidates\\apartment_furniture_flat_candidate_v1.png",
+          "sha256": "b0eade3b0da8da6384b51f75b22b5f20b17ff72181e1527d1c90448d0435add6"
+        },
+        "characterFrame": {
+          "path": "character_walk_candidate_v7\\walk_right_00.png",
+          "sha256": "2777a22acd05f4c82490de08e2b3bd94bcd8881a914c3f27be34ee2a0a759ae9"
+        }
+      },
+      "candidateFurnitureGeometry": {
+        "sourceCropPx": [
+          30,
+          140,
+          510,
+          285
+        ],
+        "targetBoxPx": [
+          108,
+          81,
+          143,
+          63
+        ],
+        "renderedItemBoundsPx": [
+          123,
+          81,
+          113,
+          63
+        ],
+        "uniformScale": 0.22105263157894736
+      },
+      "foregroundCandidateBand": {
+        "startY": 118,
+        "endYExclusive": 144
+      },
+      "characterAnchorPx": [
+        179,
+        144
+      ],
+      "characterTopLeftPx": [
+        131,
+        56
+      ],
+      "baselineLayerOrder": [
+        "shell_and_all_furniture_bg",
+        "front_walking_lane_character"
+      ],
+      "candidateLayerOrder": [
+        "shell_and_other_background_furniture",
+        "selected_furniture_back_part",
+        "character",
+        "selected_furniture_foreground_part"
+      ],
+      "checks": {
+        "foregroundAlphaPixels": 2207,
+        "foregroundOverlapsCharacterAlphaPixels": 309,
+        "compositeChangedPixels": 902,
+        "entranceReservationOverlapPixels": 0,
+        "floorSlabOverlapPixels": 0,
+        "foregroundHasTransparentPixels": true
+      },
+      "outputs": {
+        "apartment_full_background_furniture.png": {
+          "sha256": "3043963376e38d4cf7bef2f41d0cf3ba423b80d36fa6687c69a64d8a059e10ef",
+          "sizePx": [
+            640,
+            160
+          ]
+        },
+        "apartment_background_for_character.png": {
+          "sha256": "00aea3a4b72051f9bd9ffe2e0d82d14fcb9b6734137ef3daee2f27e2414f53ab",
+          "sizePx": [
+            640,
+            160
+          ]
+        },
+        "apartment_walker_without_foreground.png": {
+          "sha256": "a70ecfb710198f27777ddf98705cbaa75c315e1ecb24654b12d6f7bfb89ff4e7",
+          "sizePx": [
+            640,
+            160
+          ]
+        },
+        "apartment_walker_with_foreground.png": {
+          "sha256": "1f8dbba4bd4d6b2123a1fd147d84bd6626d47dd6676f081396bb246c596f55b8",
+          "sizePx": [
+            640,
+            160
+          ]
+        },
+        "apartment_foreground_candidate.png": {
+          "sha256": "e63eafdae38bc4cc7940ade3456ea368df34b6454bf3453dec85ab08479d1b29",
+          "sizePx": [
+            640,
+            160
+          ]
+        },
+        "apartment_character_layer.png": {
+          "sha256": "ec953bbcadeba1cd6eed560ad05637f2baf417882436a0a9792ddd1c4543d23c",
+          "sizePx": [
+            640,
+            160
+          ]
+        }
+      },
+      "limitations": [
+        "Foreground split line and furniture assignment are review candidates, not approved masks or data-spec changes.",
+        "The upright walking frame demonstrates draw order; it is not a seated pose or runtime agent.",
+        "Furniture input alpha has generated semi-transparent edges; per-pixel visual review remains required.",
+        "No runtime registration, collision/path acceptance, rights approval, or VC-12 acceptance is implied."
+      ]
+    },
+    {
+      "facilityId": "convenience",
+      "roomSizePx": [
+        512,
+        160
+      ],
+      "inputs": {
+        "furnitureSheet": {
+          "path": "flat_facility_candidates\\convenience_furniture_flat_candidate_v1.png",
+          "sha256": "4c40ac4a4529c0a413605334acc44e37e08a9464863744f8abdbacbb36450cc9"
+        },
+        "characterFrame": {
+          "path": "character_walk_candidate_v7\\walk_right_00.png",
+          "sha256": "2777a22acd05f4c82490de08e2b3bd94bcd8881a914c3f27be34ee2a0a759ae9"
+        }
+      },
+      "candidateFurnitureGeometry": {
+        "sourceCropPx": [
+          220,
+          635,
+          720,
+          370
+        ],
+        "targetBoxPx": [
+          230,
+          88,
+          125,
+          56
+        ],
+        "renderedItemBoundsPx": [
+          238,
+          88,
+          109,
+          56
+        ],
+        "uniformScale": 0.15135135135135136
+      },
+      "foregroundCandidateBand": {
+        "startY": 118,
+        "endYExclusive": 144
+      },
+      "characterAnchorPx": [
+        292,
+        144
+      ],
+      "characterTopLeftPx": [
+        244,
+        56
+      ],
+      "baselineLayerOrder": [
+        "shell_and_all_furniture_bg",
+        "front_walking_lane_character"
+      ],
+      "candidateLayerOrder": [
+        "shell_and_other_background_furniture",
+        "selected_furniture_back_part",
+        "character",
+        "selected_furniture_foreground_part"
+      ],
+      "checks": {
+        "foregroundAlphaPixels": 2691,
+        "foregroundOverlapsCharacterAlphaPixels": 430,
+        "compositeChangedPixels": 2164,
+        "entranceReservationOverlapPixels": 0,
+        "floorSlabOverlapPixels": 0,
+        "foregroundHasTransparentPixels": true
+      },
+      "outputs": {
+        "convenience_full_background_furniture.png": {
+          "sha256": "de9e092f741fca28ded6d87947c51cdd5cf69df6c9cfdaf745a761f53f7c8903",
+          "sizePx": [
+            512,
+            160
+          ]
+        },
+        "convenience_background_for_character.png": {
+          "sha256": "e5fc919e6c674b0b3290f65764c450e000bd86db760c5231241166d9ccdbcc52",
+          "sizePx": [
+            512,
+            160
+          ]
+        },
+        "convenience_walker_without_foreground.png": {
+          "sha256": "e18eff31596ce22765a3aaa8e71a5d1802bdf192d9bafdcb6cfa973b73aa23b6",
+          "sizePx": [
+            512,
+            160
+          ]
+        },
+        "convenience_walker_with_foreground.png": {
+          "sha256": "7e1f92bc864e46c18b8fb453563349005af7a00a6c14286e91e867aa04ce02ec",
+          "sizePx": [
+            512,
+            160
+          ]
+        },
+        "convenience_foreground_candidate.png": {
+          "sha256": "37458caecad26d09905b858d99964c4b85dbfeb6555e9a1842772997626c079f",
+          "sizePx": [
+            512,
+            160
+          ]
+        },
+        "convenience_character_layer.png": {
+          "sha256": "742152641c1db7257d6a796a9a4360d2a95c54798d4a1fe4028d04fa6f3c04e4",
+          "sizePx": [
+            512,
+            160
+          ]
+        }
+      },
+      "limitations": [
+        "Foreground split line and furniture assignment are review candidates, not approved masks or data-spec changes.",
+        "The upright walking frame demonstrates draw order; it is not a seated pose or runtime agent.",
+        "Furniture input alpha has generated semi-transparent edges; per-pixel visual review remains required.",
+        "No runtime registration, collision/path acceptance, rights approval, or VC-12 acceptance is implied."
+      ]
+    },
+    {
+      "facilityId": "cafe",
+      "roomSizePx": [
+        640,
+        160
+      ],
+      "inputs": {
+        "furnitureSheet": {
+          "path": "flat_facility_candidates\\cafe_furniture_flat_candidate_v1.png",
+          "sha256": "6d9fd0b665779bd3e430e300a2e514f75b50877a4dc1e620bbb5b017235fedb3"
+        },
+        "characterFrame": {
+          "path": "character_walk_candidate_v7\\walk_right_00.png",
+          "sha256": "2777a22acd05f4c82490de08e2b3bd94bcd8881a914c3f27be34ee2a0a759ae9"
+        }
+      },
+      "candidateFurnitureGeometry": {
+        "sourceCropPx": [
+          20,
+          120,
+          710,
+          425
+        ],
+        "targetBoxPx": [
+          105,
+          76,
+          195,
+          68
+        ],
+        "renderedItemBoundsPx": [
+          146,
+          76,
+          114,
+          68
+        ],
+        "uniformScale": 0.16
+      },
+      "foregroundCandidateBand": {
+        "startY": 116,
+        "endYExclusive": 144
+      },
+      "characterAnchorPx": [
+        202,
+        144
+      ],
+      "characterTopLeftPx": [
+        154,
+        56
+      ],
+      "baselineLayerOrder": [
+        "shell_and_all_furniture_bg",
+        "front_walking_lane_character"
+      ],
+      "candidateLayerOrder": [
+        "shell_and_other_background_furniture",
+        "selected_furniture_back_part",
+        "character",
+        "selected_furniture_foreground_part"
+      ],
+      "checks": {
+        "foregroundAlphaPixels": 2992,
+        "foregroundOverlapsCharacterAlphaPixels": 449,
+        "compositeChangedPixels": 2875,
+        "entranceReservationOverlapPixels": 0,
+        "floorSlabOverlapPixels": 0,
+        "foregroundHasTransparentPixels": true
+      },
+      "outputs": {
+        "cafe_full_background_furniture.png": {
+          "sha256": "a1fb9863efaaa7bf348e4b1b7ed068b67a1840b80918f0c3a2e81a31907479b9",
+          "sizePx": [
+            640,
+            160
+          ]
+        },
+        "cafe_background_for_character.png": {
+          "sha256": "49265aed223871b17fd902ad9cdee7f5b479229d29bf17414cdef67b3c17612a",
+          "sizePx": [
+            640,
+            160
+          ]
+        },
+        "cafe_walker_without_foreground.png": {
+          "sha256": "2a49edfb3823c16b7fa2a3d9b8797ecfb75d82da1c37cb7748ea02786a23d9a0",
+          "sizePx": [
+            640,
+            160
+          ]
+        },
+        "cafe_walker_with_foreground.png": {
+          "sha256": "8d77e1a44a2062422adc79984b95e5a45d9c4ffa467d9e400cc76cedf95f0f36",
+          "sizePx": [
+            640,
+            160
+          ]
+        },
+        "cafe_foreground_candidate.png": {
+          "sha256": "a7a48f95668a77f8da4cf2e162c4aa1c60714af740309b2c95e477da48a4cde0",
+          "sizePx": [
+            640,
+            160
+          ]
+        },
+        "cafe_character_layer.png": {
+          "sha256": "277786f6ef6f88aa877cb67b637ae3fec6c9de0eeff58479272bb95dff560df9",
+          "sizePx": [
+            640,
+            160
+          ]
+        }
+      },
+      "limitations": [
+        "Foreground split line and furniture assignment are review candidates, not approved masks or data-spec changes.",
+        "The upright walking frame demonstrates draw order; it is not a seated pose or runtime agent.",
+        "Furniture input alpha has generated semi-transparent edges; per-pixel visual review remains required.",
+        "No runtime registration, collision/path acceptance, rights approval, or VC-12 acceptance is implied."
+      ]
+    }
+  ],
+  "limitations": [
+    "The baseline renders every furnitureZone as bg with the walker in the front lane; this does not modify data/spec.",
+    "Only the comparison candidate splits one selected furniture item into bg and fg.",
+    "Horizontal split lines are illustrative review inputs, not final semantic masks.",
+    "An upright walking sprite is used for each comparison; seated animation remains unresolved.",
+    "This is static compositor evidence, not runtime occlusion or ART-08/VC-12 acceptance."
+  ]
+}

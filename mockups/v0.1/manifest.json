@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Provenance and byte-integrity record for user-provided v0.1 mockups",
+  "sourceArchive": "Vertical_City_Sim_mockups_v0.1.zip",
+  "sourceArchiveSha256": "faef4d4b04bacbdd3bca43679288226c7a55f87384084f113fdb19c4944a12e4",
+  "pngCount": 10,
+  "totalPngBytes": 27230107,
+  "archiveEntriesMatchRepository": true,
+  "files": [
+    {
+      "file": "01_title.png",
+      "bytes": 2761504,
+      "sha256": "8f72dab1b1b2d3e9ff25d4001a5dac80b01c58cb2ef91a1fcd9097436721b255",
+      "repositoryPath": "mockups/v0.1/01_title.png",
+      "matchesRepository": true
+    },
+    {
+      "file": "02_main_day.png",
+      "bytes": 2744361,
+      "sha256": "506b28d4086c6a517fcc8019a688f8685da03eaa7c0a41e0ab6abe98047d6beb",
+      "repositoryPath": "mockups/v0.1/02_main_day.png",
+      "matchesRepository": true
+    },
+    {
+      "file": "03_main_night.png",
+      "bytes": 2864313,
+      "sha256": "1bbb2a3ccdde5545c428decdf7693efc439cc3b6d02bb8b1125720b334d4a64a",
+      "repositoryPath": "mockups/v0.1/03_main_night.png",
+      "matchesRepository": true
+    },
+    {
+      "file": "04_completed_tower.png",
+      "bytes": 3205684,
+      "sha256": "949922590719cd5bebc8dee11dec9fc089070eab9ea32b0e55be02fe593d20fd",
+      "repositoryPath": "mockups/v0.1/04_completed_tower.png",
+      "matchesRepository": true
+    },
+    {
+      "file": "05_elevator_management.png",
+      "bytes": 2305855,
+      "sha256": "20b4392498b009f27169482fb99faf218636e3a1c99e43e8d0a4ecdbe465da8e",
+      "repositoryPath": "mockups/v0.1/05_elevator_management.png",
+      "matchesRepository": true
+    },
+    {
+      "file": "06_construction.png",
+      "bytes": 2599949,
+      "sha256": "4037273f912bb779276bffc7076cf91332522cee4916308c09ce55ef27de6099",
+      "repositoryPath": "mockups/v0.1/06_construction.png",
+      "matchesRepository": true
+    },
+    {
+      "file": "07_analysis_combined.png",
+      "bytes": 2413821,
+      "sha256": "79ed7126c447092c6534f91c91e7fbf258dc8409a9a1b16fad1bc9edb755f193",
+      "repositoryPath": "mockups/v0.1/07_analysis_combined.png",
+      "matchesRepository": true
+    },
+    {
+      "file": "08_event_hotel_opening.png",
+      "bytes": 2623468,
+      "sha256": "0abbbc5ed5411f543869b25d8d925bee713a9e2eee2d1f3fc0c08788808f453f",
+      "repositoryPath": "mockups/v0.1/08_event_hotel_opening.png",
+      "matchesRepository": true
+    },
+    {
+      "file": "09_construction_alternative.png",
+      "bytes": 2886691,
+      "sha256": "57569cee1e6f32899d577dbe38cff67a48187a3a8ce8a1469d15e3369a64e665",
+      "repositoryPath": "mockups/v0.1/09_construction_alternative.png",
+      "matchesRepository": true
+    },
+    {
+      "file": "10_overview_sheet.png",
+      "bytes": 2824461,
+      "sha256": "e7efc6c319c238f18bd9d722d5cfe768d19389e259518185a9fae1660e7b82bb",
+      "repositoryPath": "mockups/v0.1/10_overview_sheet.png",
+      "matchesRepository": true
+    }
+  ]
+}

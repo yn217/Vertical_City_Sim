@@ -1,0 +1,73 @@
+{
+	"captureSizePx": [
+		1920,
+		580
+	],
+	"captureTool": "tools/capture_vc12_scale_mode_comparison.gd",
+	"limitations": [
+		"Each panel is a crop of the same 1280x720 Godot main-game viewport fixture.",
+		"Candidate art is not approved and remains outside the runtime asset registry.",
+		"The 30 px floor step is derived from 24 display px / 128 source px * 160 source px per floor; it is preview-only in this capture.",
+		"This board does not establish art approval, rights, gameplay acceptance, or final UI floor spacing."
+	],
+	"output": "res://mockups/screenshots/vc12_scale_mapping_comparison_1920x580.png",
+	"outputSha256": "18acae369597aea47bd18544d2d6909f957148f4c0d7379fe86d4597305a682e",
+	"schemaVersion": 1,
+	"sources": [
+		{
+			"comparisonImagePx": [
+				600,
+				450
+			],
+			"sourceScreenshot": "res://mockups/screenshots/vc12_main_view_candidate_art_1280x720.png",
+			"sourceSha256": "d9e0427b73bf33aa9ee6c8fe0f5a2045ebb8e7b85cfe0d8572d92de3a41fcc3f",
+			"sourceSizePx": [
+				1280,
+				720
+			],
+			"viewportCropPx": [
+				234,
+				55,
+				826,
+				620
+			]
+		},
+		{
+			"comparisonImagePx": [
+				600,
+				450
+			],
+			"sourceScreenshot": "res://mockups/screenshots/vc12_main_view_candidate_art_preserve_aspect_1280x720.png",
+			"sourceSha256": "2038e59af8438d5fd17c14cfc2eb193466d58fa27fb70f9fb87b3c88f6e9343b",
+			"sourceSizePx": [
+				1280,
+				720
+			],
+			"viewportCropPx": [
+				234,
+				55,
+				826,
+				620
+			]
+		},
+		{
+			"comparisonImagePx": [
+				600,
+				450
+			],
+			"sourceScreenshot": "res://mockups/screenshots/vc12_main_view_candidate_art_match_floor_scale_1280x720.png",
+			"sourceSha256": "ea50088dcfe637855333cd263d07fb973615eb5165be4be4fea07bb003c26b84",
+			"sourceSizePx": [
+				1280,
+				720
+			],
+			"viewportCropPx": [
+				234,
+				55,
+				826,
+				620
+			]
+		}
+	],
+	"status": "candidate_scale_review_only"
+}

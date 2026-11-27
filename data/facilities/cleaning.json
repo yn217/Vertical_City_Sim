@@ -1,4 +1,5 @@
 {
+  "schemaVersion": 1,
   "id": "cleaning",
   "category": "service",
   "lifecycleKind": "utility",

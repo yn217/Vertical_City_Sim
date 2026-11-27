@@ -1,0 +1,95 @@
+{
+	"cameraZoom": 2.0,
+	"captureTool": "tools/capture_vc12_main_view_candidate_art.gd",
+	"cropSizePx": [
+		64,
+		64
+	],
+	"floorMapping": {
+		"bandPx": 3.0,
+		"stepPx": 30.0
+	},
+	"fps": 4.0,
+	"frameCount": 4,
+	"frames": [
+		{
+			"captureCropPx": [
+				612,
+				348,
+				64,
+				64
+			],
+			"captureCropSha256": "121d860a24b2f6096193691ea8c60ebd7f654ec4a31956fde36426558c0ac6dc",
+			"frameIndex": 0,
+			"sheetFrameIndex": 0,
+			"simulationTimeMs": 43200000
+		},
+		{
+			"captureCropPx": [
+				612,
+				348,
+				64,
+				64
+			],
+			"captureCropSha256": "5a801a7ac2a52b735aafbc2449ab5486a9dc47963f854aec330fbc696dcede06",
+			"frameIndex": 1,
+			"sheetFrameIndex": 1,
+			"simulationTimeMs": 43200250
+		},
+		{
+			"captureCropPx": [
+				612,
+				348,
+				64,
+				64
+			],
+			"captureCropSha256": "5e0a95f1dbfa80943411cafc6f40db51612ec5097a9af9b7a325c9901ad3b7c9",
+			"frameIndex": 2,
+			"sheetFrameIndex": 2,
+			"simulationTimeMs": 43200500
+		},
+		{
+			"captureCropPx": [
+				612,
+				348,
+				64,
+				64
+			],
+			"captureCropSha256": "60fbc6f9aaeb53d803fe82c69e4bc0cdc099118cbbdb458bd1dad9fd6d658a00",
+			"frameIndex": 3,
+			"sheetFrameIndex": 3,
+			"simulationTimeMs": 43200750
+		}
+	],
+	"limitations": [
+		"Each tile is a crop from the actual main game drawing callback with a render-only Using/sit review fixture; each capture advances 250 simulation milliseconds and enlarges the crop 2x for inspection.",
+		"This is not a real simulated visitor with a runtime facility activity slot; activity placement, chair foreground masking, loop/style/rights acceptance and gameplay behavior remain open."
+	],
+	"loop": true,
+	"magnifiedTileSizePx": [
+		128,
+		128
+	],
+	"output": "res://mockups/screenshots/vc12_character_sit_candidate_v2_game_render_sequence_759x427.png",
+	"outputSha256": "2631b6f4c8ed9c0111a6218de222f886fa8cb697d86e58d7f1e6dfe1a8da60c4",
+	"outputSizePx": [
+		759,
+		427
+	],
+	"reviewFixture": {
+		"candidateReviewAction": "sit",
+		"floor": 1,
+		"state": "Using",
+		"xCell": 30.5
+	},
+	"schemaVersion": 1,
+	"sequenceOrder": "row-major frame 0 through 3",
+	"sourceCandidateSheet": "res://mockups/art_candidates/vc12_method_a_v1/character_sit_loop_candidate_v2/sit_right_sheet_4f.png",
+	"sourceCandidateSheetSha256": "61011f4afa1f6f14a45ee3fc706d3aeca22617254fe27b32ec7eaa432fc9bbc2",
+	"sourceGameCaptureSizePx": [
+		1280,
+		720
+	],
+	"status": "candidate_animation_review_only",
+	"uniqueRenderedCropCount": 4
+}

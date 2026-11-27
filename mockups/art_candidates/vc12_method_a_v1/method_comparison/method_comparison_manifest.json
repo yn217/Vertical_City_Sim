@@ -1,0 +1,211 @@
+{
+  "schemaVersion": 1,
+  "status": "candidate_review_only",
+  "methods": [
+    "ChatGPT ImageGen full-room candidate",
+    "ChatGPT ImageGen furniture candidate composed with fixed SVG structure"
+  ],
+  "methodAPixelsPerSpecPixel": 1.5,
+  "canonicalDisplayFloorHeight": 240,
+  "layout": "Two columns, one row per facility. Each one-floor source is displayed at the same height; sources fit inside facility-specific panels without cropping or distortion.",
+  "output": {
+    "path": "mockups/art_candidates/vc12_method_a_v1/method_comparison/method_comparison.png",
+    "size": {
+      "width": 2328,
+      "height": 1462
+    },
+    "sha256": "7d5a6584e9c4a364afcaf0fb7afb8982a7a2a49abf411d1f16d32504a8b9de34"
+  },
+  "facilities": [
+    {
+      "facilityId": "lobby",
+      "specSize": {
+        "width": 512,
+        "height": 160
+      },
+      "panelSize": {
+        "width": 768,
+        "height": 240
+      },
+      "fullRoom": {
+        "path": "mockups/art_candidates/vc12_chatgpt_v1/lobby.png",
+        "sha256": "e9fe44115cce104c63eca02d5c0ae89adfcf8487bb00a6a5fe10fee12c620500",
+        "sourceSize": {
+          "width": 2172,
+          "height": 724
+        },
+        "renderedSize": {
+          "width": 720,
+          "height": 240
+        },
+        "fit": "contain; no crop or aspect-ratio distortion"
+      },
+      "methodA": {
+        "path": "mockups/art_candidates/vc12_method_a_v1/lobby_method_a.png",
+        "sha256": "0730b3df94392be83993feb78cba2a3b02fec25cb6c5ef163344723c37ac0fc1",
+        "sourceSize": {
+          "width": 512,
+          "height": 160
+        },
+        "renderedSize": {
+          "width": 768,
+          "height": 240
+        },
+        "fit": "contain; no crop or aspect-ratio distortion"
+      }
+    },
+    {
+      "facilityId": "office",
+      "specSize": {
+        "width": 768,
+        "height": 160
+      },
+      "panelSize": {
+        "width": 1152,
+        "height": 240
+      },
+      "fullRoom": {
+        "path": "mockups/art_candidates/vc12_chatgpt_v1/office.png",
+        "sha256": "4e83da72b3afabd0b1d38810b1979e570335e50cac64abfae495f6ee86086a79",
+        "sourceSize": {
+          "width": 2172,
+          "height": 724
+        },
+        "renderedSize": {
+          "width": 720,
+          "height": 240
+        },
+        "fit": "contain; no crop or aspect-ratio distortion"
+      },
+      "methodA": {
+        "path": "mockups/art_candidates/vc12_method_a_v1/office_method_a.png",
+        "sha256": "a8ba350fca9736ff114cc628802548efcd8531ea91d974673c4525eac1220ea7",
+        "sourceSize": {
+          "width": 768,
+          "height": 160
+        },
+        "renderedSize": {
+          "width": 1152,
+          "height": 240
+        },
+        "fit": "contain; no crop or aspect-ratio distortion"
+      }
+    },
+    {
+      "facilityId": "apartment",
+      "specSize": {
+        "width": 640,
+        "height": 160
+      },
+      "panelSize": {
+        "width": 960,
+        "height": 240
+      },
+      "fullRoom": {
+        "path": "mockups/art_candidates/vc12_chatgpt_v1/apartment.png",
+        "sha256": "b773f02a13a2c82dc1a513cc661b9d5a64b4b653097967ae15549162ed5ef6f2",
+        "sourceSize": {
+          "width": 2172,
+          "height": 724
+        },
+        "renderedSize": {
+          "width": 720,
+          "height": 240
+        },
+        "fit": "contain; no crop or aspect-ratio distortion"
+      },
+      "methodA": {
+        "path": "mockups/art_candidates/vc12_method_a_v1/apartment_method_a.png",
+        "sha256": "573024650224e83e9ca6229dd223ca29a7f5d0d61fe3169296a6374fc061afdc",
+        "sourceSize": {
+          "width": 640,
+          "height": 160
+        },
+        "renderedSize": {
+          "width": 960,
+          "height": 240
+        },
+        "fit": "contain; no crop or aspect-ratio distortion"
+      }
+    },
+    {
+      "facilityId": "convenience",
+      "specSize": {
+        "width": 512,
+        "height": 160
+      },
+      "panelSize": {
+        "width": 768,
+        "height": 240
+      },
+      "fullRoom": {
+        "path": "mockups/art_candidates/vc12_chatgpt_v1/convenience.png",
+        "sha256": "ceab6dbe5a9901a636dac0fed55d769bc1a3bd10c4bf0a04835d2adcdd93f780",
+        "sourceSize": {
+          "width": 2172,
+          "height": 724
+        },
+        "renderedSize": {
+          "width": 720,
+          "height": 240
+        },
+        "fit": "contain; no crop or aspect-ratio distortion"
+      },
+      "methodA": {
+        "path": "mockups/art_candidates/vc12_method_a_v1/convenience_method_a.png",
+        "sha256": "891dfc5d062ba9b71d1e17845c01f5cc71a5014380aa339c06f3d99e5cd75f6f",
+        "sourceSize": {
+          "width": 512,
+          "height": 160
+        },
+        "renderedSize": {
+          "width": 768,
+          "height": 240
+        },
+        "fit": "contain; no crop or aspect-ratio distortion"
+      }
+    },
+    {
+      "facilityId": "cafe",
+      "specSize": {
+        "width": 640,
+        "height": 160
+      },
+      "panelSize": {
+        "width": 960,
+        "height": 240
+      },
+      "fullRoom": {
+        "path": "mockups/art_candidates/vc12_chatgpt_v1/cafe.png",
+        "sha256": "4d47665b19fef5103d1562007401699be9b533e40b34cd9a230b33c5cd7ec968",
+        "sourceSize": {
+          "width": 2172,
+          "height": 724
+        },
+        "renderedSize": {
+          "width": 720,
+          "height": 240
+        },
+        "fit": "contain; no crop or aspect-ratio distortion"
+      },
+      "methodA": {
+        "path": "mockups/art_candidates/vc12_method_a_v1/cafe_method_a.png",
+        "sha256": "bb5450da676779953e22155257be6acca7d06a631294cf7ffb9b33d5a590772d",
+        "sourceSize": {
+          "width": 640,
+          "height": 160
+        },
+        "renderedSize": {
+          "width": 960,
+          "height": 240
+        },
+        "fit": "contain; no crop or aspect-ratio distortion"
+      }
+    }
+  ],
+  "limitations": [
+    "This is a visual comparison sheet, not art-style or rights approval.",
+    "The two source sets have different generation histories and are not controlled prompt experiments.",
+    "Candidate images remain outside runtime asset directories."
+  ]
+}

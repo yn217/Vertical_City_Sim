@@ -1,0 +1,149 @@
+{
+	"captureTool": "tools/capture_vc12_main_view_candidate_art.gd",
+	"cropSizePx": [
+		64,
+		64
+	],
+	"fps": 10.0,
+	"frameCount": 8,
+	"frames": [
+		{
+			"captureCropPx": [
+				356,
+				367,
+				64,
+				64
+			],
+			"frameIndex": 0,
+			"sheetCell": [
+				0,
+				0
+			],
+			"simulationTimeMs": 43200000
+		},
+		{
+			"captureCropPx": [
+				356,
+				367,
+				64,
+				64
+			],
+			"frameIndex": 1,
+			"sheetCell": [
+				1,
+				0
+			],
+			"simulationTimeMs": 43200100
+		},
+		{
+			"captureCropPx": [
+				356,
+				367,
+				64,
+				64
+			],
+			"frameIndex": 2,
+			"sheetCell": [
+				2,
+				0
+			],
+			"simulationTimeMs": 43200200
+		},
+		{
+			"captureCropPx": [
+				356,
+				367,
+				64,
+				64
+			],
+			"frameIndex": 3,
+			"sheetCell": [
+				3,
+				0
+			],
+			"simulationTimeMs": 43200300
+		},
+		{
+			"captureCropPx": [
+				356,
+				367,
+				64,
+				64
+			],
+			"frameIndex": 4,
+			"sheetCell": [
+				0,
+				1
+			],
+			"simulationTimeMs": 43200400
+		},
+		{
+			"captureCropPx": [
+				356,
+				367,
+				64,
+				64
+			],
+			"frameIndex": 5,
+			"sheetCell": [
+				1,
+				1
+			],
+			"simulationTimeMs": 43200500
+		},
+		{
+			"captureCropPx": [
+				356,
+				367,
+				64,
+				64
+			],
+			"frameIndex": 6,
+			"sheetCell": [
+				2,
+				1
+			],
+			"simulationTimeMs": 43200600
+		},
+		{
+			"captureCropPx": [
+				356,
+				367,
+				64,
+				64
+			],
+			"frameIndex": 7,
+			"sheetCell": [
+				3,
+				1
+			],
+			"simulationTimeMs": 43200700
+		}
+	],
+	"limitations": [
+		"Each tile is a crop from the actual main game drawing callback with the render-only character sample; the crop is enlarged 2x for review.",
+		"Simulation time advances by 100 ms per captured frame; the character remains a render-only sample, not a simulated agent.",
+		"The sequence does not verify walk-cycle quality, movement logic, passenger occlusion, rights, or final art approval."
+	],
+	"loop": true,
+	"magnifiedTileSizePx": [
+		128,
+		128
+	],
+	"output": "res://mockups/screenshots/vc12_character_walk_candidate_v7_game_render_sequence_760x427.png",
+	"outputSha256": "ca231cda11461c55640046f4e61fc62e526fce0573a92ef77ae7f7f6f9245f78",
+	"outputSizePx": [
+		760,
+		427
+	],
+	"schemaVersion": 1,
+	"sequenceOrder": "row-major frame 0 through 7",
+	"sourceCandidateSheet": "res://mockups/art_candidates/vc12_method_a_v1/character_walk_candidate_v7/walk_right_sheet_8f.png",
+	"sourceCandidateSheetSha256": "bad08fb2c8dc6ff2acf44553e6aef98203efe84d3cbc069e00f2cda86f30c269",
+	"sourceFrameManifest": "res://mockups/art_candidates/vc12_method_a_v1/character_walk_candidate_v7/manifest.json",
+	"sourceGameCaptureSizePx": [
+		1280,
+		720
+	],
+	"status": "candidate_animation_review_only"
+}

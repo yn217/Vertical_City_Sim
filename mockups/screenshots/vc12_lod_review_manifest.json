@@ -1,0 +1,64 @@
+{
+	"actorCount": 48,
+	"actorStateAndLocationUnchanged": true,
+	"captureSizePx": [
+		1280,
+		720
+	],
+	"captureTool": "tools/capture_vc12_lod_review.gd",
+	"halfStepVisualCheck": {
+		"changedBoundsInSourceRectPx": [
+			19,
+			18,
+			2,
+			1
+		],
+		"changedPixelCountInSourceRect": 2,
+		"comparisonImage": "res://mockups/screenshots/vc12_lod_walk_interpolation_detail_640x200.png",
+		"comparisonSha256": "1ce3b6d4cf8b47358ddf42e048d00b6b4379a144aad8b124159c98ac4638d5d4",
+		"nearestScale": 5,
+		"sourceRectPx": [
+			640,
+			410,
+			64,
+			40
+		]
+	},
+	"limitations": [
+		"Uses deterministic synthetic actors with a render-only walk leg; no unapproved character art is loaded.",
+		"The captures verify presentation LOD and step interpolation only, not accepted character assets or 30,000-person rendering performance."
+	],
+	"lod": {
+		"aggregationBinWidthCells": 3.0,
+		"individualAboveZoom": 0.35
+	},
+	"renderer": "Godot 4.7.2-stable (official) main game UI / Compatibility renderer",
+	"schemaVersion": 1,
+	"simulationSeed": 314159,
+	"status": "renderer_lod_review_candidate",
+	"views": {
+		"aggregated": {
+			"drawBatches": 3,
+			"image": "res://mockups/screenshots/vc12_lod_aggregated_1280x720.png",
+			"interpolationMs": 0,
+			"sha256": "c377ef910f0ceb5a2a4a99fb6cf1a865bc5cf09b44b50fb4c7eba1715f0c0ad5",
+			"visitorWalkBatchX": 33.0,
+			"zoom": 0.25
+		},
+		"aggregatedHalfStep": {
+			"drawBatches": 3,
+			"image": "res://mockups/screenshots/vc12_lod_aggregated_half_step_1280x720.png",
+			"interpolationMs": 500,
+			"sha256": "f413b40e1d0d5f60eeccb7ccb2bf833b524999e91ca66bcae0a996013ab6f300",
+			"visitorWalkBatchX": 33.175,
+			"zoom": 0.25
+		},
+		"individual": {
+			"drawBatches": 48,
+			"image": "res://mockups/screenshots/vc12_lod_individual_1280x720.png",
+			"interpolationMs": 0,
+			"sha256": "04f69e7ce445e4b1bc224bc3a7ea8a71660fa09be89f014e9e4fd7f08df9b295",
+			"zoom": 1.0
+		}
+	}
+}

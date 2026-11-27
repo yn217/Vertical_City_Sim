@@ -1,0 +1,6 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 610.88 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3090
+
+PASS VC12_STAIR_CLICK_SELECTION stair=1
+PASS VC12_STAIR_CAMERA_FOCUS center_error_px=0.0000 floor_step=30.0 band=3.0
+Captured res://mockups/screenshots/vc12_stair_focus_1280x720.png

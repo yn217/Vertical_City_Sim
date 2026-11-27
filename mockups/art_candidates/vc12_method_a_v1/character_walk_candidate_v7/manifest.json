@@ -1,0 +1,293 @@
+{
+  "schemaVersion": 1,
+  "id": "koharu_rikka_office_f_walk_pose_controlled_character_walk_candidate_v7",
+  "purpose": "pose-controlled character animation candidate only; no runtime registration or approval",
+  "generationTool": "ComfyUI local API",
+  "sourceWorkflow": "assets/characters/koharu_rikka/reference_workflow.json",
+  "sourceWorkflowSha256": "e73efe83a5405f1482faf8cbb9e2ca8bd1be72c048cb4404aa6b8958c9879108",
+  "settings": {
+    "baseModel": "Anima-Base-v1.0.safetensors",
+    "characterLora": "Koharu-Koharu-epoch100.safetensors",
+    "characterLoraStrength": 0.8,
+    "styleLora": "anima-style-epoch35-lr5e5.safetensors",
+    "styleLoraStrength": 0.0,
+    "textEncoder": "qwen_3_06b_base.safetensors",
+    "textEncoderType": "qwen_image",
+    "vae": "qwen_image_vae.safetensors",
+    "steps": 24,
+    "cfg": 4.5,
+    "sampler": "euler",
+    "scheduler": "simple",
+    "denoise": 1.0,
+    "referenceWidth": 1024,
+    "referenceHeight": 1024
+  },
+  "poseControl": {
+    "node": "AnimaLLLiteApply_sdscripts",
+    "model": "anima-lllite-pose-1.safetensors",
+    "strength": 0.9,
+    "startPercent": 0.0,
+    "endPercent": 0.9,
+    "guideFormat": "DWPose-style colored 18-point body skeleton"
+  },
+  "referencePositivePrompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, original fictional student customer, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, pale cream blouse, sage green cropped cardigan, raspberry ribbon at collar, chest-up portrait, medium framing, entire head and both hair buns fully inside frame, visible air above hair, leave at least ten percent blank margin above top of hair, face and shoulders centered, facing viewer, same head size, same face center, same shoulder position, plain white background, clean lineart, soft cel shading, visual novel reaction sprite, calm neutral expression, small polite smile, composed eyes",
+  "promptPrefix": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, adult city operations assistant, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, narrow muted teal neck ribbon, small plain gold circular building insignia pin, navy knee-length pencil skirt, dark tights, simple black low heel shoes, full body miniature 2D side-view game sprite, strict side profile facing right, upright vertical torso, short natural walking stride, relaxed knees, restrained arm swing, consistent body proportions, clean lineart, soft cel shading, transparent background, entire head and both shoes visible, no ground shadow",
+  "styleInstructions": "simple clean 2D game sprite, simplified graphic shapes, medium bold consistent outer contour, flat restrained cel shading, limited muted color palette, low surface detail, minimal facial detail, matte finish, no glossy highlights, miniature side-view simulation game character",
+  "negativePrompt": "worst quality, low quality, blurry, photorealistic, 3d render, front view, three-quarter view, back view, school uniform, sailor collar, cardigan, trousers, pantsuit, overalls, long coat, high heels, multiple people, extra limbs, extra legs, merged legs, missing feet, cropped head, cropped shoes, motion blur, ground shadow, floor, background, text, letters, logo, watermark, collage, panels, running, crouching, deep squat, lunge, exaggerated stride, leaning far forward",
+  "frameSizePx": [
+    96,
+    96
+  ],
+  "frames": 8,
+  "fps": 10,
+  "loop": true,
+  "direction": "right",
+  "anchor": {
+    "x": 48,
+    "y": 88
+  },
+  "spriteSheet": {
+    "file": "walk_right_sheet_8f.png",
+    "sizePx": [
+      768,
+      96
+    ],
+    "sha256": "bad08fb2c8dc6ff2acf44553e6aef98203efe84d3cbc069e00f2cda86f30c269"
+  },
+  "frameManifest": [
+    {
+      "id": "walk_right_00",
+      "file": "walk_right_00.png",
+      "alphaSource": "walk_right_00_alpha.png",
+      "sha256": "2777a22acd05f4c82490de08e2b3bd94bcd8881a914c3f27be34ee2a0a759ae9",
+      "seed": 79213,
+      "prompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, adult city operations assistant, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, narrow muted teal neck ribbon, small plain gold circular building insignia pin, navy knee-length pencil skirt, dark tights, simple black low heel shoes, full body miniature 2D side-view game sprite, strict side profile facing right, upright vertical torso, short natural walking stride, relaxed knees, restrained arm swing, consistent body proportions, clean lineart, soft cel shading, transparent background, entire head and both shoes visible, no ground shadow, simple clean 2D game sprite, simplified graphic shapes, medium bold consistent outer contour, flat restrained cel shading, limited muted color palette, low surface detail, minimal facial detail, matte finish, no glossy highlights, miniature side-view simulation game character, consistent short natural side-profile walking keyframe 1 of 8, upright torso, relaxed arms, restrained leg movement",
+      "guide": "pose_guides/walk_pose_00.png",
+      "guideSha256": "57304462d9754bb757020717771936a60918a21a6b6ccdec2aed70aa4b2664ea",
+      "comfyPromptId": "b3ae5bfa-67b3-47bc-a094-988d9c7b37aa",
+      "fitChecks": {
+        "sourceAlphaBounds": [
+          112,
+          17,
+          383,
+          502
+        ],
+        "fittedAlphaBounds": [
+          28,
+          16,
+          68,
+          88
+        ],
+        "fittedSubjectSizePx": [
+          40,
+          72
+        ]
+      }
+    },
+    {
+      "id": "walk_right_01",
+      "file": "walk_right_01.png",
+      "alphaSource": "walk_right_01_alpha.png",
+      "sha256": "2a6a7e373d938349faa43300fb931af31a7411083c876b5ba53da5f881ce46f6",
+      "seed": 79286,
+      "prompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, adult city operations assistant, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, narrow muted teal neck ribbon, small plain gold circular building insignia pin, navy knee-length pencil skirt, dark tights, simple black low heel shoes, full body miniature 2D side-view game sprite, strict side profile facing right, upright vertical torso, short natural walking stride, relaxed knees, restrained arm swing, consistent body proportions, clean lineart, soft cel shading, transparent background, entire head and both shoes visible, no ground shadow, simple clean 2D game sprite, simplified graphic shapes, medium bold consistent outer contour, flat restrained cel shading, limited muted color palette, low surface detail, minimal facial detail, matte finish, no glossy highlights, miniature side-view simulation game character, consistent short natural side-profile walking keyframe 2 of 8, upright torso, relaxed arms, restrained leg movement",
+      "guide": "pose_guides/walk_pose_01.png",
+      "guideSha256": "7a39d2c3c9f6858cf7b09a8d43bf9a4fc0d7c1b6369d5ce1da742ed786107bac",
+      "comfyPromptId": "52911f4d-3f88-45e1-a025-d8160d6ec1b0",
+      "fitChecks": {
+        "sourceAlphaBounds": [
+          154,
+          17,
+          359,
+          500
+        ],
+        "fittedAlphaBounds": [
+          32,
+          16,
+          63,
+          88
+        ],
+        "fittedSubjectSizePx": [
+          31,
+          72
+        ]
+      }
+    },
+    {
+      "id": "walk_right_02",
+      "file": "walk_right_02.png",
+      "alphaSource": "walk_right_02_alpha.png",
+      "sha256": "dee4b9589503d9dd55deb195ed491145a6b8307d8f5afe09244f99c1c7765322",
+      "seed": 79359,
+      "prompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, adult city operations assistant, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, narrow muted teal neck ribbon, small plain gold circular building insignia pin, navy knee-length pencil skirt, dark tights, simple black low heel shoes, full body miniature 2D side-view game sprite, strict side profile facing right, upright vertical torso, short natural walking stride, relaxed knees, restrained arm swing, consistent body proportions, clean lineart, soft cel shading, transparent background, entire head and both shoes visible, no ground shadow, simple clean 2D game sprite, simplified graphic shapes, medium bold consistent outer contour, flat restrained cel shading, limited muted color palette, low surface detail, minimal facial detail, matte finish, no glossy highlights, miniature side-view simulation game character, consistent short natural side-profile walking keyframe 3 of 8, upright torso, relaxed arms, restrained leg movement",
+      "guide": "pose_guides/walk_pose_02.png",
+      "guideSha256": "3b7670c55eca15501c13600cdb489ceaf6d8ea4f99acd2fe10e89d5c906a62f7",
+      "comfyPromptId": "6963865d-cc8d-40ff-b925-24cc3922e9ce",
+      "fitChecks": {
+        "sourceAlphaBounds": [
+          151,
+          22,
+          302,
+          497
+        ],
+        "fittedAlphaBounds": [
+          36,
+          16,
+          59,
+          88
+        ],
+        "fittedSubjectSizePx": [
+          23,
+          72
+        ]
+      }
+    },
+    {
+      "id": "walk_right_03",
+      "file": "walk_right_03.png",
+      "alphaSource": "walk_right_03_alpha.png",
+      "sha256": "e10371960d75eee9a7fc7aeca582c60c4256637259ae6cff0f64784356636046",
+      "seed": 79432,
+      "prompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, adult city operations assistant, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, narrow muted teal neck ribbon, small plain gold circular building insignia pin, navy knee-length pencil skirt, dark tights, simple black low heel shoes, full body miniature 2D side-view game sprite, strict side profile facing right, upright vertical torso, short natural walking stride, relaxed knees, restrained arm swing, consistent body proportions, clean lineart, soft cel shading, transparent background, entire head and both shoes visible, no ground shadow, simple clean 2D game sprite, simplified graphic shapes, medium bold consistent outer contour, flat restrained cel shading, limited muted color palette, low surface detail, minimal facial detail, matte finish, no glossy highlights, miniature side-view simulation game character, consistent short natural side-profile walking keyframe 4 of 8, upright torso, relaxed arms, restrained leg movement",
+      "guide": "pose_guides/walk_pose_03.png",
+      "guideSha256": "b42815d0c10bb37b59675c665079846440180b94d03326ba2fd698dcf75cd360",
+      "comfyPromptId": "c51fbfd5-3d82-436d-84a7-93d1152c0b58",
+      "fitChecks": {
+        "sourceAlphaBounds": [
+          182,
+          27,
+          375,
+          493
+        ],
+        "fittedAlphaBounds": [
+          33,
+          16,
+          63,
+          88
+        ],
+        "fittedSubjectSizePx": [
+          30,
+          72
+        ]
+      }
+    },
+    {
+      "id": "walk_right_04",
+      "file": "walk_right_04.png",
+      "alphaSource": "walk_right_04_alpha.png",
+      "sha256": "dfa2deeed0a67eb6af79e208e833b19842b11039f4926ddad0ea9baf653b19b1",
+      "seed": 79505,
+      "prompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, adult city operations assistant, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, narrow muted teal neck ribbon, small plain gold circular building insignia pin, navy knee-length pencil skirt, dark tights, simple black low heel shoes, full body miniature 2D side-view game sprite, strict side profile facing right, upright vertical torso, short natural walking stride, relaxed knees, restrained arm swing, consistent body proportions, clean lineart, soft cel shading, transparent background, entire head and both shoes visible, no ground shadow, simple clean 2D game sprite, simplified graphic shapes, medium bold consistent outer contour, flat restrained cel shading, limited muted color palette, low surface detail, minimal facial detail, matte finish, no glossy highlights, miniature side-view simulation game character, consistent short natural side-profile walking keyframe 5 of 8, upright torso, relaxed arms, restrained leg movement",
+      "guide": "pose_guides/walk_pose_04.png",
+      "guideSha256": "c8b4fe2577dfd8d93d279b17fa567e7c034ec1454564ea90edba570363ee9a7c",
+      "comfyPromptId": "adddf686-9ecc-44db-8abb-75a3d3e09333",
+      "fitChecks": {
+        "sourceAlphaBounds": [
+          183,
+          28,
+          370,
+          492
+        ],
+        "fittedAlphaBounds": [
+          33,
+          16,
+          62,
+          88
+        ],
+        "fittedSubjectSizePx": [
+          29,
+          72
+        ]
+      }
+    },
+    {
+      "id": "walk_right_05",
+      "file": "walk_right_05.png",
+      "alphaSource": "walk_right_05_alpha.png",
+      "sha256": "62d8c53bae5c11666e2f72fc540d8bd11969b3fbdc58da5fb4fada98e46a85cb",
+      "seed": 79578,
+      "prompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, adult city operations assistant, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, narrow muted teal neck ribbon, small plain gold circular building insignia pin, navy knee-length pencil skirt, dark tights, simple black low heel shoes, full body miniature 2D side-view game sprite, strict side profile facing right, upright vertical torso, short natural walking stride, relaxed knees, restrained arm swing, consistent body proportions, clean lineart, soft cel shading, transparent background, entire head and both shoes visible, no ground shadow, simple clean 2D game sprite, simplified graphic shapes, medium bold consistent outer contour, flat restrained cel shading, limited muted color palette, low surface detail, minimal facial detail, matte finish, no glossy highlights, miniature side-view simulation game character, consistent short natural side-profile walking keyframe 6 of 8, upright torso, relaxed arms, restrained leg movement",
+      "guide": "pose_guides/walk_pose_05.png",
+      "guideSha256": "9e8a717d86b7baa85442e21242200bf5fde860dbe7e8ab89164ecdf23d468ca6",
+      "comfyPromptId": "e7979b4b-8570-4232-8aca-88e0f5e9bec3",
+      "fitChecks": {
+        "sourceAlphaBounds": [
+          172,
+          21,
+          364,
+          500
+        ],
+        "fittedAlphaBounds": [
+          33,
+          16,
+          62,
+          88
+        ],
+        "fittedSubjectSizePx": [
+          29,
+          72
+        ]
+      }
+    },
+    {
+      "id": "walk_right_06",
+      "file": "walk_right_06.png",
+      "alphaSource": "walk_right_06_alpha.png",
+      "sha256": "7715115888548144a26fbcf0105a559e1d9ab212fcaef6a3cd47aa4409b55610",
+      "seed": 79651,
+      "prompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, adult city operations assistant, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, narrow muted teal neck ribbon, small plain gold circular building insignia pin, navy knee-length pencil skirt, dark tights, simple black low heel shoes, full body miniature 2D side-view game sprite, strict side profile facing right, upright vertical torso, short natural walking stride, relaxed knees, restrained arm swing, consistent body proportions, clean lineart, soft cel shading, transparent background, entire head and both shoes visible, no ground shadow, simple clean 2D game sprite, simplified graphic shapes, medium bold consistent outer contour, flat restrained cel shading, limited muted color palette, low surface detail, minimal facial detail, matte finish, no glossy highlights, miniature side-view simulation game character, consistent short natural side-profile walking keyframe 7 of 8, upright torso, relaxed arms, restrained leg movement",
+      "guide": "pose_guides/walk_pose_06.png",
+      "guideSha256": "80a48d6bd46a620b53b65b9fb8b4354275c72bee28c3d35c517deb0b7e1dc6c5",
+      "comfyPromptId": "7a9e16ca-8144-4556-b7b2-86d6544e9bc0",
+      "fitChecks": {
+        "sourceAlphaBounds": [
+          216,
+          10,
+          374,
+          505
+        ],
+        "fittedAlphaBounds": [
+          36,
+          16,
+          59,
+          88
+        ],
+        "fittedSubjectSizePx": [
+          23,
+          72
+        ]
+      }
+    },
+    {
+      "id": "walk_right_07",
+      "file": "walk_right_07.png",
+      "alphaSource": "walk_right_07_alpha.png",
+      "sha256": "87845413f921c853443ae482db274cb60520ea5585b4bbf31c673bb74f7b688f",
+      "seed": 79724,
+      "prompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, adult city operations assistant, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, narrow muted teal neck ribbon, small plain gold circular building insignia pin, navy knee-length pencil skirt, dark tights, simple black low heel shoes, full body miniature 2D side-view game sprite, strict side profile facing right, upright vertical torso, short natural walking stride, relaxed knees, restrained arm swing, consistent body proportions, clean lineart, soft cel shading, transparent background, entire head and both shoes visible, no ground shadow, simple clean 2D game sprite, simplified graphic shapes, medium bold consistent outer contour, flat restrained cel shading, limited muted color palette, low surface detail, minimal facial detail, matte finish, no glossy highlights, miniature side-view simulation game character, consistent short natural side-profile walking keyframe 8 of 8, upright torso, relaxed arms, restrained leg movement",
+      "guide": "pose_guides/walk_pose_07.png",
+      "guideSha256": "1793414bc08cfa249f76037ceea0b8472a93f30eb29d022d1565cc872a11f60f",
+      "comfyPromptId": "9fc36c43-af29-4964-adf2-c82657daf651",
+      "fitChecks": {
+        "sourceAlphaBounds": [
+          173,
+          28,
+          370,
+          498
+        ],
+        "fittedAlphaBounds": [
+          33,
+          16,
+          63,
+          88
+        ],
+        "fittedSubjectSizePx": [
+          30,
+          72
+        ]
+      }
+    }
+  ],
+  "rights": "candidate_only; Anima model weights are non-commercial, Anima model card permits commercial use of outputs; Koharu Rikka commercial use requires separate TOKYO6 permission; exact character-LoRA terms are unverified; model weights are not included",
+  "reviewStatus": "probe_pending_manual_visual_review"
+}
