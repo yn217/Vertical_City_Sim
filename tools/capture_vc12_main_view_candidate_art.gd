@@ -2,6 +2,7 @@ extends SceneTree
 ## Capture unapproved facility candidates inside the actual game UI renderer.
 
 const SCENE_PATH := "res://scenes/main.tscn"
+const ElevatorPassengerRenderer = preload("res://src/ui/elevator_passenger_renderer.gd")
 const OUTPUT_FIT_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_1280x720.png"
 const MANIFEST_FIT_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_1280x720_manifest.json"
 const OUTPUT_PRESERVE_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_preserve_aspect_1280x720.png"
@@ -16,6 +17,8 @@ const OUTPUT_CHARACTER_STATE_PATH := "res://mockups/screenshots/vc12_character_s
 const MANIFEST_CHARACTER_STATE_PATH := "res://mockups/screenshots/vc12_character_state_candidate_v2_1280x720_manifest.json"
 const OUTPUT_SIT_SEQUENCE_PATH := "res://mockups/screenshots/vc12_character_sit_candidate_v2_game_render_sequence_759x427.png"
 const MANIFEST_SIT_SEQUENCE_PATH := "res://mockups/screenshots/vc12_character_sit_candidate_v2_game_render_sequence_manifest.json"
+const OUTPUT_RIDER_SEQUENCE_PATH := "res://mockups/screenshots/vc12_character_riding_idle_candidate_v1_game_render_sequence_344x344.png"
+const MANIFEST_RIDER_SEQUENCE_PATH := "res://mockups/screenshots/vc12_character_riding_idle_candidate_v1_game_render_sequence_344x344_manifest.json"
 const OUTPUT_GRID_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_1280x720.png"
 const MANIFEST_GRID_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_1280x720_manifest.json"
 const OUTPUT_GRID_LEGACY_64PX_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_legacy_64px_floor_scale_1280x720.png"
@@ -55,7 +58,8 @@ func _capture() -> void:
 	var command_line_args := OS.get_cmdline_user_args()
 	var walk_sequence_preview := command_line_args.has("--vc12-art-preview-walk-sequence")
 	var sit_sequence_preview := command_line_args.has("--vc12-art-preview-sit-sequence")
-	var character_state_preview := command_line_args.has("--vc12-art-preview-character-state") or sit_sequence_preview
+	var rider_sequence_preview := command_line_args.has("--vc12-art-preview-rider-sequence")
+	var character_state_preview := command_line_args.has("--vc12-art-preview-character-state") or sit_sequence_preview or rider_sequence_preview
 	var legacy_64px_grid_preview := command_line_args.has("--vc12-art-preview-3x3-64px-baseline")
 	var lobby_v2_grid_preview := command_line_args.has("--vc12-art-preview-3x3-lobby-v2")
 	var grid_preview := command_line_args.has("--vc12-art-preview-3x3") or legacy_64px_grid_preview or lobby_v2_grid_preview
@@ -166,6 +170,17 @@ func _capture() -> void:
 			if actor.has("legs"):
 				person["legIndex"] = 0
 			simulation.persons[str(actor.id)] = person
+		if not simulation.shafts.is_empty():
+			var rider_ids: Array[int] = [9001, 9002, 9003]
+			var rider_shaft_id := int(simulation.shafts.keys()[0])
+			var rider_shaft: Dictionary = simulation.shafts[rider_shaft_id]
+			rider_shaft["state"] = "Boarding"
+			rider_shaft["floor"] = 1
+			rider_shaft["passengers"] = rider_ids.duplicate()
+			rider_shaft["boarding"] = []
+			rider_shaft["alighting"] = []
+			for rider_id in rider_ids:
+				simulation.persons[rider_id] = {"id": rider_id, "kind": "visitor", "state": "Riding", "floor": 1, "x": 20.0, "legs": [], "legIndex": -1}
 	for preview_window in [main_ui._management_window, main_ui._elevator_window, main_ui._new_game_window, main_ui._settings_window, main_ui._exit_dialog, main_ui._facility_close_dialog]:
 		if is_instance_valid(preview_window):
 			preview_window.hide()
@@ -287,6 +302,11 @@ func _capture() -> void:
 				{"id": "preview-using-sit", "state": "Using", "floor": 1, "xCell": 30.5, "reviewAction": "sit", "presentation": "candidate sit loop from explicit review fixture only"},
 				{"id": "preview-waiting", "state": "Waiting", "floor": 1, "xCell": 33.0, "presentation": "candidate idle cycle"},
 			] if character_state_preview else [],
+			"elevatorRiderFixture": [
+				{"id": 9001, "state": "Riding", "floor": 1, "presentation": "candidate idle in elevator window"},
+				{"id": 9002, "state": "Riding", "floor": 1, "presentation": "candidate idle in elevator window"},
+				{"id": 9003, "state": "Riding", "floor": 1, "presentation": "candidate idle in elevator window"},
+			] if character_state_preview else [],
 		} if components_preview else {},
 		"limitations": [
 			"Uses the main game UI and world drawing callback with unapproved candidate textures loaded only for this review mode.",
@@ -310,6 +330,8 @@ func _capture() -> void:
 		await _capture_walk_sequence(simulation)
 	if sit_sequence_preview:
 		await _capture_sit_sequence(simulation)
+	if rider_sequence_preview:
+		await _capture_rider_sequence(simulation)
 	main_ui.queue_free()
 	game._replace_simulation(null)
 	await process_frame
@@ -399,6 +421,7 @@ func _capture_walk_sequence(simulation) -> void:
 	var manifest := {
 		"schemaVersion": 1,
 		"status": "candidate_animation_review_only",
+		"runtimeAssetRegistryChanged": false,
 		"captureTool": "tools/capture_vc12_main_view_candidate_art.gd",
 		"output": OUTPUT_WALK_SEQUENCE_PATH,
 		"outputSizePx": [board_image.get_width(), board_image.get_height()],
@@ -555,6 +578,146 @@ func _capture_sit_sequence(simulation) -> void:
 	manifest_file.store_string(JSON.stringify(manifest, "\t") + "\n")
 	manifest_file.close()
 	print("Captured four candidate sit frames from the game renderer: %s" % OUTPUT_SIT_SEQUENCE_PATH)
+
+
+func _capture_rider_sequence(simulation) -> void:
+	const FRAME_COUNT := 4
+	const FRAME_INTERVAL_MS := 250
+	const CROP_SIZE := 96
+	const TILE_SIZE := 160
+	const BOARD_GAP := 8
+	var shaft_ids: Array = simulation.shafts.keys()
+	if shaft_ids.is_empty():
+		_fail("Rider sequence fixture has no elevator shaft")
+		return
+	var shaft_id := int(shaft_ids[0])
+	var shaft: Dictionary = simulation.shafts[shaft_id]
+	shaft["state"] = "Boarding"
+	shaft["floor"] = 1
+	var rider_ids: Array[int] = [9001, 9002, 9003]
+	shaft["passengers"] = rider_ids.duplicate()
+	shaft["boarding"] = []
+	shaft["alighting"] = []
+	simulation.persons.clear()
+	for rider_id in rider_ids:
+		simulation.persons[rider_id] = {"id": rider_id, "kind": "visitor", "state": "Riding", "floor": 1, "x": 20.0, "legs": [], "legIndex": -1}
+	var area: Vector2 = main_ui._world_view.size
+	var center_x := area.x / 2.0
+	var world_shaft_x := center_x + (float(shaft.x) - 32.0) * 24.0
+	var source_scale := 24.0 / 128.0
+	var render_ms: float = float(simulation.time_ms) + game.interpolation_ms()
+	var car_index: float = simulation.transport.car_position(shaft, render_ms)
+	var car_floor_line: float = area.y - main_ui._world_ground_height() - car_index * main_ui._world_floor_step()
+	var car_rect := Rect2(
+		Vector2(world_shaft_x + 96.0 * source_scale, car_floor_line - 104.0 * source_scale),
+		Vector2(64.0 * source_scale, 104.0 * source_scale)
+	)
+	main_ui._fit_camera_to_rect(car_rect.grow(48.0))
+	main_ui._world_view.queue_redraw()
+	var source_path := "res://mockups/art_candidates/vc12_method_a_v1/character_idle_loop_candidate_v2/idle_right_sheet_4f.png"
+	var crops: Array[Image] = []
+	var frame_records: Array[Dictionary] = []
+	var marker_layout: Array[Dictionary] = ElevatorPassengerRenderer.marker_layout(shaft, simulation.persons, car_rect, main_ui._camera_zoom)
+	var marker_ids: Array[int] = []
+	for marker in marker_layout:
+		if marker.has("personId"):
+			marker_ids.append(int(marker.personId))
+	if marker_ids != rider_ids:
+		_fail("Unexpected candidate rider layout: %s" % str(marker_ids))
+		return
+	for frame_index in FRAME_COUNT:
+		simulation.time_ms = 43_200_000 + frame_index * FRAME_INTERVAL_MS
+		main_ui._world_view.queue_redraw()
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var full_capture := root.get_texture().get_image()
+		var local_capture_point: Vector2 = main_ui._camera_offset + car_rect.get_center() * main_ui._camera_zoom
+		var capture_center: Vector2 = main_ui._world_view.get_global_transform_with_canvas() * local_capture_point
+		var crop_rect := Rect2i(Vector2i(roundi(capture_center.x) - CROP_SIZE / 2, roundi(capture_center.y) - CROP_SIZE / 2), Vector2i(CROP_SIZE, CROP_SIZE))
+		if not Rect2i(Vector2i.ZERO, full_capture.get_size()).encloses(crop_rect):
+			_fail("Rider crop is outside the main capture: %s" % str(crop_rect))
+			return
+		var crop := Image.create(CROP_SIZE, CROP_SIZE, false, Image.FORMAT_RGBA8)
+		crop.blit_rect(full_capture, crop_rect, Vector2i.ZERO)
+		crops.append(crop)
+		frame_records.append({
+			"simulationTimeMs": int(simulation.time_ms),
+			"idleSheetFrameIndex": frame_index,
+			"doorOpenFraction": simulation.transport.door_open_fraction(shaft, 1, float(simulation.time_ms)),
+			"carFloorIndex": simulation.transport.car_position(shaft, float(simulation.time_ms)),
+			"carRectWorldPx": [car_rect.position.x, car_rect.position.y, car_rect.size.x, car_rect.size.y],
+			"captureCropPx": [crop_rect.position.x, crop_rect.position.y, crop_rect.size.x, crop_rect.size.y],
+			"captureCropSha256": _image_sha256(crop),
+		})
+	var unique_hashes: Dictionary = {}
+	for record in frame_records:
+		unique_hashes[str(record.captureCropSha256)] = true
+	if unique_hashes.size() != FRAME_COUNT:
+		_fail("Rider animation capture did not produce four distinct rendered crops")
+		return
+	var board_size := TILE_SIZE * 2 + BOARD_GAP * 3
+	var board := Image.create(board_size, board_size, false, Image.FORMAT_RGBA8)
+	board.fill(Color("#f4f1ea"))
+	var tile_positions: Array[Array] = []
+	for frame_index in FRAME_COUNT:
+		var tile := Image.new()
+		tile.copy_from(crops[frame_index])
+		tile.resize(TILE_SIZE, TILE_SIZE, Image.INTERPOLATE_NEAREST)
+		var tile_position := Vector2i(BOARD_GAP + (frame_index % 2) * (TILE_SIZE + BOARD_GAP), BOARD_GAP + floori(float(frame_index) / 2.0) * (TILE_SIZE + BOARD_GAP))
+		board.blit_rect(tile, Rect2i(Vector2i.ZERO, tile.get_size()), tile_position)
+		tile_positions.append([tile_position.x, tile_position.y])
+	var output_absolute := ProjectSettings.globalize_path(OUTPUT_RIDER_SEQUENCE_PATH)
+	var save_error := board.save_png(output_absolute)
+	if save_error != OK:
+		_fail("Could not save rider sequence board: %s" % str(save_error))
+		return
+	var manifest := {
+		"schemaVersion": 1,
+		"status": "candidate_animation_review_only",
+		"runtimeAssetRegistryChanged": false,
+		"captureTool": "tools/capture_vc12_main_view_candidate_art.gd",
+		"output": OUTPUT_RIDER_SEQUENCE_PATH,
+		"outputSizePx": [board_size, board_size],
+		"outputSha256": FileAccess.get_sha256(output_absolute),
+		"sourceGameCaptureSizePx": [EXPECTED_SIZE.x, EXPECTED_SIZE.y],
+		"sourceCandidateSheet": source_path,
+		"sourceCandidateSheetSha256": FileAccess.get_sha256(ProjectSettings.globalize_path(source_path)),
+		"sourceFrames": FRAME_COUNT,
+		"fps": 1000.0 / float(FRAME_INTERVAL_MS),
+		"loop": true,
+		"cameraZoom": main_ui._camera_zoom,
+		"floorMapping": {"stepPx": main_ui._world_floor_step(), "bandPx": main_ui._world_floor_thickness()},
+		"shaftId": shaft_id,
+		"shaftState": str(shaft.state),
+		"shaftFloor": int(shaft.floor),
+		"riderFixture": rider_ids.map(func(id: int) -> Dictionary: return {"id": id, "state": "Riding", "kind": "visitor"}),
+		"riderMarkerIds": marker_ids,
+		"cropSizePx": [CROP_SIZE, CROP_SIZE],
+		"magnifiedTileSizePx": [TILE_SIZE, TILE_SIZE],
+		"tilePositionsPx": tile_positions,
+		"frames": frame_records,
+		"uniqueRenderedCropCount": unique_hashes.size(),
+		"limitations": [
+			"Riders are synthetic review fixtures attached to the elevator passenger roster; this proves renderer placement and idle frame switching, not a real Sim boarding trip.",
+			"The candidate character is drawn in the elevator-car window region and candidate landing doors are rendered afterward; this is not final car foreground art, an approved runtime asset, or style/rights acceptance.",
+			"The character art remains a candidate, and ART-03/ART-06/VC-12 gates remain open.",
+		],
+	}
+	var manifest_absolute := ProjectSettings.globalize_path(MANIFEST_RIDER_SEQUENCE_PATH)
+	var manifest_file := FileAccess.open(manifest_absolute, FileAccess.WRITE)
+	if manifest_file == null:
+		_fail("Could not write rider sequence manifest: %s" % MANIFEST_RIDER_SEQUENCE_PATH)
+		return
+	manifest_file.store_string(JSON.stringify(manifest, "\t") + "\n")
+	manifest_file.close()
+	print("Captured four candidate elevator rider idle frames from the game renderer: %s" % OUTPUT_RIDER_SEQUENCE_PATH)
+
+
+func _image_sha256(image: Image) -> String:
+	var context := HashingContext.new()
+	context.start(HashingContext.HASH_SHA256)
+	context.update(image.get_data())
+	return context.finish().hex_encode()
 
 
 func _fail(message: String) -> void:

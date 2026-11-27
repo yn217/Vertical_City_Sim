@@ -174,7 +174,7 @@ func _ready() -> void:
 	var command_line_args := OS.get_cmdline_user_args()
 	_vc12_candidate_lobby_v2_preview = command_line_args.has("--vc12-art-preview-3x3-lobby-v2")
 	_vc12_legacy_floor_scale_preview = command_line_args.has("--vc12-art-preview-3x3-64px-baseline")
-	_vc12_candidate_components_preview = command_line_args.has("--vc12-art-preview-components") or command_line_args.has("--vc12-art-preview-walk-sequence") or command_line_args.has("--vc12-art-preview-character-state") or command_line_args.has("--vc12-art-preview-sit-sequence") or command_line_args.has("--vc12-art-preview-3x3") or _vc12_candidate_lobby_v2_preview
+	_vc12_candidate_components_preview = command_line_args.has("--vc12-art-preview-components") or command_line_args.has("--vc12-art-preview-walk-sequence") or command_line_args.has("--vc12-art-preview-character-state") or command_line_args.has("--vc12-art-preview-sit-sequence") or command_line_args.has("--vc12-art-preview-rider-sequence") or command_line_args.has("--vc12-art-preview-3x3") or _vc12_candidate_lobby_v2_preview
 	_vc12_candidate_components_preview = _vc12_candidate_components_preview or _vc12_legacy_floor_scale_preview
 	_vc12_candidate_match_floor_scale = command_line_args.has("--vc12-art-preview-match-floor-scale") or (_vc12_candidate_components_preview and not _vc12_legacy_floor_scale_preview)
 	_vc12_candidate_preserve_aspect = command_line_args.has("--vc12-art-preview-preserve-aspect") or _vc12_candidate_match_floor_scale or _vc12_candidate_components_preview
@@ -3122,6 +3122,22 @@ func _draw_world() -> void:
 func _draw_elevator_passenger_markers(shaft: Dictionary, car_rect: Rect2) -> void:
 	var markers := ElevatorPassengerRenderer.marker_layout(shaft, Game.sim.persons, car_rect, _camera_zoom)
 	for marker in markers:
+		var person_id := int(marker.get("personId", -1))
+		var passenger: Dictionary = Game.sim.persons.get(person_id, {})
+		var candidate_action := CharacterStateRenderer.candidate_animation_for_state(str(passenger.get("state", "")))
+		if _vc12_candidate_components_preview and candidate_action == "idle" and not _vc12_candidate_idle_frames.is_empty() and marker.has("personId"):
+			var frame_index := posmod(floori((float(Game.sim.time_ms) + Game.interpolation_ms()) / 250.0), _vc12_candidate_idle_frames.size())
+			# Interior glass bounds match elevator_car_64x104.svg (x=12..52, y=14..70).
+			var glass_left := car_rect.position.x + car_rect.size.x * 12.0 / 64.0
+			var glass_top := car_rect.position.y + car_rect.size.y * 14.0 / 104.0
+			var glass_width := car_rect.size.x * 40.0 / 64.0
+			var glass_height := car_rect.size.y * 56.0 / 104.0
+			var sprite_size := glass_height
+			var visible_half_width := sprite_size * 8.0 / 96.0
+			var sprite_center_x := clampf(float(marker.position.x), glass_left + visible_half_width, glass_left + glass_width - visible_half_width)
+			var sprite_rect := Rect2(Vector2(sprite_center_x - sprite_size * 0.5, glass_top), Vector2(sprite_size, sprite_size))
+			_world_view.draw_texture_rect(_vc12_candidate_idle_frames[frame_index], sprite_rect, false)
+			continue
 		var position: Vector2 = marker.position
 		var radius := float(marker.radius)
 		_world_view.draw_circle(position, radius + 0.8, Color("#24333c"))

@@ -20,7 +20,7 @@
 		}
 	},
 	"captureOutput": "res://mockups/screenshots/vc12_character_state_candidate_v2_1280x720.png",
-	"captureSha256": "ddb9ef579206bcc901936f04d03377f0c6867575ae63f4a0cefcee495ebb8755",
+	"captureSha256": "96555060e057eca46d6b576447e81bab8a2d5cd5a0e8c4b1c2e56c4b65aedaac",
 	"captureSizePx": [
 		1280,
 		720
@@ -109,6 +109,26 @@
 			],
 			"xCell": 20
 		},
+		"elevatorRiderFixture": [
+			{
+				"floor": 1,
+				"id": 9001,
+				"presentation": "candidate idle in elevator window",
+				"state": "Riding"
+			},
+			{
+				"floor": 1,
+				"id": 9002,
+				"presentation": "candidate idle in elevator window",
+				"state": "Riding"
+			},
+			{
+				"floor": 1,
+				"id": 9003,
+				"presentation": "candidate idle in elevator window",
+				"state": "Riding"
+			}
+		],
 		"floorCells": [
 			"20..39 on 1F and 2F"
 		],
