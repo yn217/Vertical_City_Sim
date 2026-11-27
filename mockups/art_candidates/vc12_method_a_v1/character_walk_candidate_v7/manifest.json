@@ -33,6 +33,22 @@
       "denoise": 1.0
     }
   },
+  "characterLoraArtifact": {
+    "fileName": "Koharu-Koharu-epoch100.safetensors",
+    "resolvedSource": "local Anima LoRA training output; kept outside this repository",
+    "sha256": "d7b8ffe2fb9a19f0a98a566301041e5d81b095138ae744bb6655c5aa1139616d",
+    "sizeBytes": 138662176,
+    "safetensorsMetadata": {
+      "format": "pt"
+    },
+    "trainingConfigEvidence": {
+      "baseModel": "Anima-Base-v1.0.safetensors",
+      "adapterType": "lora",
+      "rank": 32,
+      "datasetSource": "local koharu-anima training dataset; not included or independently rights-reviewed"
+    },
+    "licenseStatus": "exact training-data terms not verified; character distribution rights depend on TOKYO6 guidelines"
+  },
   "settings": {
     "baseModel": "Anima-Base-v1.0.safetensors",
     "characterLora": "Koharu-Koharu-epoch100.safetensors",
