@@ -173,13 +173,15 @@ ChatGPT ImageGen built-inで透過のロビーカウンター/ソファ/観葉�
 
 2026-11-28追記（ART-01 電力室構図候補v6/v7）: v6はflat facility contact sheetの画風とpower v1の設備内容を別々に参照して新規生成した。縮尺合成後は512×160px、入口アンカー(64,144)、床線y=144。画像には右側キャビネット4区画があり、要求した3区画と不一致と判定したためv6を不採用候補として記録。v7はv6の右側グループだけを再編集し、左3区画/中央変圧器/バスバー/ベースラインを保ちながら右側を3区画にした。main rendererの同一6階fixtureへ一時差込み、v3との差分6,161画素が電力室領域(596,429)-(749,479)だけにあることを比較manifestで検査。これは表示位置/構図/寸法の候補確認で、画風、細部、権利、意味的入口接続、正式採用を受入しない。v6/v7ともruntime登録しておらず、VC-12は未完了。
 
+2026-11-28追記（ART-01 電力室フラット簡略候補v8）: ChatGPT ImageGenでoffice flat candidateを画風参照だけに用い、設備レイヤーを新規生成した。既存固定壁/入口/床へ一様縮尺で合成し、512×160px、入口アンカー(64,144)、床線y=144を再確認。レビュー画像 `mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v7_v8_comparison.png` でv7と同寸法比較を行い、左右各3キャビネット/中央変圧器/3碍子を目視した。v8はパネル内部線を減らしたが、設備cropは408×106pxでv7の408×124pxより低く、陰影とアウトラインの太さが残る。比較manifest `manifest_v7_v8_comparison.json` に差分とhashを記録。候補レイヤーの組込み位置確認に限り、画像画風・縮小可読性・権利・論理接続・正式runtime採用の受入証拠ではない。v8も候補のみで、VC-12未完了。
+
 ### VC-12 現在の受入状況（2026-11-28監査）
 
 |完了条件|状態|根拠と未完了点|
 |---|---|---|
 |代表5施設の寸法/入口/床|候補幾何のみ確認|`tools/build_vc12_candidate_bundle.py` と `representative_facility_candidate_bundle.json` が5候補の定義寸法・入口・床アンカー・画像hashを照合。個別画像の画風/品質・権利・runtime登録は別途未受入。|
 |床/EV/人物と3×3|実Sim経路と候補描画を部分確認|ART-05の3×3実Sim接続は限定試験7/7 PASS。ゲームcaptureでは床/EV/階段/人物の候補配置を確認したが、人物候補は一部render-onlyであり、全素材の正式採用・遮蔽/倍率品質は未完了。|
-|正面フラット2D・生成方法|生成経路は記録、画風受入待ち|施設候補はChatGPT ImageGen/no facility LoRA。電力室v7は既存候補と同方向の正面2D候補だが、詳細/線幅/陰影の最終判断は所有者の目視受入が必要。|
+|正面フラット2D・生成方法|生成経路は記録、画風受入待ち|施設候補はChatGPT ImageGen/no facility LoRA。電力室v8はv7より内部線を減らしたが、表示高と陰影/線幅が異なる。サイズ・画風・可読性の最終判断は所有者の目視受入が必要。|
 |人物のKoharu Rikkaと配布権利|未完了|Animaの出力ライセンス根拠は記録済み。TOKYO6への商用利用確認、ローカルKoharu LoRAの出典/学習データ権利は未確認。候補manifestの権利状態は未承認。|
 |ローカル検証証拠|限定範囲のみ|候補生成/合成、寸法・hash・入口/床、同条件capture比較、関連する限定テストは記録済み。最新の電力室差替えはreview-only captureであり、全体テストや正式runtime受入ではない。|
 

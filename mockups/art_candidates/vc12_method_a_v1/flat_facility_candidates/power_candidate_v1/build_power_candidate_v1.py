@@ -15,8 +15,8 @@ OUT = Path(__file__).resolve().parent
 PROJECT_ROOT = Path(__file__).resolve().parents[5]
 VERSION = next((arg.split("=", 1)[1] for arg in sys.argv[1:] if arg.startswith("--version=")), None)
 if VERSION is None:
-    VERSION = "v7" if "--v7" in sys.argv else ("v6" if "--v6" in sys.argv else ("v5" if "--v5" in sys.argv else ("v4" if "--v4" in sys.argv else ("v3" if "--v3" in sys.argv else ("v2" if "--v2" in sys.argv else "v1")))))
-if VERSION not in {"v1", "v2", "v3", "v4", "v5", "v6", "v7"}:
+    VERSION = "v8" if "--v8" in sys.argv else ("v7" if "--v7" in sys.argv else ("v6" if "--v6" in sys.argv else ("v5" if "--v5" in sys.argv else ("v4" if "--v4" in sys.argv else ("v3" if "--v3" in sys.argv else ("v2" if "--v2" in sys.argv else "v1"))))))
+if VERSION not in {"v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8"}:
     raise ValueError(f"unsupported candidate version: {VERSION}")
 SOURCE = OUT / f"power_equipment_flat_candidate_{VERSION}.png"
 OUTPUT = OUT / f"power_flat_candidate_{VERSION}.png"
@@ -51,6 +51,10 @@ GENERATION_OUTPUTS = {
         "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/"
         "exec-ce8f6c9f-1fbb-4cee-8f20-6b3e578856ec.png"
     ),
+    "v8": (
+        "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/"
+        "exec-19c2931d-2ab3-470d-8c5c-f02583889e9d.png"
+    ),
 }
 INPUT_REFERENCES = {
     "v1": [(
@@ -79,6 +83,9 @@ INPUT_REFERENCES = {
     ],
     "v7": [
         ("mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_equipment_flat_candidate_v6.png", "image-edit input: correct the right cabinet count while preserving remaining details"),
+    ],
+    "v8": [
+        ("mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png", "style reference only: simple front-facing flat facility shapes, muted solid fills, and restrained outlines"),
     ],
 }
 PROMPTS = {
@@ -113,6 +120,16 @@ PROMPTS = {
     ),
     "v7": (
         "Edit only the right-hand cabinet group in the supplied image. It currently has four cabinet sections; make it exactly three cabinet sections, matching the three-section group on the left. Remove one divider/door section while keeping the right group centered in its current area and preserving its outer left and right edges. Keep the central transformer, orange insulators, bus bar, vertical supports, left cabinet group, shared baseline, transparent canvas, front elevation, palette, outlines, and all other details unchanged. Do not add any equipment, text, logo, background, shadows, or watermark. Maintain the current simple front-facing 2D style and image dimensions."
+    ),
+    "v8": (
+        "Use case: stylized-concept\n"
+        "Asset type: review candidate furniture/equipment layer for a flat 2D tower-management game\n"
+        "Primary request: Create a single wide, transparent-background illustration of power-room equipment in the restrained flat 2D visual language of Image 1. This is a fresh illustration; do not copy Image 1's objects or layout.\n"
+        "Input images: Image 1: style reference only. Match the simple straight outlines, solid fills, limited detail, and quiet palette.\n"
+        "Subject: A front-facing electrical distribution bank with a yellow horizontal busbar held by four simple brackets; three orange insulator stacks centered above one gray transformer; three cream-colored switchgear cabinets on the left and three on the right. Each cabinet is a simple rectangular bay with one or two small colored indicator lights, a dark blue-gray display, and a minimal door seam. Exactly 3 cabinets on each side, one transformer in the center, three insulator stacks.\n"
+        "Style/medium: very simple flat 2D game art matching the restrained asset style of Image 1: mostly solid-color geometric shapes, thin clean muted dark slate outlines, no gradients, no shadows, no light effects, no metallic highlights, no textured surfaces, no dimensional bevels. Keep line detail low and consistent. Colors: warm cream cabinets, pale gray transformer, muted blue-gray panels, golden yellow busbar, orange insulators, a few teal and yellow status lights.\n"
+        "Composition/framing: isolated equipment only on transparent background, extremely wide horizontal arrangement, front elevation, centered with equipment fully inside frame; no room walls, floor, doorway, windows, furniture, scenery, or ground shadow.\n"
+        "Constraints: no text, labels, numbers, logos, watermark, people, extra equipment, additional cabinet bays, split or duplicate transformer, perspective. Preserve clean visible spaces between groups. Exactly three cabinet divisions on each side of the central transformer."
     ),
 }
 
@@ -228,7 +245,10 @@ def main() -> None:
         "geometryInspection": geometry,
         "knownVisualDeviations": [
             "The generated image visibly shows four cabinet sections on the right side, although the prompt requested three."
-        ] if VERSION == "v6" else [],
+        ] if VERSION == "v6" else ([
+            "The new flat-shape rendering reduces internal panel detail, but still has mild tonal shading and heavier outlines than the office style reference.",
+            "The visible equipment crop renders at 408x106 pixels, 18 pixels shorter than v7 at native preview scale.",
+        ] if VERSION == "v8" else []),
         "outputs": {OUTPUT.name: {"sizePx": list(TARGET_SIZE), "sha256": sha256(OUTPUT)}},
         "rightsStatus": "not_approved_for_distribution",
         "imageAcceptance": "pending_owner_visual_review",

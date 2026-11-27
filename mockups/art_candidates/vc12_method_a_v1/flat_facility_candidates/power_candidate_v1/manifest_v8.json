@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "purpose": "VC-12 power facility flat 2D candidate review only; not runtime art or approval",
+  "status": "candidate_review_only",
+  "facilityId": "power",
+  "generationTool": "ChatGPT ImageGen built-in",
+  "facilityLoRA": "none",
+  "candidateVersion": "v8",
+  "generationPrompt": "Use case: stylized-concept\nAsset type: review candidate furniture/equipment layer for a flat 2D tower-management game\nPrimary request: Create a single wide, transparent-background illustration of power-room equipment in the restrained flat 2D visual language of Image 1. This is a fresh illustration; do not copy Image 1's objects or layout.\nInput images: Image 1: style reference only. Match the simple straight outlines, solid fills, limited detail, and quiet palette.\nSubject: A front-facing electrical distribution bank with a yellow horizontal busbar held by four simple brackets; three orange insulator stacks centered above one gray transformer; three cream-colored switchgear cabinets on the left and three on the right. Each cabinet is a simple rectangular bay with one or two small colored indicator lights, a dark blue-gray display, and a minimal door seam. Exactly 3 cabinets on each side, one transformer in the center, three insulator stacks.\nStyle/medium: very simple flat 2D game art matching the restrained asset style of Image 1: mostly solid-color geometric shapes, thin clean muted dark slate outlines, no gradients, no shadows, no light effects, no metallic highlights, no textured surfaces, no dimensional bevels. Keep line detail low and consistent. Colors: warm cream cabinets, pale gray transformer, muted blue-gray panels, golden yellow busbar, orange insulators, a few teal and yellow status lights.\nComposition/framing: isolated equipment only on transparent background, extremely wide horizontal arrangement, front elevation, centered with equipment fully inside frame; no room walls, floor, doorway, windows, furniture, scenery, or ground shadow.\nConstraints: no text, labels, numbers, logos, watermark, people, extra equipment, additional cabinet bays, split or duplicate transformer, perspective. Preserve clean visible spaces between groups. Exactly three cabinet divisions on each side of the central transformer.",
+  "generationOutputPath": "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/exec-19c2931d-2ab3-470d-8c5c-f02583889e9d.png",
+  "inputReferences": [
+    {
+      "path": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png",
+      "role": "style reference only: simple front-facing flat facility shapes, muted solid fills, and restrained outlines",
+      "sha256": "53d2829469b49b973b481566284033f1f0b0a43183591c188bf49278e88dab7b"
+    }
+  ],
+  "sourceImage": {
+    "path": "power_equipment_flat_candidate_v8.png",
+    "sizePx": [
+      2170,
+      725
+    ],
+    "mode": "RGBA",
+    "sha256": "6692397bd251df73e0c66a8860c326df7a30bb069fbccdb6640ea307e30620e2",
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "visibleBoundsThreshold8Px": [
+      110,
+      128,
+      2060,
+      633
+    ]
+  },
+  "renderer": "fixed power-room wall, doorway, and floor shell plus uniformly scaled transparent equipment crop",
+  "runtimeDefinitionCrosscheck": {
+    "path": "data/facilities/power.json",
+    "previewSizePx": [
+      512,
+      160
+    ],
+    "runtimeDerivedSizePx": [
+      512,
+      160
+    ],
+    "previewEntranceAnchorPx": {
+      "x": 64,
+      "y": 144
+    },
+    "runtimeDerivedEntranceAnchorPx": {
+      "x": 64.0,
+      "y": 144.0
+    }
+  },
+  "geometryInspection": {
+    "sizePx": [
+      512,
+      160
+    ],
+    "runtimeDerivedSizePx": [
+      512,
+      160
+    ],
+    "entranceAnchorPx": [
+      64.0,
+      144
+    ],
+    "floorLineY": 144,
+    "entranceRegionOpaquePixels": 13824,
+    "floorRegionOpaquePixels": 8192,
+    "equipmentCropSourcePx": [
+      110,
+      128,
+      2060,
+      633
+    ],
+    "equipmentRenderedSizePx": [
+      408,
+      106
+    ],
+    "equipmentTargetBoxPx": [
+      96,
+      8,
+      504,
+      144
+    ]
+  },
+  "knownVisualDeviations": [
+    "The new flat-shape rendering reduces internal panel detail, but still has mild tonal shading and heavier outlines than the office style reference.",
+    "The visible equipment crop renders at 408x106 pixels, 18 pixels shorter than v7 at native preview scale."
+  ],
+  "outputs": {
+    "power_flat_candidate_v8.png": {
+      "sizePx": [
+        512,
+        160
+      ],
+      "sha256": "d8edbbcbb03ea32c964a0f4df5f2004742be147f0f64ead4f1a237bce2c5258a"
+    }
+  },
+  "rightsStatus": "not_approved_for_distribution",
+  "imageAcceptance": "pending_owner_visual_review",
+  "limitations": [
+    "This is a generated review candidate, not an approved asset or runtime registration.",
+    "The generated equipment may retain visible tonal shading; strict style consistency with other facility candidates remains pending visual review.",
+    "Entrance and floor checks validate the composed image only; they do not establish gameplay connectivity or semantic furniture masks."
+  ]
+}
