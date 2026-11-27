@@ -5,6 +5,34 @@
   "generationTool": "ComfyUI local API",
   "sourceWorkflow": "assets/characters/koharu_rikka/reference_workflow.json",
   "sourceWorkflowSha256": "e73efe83a5405f1482faf8cbb9e2ca8bd1be72c048cb4404aa6b8958c9879108",
+  "sourceImageReference": {
+    "path": "ComfyUI/output/town_game_specs/char_student_reaction_b_v002_00001_.png",
+    "includedInRepository": false,
+    "sha256": "6d8baf6afe573ce95dc6bf1d40bc7b042a93dcf84b41c07ea93e082679b9792b",
+    "sizePx": [
+      1024,
+      1024
+    ],
+    "mode": "RGB",
+    "embeddedMetadata": "ComfyUI prompt JSON",
+    "embeddedMetadataSha256": "6b3308c9aabe915a7b431df8546e2e0a022100f56a0b1ca992ea3c31dcac98e7",
+    "embeddedSettings": {
+      "baseModel": "Anima-Base-v1.0.safetensors",
+      "characterLora": "Koharu-Koharu-epoch100.safetensors",
+      "characterLoraStrength": 0.8,
+      "styleLora": "anima-style-epoch35-lr5e5.safetensors",
+      "styleLoraStrength": 0.8,
+      "textEncoder": "qwen_3_06b_base.safetensors",
+      "textEncoderType": "qwen_image",
+      "vae": "qwen_image_vae.safetensors",
+      "seed": 75103,
+      "steps": 24,
+      "cfg": 4.5,
+      "sampler": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0
+    }
+  },
   "settings": {
     "baseModel": "Anima-Base-v1.0.safetensors",
     "characterLora": "Koharu-Koharu-epoch100.safetensors",
