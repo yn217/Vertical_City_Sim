@@ -622,6 +622,13 @@
     "閉鎖中 → 下の「施設を再開」で営業再開": "Closed → press Reopen below",
     "供給不足 → 電力・給水設備を増設": "Supply shortage → add power/water plant",
     "満足度が低い → 待ち時間や混雑を改善": "Low satisfaction → reduce waits and crowding",
-    "イベント: %s（クリックで見る）": "Event: %s (click to view)"
+    "イベント: %s（クリックで見る）": "Event: %s (click to view)",
+    "分析表示": "Analysis view",
+    "通常表示 → カテゴリ → 利用率 → 電力・給水 を切り替えます（V）。": "Cycle normal → category → usage → power/water (V).",
+    "通常表示": "Normal view",
+    "分析: 施設カテゴリ": "Analysis: facility category",
+    "分析: 利用率（青=空き → 赤=満員）": "Analysis: usage (blue = empty → red = full)",
+    "分析: 電力・給水（緑=十分 → 赤=不足）": "Analysis: power/water (green = enough → red = short)",
+    "切替": "switch"
   }
 }

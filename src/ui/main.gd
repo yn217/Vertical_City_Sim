@@ -150,6 +150,10 @@ var _status_box: PanelContainer
 var _tool_rail: VBoxContainer
 var _minimap: Control
 var _event_button: Button
+## Analysis view (presentation only): "" = normal view, "category" / "usage" / "utility" = coloured overlay.
+var analysis_mode := ""
+const ANALYSIS_MODES := ["", "category", "usage", "utility"]
+const ANALYSIS_LABELS := {"": "通常表示", "category": "分析: 施設カテゴリ", "usage": "分析: 利用率（青=空き → 赤=満員）", "utility": "分析: 電力・給水（緑=十分 → 赤=不足）"}
 var _assistant_hidden := false
 var _advanced_tools: VBoxContainer
 var _advanced_toggle: Button
@@ -3795,6 +3799,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_fit_selection()
 		KEY_HOME:
 			_fit_building()
+		KEY_V:
+			_cycle_analysis_mode()
 	get_viewport().set_input_as_handled()
 
 
@@ -4481,6 +4487,7 @@ func _build_tool_rail() -> void:
 			_confirm_remove_selected())
 	_rail_button("skyline", "全体表示", "ビル全体を画面に収めます（Home）。選択中はFで対象へ移動。", _fit_building)
 	_rail_button("elevator", "交通表示", "エレベーターの待ち行列と運行状況を表示します。", _toggle_ev_panel)
+	_rail_button("eye", "分析表示", "通常表示 → カテゴリ → 利用率 → 電力・給水 を切り替えます（V）。", _cycle_analysis_mode)
 	_rail_button("chart", "収益表示", "経営ダッシュボードを開きます。", func() -> void: _open_dashboard(0))
 	_rail_button("gear", "設備表示", "電力・給水の供給状況を表示します。", func() -> void: _open_management_tab(1))
 	_rail_button("question", "アシスタント", "アシスタントの表示・非表示を切り替えます。", func() -> void:
@@ -4532,3 +4539,11 @@ func _update_event_button() -> void:
 	_event_button.visible = _event_cg.has_pending()
 	if _event_button.visible:
 		_event_button.text = "★ " + _format_localized("イベント: %s（クリックで見る）", [_event_cg.pending_title()])
+
+
+
+func _cycle_analysis_mode() -> void:
+	var index := ANALYSIS_MODES.find(analysis_mode)
+	analysis_mode = ANALYSIS_MODES[(index + 1) % ANALYSIS_MODES.size()]
+	_status_label.text = Locale.translate_text(str(ANALYSIS_LABELS[analysis_mode]))
+	_world_view.queue_redraw()

@@ -81,6 +81,7 @@ func render(main: Control, center_x: float, area: Vector2, daylight: float, nigh
 			_world()
 		_canvas.draw_rect(rect.grow(0.5), Color(0.08, 0.12, 0.19, 0.55), false, maxf(1.0, 1.0 * _k))
 	_paint_structure(sim, center_x, rects, night)
+	_paint_analysis(sim, rects)
 	for stair in sim.stairs.values():
 		var stair_x := center_x + (float(stair.x) - 32.0) * 24.0 + 12.0
 		WorldPainter.paint_stairs(_canvas, stair_x, main._floor_base_line(int(stair.lower)), main._floor_base_line(int(stair.upper)), str(stair.get("lifecycle", "Operating")) == "Operating", night)
@@ -99,6 +100,7 @@ func render(main: Control, center_x: float, area: Vector2, daylight: float, nigh
 			_paint_name_plate(sim, int(facility_id), rects[int(facility_id)])
 	main._draw_build_preview(center_x)
 	_paint_floor_chips(sim, night)
+	_paint_analysis_legend()
 	main._draw_guide_callout()
 	main._draw_ev_overlay()
 	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -898,6 +900,9 @@ func _category_color(definition: Dictionary) -> Color:
 
 
 func _paint_category_identity(definition: Dictionary, rect: Rect2, state: String) -> void:
+	# Category colour now lives only in the analysis view (V); the normal view, zoomed out included, shows
+	# the building itself.
+	return
 	# Normal view keeps the interior's own colours: only a thin category line under the ceiling. A light
 	# wash appears only when storeys are tiny on screen (overview), where interiors can no longer be read.
 	var color := _category_color(definition)
@@ -1152,3 +1157,61 @@ func _paint_envelope(sim, center_x: float, night: float, concrete: Color, concre
 			var alpha := 0.1 * (1.0 - float(i) / 5.0) * (1.0 - night * 0.5)
 			_canvas.draw_rect(Rect2(Vector2(left_edge - spread, ground), Vector2(spread, 5.0)), Color(0, 0, 0, alpha))
 			_canvas.draw_rect(Rect2(Vector2(right_edge, ground), Vector2(spread, 5.0)), Color(0, 0, 0, alpha))
+
+
+# ---------------------------------------------------------------- analysis view (presentation only)
+
+## Coloured overlay per facility, only while main.analysis_mode is set. The normal view never shows it.
+func _paint_analysis(sim, rects: Dictionary) -> void:
+	var mode: String = str(_main.get("analysis_mode"))
+	if mode.is_empty():
+		return
+	_world()
+	_canvas.draw_rect(_view, Color(0.03, 0.05, 0.1, 0.35))
+	for facility_id in rects:
+		var rect: Rect2 = rects[facility_id]
+		if not rect.intersects(_view):
+			continue
+		var facility: Dictionary = sim.facilities[facility_id]
+		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
+		var color := Color(0.5, 0.5, 0.5)
+		var value := -1.0
+		match mode:
+			"category":
+				color = _category_color(definition)
+			"usage":
+				value = _usage_ratio(sim, facility, definition)
+				color = Color("#3d7bd9").lerp(Color("#f2c94c"), clampf(value * 2.0, 0.0, 1.0)).lerp(Color("#e0533d"), clampf(value * 2.0 - 1.0, 0.0, 1.0)) if value >= 0.0 else Color(0.45, 0.47, 0.5)
+			"utility":
+				value = minf(float(facility.get("powerRate", 1.0)), float(facility.get("waterRate", 1.0)))
+				color = Color("#e0533d").lerp(Color("#f2c94c"), clampf(value * 2.0 - 0.8, 0.0, 1.0)).lerp(Color("#4cc38a"), clampf(value * 5.0 - 4.0, 0.0, 1.0))
+		_canvas.draw_rect(rect, Color(color, 0.55))
+		_canvas.draw_rect(rect, Color(color.lightened(0.3), 0.9), false, maxf(1.0 / _zoom, 1.5 * _k))
+		if value >= 0.0 and rect.size.y * _zoom >= 18.0 and rect.size.x * _zoom >= 34.0:
+			_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			var center: Vector2 = _offset + rect.get_center() * _zoom
+			_canvas.draw_string(ThemeDB.fallback_font, center + Vector2(-30.0, 5.0), "%d%%" % roundi(value * 100.0), HORIZONTAL_ALIGNMENT_CENTER, 60.0, 14, Color.WHITE)
+			_world()
+
+
+func _usage_ratio(sim, facility: Dictionary, definition: Dictionary) -> float:
+	if int(definition.get("contractCapacity", 0)) > 0:
+		return -1.0 if int(facility.get("contractId", 0)) == 0 else minf(1.0, float(facility.get("present", 0)) / float(definition.contractCapacity))
+	var capacity: int = sim.economy.effective_capacity(facility)
+	if capacity <= 0:
+		return -1.0
+	return minf(1.0, float(facility.get("inUse", 0)) / float(capacity))
+
+
+func _paint_analysis_legend() -> void:
+	var mode: String = str(_main.get("analysis_mode"))
+	if mode.is_empty():
+		return
+	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var font := ThemeDB.fallback_font
+	var box := Rect2(Vector2(RULER_X, _canvas.size.y - 44.0), Vector2(360.0, 34.0))
+	_canvas.draw_rect(box, Color(0.03, 0.06, 0.12, 0.9))
+	_canvas.draw_rect(box, Color("#F2C96B"), false, 1.0)
+	var text: String = Locale.translate_text(str(_main.ANALYSIS_LABELS.get(mode, mode))) + "   V: " + Locale.translate_text("切替")
+	_canvas.draw_string(font, box.position + Vector2(10.0, 22.0), text, HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 16.0, 14, Color.WHITE)
+	_world()
