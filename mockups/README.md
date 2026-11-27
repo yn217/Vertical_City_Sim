@@ -115,3 +115,6 @@ v6は既存施設候補を画風参照に新規生成したが、右側キャビ
 
 ### 電力室フラット簡略候補v8（2026-11-28）
 v7の内部線と立体的な陰影を減らす目的で、ChatGPT ImageGen（施設LoRAなし）から設備レイヤーを新規生成し、固定の壁・入口・床へ合成した。出力は512×160px、入口アンカー(64,144)、床線y=144。設備は左右3区画、中央変圧器、上部バスバーと3本の碍子を目視確認。native比較は[v7/v8](art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v7_v8_comparison.png)、再生成は `build_power_candidate_v1.py --version=v8` と `build_power_candidate_v7_v8_comparison.py`。v8は内部描写を簡略化する一方、設備cropの表示高はv7の124pxから106pxへ小さくなり、陰影と輪郭の太さも残る。画風一致・表示倍率・権利は未受入。candidate-onlyでruntime登録していない。
+
+### 電力室比率調整候補v9（2026-11-28）
+v8の設備表示高が106pxと小さかったため、設備内容とoffice Flat 2Dの画風を別々に参照し、縦横比を約3.3:1に指定して新規生成した。固定シェル合成後は512×160px、入口アンカー(64,144)、床線y=144。設備cropは408×122pxで、v7の408×124pxに近づいた。3区画×左右、中央変圧器、3碍子を維持。native比較は[v7/v8/v9](art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v7_v9_comparison.png)、再生成は `build_power_candidate_v1.py --version=v9` と `build_power_candidate_v7_v9_comparison.py`。v9にも陰影と太めの輪郭が残り、サイズ一致は画風・縮小可読性・権利の受入を意味しない。候補のみでruntime登録していない。

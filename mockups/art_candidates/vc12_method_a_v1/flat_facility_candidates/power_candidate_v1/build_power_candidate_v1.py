@@ -15,8 +15,8 @@ OUT = Path(__file__).resolve().parent
 PROJECT_ROOT = Path(__file__).resolve().parents[5]
 VERSION = next((arg.split("=", 1)[1] for arg in sys.argv[1:] if arg.startswith("--version=")), None)
 if VERSION is None:
-    VERSION = "v8" if "--v8" in sys.argv else ("v7" if "--v7" in sys.argv else ("v6" if "--v6" in sys.argv else ("v5" if "--v5" in sys.argv else ("v4" if "--v4" in sys.argv else ("v3" if "--v3" in sys.argv else ("v2" if "--v2" in sys.argv else "v1"))))))
-if VERSION not in {"v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8"}:
+    VERSION = "v9" if "--v9" in sys.argv else ("v8" if "--v8" in sys.argv else ("v7" if "--v7" in sys.argv else ("v6" if "--v6" in sys.argv else ("v5" if "--v5" in sys.argv else ("v4" if "--v4" in sys.argv else ("v3" if "--v3" in sys.argv else ("v2" if "--v2" in sys.argv else "v1")))))))
+if VERSION not in {"v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8", "v9"}:
     raise ValueError(f"unsupported candidate version: {VERSION}")
 SOURCE = OUT / f"power_equipment_flat_candidate_{VERSION}.png"
 OUTPUT = OUT / f"power_flat_candidate_{VERSION}.png"
@@ -55,6 +55,10 @@ GENERATION_OUTPUTS = {
         "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/"
         "exec-19c2931d-2ab3-470d-8c5c-f02583889e9d.png"
     ),
+    "v9": (
+        "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/"
+        "exec-37fb4f5a-4e57-4716-813f-639e03d7f0a7.png"
+    ),
 }
 INPUT_REFERENCES = {
     "v1": [(
@@ -85,6 +89,10 @@ INPUT_REFERENCES = {
         ("mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_equipment_flat_candidate_v6.png", "image-edit input: correct the right cabinet count while preserving remaining details"),
     ],
     "v8": [
+        ("mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png", "style reference only: simple front-facing flat facility shapes, muted solid fills, and restrained outlines"),
+    ],
+    "v9": [
+        ("mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_equipment_flat_candidate_v8.png", "equipment layout reference only: exact cabinet count, transformer, insulator, and busbar grouping"),
         ("mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png", "style reference only: simple front-facing flat facility shapes, muted solid fills, and restrained outlines"),
     ],
 }
@@ -130,6 +138,16 @@ PROMPTS = {
         "Style/medium: very simple flat 2D game art matching the restrained asset style of Image 1: mostly solid-color geometric shapes, thin clean muted dark slate outlines, no gradients, no shadows, no light effects, no metallic highlights, no textured surfaces, no dimensional bevels. Keep line detail low and consistent. Colors: warm cream cabinets, pale gray transformer, muted blue-gray panels, golden yellow busbar, orange insulators, a few teal and yellow status lights.\n"
         "Composition/framing: isolated equipment only on transparent background, extremely wide horizontal arrangement, front elevation, centered with equipment fully inside frame; no room walls, floor, doorway, windows, furniture, scenery, or ground shadow.\n"
         "Constraints: no text, labels, numbers, logos, watermark, people, extra equipment, additional cabinet bays, split or duplicate transformer, perspective. Preserve clean visible spaces between groups. Exactly three cabinet divisions on each side of the central transformer."
+    ),
+    "v9": (
+        "Use case: stylized-concept\n"
+        "Asset type: review-only transparent power-room equipment layer for a flat 2D building-management game\n"
+        "Primary request: Create a fresh simplified flat 2D power-equipment illustration. Use Image 1 as the design/layout reference only and Image 2 as the facility-art style reference only.\n"
+        "Input images: Image 1: equipment content reference; preserve the group arrangement and counts but do not copy its glossy rendering. Image 2: style reference; match its restrained outlines, flat muted fills, and simple readable shapes.\n"
+        "Subject: Exactly one long yellow horizontal busbar with four support brackets; exactly three orange insulator stacks above one central gray transformer; exactly three cream switchgear cabinet bays on the left and three on the right. Give each cabinet simple control lights, a dark blue-gray screen, and one door seam. Center the transformer between the two cabinet groups.\n"
+        "Style/medium: low-detail front-facing flat 2D game illustration, mostly uniform solid color fills, thin even muted blue-gray outlines, no gradients, no cast shadows, no bevels, no metallic reflections, no glows, no textures. Keep it visually closer to the simple office furniture in Image 2 than the detailed equipment in Image 1.\n"
+        "Composition/framing: equipment isolated on transparency, extra-wide horizontal silhouette. Target equipment content aspect ratio approximately 3.3:1 (width to height): make the cabinets and transformer noticeably taller relative to their width, with less empty transparent space above and below, so the full equipment crop fills a 408×124px display area without stretching. Keep busbar at the top, cabinets reaching down to a shared straight baseline, transformer centered and aligned to that baseline. Orthographic straight-on front elevation.\n"
+        "Constraints: exactly three cabinet bays on each side, exactly one central transformer, exactly three insulators, exactly four upper brackets. Preserve clear separation between the two cabinet groups and transformer. Transparent background only; no room wall, doorway, floor shell, scenery, people, furniture, text, logo, watermark, extra equipment or extra cabinets."
     ),
 }
 
@@ -248,7 +266,9 @@ def main() -> None:
         ] if VERSION == "v6" else ([
             "The new flat-shape rendering reduces internal panel detail, but still has mild tonal shading and heavier outlines than the office style reference.",
             "The visible equipment crop renders at 408x106 pixels, 18 pixels shorter than v7 at native preview scale.",
-        ] if VERSION == "v8" else []),
+        ] if VERSION == "v8" else ([
+            "The illustration retains mild tonal shading and heavier outlines than the office style reference.",
+        ] if VERSION == "v9" else [])),
         "outputs": {OUTPUT.name: {"sizePx": list(TARGET_SIZE), "sha256": sha256(OUTPUT)}},
         "rightsStatus": "not_approved_for_distribution",
         "imageAcceptance": "pending_owner_visual_review",

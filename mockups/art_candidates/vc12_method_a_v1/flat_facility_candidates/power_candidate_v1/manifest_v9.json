@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "purpose": "VC-12 power facility flat 2D candidate review only; not runtime art or approval",
+  "status": "candidate_review_only",
+  "facilityId": "power",
+  "generationTool": "ChatGPT ImageGen built-in",
+  "facilityLoRA": "none",
+  "candidateVersion": "v9",
+  "generationPrompt": "Use case: stylized-concept\nAsset type: review-only transparent power-room equipment layer for a flat 2D building-management game\nPrimary request: Create a fresh simplified flat 2D power-equipment illustration. Use Image 1 as the design/layout reference only and Image 2 as the facility-art style reference only.\nInput images: Image 1: equipment content reference; preserve the group arrangement and counts but do not copy its glossy rendering. Image 2: style reference; match its restrained outlines, flat muted fills, and simple readable shapes.\nSubject: Exactly one long yellow horizontal busbar with four support brackets; exactly three orange insulator stacks above one central gray transformer; exactly three cream switchgear cabinet bays on the left and three on the right. Give each cabinet simple control lights, a dark blue-gray screen, and one door seam. Center the transformer between the two cabinet groups.\nStyle/medium: low-detail front-facing flat 2D game illustration, mostly uniform solid color fills, thin even muted blue-gray outlines, no gradients, no cast shadows, no bevels, no metallic reflections, no glows, no textures. Keep it visually closer to the simple office furniture in Image 2 than the detailed equipment in Image 1.\nComposition/framing: equipment isolated on transparency, extra-wide horizontal silhouette. Target equipment content aspect ratio approximately 3.3:1 (width to height): make the cabinets and transformer noticeably taller relative to their width, with less empty transparent space above and below, so the full equipment crop fills a 408×124px display area without stretching. Keep busbar at the top, cabinets reaching down to a shared straight baseline, transformer centered and aligned to that baseline. Orthographic straight-on front elevation.\nConstraints: exactly three cabinet bays on each side, exactly one central transformer, exactly three insulators, exactly four upper brackets. Preserve clear separation between the two cabinet groups and transformer. Transparent background only; no room wall, doorway, floor shell, scenery, people, furniture, text, logo, watermark, extra equipment or extra cabinets.",
+  "generationOutputPath": "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/exec-37fb4f5a-4e57-4716-813f-639e03d7f0a7.png",
+  "inputReferences": [
+    {
+      "path": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_equipment_flat_candidate_v8.png",
+      "role": "equipment layout reference only: exact cabinet count, transformer, insulator, and busbar grouping",
+      "sha256": "6692397bd251df73e0c66a8860c326df7a30bb069fbccdb6640ea307e30620e2"
+    },
+    {
+      "path": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png",
+      "role": "style reference only: simple front-facing flat facility shapes, muted solid fills, and restrained outlines",
+      "sha256": "53d2829469b49b973b481566284033f1f0b0a43183591c188bf49278e88dab7b"
+    }
+  ],
+  "sourceImage": {
+    "path": "power_equipment_flat_candidate_v9.png",
+    "sizePx": [
+      2172,
+      724
+    ],
+    "mode": "RGBA",
+    "sha256": "2cfa1b3ff7e6aefb97dff74604d9d925a828a7c1b7b7c634a8c50b7efc31ccb8",
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "visibleBoundsThreshold8Px": [
+      39,
+      50,
+      2136,
+      678
+    ]
+  },
+  "renderer": "fixed power-room wall, doorway, and floor shell plus uniformly scaled transparent equipment crop",
+  "runtimeDefinitionCrosscheck": {
+    "path": "data/facilities/power.json",
+    "previewSizePx": [
+      512,
+      160
+    ],
+    "runtimeDerivedSizePx": [
+      512,
+      160
+    ],
+    "previewEntranceAnchorPx": {
+      "x": 64,
+      "y": 144
+    },
+    "runtimeDerivedEntranceAnchorPx": {
+      "x": 64.0,
+      "y": 144.0
+    }
+  },
+  "geometryInspection": {
+    "sizePx": [
+      512,
+      160
+    ],
+    "runtimeDerivedSizePx": [
+      512,
+      160
+    ],
+    "entranceAnchorPx": [
+      64.0,
+      144
+    ],
+    "floorLineY": 144,
+    "entranceRegionOpaquePixels": 13824,
+    "floorRegionOpaquePixels": 8192,
+    "equipmentCropSourcePx": [
+      39,
+      50,
+      2136,
+      678
+    ],
+    "equipmentRenderedSizePx": [
+      408,
+      122
+    ],
+    "equipmentTargetBoxPx": [
+      96,
+      8,
+      504,
+      144
+    ]
+  },
+  "knownVisualDeviations": [
+    "The illustration retains mild tonal shading and heavier outlines than the office style reference."
+  ],
+  "outputs": {
+    "power_flat_candidate_v9.png": {
+      "sizePx": [
+        512,
+        160
+      ],
+      "sha256": "3222fad046740b34defd2f032d1b07812824854260cd775fd34b153142b8e18e"
+    }
+  },
+  "rightsStatus": "not_approved_for_distribution",
+  "imageAcceptance": "pending_owner_visual_review",
+  "limitations": [
+    "This is a generated review candidate, not an approved asset or runtime registration.",
+    "The generated equipment may retain visible tonal shading; strict style consistency with other facility candidates remains pending visual review.",
+    "Entrance and floor checks validate the composed image only; they do not establish gameplay connectivity or semantic furniture masks."
+  ]
+}
