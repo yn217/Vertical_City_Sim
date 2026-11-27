@@ -48,7 +48,25 @@ SUBJECTS = {
     "security": (3, "building security office, wall of CCTV monitors, duty desk with chair, lockers"),
     "power": (4, "industrial electrical machine room, gray metal switchgear cabinets with glowing indicator lights and meters, large transformer, yellow warning stripes, cable trays on the ceiling, concrete walls"),
     "water": (3, "industrial pump room, large blue cylindrical water tank, pumps, thick pipes and red valves, concrete walls and floor"),
+    # 2026-11-27 owner-requested food/retail types (images need the owner's review before they count as approved).
+    "ramen": (5, "small japanese ramen shop, long wooden counter with stools, open kitchen with steaming pots behind the counter, red paper lanterns, wooden walls"),
+    "izakaya": (8, "japanese izakaya pub, wooden counter with stools, low tables with cushions, hanging red lanterns, sake bottles on shelves, warm dim lighting"),
+    "bakery": (5, "bright bakery shop, glass display cases full of bread and croissants, wooden bread shelves on the back wall, checkout counter, warm lights"),
+    "sweets_shop": (5, "pastel sweets shop, refrigerated cake display case, shelves of colorful macarons and gift boxes, small cafe table, pink and white decor"),
+    "bookstore": (7, "cozy bookstore, tall wooden bookshelves full of books along the back wall, display tables with stacked books, reading chair, checkout counter"),
+    "apparel": (6, "modern apparel store, clothing racks with shirts and coats, folded clothes on shelves, mannequins, full-length mirror, bright spotlights"),
+    "drugstore": (6, "bright drugstore pharmacy, white shelves of medicine and cosmetics, pharmacy counter at the back, shopping baskets, clean white lighting"),
+    "florist": (3, "small flower shop, buckets of colorful fresh flowers on tiered stands, potted plants, wrapping counter, green and wood decor"),
+    # 2026-11-27 owner-requested office grades and hotel types (pending the owner's review).
+    "office_b": (6, "upscale modern office, wooden desks with dual monitors, ergonomic chairs, glass meeting room, indoor plants, large windows with skyline view, warm lighting"),
+    "office_a": (8, "premium high-grade office, sleek white desks, designer chairs, glass-walled conference room, lounge sofa corner, marble accents, floor-to-ceiling windows with city skyline"),
+    "office_s": (12, "luxurious corporate headquarters floor, executive reception desk with company wall panel without text, long boardroom table with leather chairs, executive lounge, gold and dark wood accents, panoramic windows with skyline"),
+    "hotel_lobby": (8, "elegant hotel lobby, front desk reception counter, chandelier, lounge sofas, marble floor, large flower arrangement, luggage cart"),
+    "hotel_room": (3, "compact business hotel single room, single bed with white sheets, small desk with lamp, tv on the wall, window with curtains"),
+    "hotel_twin": (4, "stylish city hotel twin room, two beds with white duvets, armchair and small table, warm bedside lamps, large window with night view"),
+    "hotel_suite": (8, "luxury hotel suite, king size bed, living room with sofas and coffee table, dining table, chandelier, gold accents, panoramic window with city night view"),
 }
+OWNER_APPROVED = {"office", "cafe", "restaurant", "apartment", "convenience", "retail", "lobby", "restroom", "cleaning", "security", "power", "water"}
 SEED_BASE = 82301
 
 
@@ -123,7 +141,8 @@ def main() -> int:
         with Image.open(out) as image:
             trim_margins(image.convert("RGB")).resize((cells * 128, 160), Image.LANCZOS).save(out, optimize=True)
         files[facility_id] = {"id": facility_id, "file": out.name, "pixelWidth": cells * 128, "pixelHeight": 160, "seed": seed,
-                              "subject": SUBJECTS[facility_id][1]}
+                              "subject": SUBJECTS[facility_id][1],
+                              "approval": "owner_approved_2026_11_27" if facility_id in OWNER_APPROVED else "pending_owner_review"}
         print(f"{facility_id}: {out}")
     manifest = {
         "id": "stopgap_interiors_v001",

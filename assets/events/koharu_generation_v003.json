@@ -511,5 +511,43 @@
     },
     "assetPath": "assets/events/cg/equipment_fault.png",
     "positivePrompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, wide shot, full body, scenery, from a distance, original fictional young city building coordinator, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, wearing a tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, small plain gold circular building insignia pin, narrow muted teal neck ribbon, professional friendly urban management assistant outfit, clearly not a school uniform, no cardigan, koharu_rikka with a maintenance worker in overalls inspecting an open elevator machine room, warning lamp glowing orange, tools and panels, concerned serious expression, holding tablet, character small in frame, standing off-center, entire head and both hair buns inside the frame, large empty space above the head, visual novel event CG, wide cinematic 16:9 composition, detailed anime background, clean lineart, soft cel shading, vivid but balanced colors, no text, no letters, no signage text"
+  },
+  "cg_traffic_recovered": {
+    "kind": "cg",
+    "label": "traffic_recovered",
+    "seed": 75336,
+    "promptId": "157e37a0-6e73-4401-ab8e-9f11b14c70fd",
+    "output": {
+      "filename": "koharu_rikka_cg_traffic_recovered_v003_00002_.png",
+      "subfolder": "vertical_city\\events",
+      "type": "output",
+      "metadata": {
+        "kind": "image",
+        "width": 1920,
+        "height": 1088
+      },
+      "id": "2ce4cf43-a21a-4ded-8d0e-2f64937c42c0"
+    },
+    "assetPath": "assets/events/cg/traffic_recovered.png",
+    "positivePrompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, wide shot, full body, scenery, from a distance, original fictional young city building coordinator, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, wearing a tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, small plain gold circular building insignia pin, narrow muted teal neck ribbon, professional friendly urban management assistant outfit, clearly not a school uniform, no cardigan, koharu_rikka in the same crowded-style elevator hall in daylight, now a short orderly queue and passengers boarding smoothly, character small in frame at left, whole body visible, lowering the tablet with a relieved open smile and a small celebratory fist, calm bright atmosphere, character small in frame, standing off-center, entire head and both hair buns inside the frame, large empty space above the head, visual novel event CG, wide cinematic 16:9 composition, detailed anime background, clean lineart, soft cel shading, vivid but balanced colors, no text, no letters, no signage text"
+  },
+  "cg_seasonal_market": {
+    "kind": "cg",
+    "label": "seasonal_market",
+    "seed": 75317,
+    "promptId": "40804bff-441c-4065-8d11-41073b6d0f92",
+    "output": {
+      "filename": "koharu_rikka_cg_seasonal_market_v003_00001_.png",
+      "subfolder": "vertical_city\\events",
+      "type": "output",
+      "metadata": {
+        "kind": "image",
+        "width": 1920,
+        "height": 1088
+      },
+      "id": "c791d914-0fc5-49d3-8149-1bdc7c6901ce"
+    },
+    "assetPath": "assets/events/cg/seasonal_market.png",
+    "positivePrompt": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, wide shot, full body, scenery, from a distance, original fictional young city building coordinator, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, wearing a tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, small plain gold circular building insignia pin, narrow muted teal neck ribbon, professional friendly urban management assistant outfit, clearly not a school uniform, no cardigan, koharu_rikka three-quarter knee-up shot in a small indoor shopping arcade with colorful neutral seasonal decorations, examining a blank advertising mockup on a clipboard, thoughtful excited smile, shop windows and shoppers in background, no specific holiday, character small in frame, standing off-center, entire head and both hair buns inside the frame, large empty space above the head, visual novel event CG, wide cinematic 16:9 composition, detailed anime background, clean lineart, soft cel shading, vivid but balanced colors, no text, no letters, no signage text"
   }
 }

@@ -1,4 +1,7 @@
 extends RefCounted
+
+## Minimum attraction (0-100, see attraction()) before a graded office signs a tenant. Design defaults, spec review.
+const GRADE_MIN_ATTRACTION := {"office_b": 50.0, "office_a": 58.0, "office_s": 66.0}
 ## Ledger reporting, recruitment/contracts, demand, utilities, satisfaction and rank.
 
 const CONTRACT_DAYS: int = 7
@@ -191,9 +194,60 @@ func recruit() -> void:
 			continue
 		facility["accessSec"] = float(route.cost)
 		var a := attraction(facility)
+		# Graded offices only sign tenants when the space is attractive enough (rating, access, rent).
+		if a < float(GRADE_MIN_ATTRACTION.get(str(definition.id), 0.0)):
+			continue
 		var probability := clampf(0.15 + 0.007 * a, 0.0, 0.9)
 		if sim.rng("contracts").randf() < probability:
 			start_contract(facility)
+
+
+## Hotel stays (simplified HOTEL_OPERATION_SPEC, owner request 2026-11-27): once a day each free, reachable room
+## with an operating hotel lobby in the building may get a booking, p = clamp(0.10 + 0.007 x attraction, 0, 0.85)
+## (x1.15 on weekends, max 0.95). Not yet modelled: check-in queue, cleaning/linen, 7-day calendar, ADR/RevPAR.
+func book_hotels() -> void:
+	var lobby_open := false
+	for facility in sim.facilities.values():
+		if str(facility.definitionId) == "hotel_lobby" and str(facility.state) == "Operating":
+			lobby_open = true
+			break
+	if not lobby_open:
+		return
+	var occupied := {}
+	for person in sim.persons.values():
+		if str(person.kind) == "guest":
+			occupied[int(person.homeId)] = true
+	var ids: Array = sim.facilities.keys()
+	ids.sort()
+	for id in ids:
+		var facility: Dictionary = sim.facilities[id]
+		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
+		if str(definition.lifecycleKind) != "hotel" or str(facility.state) != "Operating" or occupied.has(int(id)):
+			continue
+		if float(facility.get("utilityRate", sim.utility.get("ratio", 1.0))) < 0.9:
+			continue
+		var entrance_floor: int = sim.building.facility_entrance_floor(facility)
+		var entrance_x: float = sim.building.facility_entrance_x(facility)
+		var route: Dictionary = sim.transport.find_route(int(sim.entrance.floor), float(sim.entrance.x), entrance_floor, entrance_x)
+		if not bool(route.get("ok", false)):
+			continue
+		facility["accessSec"] = float(route.cost)
+		var p := clampf(0.10 + 0.007 * attraction(facility), 0.0, 0.85)
+		if not sim.is_weekday():
+			p = minf(p * 1.15, 0.95)
+		if sim.rng("contracts").randf() < p:
+			var roll: float = sim.rng("contracts").randf()
+			var nights := 1 if roll < 0.6 else (2 if roll < 0.9 else 3)
+			sim.agents.spawn_guests(facility, nights)
+
+
+## Called by a guest party's first member at checkout: room price x nights as sales, 18 % variable cost.
+func settle_hotel_stay(facility: Dictionary, nights: int) -> void:
+	var definition: Dictionary = sim.definitions[str(facility.definitionId)]
+	var amount := int(definition.ticketPriceYen) * maxi(1, nights)
+	sim.add_ledger("sales", amount, int(facility.id))
+	sim.add_ledger("variable_cost", -int(round(float(amount) * float(definition.variableCostRate))), int(facility.id))
+	facility["customersToday"] = int(facility.get("customersToday", 0)) + 1
 
 
 func start_contract(facility: Dictionary) -> Dictionary:
@@ -359,23 +413,27 @@ func revenue_categories() -> int:
 		if str(facility.state) != "Operating":
 			continue
 		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
-		if str(definition.lifecycleKind) in ["rental", "directly_operated"]:
+		if str(definition.lifecycleKind) in ["rental", "directly_operated", "hotel"]:
 			categories[str(definition.category)] = true
 	return categories.size()
 
 
 func _evaluate_rank(report: Dictionary) -> void:
-	if sim.rank >= 2 or sim.sandbox:
+	# Evaluates only the next rank, at most one step per day, three consecutive qualifying days (spec).
+	if sim.rank >= sim.MAX_RANK or sim.sandbox:
 		return
+	var next_rank: int = int(sim.rank) + 1
 	var waits := int(report.get("waits", 0))
 	var severe_ratio := 0.0 if waits == 0 else float(report.get("severeWaits", 0)) / waits
-	var ok: bool = sim.population() >= 50 and float(report.satisfaction) >= 70.0 and int(report.operatingProfit) >= 0 and severe_ratio <= 0.15 and float(report.utilityRatio) >= 0.9 and int(report.revenueCategories) >= 2
+	var categories_needed := 2 if next_rank <= 3 else 3
+	var ok: bool = sim.population() >= int(sim.RANK_POPULATION[next_rank]) and float(report.satisfaction) >= 70.0 and int(report.operatingProfit) >= 0 and severe_ratio <= 0.15 and float(report.utilityRatio) >= 0.9 and int(report.revenueCategories) >= categories_needed
 	sim.rank_streak = sim.rank_streak + 1 if ok else 0
 	if sim.rank_streak >= 3:
-		sim.rank = 2
+		sim.rank = next_rank
 		sim.rank_streak = 0
-		sim.max_floor = mini(25, int(sim.scenario.get("floorLimits", {}).get("maximum", 25)))
-		sim.notify("celebrate", "RANK_UP", "ランク2に昇格しました！ 25Fまで建設でき、レストランと一般店舗が解放されました。")
+		var cap: int = mini(int(sim.RANK_FLOOR_LIMITS[next_rank]), int(sim.scenario.get("floorLimits", {}).get("maximum", 25)))
+		sim.max_floor = cap
+		sim.notify("celebrate", "RANK_UP", "ランク%dに昇格しました！ %dFまで建設でき、新しい施設が解放されました。" % [next_rank, cap])
 
 
 # ---------------------------------------------------------------- utilities

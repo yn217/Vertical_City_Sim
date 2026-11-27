@@ -135,6 +135,8 @@ var _hint_panel: PanelContainer
 var _ev_panel: PanelContainer
 var _dashboard: PanelContainer
 var _daily_report: PanelContainer
+var _event_cg: Control
+const DEMO_SAVE_PATH := "res://data/demo/demo_tower_save.json"
 var _last_report_day := -1
 var _ev_refresh_ms := 0
 var _world_renderer := WorldRenderer.new()
@@ -161,6 +163,12 @@ var _tutorial_improvement_button: Button
 var _camera_offset := Vector2.ZERO
 var _camera_zoom: float = 1.0
 var _is_panning: bool = false
+## Drag-to-pan with the left (select mode) or right mouse button; a press that does not move stays a click.
+var _drag_pan_button := -1
+var _drag_pan_origin := Vector2.ZERO
+var _drag_pan_moved := false
+const DRAG_PAN_THRESHOLD := 6.0
+const KEY_PAN_SPEED := 900.0
 var _auto_fit_pending: bool = false
 const AUTO_FIT_MIN_WORLD_RATIO := 0.5
 var _space_pressed: bool = false
@@ -208,6 +216,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if Game.sim == null:
 		return
+	_key_pan(delta)
 	if is_instance_valid(_guide_panel) and _guide_panel.visible and not _guide_panel.current_callout.is_empty() and is_instance_valid(_world_view):
 		_world_view.queue_redraw()
 	elif is_instance_valid(_ev_panel) and _ev_panel.visible and is_instance_valid(_world_view):
@@ -270,7 +279,8 @@ func _show_next_notification_toast() -> void:
 func _show_title(message: String = "") -> void:
 	var title_screen: Control = load("res://src/ui/title_screen.gd").new()
 	title_screen.message = message
-	title_screen.continue_enabled = Game.has_save()
+	# Without a save, 続きから loads the bundled demo tower (動作確認用, tools/generate_demo_tower.gd).
+	title_screen.continue_enabled = Game.has_save() or FileAccess.file_exists(DEMO_SAVE_PATH)
 	title_screen.new_game_requested.connect(_start_new_game)
 	title_screen.continue_requested.connect(_continue_game)
 	title_screen.settings_requested.connect(_open_settings)
@@ -439,6 +449,7 @@ func _difficulty_parameters(difficulty_id: String) -> Dictionary:
 
 func _continue_game() -> void:
 	if not Game.has_save():
+		_load_demo_tower()
 		return
 	_clear_title()
 	_build_ui()
@@ -446,6 +457,25 @@ func _continue_game() -> void:
 	if not result.success:
 		_clear_game_ui()
 		_show_title(_format_localized("セーブを読み込めませんでした: %s", [_reason_label(str(result.reasonCode))]))
+
+
+## No save yet: open the demo tower (sandbox, ~20F with every facility type) for checking the game quickly.
+## It is only loaded into memory; nothing is written until the player or autosave saves.
+func _load_demo_tower() -> void:
+	if not FileAccess.file_exists(DEMO_SAVE_PATH):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(DEMO_SAVE_PATH))
+	if not parsed is Dictionary:
+		return
+	_clear_title()
+	_build_ui()
+	var result: Dictionary = Game.load_document(parsed)
+	if not result.success:
+		_clear_game_ui()
+		_show_title(_format_localized("デモタワーを読み込めませんでした: %s", [_reason_label(str(result.reasonCode))]))
+		return
+	if is_instance_valid(_status_label):
+		_status_label.text = Locale.translate_text("保存データが無いため、動作確認用のデモタワーを読み込みました。")
 
 
 func _confirm_exit() -> void:
@@ -2680,8 +2710,24 @@ func _cancel_load_game() -> void:
 
 
 func _on_world_input(event: InputEvent) -> void:
+	if event is InputEventPanGesture:
+		# Trackpad two-finger scroll pans the view.
+		_pan_camera(-(event as InputEventPanGesture).delta * 24.0)
+		_world_view.accept_event()
+		return
+	if event is InputEventMagnifyGesture:
+		_zoom_at((event as InputEventMagnifyGesture).position, (event as InputEventMagnifyGesture).factor)
+		_world_view.accept_event()
+		return
 	if event is InputEventMouseMotion:
 		var motion := event as InputEventMouseMotion
+		if _drag_pan_button != -1 and not _is_panning:
+			if not _drag_pan_moved and motion.position.distance_to(_drag_pan_origin) >= DRAG_PAN_THRESHOLD:
+				_drag_pan_moved = true
+			if _drag_pan_moved:
+				_pan_camera(motion.relative)
+				_world_view.accept_event()
+				return
 		if _is_panning:
 			_camera_offset += motion.relative
 			_clamp_camera()
@@ -2697,6 +2743,31 @@ func _on_world_input(event: InputEvent) -> void:
 	if not event is InputEventMouseButton:
 		return
 	var mouse_event := event as InputEventMouseButton
+	# Shift+wheel scrolls sideways, Ctrl+wheel scrolls up/down; the plain wheel keeps zooming (UI-01).
+	if mouse_event.pressed and mouse_event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and (mouse_event.shift_pressed or mouse_event.ctrl_pressed):
+		var step := 90.0 * (1.0 if mouse_event.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0)
+		_pan_camera(Vector2(step, 0.0) if mouse_event.shift_pressed else Vector2(0.0, step))
+		_world_view.accept_event()
+		return
+	if mouse_event.pressed and mouse_event.button_index in [MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]:
+		_pan_camera(Vector2(90.0 if mouse_event.button_index == MOUSE_BUTTON_WHEEL_LEFT else -90.0, 0.0))
+		_world_view.accept_event()
+		return
+	if mouse_event.button_index == MOUSE_BUTTON_RIGHT or (mouse_event.button_index == MOUSE_BUTTON_LEFT and _active_tool == "select" and not _space_pressed):
+		if mouse_event.pressed:
+			_drag_pan_button = mouse_event.button_index
+			_drag_pan_origin = mouse_event.position
+			_drag_pan_moved = false
+		elif mouse_event.button_index == _drag_pan_button:
+			var was_drag := _drag_pan_moved
+			_drag_pan_button = -1
+			_drag_pan_moved = false
+			if was_drag:
+				_world_view.accept_event()
+				return
+			if mouse_event.button_index == MOUSE_BUTTON_RIGHT:
+				_cancel_build_preview()
+				return
 	if mouse_event.button_index == MOUSE_BUTTON_WHEEL_UP and mouse_event.pressed:
 		_zoom_at(mouse_event.position, 1.12)
 		_world_view.accept_event()
@@ -2705,13 +2776,8 @@ func _on_world_input(event: InputEvent) -> void:
 		_zoom_at(mouse_event.position, 1.0 / 1.12)
 		_world_view.accept_event()
 		return
-	if mouse_event.button_index == MOUSE_BUTTON_RIGHT and mouse_event.pressed:
-		_dragging_floor = false
-		_drag_start_cell = -1
-		_preview_cell = -1
-		_preview_result.clear()
-		_status_label.text = "未確定の建設プレビューを解除しました。"
-		_world_view.queue_redraw()
+	if mouse_event.button_index == MOUSE_BUTTON_RIGHT:
+		# Right click (released without dragging) cancels the preview; right-drag pans.
 		_world_view.accept_event()
 		return
 	if mouse_event.button_index == MOUSE_BUTTON_MIDDLE or (mouse_event.button_index == MOUSE_BUTTON_LEFT and _space_pressed):
@@ -3520,6 +3586,44 @@ func _world_ground_height() -> float:
 	return 90.0 * _world_floor_step() / 64.0
 
 
+func _pan_camera(delta: Vector2) -> void:
+	_camera_offset += delta
+	_clamp_camera()
+	_world_view.queue_redraw()
+
+
+func _cancel_build_preview() -> void:
+	_dragging_floor = false
+	_drag_start_cell = -1
+	_preview_cell = -1
+	_preview_result.clear()
+	_status_label.text = "未確定の建設プレビューを解除しました。"
+	_world_view.queue_redraw()
+	_world_view.accept_event()
+
+
+## WASD / arrow keys pan while held (Shift = faster), unless a text field or spin box has focus.
+func _key_pan(delta: float) -> void:
+	if not is_instance_valid(_world_view) or not _world_view.is_visible_in_tree():
+		return
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus is LineEdit or focus is TextEdit or focus is SpinBox:
+		return
+	var direction := Vector2.ZERO
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+		direction.x += 1.0
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+		direction.x -= 1.0
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+		direction.y += 1.0
+	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+		direction.y -= 1.0
+	if direction == Vector2.ZERO:
+		return
+	var speed := KEY_PAN_SPEED * (2.0 if Input.is_key_pressed(KEY_SHIFT) else 1.0)
+	_pan_camera(direction.normalized() * speed * delta)
+
+
 func _zoom_at(screen_position: Vector2, factor: float) -> void:
 	var old_zoom := _camera_zoom
 	var next_zoom := _camera_zoom * factor
@@ -4074,6 +4178,8 @@ func _build_overlay_panels() -> void:
 		_daily_report.hide()
 		_show_ev_panel())
 	_game_root.add_child(_daily_report)
+	_event_cg = load("res://src/ui/event_cg_popup.gd").new()
+	_game_root.add_child(_event_cg)
 	_world_view.resized.connect(_layout_overlays)
 	_world_view.visibility_changed.connect(_layout_overlays)
 
@@ -4151,6 +4257,8 @@ func _show_daily_report(day: int) -> void:
 ## because sim.reports is capped at 30). A load or new world only records the current day.
 func _refresh_overlay_panels() -> void:
 	var sim = Game.sim
+	if is_instance_valid(_event_cg):
+		_event_cg.refresh()
 	if is_instance_valid(_assistant_panel):
 		_assistant_panel.visible = not (is_instance_valid(_guide_panel) and _guide_panel.visible)
 		if _assistant_panel.visible:

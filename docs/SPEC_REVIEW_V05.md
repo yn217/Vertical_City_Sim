@@ -121,3 +121,15 @@ ChatGPT ImageGen built-inで透過のロビーカウンター/ソファ/観葉�
 承認は現在の12枚の画像に限る。ChatGPT施設アート方式（上節）とは別手段であり、床線・入口・家具ゾーンのFACILITY_ASSET_LAYOUT_SPEC検査、前景遮蔽、配布権利レビューは未実施。再生成した画像は改めて承認が必要。VC-12/ART-01の受入完了には数えない。
 
 同時に所有者から「地下、別棟は追加していい」との指示を受けた。既存Simの地下階（minFloor -3）と幅広の低層階を使う表示改善として扱い、駐車場・駅連絡口など新しい施設種別や経済値の追加は行っていない（追加する場合は仕様レビューに戻す）。
+
+### 2026-11-27 所有者依頼による施設・ランク・ホテル拡張（要仕様レビュー）
+所有者の明示依頼（「ホテル、飲食店、他、店舗の種類を増やして」「オフィス、グレード付けたい」「ホテル、グレードつけたい」「ビルの階数は現実とは思えないくらい高い階数まで」→200階を選択、「キャラクター入れて」→ビル内の固有キャラを選択、「イベントの画像増やして」→先行5枚を選択）に基づき、ブランチ `claude/ui-onboarding` でMVP範囲を拡大した。数値は以下の出典の設計初期値または暫定値であり、正規バランスとしては未検証。
+
+- **飲食・物販8種**（ramen, izakaya, bakery, sweets_shop, bookstore, apparel, drugstore, florist）: `data/spec/expansion_facilities_v03.json`（design_defaults_unvalidated）の費用・定員・価格・電力・騒音を採用。営業時間は仕様に無いため業種の一般的な時間で暫定設定。direct運営、ランク2。
+- **オフィスグレード**（office_b 上級B / office_a 高級A / office_s 本社S、ランク2/3/4）: 一般オフィス（C）と expansion の office_large/headquarters の比率から暫定値を設定。入居には `economy_system.GRADE_MIN_ATTRACTION`（B50/A58/S66、attraction 0..100）以上が必要。既定賃料・満足度70ではSに優れた交通（アクセス約50秒以内）または高評価・値下げが要る。
+- **ホテル**（hotel_lobby, hotel_room ビジネス, hotel_twin シティ, hotel_suite 高級、ランク3/3/3/5）: HOTEL_OPERATION_SPEC の料金・定員・原価率18%・予約確率式を採用した**簡略版**。毎日14:00、営業中ホテルロビーがあれば到達可能な空室ごとに p=clamp(0.10+0.007×attraction,0,0.85)（休日×1.15上限0.95）で予約、1〜3泊（60/30/10%）、15〜22時到着、7〜11時チェックアウト時に「料金×泊数」を売上計上。宿泊客は恒常人口に含めない。乱数はセーブ形式を変えないため既存`contracts`系列を共用。**未実装**: HotelGroup関連付け、チェックイン列、清掃/リネン、7日予約カレンダー、NoShow、ADR/RevPAR、客室価格設定。
+- **ランク3〜6と階数上限**: RESEARCH_PROGRESSION_SPEC / SIMULATION_METRICS_AND_PROGRESS_SPEC の人口50/300/1500/5000/12000、階数10/25/50/100/150/200、収益カテゴリ（ランク2〜3は2以上、4以上は3以上）を実装。シナリオ上限は200まで（従来25でクランプ）。一般EVの階差25以内（HIGH_RISE_TRANSPORT_SPEC）は未強制。200F描画はデバッグビルドで約18ms/フレーム（負荷試験は未実施）。
+- **固有キャラ**: 表示専用。人物IDのハッシュで約1/20に名前・特徴・固定衣装を付与（`src/ui/named_people.gd`）。Sim/セーブには保存しない。
+- **イベントCG**: EVENT_CG_PRODUCTION_SPEC 先行5枚のうち未生成だった traffic_recovered / seasonal_market を生成。表示用ポップアップ `src/ui/event_cg_popup.gd` を追加（確定済み通知からのみ表示、ロード時は再生しない、閉じても世界結果は不変）。全CGは画風・キャラ承認待ちの候補（CG-08: 配布不可）。
+- 新規の内装画像15枚・カード画像15枚（ComfyUI）は**所有者未承認**（manifestに `pending_owner_review`）。
+- Sim変更（Codex担当領域）: `simulation.gd`（ID一覧・名称・ランク表・上限・ホテル予約フック・lifecycle "hotel"）、`economy_system.gd`（グレード入居条件・ホテル予約/精算・ランク評価一般化・収益カテゴリ）、`agent_system.gd`（宿泊客）。`tests/run_tests.gd` のVC01件数/IDを更新。

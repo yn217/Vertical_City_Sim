@@ -486,7 +486,7 @@ func _refresh_reports(sim) -> void:
 # ------------------------------------------------------------------ helpers
 
 func _category_icon(category: String) -> String:
-	return str({"office": "office", "food": "food", "retail": "bag", "residential": "house", "public": "public", "service": "service", "utility": "power", "management": "gear"}.get(category, "layers"))
+	return str({"office": "office", "food": "food", "retail": "bag", "residential": "house", "hotel": "bed", "public": "public", "service": "service", "utility": "power", "management": "gear"}.get(category, "layers"))
 
 
 func _card() -> PanelContainer:

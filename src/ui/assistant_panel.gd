@@ -1,7 +1,7 @@
 extends VBoxContainer
 ## Left-column assistant card (mockup: アシスタント + 経営目標). Read-only view of Game.sim.
 ## The speech bubble shows the latest notification of the current day, or a hint derived from live state.
-## The goal list is the rank-2 promotion check in economy_system._evaluate_rank (population >= 50,
+## The goal list is the next-rank promotion check in economy_system._evaluate_rank (population per rank,
 ## satisfaction >= 70, operating profit >= 0, severe waits <= 15 %, utilities >= 90 %, 2+ revenue categories,
 ## three consecutive days). Nothing here is a mockup value; missing data shows "—".
 
@@ -87,23 +87,31 @@ func refresh() -> void:
 		return
 	_last_key = key
 	_bubble.text = _message(sim)
-	var show_goals: bool = int(sim.rank) < 2 and not bool(sim.sandbox)
+	var show_goals: bool = int(sim.rank) < int(sim.MAX_RANK) and not bool(sim.sandbox)
 	_goals_box.visible = show_goals
 	if not show_goals:
 		return
-	_goals_title.text = Locale.translate_text("ランク2への条件（3日連続）")
+	var next_rank: int = int(sim.rank) + 1
+	var population_needed: int = int(sim.RANK_POPULATION[next_rank])
+	var categories_needed := 2 if next_rank <= 3 else 3
+	_goals_title.text = Locale.translate_text("ランク%dへの条件（3日連続）") % next_rank
 	for child in _goal_rows.get_children():
 		child.queue_free()
 	var waits := int(report.get("waits", 0))
 	var severe := float(report.get("severeWaits", 0)) / float(waits) if waits > 0 else 0.0
 	var has_report := not report.is_empty()
-	_goal_row("人口 50人以上（%d/50）" % sim.population(), sim.population() >= 50)
+	_goal_row_text(Locale.translate_text("人口 %d人以上（%d/%d）") % [population_needed, sim.population(), population_needed], sim.population() >= population_needed)
 	_goal_row("満足度 70以上（%s）" % (str(int(float(report.satisfaction))) if has_report else "—"), has_report and float(report.satisfaction) >= 70.0)
 	_goal_row("営業利益 黒字（%s）" % (_yen(int(report.operatingProfit)) if has_report else "—"), has_report and int(report.operatingProfit) >= 0)
 	_goal_row("深刻な待ち 15%%以下（%s）" % ("%d%%" % roundi(severe * 100.0) if has_report else "—"), has_report and severe <= 0.15)
 	_goal_row("電力・水道 90%%以上（%s）" % ("%d%%" % roundi(float(report.utilityRatio) * 100.0) if has_report else "—"), has_report and float(report.utilityRatio) >= 0.9)
-	_goal_row("収益カテゴリ 2種類以上（%s）" % (str(int(report.revenueCategories)) if has_report else "—"), has_report and int(report.revenueCategories) >= 2)
+	_goal_row_text(Locale.translate_text("収益カテゴリ %d種類以上（%s）") % [categories_needed, str(int(report.revenueCategories)) if has_report else "—"], has_report and int(report.revenueCategories) >= categories_needed)
 	_streak_label.text = Locale.translate_text("達成日数 %d/3日（前日の日報で判定）") % int(sim.rank_streak)
+
+
+## Already-translated text (the format string is translated before the numbers go in).
+func _goal_row_text(text: String, done: bool) -> void:
+	_goal_row(text, done)
 
 
 func _goal_row(text: String, done: bool) -> void:

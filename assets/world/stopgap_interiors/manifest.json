@@ -14,6 +14,33 @@
       "subject": "modern apartment, sofa, dining table, small kitchenette, bed, wardrobe, floor lamp, window with evening view"
     },
     {
+      "id": "apparel",
+      "file": "apparel.png",
+      "pixelWidth": 768,
+      "pixelHeight": 160,
+      "seed": 82471,
+      "subject": "modern apparel store, clothing racks with shirts and coats, folded clothes on shelves, mannequins, full-length mirror, bright spotlights",
+      "approval": "pending_owner_review"
+    },
+    {
+      "id": "bakery",
+      "file": "bakery.png",
+      "pixelWidth": 640,
+      "pixelHeight": 160,
+      "seed": 82441,
+      "subject": "bright bakery shop, glass display cases full of bread and croissants, wooden bread shelves on the back wall, checkout counter, warm lights",
+      "approval": "pending_owner_review"
+    },
+    {
+      "id": "bookstore",
+      "file": "bookstore.png",
+      "pixelWidth": 896,
+      "pixelHeight": 160,
+      "seed": 82461,
+      "subject": "cozy bookstore, tall wooden bookshelves full of books along the back wall, display tables with stacked books, reading chair, checkout counter",
+      "approval": "pending_owner_review"
+    },
+    {
       "id": "cafe",
       "file": "cafe.png",
       "pixelWidth": 640,
@@ -38,6 +65,69 @@
       "subject": "inside one bright generic convenience store with plain light blue and white color scheme, no brand stripes, refrigerated drink display along the back wall, snack shelving, checkout counter with register on the right"
     },
     {
+      "id": "drugstore",
+      "file": "drugstore.png",
+      "pixelWidth": 768,
+      "pixelHeight": 160,
+      "seed": 82481,
+      "subject": "bright drugstore pharmacy, white shelves of medicine and cosmetics, pharmacy counter at the back, shopping baskets, clean white lighting",
+      "approval": "pending_owner_review"
+    },
+    {
+      "id": "florist",
+      "file": "florist.png",
+      "pixelWidth": 384,
+      "pixelHeight": 160,
+      "seed": 82494,
+      "subject": "small flower shop, buckets of colorful fresh flowers on tiered stands, potted plants, wrapping counter, green and wood decor",
+      "approval": "pending_owner_review"
+    },
+    {
+      "id": "hotel_lobby",
+      "file": "hotel_lobby.png",
+      "pixelWidth": 1024,
+      "pixelHeight": 160,
+      "seed": 82531,
+      "subject": "elegant hotel lobby, front desk reception counter, chandelier, lounge sofas, marble floor, large flower arrangement, luggage cart",
+      "approval": "pending_owner_review"
+    },
+    {
+      "id": "hotel_room",
+      "file": "hotel_room.png",
+      "pixelWidth": 384,
+      "pixelHeight": 160,
+      "seed": 82545,
+      "subject": "compact business hotel single room, single bed with white sheets, small desk with lamp, tv on the wall, window with curtains",
+      "approval": "pending_owner_review"
+    },
+    {
+      "id": "hotel_suite",
+      "file": "hotel_suite.png",
+      "pixelWidth": 1024,
+      "pixelHeight": 160,
+      "seed": 82561,
+      "subject": "luxury hotel suite, king size bed, living room with sofas and coffee table, dining table, chandelier, gold accents, panoramic window with city night view",
+      "approval": "pending_owner_review"
+    },
+    {
+      "id": "hotel_twin",
+      "file": "hotel_twin.png",
+      "pixelWidth": 512,
+      "pixelHeight": 160,
+      "seed": 82551,
+      "subject": "stylish city hotel twin room, two beds with white duvets, armchair and small table, warm bedside lamps, large window with night view",
+      "approval": "pending_owner_review"
+    },
+    {
+      "id": "izakaya",
+      "file": "izakaya.png",
+      "pixelWidth": 1024,
+      "pixelHeight": 160,
+      "seed": 82434,
+      "subject": "japanese izakaya pub, wooden counter with stools, low tables with cushions, hanging red lanterns, sake bottles on shelves, warm dim lighting",
+      "approval": "pending_owner_review"
+    },
+    {
       "id": "lobby",
       "file": "lobby.png",
       "pixelWidth": 512,
@@ -54,12 +144,48 @@
       "subject": "modern office, computer desks with monitors, task chairs, filing cabinets, a meeting table, potted plants, windows with city view on the back wall"
     },
     {
+      "id": "office_a",
+      "file": "office_a.png",
+      "pixelWidth": 1024,
+      "pixelHeight": 160,
+      "seed": 82515,
+      "subject": "premium high-grade office, sleek white desks, designer chairs, glass-walled conference room, lounge sofa corner, marble accents, floor-to-ceiling windows with city skyline",
+      "approval": "pending_owner_review"
+    },
+    {
+      "id": "office_b",
+      "file": "office_b.png",
+      "pixelWidth": 768,
+      "pixelHeight": 160,
+      "seed": 82501,
+      "subject": "upscale modern office, wooden desks with dual monitors, ergonomic chairs, glass meeting room, indoor plants, large windows with skyline view, warm lighting",
+      "approval": "pending_owner_review"
+    },
+    {
+      "id": "office_s",
+      "file": "office_s.png",
+      "pixelWidth": 1536,
+      "pixelHeight": 160,
+      "seed": 82521,
+      "subject": "luxurious corporate headquarters floor, executive reception desk with company wall panel without text, long boardroom table with leather chairs, executive lounge, gold and dark wood accents, panoramic windows with skyline",
+      "approval": "pending_owner_review"
+    },
+    {
       "id": "power",
       "file": "power.png",
       "pixelWidth": 512,
       "pixelHeight": 160,
       "seed": 82404,
       "subject": "industrial electrical machine room, gray metal switchgear cabinets with glowing indicator lights and meters, large transformer, yellow warning stripes, cable trays on the ceiling, concrete walls"
+    },
+    {
+      "id": "ramen",
+      "file": "ramen.png",
+      "pixelWidth": 640,
+      "pixelHeight": 160,
+      "seed": 82424,
+      "subject": "small japanese ramen shop, long wooden counter with stools, open kitchen with steaming pots behind the counter, red paper lanterns, wooden walls",
+      "approval": "pending_owner_review"
     },
     {
       "id": "restaurant",
@@ -92,6 +218,15 @@
       "pixelHeight": 160,
       "seed": 82394,
       "subject": "building security office, wall of CCTV monitors, duty desk with chair, lockers"
+    },
+    {
+      "id": "sweets_shop",
+      "file": "sweets_shop.png",
+      "pixelWidth": 640,
+      "pixelHeight": 160,
+      "seed": 82451,
+      "subject": "pastel sweets shop, refrigerated cake display case, shelves of colorful macarons and gift boxes, small cafe table, pink and white decor",
+      "approval": "pending_owner_review"
     },
     {
       "id": "water",

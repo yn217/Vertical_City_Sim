@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "bookstore",
+  "category": "retail",
+  "lifecycleKind": "direct",
+  "widthCells": 7,
+  "heightFloors": 1,
+  "entrances": [
+    {
+      "xOffsetCells": 0.5,
+      "floorOffset": 0
+    }
+  ],
+  "buildCostYen": 7500000,
+  "buildDurationMs": 10800000,
+  "fixedCostYenPerDay": 40000,
+  "contractCapacity": 0,
+  "visitorCapacity": 30,
+  "openingIntervals": [
+    {
+      "startMinute": 600,
+      "endMinute": 1260,
+      "weekdays": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    }
+  ],
+  "baseRentYenPerDay": 0,
+  "ticketPriceYen": 1800,
+  "serviceDurationMs": 1200000,
+  "variableCostRate": 0.6,
+  "powerKw": 20,
+  "waterUnitsPerDay": 3,
+  "noiseEmission": 15,
+  "noiseTolerance": 45,
+  "unlockRank": 2,
+  "assetId": "bookstore",
+  "demandProfile": "shop"
+}

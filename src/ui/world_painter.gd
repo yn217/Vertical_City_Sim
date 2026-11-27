@@ -495,9 +495,17 @@ static func paint_shaft(c: CanvasItem, shaft: Dictionary, x: float, line_of: Cal
 	var bottom: float = line_of.call(int(shaft.bottom)) - SLAB
 	var well := Rect2(Vector2(x, top), Vector2(48.0, bottom - top))
 	var gold := Color("#d9b26a").lerp(Color("#f0c878"), night)
-	c.draw_rect(well, Color("#26344a").lerp(Color("#0f1726"), night))
+	# Glass-fronted hoistway (mockup style): sky-tinted glass by day, deep blue at night, with a reflection
+	# streak, guide rails, hoist cables and a machine-room cap on top.
+	var glass_top := Color("#7fa9cc").lerp(Color("#0f1a2e"), night)
+	var glass_low := Color("#5c86ab").lerp(Color("#0b1424"), night)
+	c.draw_polygon(PackedVector2Array([well.position, Vector2(well.end.x, well.position.y), well.end, Vector2(well.position.x, well.end.y)]), PackedColorArray([glass_top, glass_top, glass_low, glass_low]))
 	c.draw_rect(Rect2(Vector2(x + 6.0, top), Vector2(2.0, well.size.y)), Color("#4b5d74").lerp(Color("#22304a"), night))
 	c.draw_rect(Rect2(Vector2(x + 40.0, top), Vector2(2.0, well.size.y)), Color("#4b5d74").lerp(Color("#22304a"), night))
+	var streak := Color(1, 1, 1, 0.16 * (1.0 - night) + 0.04)
+	c.draw_colored_polygon(PackedVector2Array([Vector2(x + 12.0, top), Vector2(x + 20.0, top), Vector2(x + 34.0, bottom), Vector2(x + 26.0, bottom)]), streak)
+	c.draw_rect(Rect2(Vector2(x - 3.0, top - 14.0 * K), Vector2(54.0, 9.0 * K)), Color("#3a4a60").lerp(Color("#151e2e"), night))
+	c.draw_rect(Rect2(Vector2(x - 3.0, top - 14.0 * K), Vector2(54.0, 1.5 * K)), Color(gold, 0.8))
 	c.draw_rect(Rect2(Vector2(x - 3.0, top - 6.0), Vector2(3.0, well.size.y + 6.0)), Color("#1a2536"))
 	c.draw_rect(Rect2(Vector2(x + 48.0, top - 6.0), Vector2(3.0, well.size.y + 6.0)), Color("#1a2536"))
 	c.draw_rect(Rect2(Vector2(x - 1.0, top - 6.0), Vector2(1.5, well.size.y + 6.0)), Color(gold, 0.55 + 0.35 * night))
@@ -508,6 +516,7 @@ static func paint_shaft(c: CanvasItem, shaft: Dictionary, x: float, line_of: Cal
 			continue
 		var line: float = line_of.call(floor_number)
 		c.draw_rect(Rect2(Vector2(x, line - SLAB), Vector2(48.0, 3.0 * K)), _night(Color("#56636f"), night, 0.5))
+		c.draw_rect(Rect2(Vector2(x, line - STOREY * 0.5), Vector2(48.0, 1.0)), Color(1, 1, 1, 0.08 + 0.04 * (1.0 - night)))
 		if stops.has(floor_number):
 			var frame := Rect2(Vector2(x + 50.0, line - SLAB - 34.0 * K), Vector2(3.0, 34.0 * K))
 			c.draw_rect(frame, _night(Color("#9aa8b4"), night, 0.5))
@@ -522,14 +531,17 @@ static func paint_shaft(c: CanvasItem, shaft: Dictionary, x: float, line_of: Cal
 	c.draw_rect(car.grow(3.0 * K), Color(1.0, 0.8, 0.45, 0.12 + 0.18 * night))
 	c.draw_rect(car, shell)
 	c.draw_rect(Rect2(car.position + Vector2(inset, inset), car.size - Vector2(inset, inset) * 2.0), Color("#ffe9bf").lerp(Color("#ffd28a"), night))
-	c.draw_line(Vector2(car.get_center().x, top), Vector2(car.get_center().x, car.position.y), Color(0.1, 0.12, 0.15, 0.6), 1.0)
+	for cable in [-4.0, 0.0, 4.0]:
+		c.draw_line(Vector2(car.get_center().x + cable, top), Vector2(car.get_center().x + cable, car.position.y), Color(0.08, 0.1, 0.13, 0.55), 1.0)
 	# Riders behind the glass doors.
 	var shown := mini(riders, 6)
 	for i in shown:
 		var hx := car.position.x + 9.0 + float(i % 3) * 11.0
 		var hy := car.end.y - 22.0 * K - float(i / 3) * 4.0 * K
 		c.draw_circle(Vector2(hx, hy), 3.2 * K, SKIN[i % SKIN.size()])
-		c.draw_rect(Rect2(Vector2(hx - 3.5 * K, hy + 3.0 * K), Vector2(7.0 * K, 10.0 * K)), CASUAL[(i * 3) % CASUAL.size()])
+		var outfit: Color = SUIT[i % SUIT.size()] if (i % 2) == 0 else CASUAL[(i * 3) % CASUAL.size()]
+		c.draw_rect(Rect2(Vector2(hx - 3.5 * K, hy + 3.0 * K), Vector2(7.0 * K, 10.0 * K)), outfit)
+		c.draw_rect(Rect2(Vector2(hx - 3.6 * K, hy - 3.4 * K), Vector2(7.2 * K, 2.2 * K)), HAIR[(i * 5) % HAIR.size()])
 	var doors_open := str(shaft.get("state", "")) in ["Opening", "Boarding", "DoorsOpen", "Loading", "Unloading"]
 	var door_w := 6.0 if doors_open else 17.0
 	var door := Color(0.62, 0.78, 0.9, 0.45)

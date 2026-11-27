@@ -9,13 +9,13 @@ const Icons := preload("res://src/ui/icons.gd")
 signal pick(kind: String, id: String)
 
 const CARD_DIR := "res://assets/ui/cards/%s.png"
-const TAB_ORDER := ["basic", "office", "food", "retail", "residential", "public", "service", "utility", "management"]
+const TAB_ORDER := ["basic", "office", "food", "retail", "residential", "hotel", "public", "service", "utility", "management"]
 const TAB_LABELS := {
-	"basic": "基本", "office": "オフィス", "food": "飲食", "retail": "商業", "residential": "住宅",
+	"basic": "基本", "office": "オフィス", "food": "飲食", "retail": "商業", "residential": "住宅", "hotel": "ホテル",
 	"public": "公共", "service": "サービス", "utility": "設備", "management": "管理",
 }
 const TAB_ICONS := {
-	"basic": "layers", "office": "office", "food": "food", "retail": "bag", "residential": "house",
+	"basic": "layers", "office": "office", "food": "food", "retail": "bag", "residential": "house", "hotel": "bed",
 	"public": "public", "service": "service", "utility": "gear", "management": "chart",
 }
 const CARD_SIZE := Vector2(184, 112)
@@ -94,18 +94,19 @@ func add_nav(title: String, icon: String, callback: Callable) -> Button:
 
 
 func _icon_button(title: String, icon: String, minimum: Vector2) -> Button:
+	# Tight side margins so ten category tabs and the navigation still share one row at 1280 px.
 	var button := Button.new()
 	button.custom_minimum_size = minimum
-	button.text = "      " + Locale.translate_text(title)
+	button.text = "     " + Locale.translate_text(title)
 	button.tooltip_text = Locale.translate_text(title)
 	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.add_theme_font_size_override("font_size", 16)
-	button.add_theme_stylebox_override("normal", UiTheme.box(Color(0.08, 0.14, 0.25, 0.92), Color(UiTheme.BORDER, 0.9), 8, 1, 12))
-	button.add_theme_stylebox_override("hover", UiTheme.box(Color(0.12, 0.2, 0.34, 0.95), UiTheme.ACCENT, 8, 1, 12))
-	button.add_theme_stylebox_override("pressed", UiTheme.box(Color(0.1, 0.36, 0.5, 0.95), Color("#80D9FF"), 8, 2, 12))
-	button.add_theme_stylebox_override("hover_pressed", UiTheme.box(Color(0.12, 0.42, 0.56, 0.95), Color("#80D9FF"), 8, 2, 12))
+	button.add_theme_stylebox_override("normal", UiTheme.box(Color(0.08, 0.14, 0.25, 0.92), Color(UiTheme.BORDER, 0.9), 8, 1, 7))
+	button.add_theme_stylebox_override("hover", UiTheme.box(Color(0.12, 0.2, 0.34, 0.95), UiTheme.ACCENT, 8, 1, 7))
+	button.add_theme_stylebox_override("pressed", UiTheme.box(Color(0.1, 0.36, 0.5, 0.95), Color("#80D9FF"), 8, 2, 7))
+	button.add_theme_stylebox_override("hover_pressed", UiTheme.box(Color(0.12, 0.42, 0.56, 0.95), Color("#80D9FF"), 8, 2, 7))
 	var glyph := Icons.new(icon, Color("#CFEAF8"), 20.0)
-	glyph.position = Vector2(12, 9)
+	glyph.position = Vector2(8, 9)
 	button.add_child(glyph)
 	return button
 

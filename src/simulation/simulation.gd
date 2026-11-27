@@ -18,7 +18,7 @@ const FACILITIES_DIR: String = "res://data/facilities"
 const TRANSPORT_DIR: String = "res://data/transport"
 const FACILITY_ASSETS_DIR: String = "res://assets/facilities"
 const SCHEMA_DIR: String = "res://data/schemas"
-const FACILITY_RUNTIME_IDS := ["apartment", "cafe", "cleaning", "convenience", "lobby", "office", "power", "restaurant", "restroom", "retail", "security", "water"]
+const FACILITY_RUNTIME_IDS := ["apartment", "cafe", "cleaning", "convenience", "lobby", "office", "power", "restaurant", "restroom", "retail", "security", "water", "ramen", "izakaya", "bakery", "sweets_shop", "bookstore", "apparel", "drugstore", "florist", "office_b", "office_a", "office_s", "hotel_lobby", "hotel_room", "hotel_twin", "hotel_suite"]
 const TRANSPORT_RUNTIME_IDS := ["elevator_standard", "stairs"]
 const COMMAND_PAYLOAD_FIELDS := {
 	"BuildFloor": {"required": ["floor", "xStart", "xEnd"], "optional": []},
@@ -35,13 +35,18 @@ const COMMAND_PAYLOAD_FIELDS := {
 	"SetRent": {"required": ["facilityId", "rentYenPerDay"], "optional": []},
 	"ResolveEventChoice": {"required": ["eventInstanceId", "choiceId"], "optional": []},
 }
-const FACILITY_NAMES := {"apartment": "一般住宅", "cafe": "カフェ", "cleaning": "清掃室", "convenience": "コンビニ", "lobby": "ロビー", "office": "一般オフィス", "power": "電力設備", "restaurant": "レストラン", "restroom": "トイレ", "retail": "一般店舗", "security": "警備室", "water": "給水設備"}
+const FACILITY_NAMES := {"apartment": "一般住宅", "cafe": "カフェ", "cleaning": "清掃室", "convenience": "コンビニ", "lobby": "ロビー", "office": "一般オフィス", "power": "電力設備", "restaurant": "レストラン", "restroom": "トイレ", "retail": "一般店舗", "security": "警備室", "water": "給水設備", "ramen": "ラーメン店", "izakaya": "居酒屋", "bakery": "ベーカリー", "sweets_shop": "スイーツ店", "bookstore": "書店", "apparel": "アパレル", "drugstore": "ドラッグストア", "florist": "花屋", "office_b": "上級オフィスB", "office_a": "高級オフィスA", "office_s": "本社フロアS", "hotel_lobby": "ホテルロビー", "hotel_room": "ビジネスホテル客室", "hotel_twin": "シティホテル ツイン", "hotel_suite": "高級スイート"}
 const DAY_MS: int = 86_400_000
 const STRANDED_RETRY_MS: int = 60_000
 const STEP_MS: int = 1_000
 const FIVE_MIN_MS: int = 300_000
 const TEN_MIN_MS: int = 600_000
-const RANK_FLOOR_LIMITS := {1: 10, 2: 25}
+## Ranks 1-6 per RESEARCH_PROGRESSION_SPEC / SIMULATION_METRICS_AND_PROGRESS_SPEC (owner asked for very tall towers,
+## 2026-11-27): floor caps 10/25/50/100/150/200, promotion population 50/300/1500/5000/12000.
+const RANK_FLOOR_LIMITS := {1: 10, 2: 25, 3: 50, 4: 100, 5: 150, 6: 200}
+const RANK_POPULATION := {2: 50, 3: 300, 4: 1500, 5: 5000, 6: 12000}
+const MAX_RANK := 6
+const ABSOLUTE_MAX_FLOOR := 200
 
 # Event priorities inside one millisecond: elevators alight/board before people act.
 const PRIORITY_CAR: int = 10
@@ -378,7 +383,7 @@ static func _validate_runtime_definition(doc: Dictionary, kind: String, path: St
 		if str(doc.kind) == "stairs" and float(doc.speedMps) <= 0.0:
 			return "TRANSPORT_VALUE_INVALID:%s:speedMps" % path
 		return ""
-	if str(doc.lifecycleKind) not in ["lease", "direct", "public", "utility"]:
+	if str(doc.lifecycleKind) not in ["lease", "direct", "public", "utility", "hotel"]:
 		return "FACILITY_LIFECYCLE_INVALID:%s" % path
 	if not doc.category is String or str(doc.category).is_empty() or not _is_integer_value(doc.widthCells) or int(doc.widthCells) < 1 or int(doc.widthCells) > 256 or not _is_integer_value(doc.heightFloors) or int(doc.heightFloors) < 1 or int(doc.heightFloors) > 20 or not doc.entrances is Array or doc.entrances.is_empty() or not doc.openingIntervals is Array:
 		return "FACILITY_SHAPE_INVALID:%s" % path
@@ -441,7 +446,7 @@ func setup(scenario_doc: Dictionary, defs_doc: Dictionary) -> String:
 	var limits: Dictionary = scenario.get("floorLimits", {})
 	min_floor = int(limits.get("minimum", -3))
 	rank = int(scenario.get("initialRank", 1))
-	var scenario_max_floor := mini(int(limits.get("maximum", 25)), 25)
+	var scenario_max_floor := mini(int(limits.get("maximum", 25)), ABSOLUTE_MAX_FLOOR)
 	max_floor = scenario_max_floor if sandbox else mini(int(RANK_FLOOR_LIMITS.get(rank, 10)), scenario_max_floor)
 	demand_coefficient = float(scenario.get("demandCoefficient", 0.08)) * float(scenario.get("demandMultiplier", 1.0))
 	region_demand = int(scenario.get("regionDemand", 80))
@@ -513,7 +518,7 @@ static func _normalize_scenario(doc: Dictionary) -> Dictionary:
 	var normalized := {
 		"id": str(doc.get("id", "freeplay_normal")), "name": str(doc.get("name", "フリープレイ")), "mode": str(doc.get("mode", "freeplay")), "seed": int(doc.get("seed", 580217)),
 		"startTimeMs": int(doc.get("startMinute", 360)) * 60_000, "initialCashYen": int(doc.get("initialCashYen", 100_000_000)),
-		"widthCells": int(doc.get("width", 64)), "floorLimits": {"minimum": -basement, "maximum": mini(above, 25)},
+		"widthCells": int(doc.get("width", 64)), "floorLimits": {"minimum": -basement, "maximum": mini(above, ABSOLUTE_MAX_FLOOR)},
 		"initialRank": int(doc.get("initialRank", 1)), "initialUtilities": {"powerSupplyKw": float(doc.get("basePowerKw", 50)), "waterSupplyUnitsPerDay": float(doc.get("baseWaterUnitsPerDay", 20))},
 		"initialFloors": initial_floors, "entranceFloor": int(doc.get("entry", {}).get("floor", 1)), "entranceCell": int(doc.get("entry", {}).get("xCell", 32)),
 		"sandbox": bool(doc.get("sandbox", str(doc.get("mode", "freeplay")) == "sandbox")), "flags": flags_doc.duplicate(true),
@@ -1014,6 +1019,8 @@ func step_second() -> void:
 		event_system.on_day_started(day_number())
 	if time_ms % DAY_MS == 8 * 3_600_000:
 		economy.recruit()
+	if time_ms % DAY_MS == 14 * 3_600_000:
+		economy.book_hotels()
 	if time_ms % FIVE_MIN_MS == 0:
 		if str(scenario.get("id", "")) != "traffic_challenge":
 			transport.refresh_cost_estimates()

@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "florist",
+  "category": "retail",
+  "lifecycleKind": "direct",
+  "widthCells": 3,
+  "heightFloors": 1,
+  "entrances": [
+    {
+      "xOffsetCells": 0.5,
+      "floorOffset": 0
+    }
+  ],
+  "buildCostYen": 3500000,
+  "buildDurationMs": 5400000,
+  "fixedCostYenPerDay": 20000,
+  "contractCapacity": 0,
+  "visitorCapacity": 10,
+  "openingIntervals": [
+    {
+      "startMinute": 600,
+      "endMinute": 1140,
+      "weekdays": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    }
+  ],
+  "baseRentYenPerDay": 0,
+  "ticketPriceYen": 2200,
+  "serviceDurationMs": 600000,
+  "variableCostRate": 0.6,
+  "powerKw": 10,
+  "waterUnitsPerDay": 4,
+  "noiseEmission": 15,
+  "noiseTolerance": 55,
+  "unlockRank": 2,
+  "assetId": "florist",
+  "demandProfile": "shop"
+}

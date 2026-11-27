@@ -7,9 +7,13 @@ extends RefCounted
 const WorldPainter := preload("res://src/ui/world_painter.gd")
 const Icons := preload("res://src/ui/icons.gd")
 const UiTheme := preload("res://src/ui/ui_theme.gd")
+const NamedPeople := preload("res://src/ui/named_people.gd")
+
+## Rooms whose occupants sit (desks, tables, sofas) when drawn over an interior image.
+const SEATED_ROOMS := ["office", "office_b", "office_a", "office_s", "cafe", "restaurant", "apartment", "security", "ramen", "izakaya", "sweets_shop", "hotel_room", "hotel_twin", "hotel_suite", "hotel_lobby"]
 
 const CATEGORY_ICON := {
-	"office": "office", "food": "food", "retail": "bag", "residential": "house",
+	"office": "office", "food": "food", "retail": "bag", "residential": "house", "hotel": "bed",
 	"public": "public", "service": "service", "utility": "power",
 }
 
@@ -20,6 +24,7 @@ var _offset := Vector2.ZERO
 var _k := 1.0
 var _view := Rect2()
 var _detail := true
+var _name_tags: Array = []
 
 
 func render(main: Control, center_x: float, area: Vector2, daylight: float, night: float) -> void:
@@ -331,6 +336,7 @@ func _paint_people(sim, center_x: float, rects: Dictionary, night: float) -> voi
 	var interp := Game.interpolation_ms() / 1000.0
 	var clock := Time.get_ticks_msec() / 1000.0
 	var counts := {}
+	_name_tags.clear()
 	var ids: Array = sim.persons.keys()
 	ids.sort()
 	for person_id in ids:
@@ -358,9 +364,17 @@ func _paint_people(sim, center_x: float, rects: Dictionary, night: float) -> voi
 			var can_sit := state in ["AtWork", "Using", "Home"]
 			var local_x := 0.0
 			var pose := "stand"
+			var image_room := _stopgap(definition_id) != null
 			if can_sit and slot < seat_list.size():
 				local_x = float(seat_list[slot].x)
 				facing = float(seat_list[slot].facing)
+				pose = "sit"
+			elif can_sit and image_room and definition_id in SEATED_ROOMS and (WorldPainter._hash(int(person_id) + 7) % 4) != 0:
+				# Interior images have no seat map yet: seat most occupants on a drawn chair, spread evenly.
+				var spots_sit := maxi(1, int((local_rect.size.x - 16.0) / 11.0))
+				if slot >= spots_sit * 2:
+					continue
+				local_x = 10.0 + fmod(float(slot) * 11.0 + float(WorldPainter._hash(int(person_id)) % 5), local_rect.size.x - 20.0)
 				pose = "sit"
 			else:
 				var extra := slot - (seat_list.size() if can_sit else 0)
@@ -395,6 +409,33 @@ func _paint_people(sim, center_x: float, rects: Dictionary, night: float) -> voi
 			continue
 		_person(int(person_id), str(person.kind), Vector2(screen_x, foot_y), pose, facing, phase, night, simple)
 	_world()
+	_flush_name_tags()
+
+
+## Named characters: a gold marker over the head, and a name tag when zoomed in far enough to read it.
+func _mark_named(person_id: int, head_top: Vector2) -> void:
+	_world()
+	var r := maxf(1.6, 2.2 * _k)
+	var tip := head_top + Vector2(0, -2.0 * _k)
+	_canvas.draw_colored_polygon(PackedVector2Array([tip + Vector2(0, -r * 2.0), tip + Vector2(r, -r), tip, tip + Vector2(-r, -r)]), Color("#f2c96b"))
+	if WorldPainter.STOREY * _zoom >= 44.0:
+		_name_tags.append([person_id, tip + Vector2(0, -r * 2.0)])
+
+
+func _flush_name_tags() -> void:
+	if _name_tags.is_empty():
+		return
+	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var font := ThemeDB.fallback_font
+	for tag in _name_tags:
+		var text := NamedPeople.name_of(int(tag[0]))
+		var at: Vector2 = _offset + (tag[1] as Vector2) * _zoom
+		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 8.0
+		var box := Rect2(at + Vector2(-w * 0.5, -17.0), Vector2(w, 15.0))
+		_canvas.draw_rect(box, Color(0.06, 0.1, 0.17, 0.82))
+		_canvas.draw_rect(Rect2(box.position, Vector2(w, 1.5)), Color("#f2c96b"))
+		_canvas.draw_string(font, box.position + Vector2(4.0, 12.0), text, HORIZONTAL_ALIGNMENT_LEFT, w, 11, Color("#f3f6fa"))
+	_world()
 
 
 func _person(person_id: int, kind: String, foot: Vector2, pose: String, facing: float, phase: float, night: float, simple: bool) -> void:
@@ -418,13 +459,24 @@ func _person(person_id: int, kind: String, foot: Vector2, pose: String, facing: 
 				front = Color("#f3f1ec")
 		else:
 			top = WorldPainter.CASUAL[(h >> 6) % WorldPainter.CASUAL.size()]
+		var named := NamedPeople.is_named(person_id)
+		var look: Array = NamedPeople.look_of(person_id) if named else []
+		if named:
+			top = look[0]
+			front = Color(0, 0, 0, 0)
 		top = top.lerp(shade, dim)
 		var scale_h := 0.9 + float((h >> 15) % 5) * 0.05
 		var body_h := (12.0 if pose == "sit" else 17.0) * _k * scale_h
 		var skirt := ((h >> 18) % 3) == 0
 		var long_hair := ((h >> 20) % 3) == 0
 		var legs_h := body_h * (0.3 if pose == "sit" else 0.45)
-		var pants: Color = WorldPainter.PANTS[(h >> 9) % WorldPainter.PANTS.size()].lerp(shade, dim)
+		if pose == "sit":
+			# Chair: seat, backrest on the side the person faces away from, and a stem.
+			var chair := Color("#3b3f48").lerp(shade, dim)
+			_canvas.draw_rect(Rect2(foot + Vector2(-4.0 * _k, -legs_h - 1.2 * _k), Vector2(8.0 * _k, 1.8 * _k)), chair)
+			_canvas.draw_rect(Rect2(foot + Vector2((-4.6 if facing > 0.0 else 3.2) * _k, -body_h * 0.95), Vector2(1.4 * _k, body_h * 0.95 - legs_h)), chair)
+			_canvas.draw_rect(Rect2(foot + Vector2(-0.6 * _k, -legs_h), Vector2(1.2 * _k, legs_h)), chair.darkened(0.2))
+		var pants: Color = (look[1] if named else WorldPainter.PANTS[(h >> 9) % WorldPainter.PANTS.size()]).lerp(shade, dim)
 		if skirt and pose != "sit":
 			# Skirt: a slightly flared block, then thin legs.
 			_canvas.draw_rect(Rect2(foot + Vector2(-3.4 * _k, -legs_h), Vector2(6.8 * _k, legs_h * 0.55)), pants)
@@ -442,14 +494,18 @@ func _person(person_id: int, kind: String, foot: Vector2, pose: String, facing: 
 			# Shirt sleeves: a dark tie line.
 			_canvas.draw_rect(Rect2(foot + Vector2(-0.4 * _k, -body_h), Vector2(0.8 * _k, (body_h - legs_h) * 0.6)), Color("#34405a").lerp(shade, dim))
 		var head := foot + Vector2(0, -body_h - 3.5 * _k)
-		var hair: Color = WorldPainter.HAIR[(h >> 3) % WorldPainter.HAIR.size()].lerp(shade, dim)
+		var hair: Color = (look[2] if named else WorldPainter.HAIR[(h >> 3) % WorldPainter.HAIR.size()]).lerp(shade, dim)
 		if long_hair:
 			_canvas.draw_rect(Rect2(head + Vector2(-3.8 * _k, -2.0 * _k), Vector2(7.6 * _k, 6.5 * _k)), hair)
 		_canvas.draw_circle(head, 3.5 * _k, WorldPainter.SKIN[h % WorldPainter.SKIN.size()].lerp(shade, dim))
 		_canvas.draw_rect(Rect2(head + Vector2(-3.5 * _k, -3.6 * _k), Vector2(7.0 * _k, 2.4 * _k)), hair)
+		if named:
+			_mark_named(person_id, head + Vector2(0, -3.6 * _k))
 		return
 	_local(foot)
 	WorldPainter.paint_person(_canvas, person_id, kind, Vector2.ZERO, pose, facing, phase, night, simple)
+	if NamedPeople.is_named(person_id):
+		_mark_named(person_id, foot + Vector2(0, -(30.0 if pose != "sit" else 22.0) * _k))
 
 
 ## Gold frame around the selected facility's whole storey, like the mockup's highlighted floor.

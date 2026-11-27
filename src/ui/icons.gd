@@ -25,6 +25,12 @@ static func paint(ci: CanvasItem, name: String, r: Rect2, c: Color, w: float = 2
 	var s := r.size.x
 	var p := func(fx: float, fy: float) -> Vector2: return Vector2(x + fx * s, y + fy * s)
 	match name:
+		"bed":
+			# Hotel: a bed with headboard and pillow.
+			ci.draw_line(p.call(0.12, 0.25), p.call(0.12, 0.85), c, w)
+			ci.draw_rect(Rect2(p.call(0.12, 0.5), Vector2(0.76, 0.2) * s), c, false, w)
+			ci.draw_line(p.call(0.88, 0.7), p.call(0.88, 0.85), c, w)
+			ci.draw_rect(Rect2(p.call(0.2, 0.36), Vector2(0.2, 0.12) * s), c)
 		"calendar":
 			ci.draw_rect(Rect2(p.call(0.1, 0.2), Vector2(0.8, 0.7) * s), c, false, w)
 			ci.draw_line(p.call(0.1, 0.4), p.call(0.9, 0.4), c, w)

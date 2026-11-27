@@ -109,6 +109,13 @@ CG = {
     "cg_equipment_fault": ("equipment_fault", 75315,
         "koharu_rikka with a maintenance worker in overalls inspecting an open elevator machine room, warning lamp glowing orange, "
         "tools and panels, concerned serious expression, holding tablet"),
+    # EVENT_CG_PRODUCTION_SPEC first batch: the two not generated before (scene text from data/spec/event_cg_production_v08.json).
+    "cg_traffic_recovered": ("traffic_recovered", 75336,
+        "koharu_rikka in the same crowded-style elevator hall in daylight, now a short orderly queue and passengers boarding smoothly, "
+        "character small in frame at left, whole body visible, lowering the tablet with a relieved open smile and a small celebratory fist, calm bright atmosphere"),
+    "cg_seasonal_market": ("seasonal_market", 75317,
+        "koharu_rikka three-quarter knee-up shot in a small indoor shopping arcade with colorful neutral seasonal decorations, "
+        "examining a blank advertising mockup on a clipboard, thoughtful excited smile, shop windows and shoppers in background, no specific holiday"),
 }
 
 

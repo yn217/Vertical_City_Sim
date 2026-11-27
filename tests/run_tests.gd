@@ -80,8 +80,8 @@ func test_vc01_runtime_data() -> void:
 			facility_ids.append(str(definition.get("id", "")))
 	facility_ids.sort()
 	transport_ids.sort()
-	check("VC01-COUNTS", facility_ids.size() == 12 and transport_ids.size() == 2, "%d facilities / %d transports" % [facility_ids.size(), transport_ids.size()])
-	check("VC01-RUNTIME-IDS", facility_ids == ["apartment", "cafe", "cleaning", "convenience", "lobby", "office", "power", "restaurant", "restroom", "retail", "security", "water"] and transport_ids == ["elevator_standard", "stairs"], "runtime IDs match the MVP catalog")
+	check("VC01-COUNTS", facility_ids.size() == 27 and transport_ids.size() == 2, "%d facilities / %d transports" % [facility_ids.size(), transport_ids.size()])
+	check("VC01-RUNTIME-IDS", facility_ids == ["apartment", "apparel", "bakery", "bookstore", "cafe", "cleaning", "convenience", "drugstore", "florist", "hotel_lobby", "hotel_room", "hotel_suite", "hotel_twin", "izakaya", "lobby", "office", "office_a", "office_b", "office_s", "power", "ramen", "restaurant", "restroom", "retail", "security", "sweets_shop", "water"] and transport_ids == ["elevator_standard", "stairs"], "runtime IDs match the MVP catalog + owner-requested food/retail, office grades and hotel (2026-11-27)")
 
 	var facility_parse: Dictionary = Simulation.load_json_checked("res://data/facilities/office.json")
 	var facility_schema_parse: Dictionary = Simulation.load_json_checked("res://data/schemas/facility.schema.json")

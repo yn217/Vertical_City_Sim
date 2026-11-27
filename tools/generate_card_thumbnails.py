@@ -40,6 +40,21 @@ SUBJECTS = {
     "security": "building security office with monitors showing camera feeds, desk, control panel",
     "power": "building electrical room with switchgear cabinets, transformers, cable trays, indicator lights",
     "water": "building water pump room with blue pipes, pumps and storage tanks",
+    "ramen": "interior of a small japanese ramen shop, wooden counter with stools, steaming bowls of ramen, red paper lanterns",
+    "izakaya": "interior of a lively japanese izakaya, wooden counter, red lanterns, sake bottles, warm evening light",
+    "bakery": "interior of a bakery, glass cases full of fresh bread and croissants, wooden shelves, warm light",
+    "sweets_shop": "interior of a pastel sweets shop, cake display case with strawberry shortcakes, macarons, pink decor",
+    "bookstore": "interior of a cozy bookstore, tall wooden bookshelves, stacked books on display tables, reading lamp",
+    "apparel": "interior of a modern apparel store, clothing racks with coats and shirts, folded sweaters, bright spotlights",
+    "drugstore": "interior of a bright drugstore, white shelves of medicine and cosmetics, pharmacy counter",
+    "florist": "interior of a flower shop, buckets of colorful fresh flowers, potted plants, wooden counter",
+    "office_b": "interior of an upscale modern office, wooden desks, ergonomic chairs, glass meeting room, plants, skyline windows",
+    "office_a": "interior of a premium high-grade office, sleek white desks, designer chairs, glass conference room, marble accents, floor-to-ceiling skyline windows",
+    "office_s": "luxurious corporate headquarters boardroom, long table with leather chairs, dark wood and gold accents, panoramic skyline windows",
+    "hotel_lobby": "elegant hotel lobby with front desk, chandelier, lounge sofas, marble floor, flower arrangement",
+    "hotel_room": "compact business hotel single room, single bed, small desk with lamp, window with curtains",
+    "hotel_twin": "stylish city hotel twin room, two beds with white duvets, armchair, warm lamps, night view window",
+    "hotel_suite": "luxury hotel suite living room and king bed, chandelier, gold accents, panoramic city night view",
 }
 
 

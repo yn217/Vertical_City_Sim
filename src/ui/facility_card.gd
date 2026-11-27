@@ -6,6 +6,7 @@ signal open_tenants
 
 const UiTheme := preload("res://src/ui/ui_theme.gd")
 const Icons := preload("res://src/ui/icons.gd")
+const NamedPeople := preload("res://src/ui/named_people.gd")
 
 const STATE_TEXT := {
 	"Operating": ["稼働中", Color("#7BDD9D")], "Vacant": ["空室", Color("#F5C66C")],
@@ -112,6 +113,13 @@ func refresh() -> void:
 		var present := int(facility.get("present", 0))
 		ratio = float(present) / float(members) if members > 0 else 0.0
 		_row("people", "在館人数", "%d / %d人  (%d%%)" % [present, members, roundi(ratio * 100.0)])
+	elif str(definition.get("lifecycleKind", "")) == "hotel":
+		# Hotel room: guests currently in the room / party size (stays are booked daily, see economy.book_hotels).
+		var guests := int(facility.get("present", 0))
+		var party := int(definition.get("visitorCapacity", 0))
+		ratio = float(guests) / float(party) if party > 0 else 0.0
+		_row("people", "宿泊中", "%d / %d人" % [guests, party])
+		_row("coins", "1泊料金", "¥" + _commas(int(definition.get("ticketPriceYen", 0))))
 	else:
 		var capacity: int = sim.economy.effective_capacity(facility)
 		var in_use := int(facility.get("inUse", 0))
@@ -121,7 +129,7 @@ func refresh() -> void:
 	_usage_bar.value = ratio
 	_row("star", "満足度", str(int(sim.economy.rating(facility))))
 	var contract_id := int(facility.get("contractId", 0))
-	if str(definition.get("lifecycleKind", "")) == "directly_operated":
+	if str(definition.get("lifecycleKind", "")) in ["directly_operated", "hotel"]:
 		var sales_today := 0
 		var today: int = sim.day_number()
 		for entry in sim.ledger:
@@ -133,6 +141,34 @@ func refresh() -> void:
 	else:
 		_row("coins", "賃料（1日）", "—")
 	_row("hammer", "維持費（1日）", "¥" + _commas(int(definition.get("fixedCostYenPerDay", 0))))
+	_named_rows(sim, facility_id)
+
+
+## Named characters tied to this facility (members for offices/homes, current users for shops). Presentation only.
+func _named_rows(sim, id: int) -> void:
+	var names: Array = []
+	var ids: Array = sim.persons.keys()
+	ids.sort()
+	for person_id in ids:
+		if not NamedPeople.is_named(int(person_id)):
+			continue
+		var person: Dictionary = sim.persons[person_id]
+		var tied := int(person.get("workId", 0)) == id or int(person.get("homeId", 0)) == id
+		tied = tied or (int(person.get("targetFacility", 0)) == id and str(person.get("state", "")) in ["Using", "Arrived"])
+		if tied:
+			names.append(int(person_id))
+	if names.is_empty():
+		return
+	for index in mini(3, names.size()):
+		var person_id: int = names[index]
+		# The card already names the facility, so members show only their trait; visitors are marked as such.
+		var role: Array = NamedPeople.role_of(sim, sim.persons[person_id])
+		var value: String = Locale.translate_text(NamedPeople.trait_of(person_id))
+		if str(role[1]).is_empty():
+			value = "%s · %s" % [Locale.translate_text(str(role[0])), value]
+		_row("star", NamedPeople.name_of(person_id), value)
+	if names.size() > 3:
+		_row("people", "ほか", Locale.translate_text("%d人") % (names.size() - 3))
 
 
 func _row(icon: String, caption: String, value: String) -> void:

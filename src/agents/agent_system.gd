@@ -146,6 +146,14 @@ func on_wake(person_id: int, generation: int, _at_ms: int) -> void:
 				_go_to_facility(person, shop, "visit")
 			else:
 				_go_to_facility(person, int(person.homeId), "home")
+		"check_in":
+			_go_to_facility(person, int(person.homeId), "home")
+		"checkout":
+			var room: Dictionary = sim.facilities.get(int(person.homeId), {})
+			if bool(person.get("payer", false)) and not room.is_empty() and not bool(person.get("evicted", false)):
+				sim.economy.settle_hotel_stay(room, int(person.get("stayNights", 1)))
+			_leave_rest(person)
+			go_exit(person)
 		"use_done":
 			_finish_use(person)
 		"give_up":
@@ -210,6 +218,21 @@ func spawn_contract_people(contract: Dictionary, facility: Dictionary) -> void:
 	else:
 		count = 0
 	contract["people"] = count
+
+
+## Hotel guest party: arrives 15:00-22:00 today, stays in the room ("home") and checks out 07:00-11:00 after
+## `nights` nights. Guests are not population (no contract). The first member settles the bill at checkout.
+func spawn_guests(room: Dictionary, nights: int) -> void:
+	var definition: Dictionary = sim.definitions[str(room.definitionId)]
+	var start: int = sim.day_start_ms()
+	var arrive: int = maxi(sim.time_ms + 60_000, start + _minute_ms(_rand_minute(900, 1320)))
+	var checkout: int = start + nights * sim.DAY_MS + _minute_ms(_rand_minute(420, 660))
+	for i in maxi(1, int(definition.visitorCapacity)):
+		var guest := spawn("guest", {"homeId": int(room.id)})
+		guest["checkoutMs"] = checkout + i * 60_000
+		guest["stayNights"] = nights
+		guest["payer"] = i == 0
+		wake(guest, arrive + i * 30_000, "check_in")
 
 
 func spawn_visitor() -> bool:
@@ -475,7 +498,7 @@ func _route_failed(person: Dictionary, reason: String) -> void:
 		_set_challenge_participant_state(person, "failed")
 	var at_entrance_floor := int(person.floor) == int(sim.entrance.floor) and absf(float(person.x) - float(sim.entrance.x)) < 0.01
 	if at_entrance_floor:
-		if str(person.kind) in ["visitor", "challenge"] or bool(person.evicted):
+		if str(person.kind) in ["visitor", "challenge", "guest"] or bool(person.evicted):
 			delete_person(person)
 		else:
 			person["state"] = "Outside"
@@ -727,6 +750,8 @@ func _arrive(person: Dictionary) -> void:
 			person["state"] = "Home"
 			_rest_at(person, int(person.homeId))
 			sim.economy.add_sample(home, 100.0 - float(person.stress))
+			if str(person.kind) == "guest":
+				wake(person, maxi(int(person.get("checkoutMs", sim.time_ms)), sim.time_ms + 60_000), "checkout")
 		"visit":
 			_start_use(person)
 		"exit":
@@ -744,7 +769,7 @@ func _arrive_exit(person: Dictionary) -> void:
 		_set_challenge_participant_state(person, "completed")
 		delete_person(person)
 		return
-	if str(person.kind) == "visitor" or bool(person.evicted):
+	if str(person.kind) in ["visitor", "guest"] or bool(person.evicted):
 		delete_person(person)
 		return
 	if str(person.kind) == "resident" and int(person.returnMs) > sim.time_ms:
