@@ -237,46 +237,77 @@ func _paint_neighbours(sim, center_x: float, night: float) -> void:
 	if last < 0:
 		return
 	var storey := WorldPainter.STOREY
-	# Two rows: a taller, hazier back row for depth, then the nearer row with window bands.
+	# Camera centre in world x: neighbours lag behind it (parallax) so the street has depth when panning.
+	var cam_x := (_canvas.size.x * 0.5 - _offset.x) / _zoom
+	var sky := Color("#9fc4e4").lerp(Color("#1a2440"), night)
+	# Back row (hazier, slower) then the near row. Desaturated towards the sky so the player's tower stays the focus.
 	for layer in [1, 0]:
-		var haze: float = 0.35 if layer == 1 else 0.0
-		var body := Color("#a9bccd").lerp(Color("#1b2438"), night).lerp(Color("#c8d6e2").lerp(Color("#2a3552"), night), haze)
-		var glass := Color("#d9e7f2").lerp(Color("#232f47"), night).lerp(body, haze * 0.6)
-		var edge := Color("#8197ab").lerp(Color("#121a2b"), night).lerp(body, haze)
+		var parallax: float = 0.55 if layer == 1 else 0.82
+		var shift := (cam_x - center_x) * (1.0 - parallax)
+		var haze: float = 0.45 if layer == 1 else 0.18
 		for side in [-1, 1]:
 			var cursor: int = ((first - 2) if side < 0 else (last + 3)) + int(side) * int(layer) * 2
-			for i in 5:
+			for i in 6:
 				var h: int = WorldPainter._hash(cursor * 7 + i * 131 + 17 + int(layer) * 977)
 				var cells := 3 + h % 4
 				var floors: int = 3 + (h >> 4) % 9 + int(layer) * (4 + (h >> 7) % 6)
 				var left_cell: int = (cursor - cells + 1) if side < 0 else cursor
-				var x := center_x + (float(left_cell) - 32.0) * 24.0
+				cursor += (-(cells + 1 + (h >> 9) % 2)) if side < 0 else (cells + 1 + (h >> 9) % 2)
+				var x := center_x + (float(left_cell) - 32.0) * 24.0 + shift
 				var w := float(cells) * 24.0
 				var top := ground - float(floors) * storey
-				cursor += (-(cells + 1 + (h >> 9) % 2)) if side < 0 else (cells + 1 + (h >> 9) % 2)
 				var rect := Rect2(Vector2(x, top), Vector2(w, ground - top))
 				if not rect.intersects(_view):
 					continue
-				_canvas.draw_rect(rect, Color(body, 0.9 - haze * 0.25))
-				for f in floors:
-					var y := top + float(f) * storey + storey * 0.28
-					_canvas.draw_rect(Rect2(Vector2(x + 3.0, y), Vector2(w - 6.0, storey * 0.42)), Color(glass, 0.9 - haze * 0.3))
-					if night > 0.25:
-						for c in cells:
-							var roll := WorldPainter._hash(h + f * 31 + c * 7) % 10
-							if roll >= 6:
-								continue
-							# Mostly warm rooms, some cool office lighting; the back row is dimmer.
-							var lit := Color(1.0, 0.82, 0.5) if roll < 4 else Color(0.78, 0.88, 1.0)
-							var alpha := (0.85 - haze) * night
-							_canvas.draw_rect(Rect2(Vector2(x + 4.0 + float(c) * 24.0, y + 1.0), Vector2(16.0, storey * 0.42 - 2.0)), Color(lit, alpha))
-					elif (f + i) % 3 == 0:
-						_canvas.draw_rect(Rect2(Vector2(x + 3.0, y), Vector2(w - 6.0, storey * 0.1)), Color(1, 1, 1, 0.22 * (1.0 - haze)))
-				_canvas.draw_rect(Rect2(Vector2(x - 1.0, top - 3.0), Vector2(w + 2.0, 3.0)), edge)
-				_canvas.draw_rect(rect, Color(edge, 0.8 - haze * 0.4), false, 1.0)
-				if night > 0.3 and floors >= 9:
-					_canvas.draw_circle(Vector2(x + w * 0.5, top - 5.0), 1.6, Color(1.0, 0.25, 0.2, 0.9 * night))
-					_canvas.draw_circle(Vector2(x + w * 0.5, top - 5.0), 5.0, Color(1.0, 0.25, 0.2, 0.18 * night))
+				_paint_neighbour(rect, floors, (h >> 11) % 3, h, night, haze, sky)
+
+
+## One neighbouring building: glass curtain wall, punched-window concrete or warm masonry, with mullions,
+## a parapet, rooftop plant and lit windows at night (decoration only).
+func _paint_neighbour(rect: Rect2, floors: int, style: int, h: int, night: float, haze: float, sky: Color) -> void:
+	var storey := WorldPainter.STOREY
+	var bodies := [Color("#7f95ab"), Color("#b7b4ad"), Color("#b99c84")]
+	var body: Color = (bodies[style] as Color).lerp(Color("#1c2436"), night * 0.85).lerp(sky, haze)
+	var glass := Color("#c9dcec").lerp(Color("#1d2940"), night).lerp(sky, haze * 0.7)
+	var frame := body.darkened(0.25)
+	_canvas.draw_rect(rect, body)
+	# Side shading for volume.
+	_canvas.draw_rect(Rect2(Vector2(rect.end.x - rect.size.x * 0.18, rect.position.y), Vector2(rect.size.x * 0.18, rect.size.y)), Color(0, 0, 0, 0.12))
+	var cells := int(rect.size.x / 24.0)
+	for f in floors:
+		var y := rect.position.y + float(f) * storey
+		match style:
+			0:
+				# Curtain wall: continuous glass with spandrel bands and mullions every half cell.
+				_canvas.draw_rect(Rect2(Vector2(rect.position.x + 2.0, y + storey * 0.18), Vector2(rect.size.x - 4.0, storey * 0.66)), glass)
+				var mx := rect.position.x + 12.0
+				while mx < rect.end.x - 2.0:
+					_canvas.draw_rect(Rect2(Vector2(mx, y + storey * 0.18), Vector2(1.0, storey * 0.66)), frame)
+					mx += 12.0
+			_:
+				for c in cells:
+					var wx := rect.position.x + 5.0 + float(c) * 24.0
+					_canvas.draw_rect(Rect2(Vector2(wx - 1.0, y + storey * 0.22 - 1.0), Vector2(16.0, storey * 0.5 + 2.0)), frame)
+					_canvas.draw_rect(Rect2(Vector2(wx, y + storey * 0.22), Vector2(14.0, storey * 0.5)), glass)
+		if night > 0.25:
+			for c in maxi(1, cells):
+				var roll := WorldPainter._hash(h + f * 31 + c * 7) % 10
+				if roll >= 5:
+					continue
+				var lit := Color(1.0, 0.82, 0.52) if roll < 3 else Color(0.8, 0.9, 1.0)
+				var wx := rect.position.x + 5.0 + float(c) * 24.0
+				_canvas.draw_rect(Rect2(Vector2(wx, y + storey * 0.24), Vector2(14.0, storey * 0.46)), Color(lit, (0.8 - haze) * night))
+		elif (f + h) % 4 == 0:
+			_canvas.draw_rect(Rect2(Vector2(rect.position.x + 2.0, y + storey * 0.2), Vector2(rect.size.x - 4.0, storey * 0.08)), Color(1, 1, 1, 0.18 * (1.0 - haze)))
+	# Parapet, rooftop plant and an aviation light on the tall ones.
+	_canvas.draw_rect(Rect2(Vector2(rect.position.x - 1.0, rect.position.y - 3.0), Vector2(rect.size.x + 2.0, 3.0)), frame)
+	if (h >> 13) % 2 == 0:
+		_canvas.draw_rect(Rect2(Vector2(rect.position.x + rect.size.x * 0.2, rect.position.y - 8.0), Vector2(rect.size.x * 0.3, 5.0)), frame.lightened(0.05))
+	if floors >= 9:
+		_canvas.draw_rect(Rect2(Vector2(rect.position.x + rect.size.x * 0.6, rect.position.y - 12.0), Vector2(2.0, 9.0)), frame)
+		if night > 0.3:
+			_canvas.draw_circle(Vector2(rect.position.x + rect.size.x * 0.6 + 1.0, rect.position.y - 13.0), 1.6, Color(1.0, 0.25, 0.2, 0.9 * night))
+			_canvas.draw_circle(Vector2(rect.position.x + rect.size.x * 0.6 + 1.0, rect.position.y - 13.0), 5.0, Color(1.0, 0.25, 0.2, 0.18 * night))
 
 
 ## Rooftop plant on the highest built storey: AC units, a water tank and an aviation light.
@@ -455,7 +486,7 @@ func _mark_named(person_id: int, head_top: Vector2) -> void:
 	var r := maxf(1.6, 2.2 * _k)
 	var tip := head_top + Vector2(0, -2.0 * _k)
 	_canvas.draw_colored_polygon(PackedVector2Array([tip + Vector2(0, -r * 2.0), tip + Vector2(r, -r), tip, tip + Vector2(-r, -r)]), Color("#f2c96b"))
-	if WorldPainter.STOREY * _zoom >= 44.0:
+	if WorldPainter.STOREY * _zoom >= PLATE_MIN_STOREY_PX:
 		_name_tags.append([person_id, tip + Vector2(0, -r * 2.0)])
 
 
@@ -580,6 +611,10 @@ func _paint_selection(sim, center_x: float, rects: Dictionary) -> void:
 	_canvas.draw_rect(rect.grow(1.5), Color("#ffe3a0"), false, 2.0)
 
 
+## Facility names only from the close-up zoom: at overview/normal zoom they cover the interiors.
+const PLATE_MIN_STOREY_PX := 66.0
+
+
 func _paint_name_plate(sim, facility_id: int, rect: Rect2) -> void:
 	var definition: Dictionary = sim.definitions[str(sim.facilities[facility_id].definitionId)]
 	var name_text := Locale.translate_text(str(definition.get("name", "施設")))
@@ -592,7 +627,7 @@ func _paint_name_plate(sim, facility_id: int, rect: Rect2) -> void:
 	var storey_px := rect.size.y * _zoom
 	# Overview: names would cover the interiors, so only a small category marker is drawn (the selected
 	# facility keeps its name). Full plates appear from the normal zoom upwards.
-	if storey_px < 40.0 and facility_id != int(_main._selected_facility_id):
+	if storey_px < PLATE_MIN_STOREY_PX and facility_id != int(_main._selected_facility_id):
 		_world()
 		return
 	var plate_w := minf(screen_w - 4.0, font.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 10.0)
@@ -643,6 +678,9 @@ func _paint_floor_chips(sim, night: float) -> void:
 		if floor_number == 0:
 			continue
 		if stride > 1 and posmod(sim.floor_index(floor_number) - sim.floor_index(1), stride) != 0 and floor_number not in [target, selected_floor]:
+			continue
+		# Only built storeys get a chip (the build target too, so the player sees where a click lands).
+		if not sim.floors.has(floor_number) and floor_number != target:
 			continue
 		var y: float = (_main._floor_base_line(floor_number) - WorldPainter.STOREY * 0.5) * _zoom + _offset.y
 		if y < 12.0 or y > _canvas.size.y - 4.0:

@@ -3656,11 +3656,11 @@ func _fit_building() -> void:
 	# Fit what is built (plus headroom), not the rank's floor cap: at 200 floors the cap would shrink a
 	# 20-storey tower to a sliver.
 	var extent := _built_extent()
-	var top_floor := mini(int(Game.sim.max_floor), int(extent.top) + 3)
+	var top_floor := mini(int(Game.sim.max_floor), int(extent.top) + 1)
 	var top_y := ground_y - float(Game.sim.floor_index(top_floor) + 1) * _world_floor_step()
 	var bottom_y := ground_y - float(Game.sim.floor_index(int(extent.bottom))) * _world_floor_step() + _world_ground_height()
-	var first := maxi(0, int(extent.first) - 8)
-	var last := mini(int(Game.sim.width) - 1, int(extent.last) + 8)
+	var first := maxi(0, int(extent.first) - 4)
+	var last := mini(int(Game.sim.width) - 1, int(extent.last) + 4)
 	var bounds := Rect2(
 		Vector2(center_x + float(first - 32) * 24.0, top_y),
 		Vector2(float(last - first + 1) * 24.0, bottom_y - top_y)
@@ -3685,7 +3685,6 @@ func _built_extent() -> Dictionary:
 			extent.bottom = mini(int(extent.bottom), int(floor_number))
 			extent.first = mini(int(extent.first), cell)
 			extent.last = maxi(int(extent.last), cell)
-	extent.bottom = mini(int(extent.bottom), int(sim.min_floor))
 	return extent
 
 
