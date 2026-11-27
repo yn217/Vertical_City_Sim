@@ -1009,6 +1009,7 @@ func _paint_structure(sim, center_x: float, rects: Dictionary, night: float) -> 
 				_canvas.draw_rect(Rect2(Vector2(wx, top), Vector2(wall_w * 0.3, WorldPainter.STOREY)), light_face if side == 0 else Color(0, 0, 0, 0.18))
 				_canvas.draw_rect(Rect2(Vector2(wx + wall_w * 0.7, top), Vector2(wall_w * 0.3, WorldPainter.STOREY)), Color(0, 0, 0, 0.25) if side == 0 else light_face)
 				_canvas.draw_rect(Rect2(Vector2(wx, line - slab_h), Vector2(wall_w, slab_h)), concrete_dark)
+	_paint_envelope(sim, center_x, night, concrete, concrete_dark)
 	# Columns between side-by-side rooms (shared wall), drawn once per boundary.
 	var col_w := maxf(1.5 / _zoom, 3.0 * _k)
 	for facility_id in rects:
@@ -1079,3 +1080,75 @@ func _paint_room_light(rect: Rect2, lit: bool, night: float) -> void:
 			Vector2(x + 9.0 * _k, rect.position.y + h * 0.5), Vector2(x - 9.0 * _k, rect.position.y + h * 0.5),
 		]), Color(1.0, 0.92, 0.75, 0.035 + 0.05 * night))
 		x += spacing
+
+
+## Building envelope (presentation only): roof slab with coping and a guard rail over every storey that has
+## nothing built above it, a foundation band under the lowest storey, and contact shadows on the pavement
+## either side of the ground floor.
+func _paint_envelope(sim, center_x: float, night: float, concrete: Color, concrete_dark: Color) -> void:
+	var storey := WorldPainter.STOREY
+	var rail := Color("#c9ced4").lerp(Color("#3d434c"), night * 0.8)
+	var lowest: int = sim.max_floor
+	for floor_number in sim.floors:
+		lowest = mini(lowest, int(floor_number))
+	for floor_number in sim.floors:
+		var row: Array = sim.floors[floor_number]
+		var up := int(floor_number) + (2 if int(floor_number) == -1 else 1)
+		var above: Array = sim.floors.get(up, [])
+		var line: float = _main._floor_base_line(int(floor_number))
+		var cell := 0
+		while cell < row.size():
+			# Runs of this storey with no storey above: they get a roof.
+			if int(row[cell]) == 0 or (not above.is_empty() and int(above[cell]) != 0):
+				cell += 1
+				continue
+			var start := cell
+			while cell < row.size() and int(row[cell]) != 0 and (above.is_empty() or int(above[cell]) == 0):
+				cell += 1
+			var x0 := center_x + (float(start) - 32.0) * 24.0 - 7.0 * _k
+			var x1 := center_x + (float(cell) - 32.0) * 24.0 + 7.0 * _k
+			var roof_y := line - storey
+			if int(floor_number) >= 1 and Rect2(Vector2(x0, roof_y - 20.0), Vector2(x1 - x0, 24.0)).intersects(_view):
+				_canvas.draw_rect(Rect2(Vector2(x0, roof_y - 5.0 * _k), Vector2(x1 - x0, 5.0 * _k)), concrete)
+				_canvas.draw_rect(Rect2(Vector2(x0 - 1.5 * _k, roof_y - 7.0 * _k), Vector2(x1 - x0 + 3.0 * _k, 2.0 * _k)), concrete.lightened(0.12))
+				_canvas.draw_rect(Rect2(Vector2(x0, roof_y), Vector2(x1 - x0, 1.5 * _k)), Color(0, 0, 0, 0.3))
+				var rail_y := roof_y - 7.0 * _k - 9.0 * _k
+				_canvas.draw_rect(Rect2(Vector2(x0, rail_y), Vector2(x1 - x0, maxf(1.0 / _zoom, 1.0 * _k))), rail)
+				var post := x0
+				while post <= x1:
+					_canvas.draw_rect(Rect2(Vector2(post, rail_y), Vector2(maxf(1.0 / _zoom, 0.8 * _k), 9.0 * _k)), rail)
+					post += 12.0
+	# Foundation under the lowest storey.
+	var low_row: Array = sim.floors.get(lowest, [])
+	var first := -1
+	var last := -1
+	for c in low_row.size():
+		if int(low_row[c]) != 0:
+			if first < 0:
+				first = c
+			last = c
+	if first >= 0:
+		var base: float = _main._floor_base_line(lowest)
+		var fx0 := center_x + (float(first) - 32.0) * 24.0 - 12.0 * _k
+		var fx1 := center_x + (float(last + 1) - 32.0) * 24.0 + 12.0 * _k
+		_canvas.draw_rect(Rect2(Vector2(fx0, base), Vector2(fx1 - fx0, 8.0 * _k)), concrete_dark)
+		_canvas.draw_rect(Rect2(Vector2(fx0, base), Vector2(fx1 - fx0, 1.2 * _k)), Color(1, 1, 1, 0.18 * (1.0 - night)))
+		_canvas.draw_rect(Rect2(Vector2(fx0 - 6.0 * _k, base + 8.0 * _k), Vector2(fx1 - fx0 + 12.0 * _k, 5.0 * _k)), concrete_dark.darkened(0.2))
+	# Contact shadows on the pavement beside the ground floor.
+	var ground_row: Array = sim.floors.get(1, [])
+	var g0 := -1
+	var g1 := -1
+	for c in ground_row.size():
+		if int(ground_row[c]) != 0:
+			if g0 < 0:
+				g0 = c
+			g1 = c
+	if g0 >= 0:
+		var ground: float = _main._floor_base_line(1)
+		var left_edge := center_x + (float(g0) - 32.0) * 24.0 - 7.0 * _k
+		var right_edge := center_x + (float(g1 + 1) - 32.0) * 24.0 + 7.0 * _k
+		for i in 5:
+			var spread := float(i + 1) * 6.0
+			var alpha := 0.1 * (1.0 - float(i) / 5.0) * (1.0 - night * 0.5)
+			_canvas.draw_rect(Rect2(Vector2(left_edge - spread, ground), Vector2(spread, 5.0)), Color(0, 0, 0, alpha))
+			_canvas.draw_rect(Rect2(Vector2(right_edge, ground), Vector2(spread, 5.0)), Color(0, 0, 0, alpha))
