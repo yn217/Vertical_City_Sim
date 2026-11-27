@@ -18,7 +18,7 @@ const TAB_ICONS := {
 	"basic": "layers", "office": "office", "food": "food", "retail": "bag", "residential": "house", "hotel": "bed",
 	"public": "public", "service": "service", "utility": "gear", "management": "chart",
 }
-const CARD_SIZE := Vector2(184, 112)
+const CARD_SIZE := Vector2(150, 82)
 
 ## Screen navigation buttons (経営/交通/…) placed by main.gd on the right of the tab row.
 var nav: HBoxContainer
@@ -28,6 +28,10 @@ var _tab_buttons := {}
 var _current_tab := "basic"
 var _selected_key := ""
 var _sim = null
+var _scroll: ScrollContainer
+## Collapsed: only the tab row (icon + name) is shown so the world keeps the screen height. Clicking the
+## active tab, or picking a card from code, opens the cards again.
+var collapsed := true
 
 
 func _ready() -> void:
@@ -57,8 +61,9 @@ func _ready() -> void:
 	scroll.custom_minimum_size.y = CARD_SIZE.y + 8
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(scroll)
+	_scroll = scroll
 	_cards = HBoxContainer.new()
-	_cards.add_theme_constant_override("separation", 10)
+	_cards.add_theme_constant_override("separation", 8)
 	scroll.add_child(_cards)
 
 
@@ -118,6 +123,7 @@ func bind(sim) -> void:
 		child.queue_free()
 	_tab_buttons.clear()
 	var group := ButtonGroup.new()
+	group.allow_unpress = true
 	var present := {"basic": true}
 	for definition in sim.definitions.values():
 		if str(definition.lifecycleKind) != "transport":
@@ -129,14 +135,29 @@ func bind(sim) -> void:
 		button.toggle_mode = true
 		button.button_group = group
 		button.button_pressed = tab_id == _current_tab
-		button.pressed.connect(func() -> void: show_tab(tab_id))
+		button.pressed.connect(func() -> void:
+			if tab_id == _current_tab and not collapsed:
+				set_collapsed(true)
+			else:
+				show_tab(tab_id))
 		_tabs.add_child(button)
 		_tab_buttons[tab_id] = button
+	var was_collapsed := collapsed
 	show_tab(_current_tab)
+	set_collapsed(was_collapsed)
+
+
+func set_collapsed(value: bool) -> void:
+	collapsed = value
+	if _scroll != null:
+		_scroll.visible = not value
+	for id in _tab_buttons:
+		(_tab_buttons[id] as Button).set_pressed_no_signal(not value and id == _current_tab)
 
 
 func show_tab(tab_id: String) -> void:
 	_current_tab = tab_id
+	set_collapsed(false)
 	if _tab_buttons.has(tab_id):
 		(_tab_buttons[tab_id] as Button).set_pressed_no_signal(true)
 	if _sim == null:
@@ -242,16 +263,16 @@ func _add_card(kind: String, id: String, title: String, detail: String, color_ke
 	stack.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	stack.offset_left = 6
 	stack.offset_right = -6
-	stack.offset_bottom = -6
+	stack.offset_bottom = -4
 	stack.alignment = BoxContainer.ALIGNMENT_END
 	stack.add_theme_constant_override("separation", 0)
 	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(stack)
-	stack.add_child(_card_label(Locale.translate_text(title), 18, Color.WHITE))
+	stack.add_child(_card_label(Locale.translate_text(title), 16, Color.WHITE))
 	stack.add_child(_card_label(lock_text if locked else Locale.translate_text(detail), 14, UiTheme.WARNING if locked else Color("#E6EEF6")))
 	card.pressed.connect(func() -> void:
 		_selected_key = key
-		show_tab.call_deferred(_current_tab)  # rebuild after this button's signal finishes
+		_rebuild_keep_state.call_deferred()  # rebuild after this button's signal finishes
 		pick.emit(kind, id))
 	_cards.add_child(card)
 
@@ -270,12 +291,20 @@ func _card_label(text: String, size: int, color: Color) -> Label:
 	return label
 
 
+func _rebuild_keep_state() -> void:
+	var was_collapsed := collapsed
+	show_tab(_current_tab)
+	set_collapsed(was_collapsed)
+
+
 ## Called by main.gd when the active tool changes elsewhere (e.g. Esc → select) to clear highlights.
 func clear_selection() -> void:
 	if _selected_key.is_empty():
 		return
 	_selected_key = ""
+	var was_collapsed := collapsed
 	show_tab(_current_tab)
+	set_collapsed(was_collapsed)
 
 
 ## Select a card by kind/id from code (the guide's "やってみる"); switches tab when needed.

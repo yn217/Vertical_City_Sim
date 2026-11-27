@@ -651,7 +651,7 @@ func check_congestion() -> void:
 	for shaft in sim.shafts.values():
 		var info: Dictionary = sim.transport.shaft_stats(int(shaft.id))
 		if (int(info.samples) >= 5 and float(info.averageSec) >= 60.0) or float(info.currentMaxSec) > 120.0:
-			sim.notify("warning", "CONGESTION", "EV #%d が混雑しています（平均待ち %s秒 / 最大 %d秒）。停止階の見直しかEVの増設を検討してください。" % [int(shaft.id), "—" if float(info.averageSec) < 0.0 else str(int(info.averageSec)), int(info.currentMaxSec)], {"shaftId": int(shaft.id)})
+			sim.notify("warning", "CONGESTION", "EV #%d が混雑しています（直近の平均待ち %s秒 / いま待っている人の最長 %d秒）。停止階の見直しかEVの増設を検討してください。" % [int(shaft.id), "—" if float(info.averageSec) < 0.0 else str(int(info.averageSec)), int(info.currentMaxSec)], {"shaftId": int(shaft.id)})
 
 
 static func _yen(value: int) -> String:

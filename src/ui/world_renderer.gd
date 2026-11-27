@@ -79,7 +79,8 @@ func render(main: Control, center_x: float, area: Vector2, daylight: float, nigh
 			_local(rect.position)
 			WorldPainter.paint_facility(_canvas, facility, definition, Rect2(Vector2.ZERO, rect.size / _k), night, daylight)
 			_world()
-		_canvas.draw_rect(rect.grow(0.5), Color(0.08, 0.12, 0.19, 0.95), false, maxf(1.0, 2.0 * _k))
+		_canvas.draw_rect(rect.grow(0.5), Color(0.08, 0.12, 0.19, 0.55), false, maxf(1.0, 1.0 * _k))
+	_paint_structure(sim, center_x, rects, night)
 	for stair in sim.stairs.values():
 		var stair_x := center_x + (float(stair.x) - 32.0) * 24.0 + 12.0
 		WorldPainter.paint_stairs(_canvas, stair_x, main._floor_base_line(int(stair.lower)), main._floor_base_line(int(stair.upper)), str(stair.get("lifecycle", "Operating")) == "Operating", night)
@@ -185,13 +186,20 @@ func _paint_underground(sim, center_x: float, night: float) -> void:
 			var y := ground + 10.0 + float(h % 97)
 			_canvas.draw_circle(Vector2(x + float((h >> 7) % 17), y), 1.0 + float((h >> 3) % 3) * 0.6, pebble)
 			x += 23.0
-	# Road surface + kerb on the ground line.
-	_canvas.draw_rect(Rect2(Vector2(left, ground), Vector2(width, 6.0)), Color("#3c424c").lerp(Color("#1a1e25"), night))
-	_canvas.draw_rect(Rect2(Vector2(left, ground), Vector2(width, 1.5)), Color("#aab3bd").lerp(Color("#3a4250"), night))
+	# Sidewalk paving, kerb and a two-lane road in front of the tower (cross-section, decoration only).
+	var paving := Color("#b9b3a7").lerp(Color("#3b3d43"), night * 0.85)
+	_canvas.draw_rect(Rect2(Vector2(left, ground), Vector2(width, 5.0)), paving)
+	var joint := floorf(left / 12.0) * 12.0
+	while joint < _view.end.x:
+		_canvas.draw_rect(Rect2(Vector2(joint, ground), Vector2(0.6, 5.0)), Color(0, 0, 0, 0.12))
+		joint += 12.0
+	_canvas.draw_rect(Rect2(Vector2(left, ground + 5.0), Vector2(width, 2.0)), Color("#d6d9dc").lerp(Color("#4a4f58"), night))
+	_canvas.draw_rect(Rect2(Vector2(left, ground + 7.0), Vector2(width, 12.0)), Color("#3c424c").lerp(Color("#191c22"), night))
 	var dash := floorf(left / 40.0) * 40.0
 	while dash < _view.end.x:
-		_canvas.draw_rect(Rect2(Vector2(dash, ground + 3.0), Vector2(18.0, 1.0)), Color(1, 1, 1, 0.4))
+		_canvas.draw_rect(Rect2(Vector2(dash, ground + 12.5), Vector2(18.0, 1.0)), Color(1, 1, 1, 0.45 - 0.2 * night))
 		dash += 40.0
+	_canvas.draw_rect(Rect2(Vector2(left, ground + 19.0), Vector2(width, 2.0)), Color("#6c6f74").lerp(Color("#24262a"), night))
 	# Retaining walls around built basement storeys.
 	var wall := Color("#6d7178").lerp(Color("#2a2d33"), night)
 	for floor_number in sim.floors:
@@ -542,7 +550,14 @@ func _paint_name_plate(sim, facility_id: int, rect: Rect2) -> void:
 	var screen_w := rect.size.x * _zoom
 	var font := ThemeDB.fallback_font
 	var size := clampi(int(11.0 * _zoom * _k * 1.6), 9, 13)
-	if rect.size.y * _zoom < 16.0:
+	var storey_px := rect.size.y * _zoom
+	# Overview: names would cover the interiors, so only a small category marker is drawn (the selected
+	# facility keeps its name). Full plates appear from the normal zoom upwards.
+	if storey_px < 40.0 and facility_id != int(_main._selected_facility_id):
+		if storey_px >= 12.0 and screen_w >= 12.0:
+			var marker := Rect2(screen_pos + Vector2(3.0, 3.0), Vector2(7.0, 7.0))
+			_canvas.draw_rect(marker.grow(1.0), Color(0.04, 0.07, 0.12, 0.8))
+			_canvas.draw_rect(marker, _category_color(definition))
 		_world()
 		return
 	var plate_w := minf(screen_w - 4.0, font.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 10.0)
@@ -554,6 +569,10 @@ func _paint_name_plate(sim, facility_id: int, rect: Rect2) -> void:
 
 
 ## Storey chips pinned to the left edge: floor number plus an icon and the main facility on that floor.
+## Floor ruler sits right of main's tool rail (44 px buttons at x 8).
+const RULER_X := 60.0
+
+
 func _paint_floor_chips(sim, night: float) -> void:
 	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var target := int(_main._floor_selector.value) if _main._active_tool != "select" and is_instance_valid(_main._floor_selector) else 0
@@ -577,7 +596,7 @@ func _paint_floor_chips(sim, night: float) -> void:
 				leftmost = mini(leftmost, cell)
 				break
 	var tower_left := _offset.x + (_canvas.size.x / 2.0 + float(leftmost - 32) * 24.0 - 10.0) * _zoom
-	var tall := storey_px >= 40.0 and tower_left > 126.0
+	var tall := storey_px >= 40.0 and tower_left > RULER_X + 120.0
 	var font := ThemeDB.fallback_font
 	# Short storeys: label every 2nd/5th/10th storey counted from 1F (plus the build target and the selected floor).
 	var stride := 1
@@ -597,7 +616,7 @@ func _paint_floor_chips(sim, night: float) -> void:
 		var info: Dictionary = main_facility.get(floor_number, {})
 		var chip_h := clampf(storey_px - 6.0, 22.0, 52.0)
 		var chip_w := 112.0 if tall and not info.is_empty() else 46.0
-		var chip := Rect2(Vector2(6.0, y - chip_h / 2.0), Vector2(chip_w, chip_h))
+		var chip := Rect2(Vector2(RULER_X, y - chip_h / 2.0), Vector2(chip_w, chip_h))
 		var active := floor_number == target
 		var selected := floor_number == selected_floor
 		var fill := Color("#42b9e8") if active else Color(0.06, 0.1, 0.17, 0.82)
@@ -806,14 +825,19 @@ func _category_color(definition: Dictionary) -> Color:
 
 
 func _paint_category_identity(definition: Dictionary, rect: Rect2, state: String) -> void:
+	# Normal view keeps the interior's own colours: only a thin category line under the ceiling. A light
+	# wash appears only when storeys are tiny on screen (overview), where interiors can no longer be read.
 	var color := _category_color(definition)
 	var storey_px := rect.size.y * _zoom
-	var far := clampf((48.0 - storey_px) / 32.0, 0.0, 1.0)
+	var far := clampf((28.0 - storey_px) / 16.0, 0.0, 1.0)
 	var strength := 0.6 if state == "Vacant" else 1.0
-	_canvas.draw_rect(rect, Color(color, (0.08 + 0.3 * far) * strength))
-	var band := maxf(1.5 / _zoom, rect.size.y * (0.07 + 0.05 * far))
-	_canvas.draw_rect(Rect2(rect.position, Vector2(rect.size.x, band)), Color(color, 0.85 * strength))
-	_canvas.draw_rect(Rect2(Vector2(rect.position.x, rect.end.y - band * 0.6), Vector2(rect.size.x, band * 0.6)), Color(color.darkened(0.25), 0.7 * strength))
+	if far > 0.0:
+		_canvas.draw_rect(rect, Color(color, 0.28 * far * strength))
+	var band := maxf(1.5 / _zoom, rect.size.y * (0.025 + 0.06 * far))
+	_canvas.draw_rect(Rect2(rect.position, Vector2(rect.size.x, band)), Color(color, 0.8 * strength))
+
+
+const VARIANT_TONES := [Color(1.0, 1.0, 1.0), Color(1.04, 0.98, 0.9), Color(0.93, 0.97, 1.04), Color(1.0, 0.95, 0.95)]
 
 
 func _paint_stopgap(facility: Dictionary, definition: Dictionary, rect: Rect2, night: float) -> bool:
@@ -831,7 +855,14 @@ func _paint_stopgap(facility: Dictionary, definition: Dictionary, rect: Rect2, n
 	var shade := 1.0 - night * (0.04 if lit else 0.62)
 	if state == "Vacant":
 		shade = 0.62 - night * 0.3
-	_canvas.draw_texture_rect(texture, image_rect, false, Color(shade, shade * (0.98 if lit else 1.0), shade * (0.9 if lit else 1.08)))
+	# Stable per-facility variation (presentation only): mirrored layout and warm/neutral/cool lighting picked
+	# from the facility id, so long rows of the same tenant do not repeat one picture. Size and floor line are
+	# unchanged; the mirror is a reflection, not a stretch.
+	var variant := WorldPainter._hash(int(facility.get("id", 0)) * 7919 + 17)
+	var tone: Color = VARIANT_TONES[variant % VARIANT_TONES.size()]
+	if (variant >> 4) % 2 == 1:
+		image_rect = Rect2(Vector2(image_rect.end.x, image_rect.position.y), Vector2(-image_rect.size.x, image_rect.size.y))
+	_canvas.draw_texture_rect(texture, image_rect, false, Color(shade * tone.r, shade * (0.98 if lit else 1.0) * tone.g, shade * (0.9 if lit else 1.08) * tone.b))
 	_paint_category_identity(definition, rect, state)
 	if night > 0.15:
 		# Lit rooms glow warm against the dark facade; rooms with the lights off fall to a cool blue-grey.
@@ -847,3 +878,60 @@ func _paint_stopgap(facility: Dictionary, definition: Dictionary, rect: Rect2, n
 				WorldPainter._paint_vacant(_canvas, Rect2(Vector2.ZERO, rect.size / _k), night)
 				_world()
 	return true
+
+
+# ---------------------------------------------------------------- structure (presentation only)
+
+## Draws the frame over the rooms so the tower reads as one building rather than stacked pictures: a concrete
+## slab edge on every built storey, a structural column between neighbouring rooms and a thick outer wall
+## with lit/shaded faces at the real ends of each built row. Cells and storeys are exactly the simulated ones.
+func _paint_structure(sim, center_x: float, rects: Dictionary, night: float) -> void:
+	var concrete := Color("#d9d3c6").lerp(Color("#4a4d55"), night * 0.8)
+	var concrete_dark := Color("#8f8a80").lerp(Color("#25272c"), night * 0.8)
+	var column := Color("#b8b2a6").lerp(Color("#3a3d44"), night * 0.8)
+	var light_face := Color(1, 1, 1, 0.35 * (1.0 - night * 0.7))
+	var slab_h := maxf(1.5 / _zoom, 3.0 * _k)
+	for floor_number in sim.floors:
+		var line: float = _main._floor_base_line(int(floor_number))
+		if line < _view.position.y or line - WorldPainter.STOREY > _view.end.y:
+			continue
+		var row: Array = sim.floors[floor_number]
+		var cell := 0
+		while cell < row.size():
+			if int(row[cell]) == 0:
+				cell += 1
+				continue
+			var start := cell
+			while cell < row.size() and int(row[cell]) != 0:
+				cell += 1
+			var x0 := center_x + (float(start) - 32.0) * 24.0
+			var x1 := center_x + (float(cell) - 32.0) * 24.0
+			if x1 < _view.position.x or x0 > _view.end.x:
+				continue
+			# Slab edge at the floor line (top highlight, body, shadow underneath).
+			_canvas.draw_rect(Rect2(Vector2(x0, line - slab_h), Vector2(x1 - x0, slab_h)), concrete)
+			_canvas.draw_rect(Rect2(Vector2(x0, line - slab_h), Vector2(x1 - x0, slab_h * 0.35)), Color(1, 1, 1, 0.4 * (1.0 - night)))
+			_canvas.draw_rect(Rect2(Vector2(x0, line), Vector2(x1 - x0, slab_h * 0.6)), Color(0, 0, 0, 0.28))
+			# Outer walls with depth: lit face, body, shaded face.
+			var wall_w := maxf(3.0 / _zoom, 7.0 * _k)
+			var top := line - WorldPainter.STOREY
+			for side in [0, 1]:
+				var wx: float = x0 - wall_w if side == 0 else x1
+				_canvas.draw_rect(Rect2(Vector2(wx, top), Vector2(wall_w, WorldPainter.STOREY)), column)
+				_canvas.draw_rect(Rect2(Vector2(wx, top), Vector2(wall_w * 0.3, WorldPainter.STOREY)), light_face if side == 0 else Color(0, 0, 0, 0.18))
+				_canvas.draw_rect(Rect2(Vector2(wx + wall_w * 0.7, top), Vector2(wall_w * 0.3, WorldPainter.STOREY)), Color(0, 0, 0, 0.25) if side == 0 else light_face)
+				_canvas.draw_rect(Rect2(Vector2(wx, line - slab_h), Vector2(wall_w, slab_h)), concrete_dark)
+	# Columns between side-by-side rooms (shared wall), drawn once per boundary.
+	var col_w := maxf(1.5 / _zoom, 3.0 * _k)
+	for facility_id in rects:
+		var rect: Rect2 = rects[facility_id]
+		if not rect.intersects(_view):
+			continue
+		var facility: Dictionary = sim.facilities[facility_id]
+		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
+		if int(definition.heightFloors) < 1:
+			continue
+		_canvas.draw_rect(Rect2(Vector2(rect.position.x - col_w * 0.5, rect.position.y), Vector2(col_w, rect.size.y)), column)
+		_canvas.draw_rect(Rect2(Vector2(rect.position.x - col_w * 0.5, rect.position.y), Vector2(col_w * 0.35, rect.size.y)), light_face)
+		_canvas.draw_rect(Rect2(Vector2(rect.end.x - col_w * 0.5, rect.position.y), Vector2(col_w, rect.size.y)), column)
+		_canvas.draw_rect(Rect2(Vector2(rect.end.x + col_w * 0.15, rect.position.y), Vector2(col_w * 0.35, rect.size.y)), Color(0, 0, 0, 0.2))

@@ -15,6 +15,10 @@ var _goals_title: Label
 var _goal_rows: VBoxContainer
 var _streak_label: Label
 var _last_key := ""
+## Compact: a small chip floating over the world (portrait + two-line bubble). Clicking it shows the
+## rank goals. Set by main.gd before the node enters the tree.
+var compact := false
+var _goals_open := false
 
 
 func _ready() -> void:
@@ -26,7 +30,7 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 6)
 	card.add_child(row)
 	var bust := TextureRect.new()
-	bust.custom_minimum_size = Vector2(92, 104)
+	bust.custom_minimum_size = Vector2(52, 58) if compact else Vector2(92, 104)
 	bust.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bust.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	if ResourceLoader.exists(BUST_PATH):
@@ -53,6 +57,18 @@ func _ready() -> void:
 	_bubble.add_theme_font_size_override("font_size", 14)
 	_bubble.add_theme_color_override("font_color", Color("#1c2c40"))
 	_bubble.custom_minimum_size.x = 150
+	if compact:
+		custom_minimum_size.x = 360
+		_bubble.max_lines_visible = 2
+		_bubble.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		caption.text = Locale.translate_text("アシスタント（クリックで目標）")
+		card.mouse_filter = Control.MOUSE_FILTER_STOP
+		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		card.gui_input.connect(func(event: InputEvent) -> void:
+			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+				_goals_open = not _goals_open
+				_last_key = ""
+				refresh())
 	bubble_box.add_child(_bubble)
 	_goals_box = PanelContainer.new()
 	_goals_box.add_theme_stylebox_override("panel", UiTheme.box(Color(0.06, 0.11, 0.21, 0.82), Color(UiTheme.BORDER, 0.9), 14, 1, 10))
@@ -87,7 +103,7 @@ func refresh() -> void:
 		return
 	_last_key = key
 	_bubble.text = _message(sim)
-	var show_goals: bool = int(sim.rank) < int(sim.MAX_RANK) and not bool(sim.sandbox)
+	var show_goals: bool = int(sim.rank) < int(sim.MAX_RANK) and not bool(sim.sandbox) and (_goals_open or not compact)
 	_goals_box.visible = show_goals
 	if not show_goals:
 		return

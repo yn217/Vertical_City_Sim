@@ -145,6 +145,11 @@ var _facility_card: PanelContainer
 var _overlay_layout_rect := Rect2()
 var _overlay_sizes: Array = [Vector2.ZERO, Vector2.ZERO]
 var _build_bar: PanelContainer
+var _stage: Control
+var _status_box: PanelContainer
+var _tool_rail: VBoxContainer
+var _minimap: Control
+var _assistant_hidden := false
 var _advanced_tools: VBoxContainer
 var _advanced_toggle: Button
 var _new_game_tutorial: CheckBox
@@ -789,13 +794,11 @@ func _build_ui() -> void:
 	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(holder)
 	_game_root = holder
-	var backdrop := TextureRect.new()
+	# The world view spans the whole width between the HUD and the build bar and paints its own sky and
+	# city, so the title illustration is no longer shown behind the game (GAMEPLAY_UI_REDESIGN_V09).
+	var backdrop := ColorRect.new()
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	if ResourceLoader.exists("res://assets/ui/title/background.png"):
-		backdrop.texture = load("res://assets/ui/title/background.png")
-	backdrop.modulate = Color(0.42, 0.48, 0.66)
+	backdrop.color = Color("#08111f")
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(backdrop)
 	var root := VBoxContainer.new()
@@ -806,7 +809,7 @@ func _build_ui() -> void:
 	# UI-02: a flow container wraps the header onto a second line at 1280x720 / UI scale 125-150 %
 	# instead of pushing the speed buttons off-screen.
 	var header := HFlowContainer.new()
-	header.custom_minimum_size.y = 60
+	header.custom_minimum_size.y = 48
 	header.add_theme_constant_override("h_separation", 6)
 	header.add_theme_constant_override("v_separation", 4)
 	var header_style := UiTheme.box(Color(0.03, 0.06, 0.13, 0.9), Color(UiTheme.GOLD, 0.35), 0, 1, 8)
@@ -834,13 +837,13 @@ func _build_ui() -> void:
 	_left_panel_toggle.custom_minimum_size = Vector2(40, 40)
 	_left_panel_toggle.add_child(_panel_toggle_icon("left"))
 	_left_panel_toggle.pressed.connect(_toggle_left_panel)
-	header.add_child(_left_panel_toggle)
+
 	_right_panel_toggle = Button.new()
 	_right_panel_toggle.tooltip_text = "状況パネルを折りたたむ"
 	_right_panel_toggle.custom_minimum_size = Vector2(40, 40)
 	_right_panel_toggle.add_child(_panel_toggle_icon("right"))
 	_right_panel_toggle.pressed.connect(_toggle_right_panel)
-	header.add_child(_right_panel_toggle)
+
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(spacer)
@@ -856,11 +859,14 @@ func _build_ui() -> void:
 		button.pressed.connect(func() -> void: Game.submit_command("SetSpeed", {"speed": value}))
 		header.add_child(button)
 		_speed_buttons[value] = button
-	var body := HBoxContainer.new()
+	var body := Control.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.clip_contents = true
 	root.add_child(body)
+	_stage = body
 	_left_panel_scroll = ScrollContainer.new()
 	_left_panel_scroll.custom_minimum_size.x = 300
+	_float_panel(_left_panel_scroll, true, 300.0)
 	# Content must fit the panel width; otherwise long help text widens the VBox and centred button
 	# labels scroll out of view (UI-02).
 	_left_panel_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -878,10 +884,9 @@ func _build_ui() -> void:
 	_guide_panel.visible = false
 	left_panel.add_child(_guide_panel)
 	_assistant_panel = load("res://src/ui/assistant_panel.gd").new()
-	left_panel.add_child(_assistant_panel)
-	_tool_label = make_label("ツール: 選択・調査", 13)
-	_tool_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	left_panel.add_child(_tool_label)
+	_assistant_panel.compact = true
+	_tool_label = make_label("ツール: 選択・調査", 14)
+	_tool_label.add_theme_color_override("font_color", UiTheme.GOLD)
 	_advanced_toggle = Button.new()
 	_advanced_toggle.text = Locale.translate_text("詳細ツール ▸")
 	_advanced_toggle.custom_minimum_size.y = 36
@@ -939,15 +944,16 @@ func _build_ui() -> void:
 	controls_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	advanced.add_child(controls_help)
 	_world_view = Control.new()
-	_world_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_world_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_world_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_world_view.draw.connect(_draw_world)
 	_world_view.clip_contents = true  # background art must not paint under the side panels
 	_world_view.gui_input.connect(_on_world_input)
 	body.add_child(_world_view)
+	body.move_child(_world_view, 0)
 	_build_overlay_panels()
 	_right_panel_scroll = ScrollContainer.new()
-	_right_panel_scroll.custom_minimum_size.x = 310
+	_right_panel_scroll.custom_minimum_size.x = 320
+	_float_panel(_right_panel_scroll, false, 320.0)
 	_right_panel_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(_right_panel_scroll)
 	var right_panel := VBoxContainer.new()
@@ -982,15 +988,14 @@ func _build_ui() -> void:
 	status_column.add_theme_constant_override("separation", 6)
 	status_box.add_child(status_column)
 	right_panel = status_column
-	right_panel.add_child(make_label("都市の状況", 18))
-	_simulation_delay_label = make_label("", 13)
+	_status_box = status_box
+	_simulation_delay_label = make_label("", 14)
 	_simulation_delay_label.add_theme_color_override("font_color", Color("#ffd166"))
 	_simulation_delay_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_simulation_delay_label.visible = false
-	right_panel.add_child(_simulation_delay_label)
 	_status_label = make_label("床・施設を建設して都市を作りましょう。", 14)
-	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	right_panel.add_child(_status_label)
+	_status_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_details_label = make_label("施設または床を選択すると詳細を表示します。", 13)
 	_details_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right_panel.add_child(_details_label)
@@ -1014,9 +1019,11 @@ func _build_ui() -> void:
 	_facility_close_dialog.confirmed.connect(_confirm_close_selected_facility)
 	add_child(_facility_close_dialog)
 	_build_elevator_editor()
+	root.add_child(_build_status_strip())
 	_build_bar = load("res://src/ui/build_bar.gd").new()
 	_build_bar.pick.connect(_on_build_pick)
 	root.add_child(_build_bar)
+	_build_tool_rail()
 	_build_bar.add_nav("経営", "chart", func() -> void: _open_dashboard(0))
 	_build_bar.add_nav("交通", "elevator", _toggle_ev_panel)
 	_build_bar.add_nav("分析", "eye", func() -> void: _open_management_tab(3))
@@ -2523,7 +2530,7 @@ func _set_tool(tool: String) -> void:
 	_drag_start_cell = -1
 	_preview_cell = -1
 	_preview_result.clear()
-	var tool_labels := {"select": "選択・調査", "floor": "床建設", "facility": "施設配置", "transport": "交通設備配置"}
+	var tool_labels := {"select": "選択・調査（クリックで詳細）", "floor": "床建設（ドラッグで範囲 / 右クリック・Escで取消）", "facility": "施設配置（クリックで建設 / 右クリック・Escで取消）", "transport": "交通設備配置（クリックで建設 / 右クリック・Escで取消）"}
 	_tool_label.text = _format_localized("ツール: %s", [str(tool_labels.get(tool, tool))])
 	if tool == "select":
 		_status_label.text = "選択・調査モードです。"
@@ -3112,6 +3119,8 @@ func _draw_world() -> void:
 	var sim = Game.sim
 	if sim == null:
 		return
+	if is_instance_valid(_minimap) and _minimap.visible:
+		_minimap.queue_redraw()
 	var area := _world_view.size
 	var center_x := area.x / 2.0
 	var daylight := _daylight_factor(int(sim.time_ms))
@@ -3642,13 +3651,40 @@ func _fit_building() -> void:
 		return
 	var center_x := _world_view.size.x / 2.0
 	var ground_y := _floor_base_line(1)
-	var top_y := ground_y - float(Game.sim.floor_index(Game.sim.max_floor) + 1) * _world_floor_step()
-	var bottom_y := ground_y - float(Game.sim.floor_index(Game.sim.min_floor)) * _world_floor_step() + _world_ground_height()
+	# Fit what is built (plus headroom), not the rank's floor cap: at 200 floors the cap would shrink a
+	# 20-storey tower to a sliver.
+	var extent := _built_extent()
+	var top_floor := mini(int(Game.sim.max_floor), int(extent.top) + 3)
+	var top_y := ground_y - float(Game.sim.floor_index(top_floor) + 1) * _world_floor_step()
+	var bottom_y := ground_y - float(Game.sim.floor_index(int(extent.bottom))) * _world_floor_step() + _world_ground_height()
+	var first := maxi(0, int(extent.first) - 8)
+	var last := mini(int(Game.sim.width) - 1, int(extent.last) + 8)
 	var bounds := Rect2(
-		Vector2(center_x - float(Game.sim.width) * 12.0, top_y),
-		Vector2(float(Game.sim.width) * 24.0, bottom_y - top_y)
+		Vector2(center_x + float(first - 32) * 24.0, top_y),
+		Vector2(float(last - first + 1) * 24.0, bottom_y - top_y)
 	)
 	_fit_camera_to_rect(bounds)
+
+
+## Highest/lowest built floor and first/last built cell (defaults to the 1F lot centre when empty).
+func _built_extent() -> Dictionary:
+	var sim = Game.sim
+	var extent := {"top": 1, "bottom": 1, "first": 24, "last": 40}
+	var any := false
+	for floor_number in sim.floors:
+		var row: Array = sim.floors[floor_number]
+		for cell in row.size():
+			if int(row[cell]) == 0:
+				continue
+			if not any:
+				extent = {"top": int(floor_number), "bottom": int(floor_number), "first": cell, "last": cell}
+				any = true
+			extent.top = maxi(int(extent.top), int(floor_number))
+			extent.bottom = mini(int(extent.bottom), int(floor_number))
+			extent.first = mini(int(extent.first), cell)
+			extent.last = maxi(int(extent.last), cell)
+	extent.bottom = mini(int(extent.bottom), int(sim.min_floor))
+	return extent
 
 
 func _fit_selection() -> void:
@@ -3700,13 +3736,16 @@ func _fit_camera_to_rect(bounds: Rect2) -> void:
 
 
 func _clamp_camera() -> void:
-	var width_extent := float(Game.sim.width) * 24.0 * _camera_zoom * 0.5 + _world_view.size.x * 0.5
-	var top_extent := absf(float(Game.sim.floor_index(Game.sim.max_floor)) * _world_floor_step() * _camera_zoom) + _world_view.size.y * 0.5
-	var bottom_extent := absf(float(Game.sim.floor_index(Game.sim.min_floor)) * _world_floor_step() * _camera_zoom) + _world_view.size.y * 0.5
-	var horizontal_limit := maxf(_world_view.size.x * 1.5, width_extent)
-	var vertical_limit := maxf(_world_view.size.y * 1.5, maxf(top_extent, bottom_extent))
-	_camera_offset.x = clampf(_camera_offset.x, -horizontal_limit, horizontal_limit)
-	_camera_offset.y = clampf(_camera_offset.y, -vertical_limit, vertical_limit)
+	# Keep at least a margin of the buildable lot (all cells, lowest to highest allowed floor) on screen.
+	var center_x := _world_view.size.x / 2.0
+	var half := float(Game.sim.width) * 12.0
+	var top := _floor_base_line(Game.sim.max_floor) - _world_floor_step()
+	var bottom := _floor_base_line(Game.sim.min_floor) + _world_ground_height()
+	var margin := 40.0
+	var left_px := (center_x - half) * _camera_zoom
+	var right_px := (center_x + half) * _camera_zoom
+	_camera_offset.x = clampf(_camera_offset.x, margin - right_px, _world_view.size.x - margin - left_px)
+	_camera_offset.y = clampf(_camera_offset.y, margin - bottom * _camera_zoom, _world_view.size.y - margin - top * _camera_zoom)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -3796,6 +3835,7 @@ func _reason_label(reason_code: String) -> String:
 func _toggle_advanced_tools() -> void:
 	_advanced_tools.visible = not _advanced_tools.visible
 	_advanced_toggle.text = Locale.translate_text("詳細ツール ▾" if _advanced_tools.visible else "詳細ツール ▸")
+	_update_stage_panels()
 
 
 func _refresh_guide() -> void:
@@ -3987,13 +4027,19 @@ func _draw_site(center_x: float, ground_y: float, daylight: float) -> void:
 	var top_line := _floor_base_line(sim.max_floor) - _world_floor_step()
 	var bottom_line := _floor_base_line(sim.min_floor)
 	var grid := Color(1, 1, 1, 0.10 + 0.06 * daylight)
-	_world_view.draw_rect(Rect2(Vector2(lot_left, top_line), Vector2(lot_width, bottom_line - top_line)), Color(1, 1, 1, 0.03))
+	# The lot grid is a build aid: shown only while a build tool is active, so the sky stays clean otherwise.
+	var building_tool := _active_tool != "select"
+	if building_tool:
+		_world_view.draw_rect(Rect2(Vector2(lot_left, top_line), Vector2(lot_width, bottom_line - top_line)), Color(1, 1, 1, 0.03))
 	for floor_number in range(sim.min_floor, sim.max_floor + 1):
+		if not building_tool:
+			break
 		if floor_number == 0:
 			continue
 		var line := _floor_base_line(floor_number)
 		_world_view.draw_line(Vector2(lot_left, line), Vector2(lot_left + lot_width, line), grid, 1.0)
-	_world_view.draw_rect(Rect2(Vector2(lot_left, top_line), Vector2(lot_width, bottom_line - top_line)), Color(1, 1, 1, 0.22), false, 1.0)
+	if building_tool:
+		_world_view.draw_rect(Rect2(Vector2(lot_left, top_line), Vector2(lot_width, bottom_line - top_line)), Color(1, 1, 1, 0.22), false, 1.0)
 	# While a build tool is active, highlight the storey under the cursor (where the click will build).
 	if _active_tool != "select" and is_instance_valid(_floor_selector):
 		var target := int(_floor_selector.value)
@@ -4259,8 +4305,9 @@ func _refresh_overlay_panels() -> void:
 	var sim = Game.sim
 	if is_instance_valid(_event_cg):
 		_event_cg.refresh()
+	_update_stage_panels()
 	if is_instance_valid(_assistant_panel):
-		_assistant_panel.visible = not (is_instance_valid(_guide_panel) and _guide_panel.visible)
+		_assistant_panel.visible = not _assistant_hidden and not (is_instance_valid(_right_panel_scroll) and _right_panel_scroll.visible)
 		if _assistant_panel.visible:
 			_assistant_panel.refresh()
 	if is_instance_valid(_facility_card):
@@ -4337,3 +4384,121 @@ func _draw_ev_overlay() -> void:
 		_world_view.draw_colored_polygon(PackedVector2Array([Vector2(bubble.end.x, mid.y - 6.0), Vector2(bubble.end.x + 8.0, mid.y), Vector2(bubble.end.x, mid.y + 6.0)]), border)
 		Icons.paint(_world_view, "people", Rect2(bubble.position + Vector2(6, 5), Vector2(18, 18)), border, 1.5)
 		_world_view.draw_string(font, bubble.position + Vector2(28, 20), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
+
+
+# ---------------------------------------------------------------- full-width stage (GAMEPLAY_UI_REDESIGN_V09)
+
+## Floats a side column over the world view instead of reserving screen width for it.
+func _float_panel(panel: ScrollContainer, left_side: bool, width: float) -> void:
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.anchor_top = 0.0
+	panel.anchor_bottom = 1.0
+	panel.offset_top = 8.0
+	panel.offset_bottom = -8.0
+	if left_side:
+		panel.anchor_left = 0.0
+		panel.anchor_right = 0.0
+		panel.offset_left = 60.0
+		panel.offset_right = 60.0 + width
+	else:
+		panel.anchor_left = 1.0
+		panel.anchor_right = 1.0
+		panel.offset_left = -width - 8.0
+		panel.offset_right = -8.0
+
+
+## Slim line between the world and the build bar: active tool with how to confirm/cancel, then the latest
+## status message. It is always visible, so the player can tell what a click will do.
+func _build_status_strip() -> Control:
+	var strip := PanelContainer.new()
+	var style := UiTheme.box(Color(0.03, 0.06, 0.12, 0.92), Color(UiTheme.ACCENT, 0.25), 0, 1, 4)
+	style.border_width_left = 0
+	style.border_width_right = 0
+	style.border_width_bottom = 0
+	style.content_margin_left = 12
+	style.content_margin_right = 12
+	strip.add_theme_stylebox_override("panel", style)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	strip.add_child(row)
+	row.add_child(_tool_label)
+	row.add_child(_status_label)
+	row.add_child(_simulation_delay_label)
+	_simulation_delay_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	return strip
+
+
+func _rail_button(icon: String, title: String, help: String, callback: Callable) -> Button:
+	var button := Button.new()
+	button.custom_minimum_size = Vector2(44, 44)
+	button.tooltip_text = Locale.translate_text(title) + "\n" + Locale.translate_text(help)
+	button.add_theme_stylebox_override("normal", UiTheme.box(Color(0.05, 0.1, 0.19, 0.88), Color(UiTheme.BORDER, 0.8), 10, 1, 4))
+	button.add_theme_stylebox_override("hover", UiTheme.box(Color(0.1, 0.18, 0.3, 0.95), UiTheme.ACCENT, 10, 1, 4))
+	button.add_theme_stylebox_override("pressed", UiTheme.box(Color(0.1, 0.36, 0.5, 0.95), Color("#80D9FF"), 10, 2, 4))
+	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	var holder := CenterContainer.new()
+	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(Icons.new(icon, Color("#CFEAF8"), 22.0))
+	button.add_child(holder)
+	button.pressed.connect(callback)
+	_tool_rail.add_child(button)
+	return button
+
+
+## Small vertical icon rail on the left of the world (select / build / remove / camera / overlays).
+func _build_tool_rail() -> void:
+	_tool_rail = VBoxContainer.new()
+	_tool_rail.add_theme_constant_override("separation", 6)
+	_tool_rail.position = Vector2(8, 8)
+	_stage.add_child(_tool_rail)
+	_rail_button("mouse", "選択・調査", "施設・EV・床をクリックすると詳細を表示します（Esc）。", func() -> void: _set_tool("select"))
+	_rail_button("hammer", "建設", "下の建設メニューを開閉します。", func() -> void:
+		_build_bar.set_collapsed(not _build_bar.collapsed))
+	_rail_button("power", "撤去", "選択中の施設・交通設備・床を撤去します。", func() -> void:
+		if _selected_facility_id <= 0 and _selected_transport_instance_id <= 0 and _selected_floor_cell < 0:
+			_status_label.text = Locale.translate_text("撤去する対象を先にクリックで選択してください。")
+		else:
+			_confirm_remove_selected())
+	_rail_button("skyline", "全体表示", "ビル全体を画面に収めます（Home）。選択中はFで対象へ移動。", _fit_building)
+	_rail_button("elevator", "交通表示", "エレベーターの待ち行列と運行状況を表示します。", _toggle_ev_panel)
+	_rail_button("chart", "収益表示", "経営ダッシュボードを開きます。", func() -> void: _open_dashboard(0))
+	_rail_button("gear", "設備表示", "電力・給水の供給状況を表示します。", func() -> void: _open_management_tab(1))
+	_rail_button("question", "アシスタント", "アシスタントの表示・非表示を切り替えます。", func() -> void:
+		_assistant_hidden = not _assistant_hidden
+		_refresh_overlay_panels())
+	_rail_button("grid", "詳細ツール", "デバッグ・検証用の詳細ツールを開閉します。", _toggle_advanced_tools)
+	# Top-right chip; the right column replaces it while something is selected.
+	_assistant_panel.anchor_left = 1.0
+	_assistant_panel.anchor_right = 1.0
+	_assistant_panel.offset_left = -368.0
+	_assistant_panel.offset_right = -8.0
+	_assistant_panel.offset_top = 8.0
+	_stage.add_child(_assistant_panel)
+	_minimap = load("res://src/ui/minimap.gd").new()
+	_minimap.main = self
+	_minimap.anchor_left = 1.0
+	_minimap.anchor_right = 1.0
+	_minimap.anchor_top = 1.0
+	_minimap.anchor_bottom = 1.0
+	_minimap.offset_left = -158.0
+	_minimap.offset_right = -8.0
+	_minimap.offset_top = -178.0
+	_minimap.offset_bottom = -8.0
+	_stage.add_child(_minimap)
+	_stage.move_child(_left_panel_scroll, -1)
+	_stage.move_child(_right_panel_scroll, -1)
+
+
+## Side columns only appear when they have something to show.
+func _update_stage_panels() -> void:
+	if not is_instance_valid(_stage):
+		return
+	var guide_open := is_instance_valid(_guide_panel) and _guide_panel.visible
+	_left_panel_scroll.visible = guide_open or _advanced_tools.visible
+	var selection := _selected_facility_id > 0 or _selected_transport_instance_id > 0 or _selected_floor_cell >= 0
+	_status_box.visible = selection
+	var wants_right := selection or _ev_panel.visible or _hint_panel.visible or _facility_card.visible
+	_right_panel_scroll.visible = wants_right
+	if is_instance_valid(_minimap):
+		_minimap.visible = not wants_right
