@@ -7,7 +7,8 @@ colour-graded from it (--grade, numpy/PIL) so the horizon, bridge and skyline li
 (Anima Base + anima-style LoRA, character LoRA bypassed). Prototype candidates pending art-style approval.
 
 Usage: python -I tools/generate_world_backdrop.py [--seed-offset N]   (generate dusk, then grade day/night)
-       python -I tools/generate_world_backdrop.py --grade              (re-grade only)
+       python -I tools/generate_world_backdrop.py --grade              (re-grade only; overwrites day)
+       python -I tools/generate_world_backdrop.py --day-img2img 0.55   (after --grade: repaint day with clouds/detail)
 """
 from __future__ import annotations
 
@@ -55,6 +56,38 @@ def graph_for(settings: dict, variant: str, seed: int) -> dict:
     return graph
 
 
+def upload_image(host: str, path: Path) -> str:
+    """POST a local PNG to ComfyUI /upload/image and return its server-side name."""
+    import urllib.request
+    import uuid
+
+    boundary = uuid.uuid4().hex
+    crlf = chr(13) + chr(10)
+    head = (f"--{boundary}" + crlf + f'Content-Disposition: form-data; name="image"; filename="{path.name}"' + crlf
+            + "Content-Type: image/png" + crlf + crlf)
+    tail = (crlf + f"--{boundary}" + crlf + 'Content-Disposition: form-data; name="overwrite"' + crlf + crlf + "true" + crlf
+            + f"--{boundary}--" + crlf)
+    body = head.encode() + path.read_bytes() + tail.encode()
+    request = urllib.request.Request(host.rstrip("/") + "/upload/image", data=body,
+                                     headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+    with urllib.request.urlopen(request) as response:
+        return json.loads(response.read())["name"]
+
+
+def day_img2img_graph(settings: dict, source_name: str, seed: int, denoise: float) -> dict:
+    """Repaint the dusk panorama as daytime, keeping its horizon, bridge and skyline layout (img2img)."""
+    scene = {**settings, "characterLoraStrength": 0.0, "denoise": denoise}
+    prompt = ", ".join([COMMON, VARIANTS["day"], "vivid saturated blue sky, bright white clouds, sunlit glass skyscrapers, blue river"])
+    graph = base.build_graph("vertical_city/ui/world_skyline_day_i2i", prompt, seed, 1920, 704, scene)
+    graph["6"]["inputs"]["text"] = NEGATIVE + ", night, dusk, sunset, dark sky, city lights, haze, fog, washed out"
+    for node in ("12", "13", "14", "15", "16"):
+        graph.pop(node, None)
+    graph["19"] = {"class_type": "LoadImage", "inputs": {"image": source_name}}
+    graph["20"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["19", 0], "vae": ["9", 0]}}
+    graph["8"]["inputs"]["latent_image"] = ["20", 0]
+    return graph
+
+
 def grade_from_dusk() -> None:
     """Colour-grade skyline_day/skyline_night from skyline_dusk so horizon, bridge and skyline line up exactly."""
     import numpy as np
@@ -74,7 +107,7 @@ def grade_from_dusk() -> None:
         Image.fromarray((array * 255).astype(np.uint8)).save(OUT_DIR / f"skyline_{name}.png", optimize=True)
 
 
-def write_manifest(generated: dict) -> None:
+def write_manifest(generated: dict, day_i2i: dict | None = None) -> None:
     """generated: {variant: seed} for freshly generated variants; day/night are always recorded as graded."""
     manifest_path = OUT_DIR / "manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
@@ -82,7 +115,9 @@ def write_manifest(generated: dict) -> None:
     dusk_seed = generated.get("dusk", old.get("skyline_dusk.png", {}).get("seed", SEEDS["dusk"]))
     common = {"pixelWidth": 1920, "pixelHeight": 704, "use": "world view backdrop, bottom edge aligned to the ground line"}
     files = [
-        {"file": "skyline_day.png", "variant": "day", **common, "derivedFrom": "skyline_dusk.png colour-graded (generate_world_backdrop.py --grade)"},
+        ({"file": "skyline_day.png", "variant": "day", **common, "derivedFrom": "skyline_dusk.png colour-graded (--grade), then img2img repaint (--day-img2img)", **day_i2i}
+         if day_i2i else
+         {"file": "skyline_day.png", "variant": "day", **common, "derivedFrom": "skyline_dusk.png colour-graded (generate_world_backdrop.py --grade)"}),
         {"file": "skyline_dusk.png", "variant": "dusk", **common, "seed": dusk_seed},
         {"file": "skyline_night.png", "variant": "night", **common, "derivedFrom": "skyline_dusk.png colour-graded (generate_world_backdrop.py --grade)"},
     ]
@@ -102,8 +137,28 @@ def main() -> int:
     parser.add_argument("--host", default="http://127.0.0.1:8189")
     parser.add_argument("--seed-offset", type=int, default=0)
     parser.add_argument("--grade", action="store_true", help="only colour-grade day/night from the existing skyline_dusk.png")
+    parser.add_argument("--day-img2img", type=float, metavar="DENOISE", help="repaint skyline_day.png with img2img (e.g. 0.6) from the colour-graded day image (run --grade first)")
     args = parser.parse_args()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
+    if args.day_img2img:
+        settings, _ = base.load_reference_settings(base.REFERENCE_WORKFLOW_PATH)
+        seed = SEEDS["day"] + args.seed_offset
+        name = upload_image(args.host, OUT_DIR / "skyline_day.png")
+        prompt_id = base.post(args.host, day_img2img_graph(settings, name, seed, args.day_img2img))
+        images = base.wait(args.host, prompt_id).get("outputs", {}).get("11", {}).get("images", [])
+        if not images:
+            print("day: no image", file=sys.stderr)
+            return 1
+        out = OUT_DIR / "skyline_day.png"
+        base.copy_alpha_output(args.host, images[0], out)
+        from PIL import ImageEnhance
+        with Image.open(out) as image:
+            day = image.convert("RGB").resize((1920, 704), Image.LANCZOS)
+        day = ImageEnhance.Contrast(ImageEnhance.Color(day).enhance(1.3)).enhance(1.08)
+        day.save(out, optimize=True)
+        write_manifest({}, day_i2i={"seed": seed, "denoise": args.day_img2img})
+        print("ok")
+        return 0
     if not args.grade:
         settings, _ = base.load_reference_settings(base.REFERENCE_WORKFLOW_PATH)
         seed = SEEDS["dusk"] + args.seed_offset

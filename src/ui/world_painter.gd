@@ -56,7 +56,7 @@ static func paint_shell(c: CanvasItem, sim, center_x: float, line_of: Callable, 
 		var underground := int(floor_number) < 0
 		var above: Array = sim.floors.get(int(floor_number) + (2 if int(floor_number) == -1 else 1), [])
 		# Unleased storey space reads as a lit, empty tenant floor (warm walls, bare floor), dimmer at night.
-		var wall := Color("#9d978b").lerp(Color("#3a3833"), night * 0.75) if not underground else Color("#8d8a82").lerp(Color("#2a2a2c"), night)
+		var wall := Color("#c9bea8").lerp(Color("#3a3833"), night * 0.75) if not underground else Color("#8d8a82").lerp(Color("#2a2a2c"), night)
 		var cell := first_cell
 		while cell <= last_cell:
 			if int(row[cell]) == 0:
@@ -91,8 +91,13 @@ static func paint_shell(c: CanvasItem, sim, center_x: float, line_of: Callable, 
 						c.draw_line(Vector2(x + 2.0, line - STOREY - 14.0 * K), Vector2(x + 2.0, line - STOREY - 8.0 * K), steel.lightened(0.2), 1.0)
 				if detail and not covered.has("%d:%d" % [int(floor_number), run_cell]):
 					# Corridor glass: reflection streak, skirting, ceiling light, mullion.
-					var sky := Color("#9fc9e6").lerp(Color("#22345a"), night)
-					c.draw_rect(Rect2(Vector2(x + 3.0, line - STOREY + 6.0 * K), Vector2(CELL - 6.0, 15.0 * K)), sky)
+					# Continuous window band (back-wall glazing) with a sky reflection, so an empty run reads as one open floor.
+					var sky := Color("#a9d3ee").lerp(Color("#22345a"), night)
+					c.draw_rect(Rect2(Vector2(x, line - STOREY + 5.0 * K), Vector2(CELL, 18.0 * K)), sky)
+					c.draw_rect(Rect2(Vector2(x, line - STOREY + 5.0 * K), Vector2(CELL, 5.0 * K)), sky.lightened(0.18))
+					if (run_cell % 3) == 0:
+						c.draw_line(Vector2(x + 4.0, line - STOREY + 21.0 * K), Vector2(x + 12.0, line - STOREY + 7.0 * K), Color(1, 1, 1, 0.35 * (1.0 - night)), 1.5)
+					c.draw_rect(Rect2(Vector2(x, line - STOREY + 23.0 * K), Vector2(CELL, 1.5 * K)), wall.darkened(0.2))
 					c.draw_rect(Rect2(Vector2(x, line - SLAB - 6.0 * K), Vector2(CELL, 6.0 * K)), Color("#857a6a").lerp(Color("#2e2a24"), night * 0.75))
 					c.draw_rect(Rect2(Vector2(x, line - SLAB - 3.0 * K), Vector2(CELL, 3.0 * K)), wall.darkened(0.25))
 					c.draw_rect(Rect2(Vector2(x + 7.0, line - STOREY + 1.0 * K), Vector2(10.0, 1.5 * K)), Color(1.0, 0.85, 0.55, 0.35 + night * 0.4))

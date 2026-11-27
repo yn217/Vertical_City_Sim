@@ -3359,7 +3359,7 @@ func _refresh() -> void:
 	if int(_floor_selector.value) == 0:
 		_floor_selector.set_value_no_signal(1)
 	_clock_label.text = sim.format_clock()
-	_cash_label.text = "¥%s" % _format_yen(int(sim.cash))
+	_cash_label.text = _header_yen(int(sim.cash))
 	_refresh_guide()
 	if sim.reports.is_empty():
 		_profit_label.text = "—"
@@ -3900,12 +3900,30 @@ func _draw_site(center_x: float, ground_y: float, daylight: float) -> void:
 
 
 ## Storey numbers pinned to the left edge of the view so they stay readable at any pan/zoom.
+## Header cash: full digits up to 1 billion yen, then a compact unit (¥94.0億 / ¥9.40B) so the bar never wraps.
+func _header_yen(value: int) -> String:
+	if absi(value) < 1_000_000_000:
+		return "¥%s" % _format_yen(value)
+	if Locale.active_locale == "ja":
+		return "¥%.1f億" % (float(value) / 100_000_000.0)
+	return "¥%.2fB" % (float(value) / 1_000_000_000.0)
+
+
 func _draw_floor_labels() -> void:
 	var sim = Game.sim
 	_world_view.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var target := int(_floor_selector.value) if _active_tool != "select" and is_instance_valid(_floor_selector) else 0
+	# When storeys are shorter than a chip, label every 2nd/5th/10th storey counted from 1F (plus the build target).
+	var storey_px := _world_floor_step() * _camera_zoom
+	var stride := 1
+	for candidate in [1, 2, 5, 10]:
+		stride = candidate
+		if storey_px * float(candidate) >= 28.0:
+			break
 	for floor_number in range(sim.min_floor, sim.max_floor + 1):
 		if floor_number == 0:
+			continue
+		if stride > 1 and posmod(sim.floor_index(floor_number) - sim.floor_index(1), stride) != 0 and floor_number != target:
 			continue
 		var y := (_floor_base_line(floor_number) - _world_floor_step() * 0.5) * _camera_zoom + _camera_offset.y
 		if y < 12.0 or y > _world_view.size.y - 4.0:

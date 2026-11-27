@@ -88,7 +88,7 @@ func refresh() -> void:
 		return
 	var facility: Dictionary = sim.facilities[facility_id]
 	var definition: Dictionary = sim.definitions[str(facility.definitionId)]
-	var key := "%d|%s|%d|%d|%d" % [facility_id, str(facility.state), int(facility.get("inUse", 0)), int(sim.time_ms / 60_000), sim.ledger.size()]
+	var key := "%d|%s|%d|%d|%d|%d" % [facility_id, str(facility.state), int(facility.get("inUse", 0)), int(facility.get("present", 0)), int(sim.time_ms / 60_000), sim.ledger.size()]
 	if key == _last_key:
 		return
 	_last_key = key
@@ -102,10 +102,21 @@ func refresh() -> void:
 	_badge_box.add_theme_stylebox_override("panel", UiTheme.box(Color(state_info[1], 0.14), Color(state_info[1], 0.6), 10, 1, 4))
 	for child in _rows.get_children():
 		child.queue_free()
-	var capacity: int = sim.economy.effective_capacity(facility)
-	var in_use := int(facility.get("inUse", 0))
-	var ratio := float(in_use) / float(capacity) if capacity > 0 else 0.0
-	_row("people", "利用人数", "%d / %d人  (%d%%)" % [in_use, capacity, roundi(ratio * 100.0)])
+	var ratio := 0.0
+	if int(definition.get("contractCapacity", 0)) > 0:
+		# Offices/homes: occupants are the contracted workers/residents; "present" counts those resting inside now.
+		var members := 0
+		for person in sim.persons.values():
+			if int(person.get("workId", 0)) == facility_id or int(person.get("homeId", 0)) == facility_id:
+				members += 1
+		var present := int(facility.get("present", 0))
+		ratio = float(present) / float(members) if members > 0 else 0.0
+		_row("people", "在館人数", "%d / %d人  (%d%%)" % [present, members, roundi(ratio * 100.0)])
+	else:
+		var capacity: int = sim.economy.effective_capacity(facility)
+		var in_use := int(facility.get("inUse", 0))
+		ratio = float(in_use) / float(capacity) if capacity > 0 else 0.0
+		_row("people", "利用人数", "%d / %d人  (%d%%)" % [in_use, capacity, roundi(ratio * 100.0)])
 	_usage_bar.max_value = 1.0
 	_usage_bar.value = ratio
 	_row("star", "満足度", str(int(sim.economy.rating(facility))))

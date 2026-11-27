@@ -8,7 +8,9 @@
       "pixelWidth": 1920,
       "pixelHeight": 704,
       "use": "world view backdrop, bottom edge aligned to the ground line",
-      "derivedFrom": "skyline_dusk.png colour-graded (generate_world_backdrop.py --grade)"
+      "derivedFrom": "skyline_dusk.png colour-graded (--grade), then img2img repaint (--day-img2img)",
+      "seed": 81201,
+      "denoise": 0.55
     },
     {
       "file": "skyline_dusk.png",

@@ -124,6 +124,9 @@ func _message(sim) -> String:
 	var today: int = sim.day_number()
 	for index in range(sim.notifications.size() - 1, -1, -1):
 		var entry: Dictionary = sim.notifications[index]
+		# ASSET_PLACEHOLDER is a developer-facing registry notice; the art view draws interiors anyway.
+		if str(entry.get("code", "")) == "ASSET_PLACEHOLDER":
+			continue
 		if int(entry.get("day", -1)) == today and not str(entry.get("text", "")).is_empty():
 			return Locale.translate_text(str(entry.text))
 	var vacant := []

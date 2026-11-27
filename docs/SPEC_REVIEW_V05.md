@@ -114,3 +114,10 @@ Godot 4.7.2の通常ウィンドウでタイトルから新規ゲームを開始
 
 ### 2026-11-27 ART-01 ロビーフラット家具候補v2
 ChatGPT ImageGen built-inで透過のロビーカウンター/ソファ/観葉植物シートを新規生成し、既存固定SVGシェルに配置したv2を `mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/` に保存した。1983×793 RGBA、完全透明背景画素あり。previewは512×160、入口アンカー(64,144)、床線y=144を維持し、投影家具alphaの入口予約帯と床領域への重なりは0px。現行法A・Flat候補v1・v2を同倍率で比較できる。v2は輪郭と色面が読みやすい一方、カウンター前面の明色パネルを含む家具構成は個別承認されていない。施設LoRAなし。再生成は `python mockups/art_candidates/vc12_method_a_v1/build_lobby_flat_candidate_v2_preview.py`。個別候補品質、他施設との統一、意味的な家具mask、runtime表示、権利確認が未完了であり、ART-01/VC-12を完了扱いしない。
+
+### 2026-11-27 ComfyUI施設内装画像の所有者承認
+所有者の明示指示「内装画像は承認」により、`assets/world/stopgap_interiors/` の12施設内装画像（`tools/generate_stopgap_interiors.py`、ComfyUI Anima Base + anima-style LoRA）をゲーム内の施設内装として使うことを承認済みとして記録する。manifestの`status`/`approval`も更新した。
+
+承認は現在の12枚の画像に限る。ChatGPT施設アート方式（上節）とは別手段であり、床線・入口・家具ゾーンのFACILITY_ASSET_LAYOUT_SPEC検査、前景遮蔽、配布権利レビューは未実施。再生成した画像は改めて承認が必要。VC-12/ART-01の受入完了には数えない。
+
+同時に所有者から「地下、別棟は追加していい」との指示を受けた。既存Simの地下階（minFloor -3）と幅広の低層階を使う表示改善として扱い、駐車場・駅連絡口など新しい施設種別や経済値の追加は行っていない（追加する場合は仕様レビューに戻す）。

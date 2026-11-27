@@ -5,8 +5,8 @@ floor line y=144, 16 px floor at the bottom). Front-flat 2D cross-section, no pe
 
 IMPORTANT: the owner-approved method for facility art is ChatGPT image generation without a facility LoRA
 (docs/SPEC_REVIEW_V05.md 2026-11-27). These images use ComfyUI (Anima Base + anima-style LoRA) instead, at the
-owner's explicit request on 2026-11-27, as temporary placeholders only. They are NOT ART-01/VC-12 assets and must
-be replaced by approved art; the manifest records this.
+owner's explicit request on 2026-11-27, and the owner approved them for in-game use the same day (manifest records
+this). Regenerating changes the images, so new outputs need fresh approval.
 
 Usage: python -I tools/generate_stopgap_interiors.py [--only office cafe ...] [--seed-offset N]
 """
@@ -127,9 +127,9 @@ def main() -> int:
         print(f"{facility_id}: {out}")
     manifest = {
         "id": "stopgap_interiors_v001",
-        "status": "stopgap_placeholder_not_art01_not_vc12",
+        "status": "owner_approved_interior_art_2026_11_27",
         "method": "ComfyUI Anima Base v1.0 + anima-style LoRA 0.8 (character LoRA strength 0); differs from the owner-approved facility art method (ChatGPT image generation, no facility LoRA).",
-        "approval": "Generated as temporary placeholders at the owner's request on 2026-11-27. Replace with approved VC-12/ART-01 facility art; do not treat as canonical or distribute.",
+        "approval": "Generated with ComfyUI at the owner's request on 2026-11-27 and approved by the owner for in-game interior use on 2026-11-27. Not produced with the ChatGPT facility-art method; layout (floor line, entrances, furniture zones) is not validated against FACILITY_ASSET_LAYOUT_SPEC.",
         "layout": "FACILITY_ASSET_LAYOUT_SPEC canvas 128 px/cell x 160 px; image stretched to it (floor line, entrances and furniture zones are NOT validated).",
         "files": sorted(files.values(), key=lambda entry: entry["id"]),
     }
