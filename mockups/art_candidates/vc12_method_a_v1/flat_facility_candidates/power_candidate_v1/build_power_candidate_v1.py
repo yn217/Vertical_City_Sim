@@ -15,8 +15,8 @@ OUT = Path(__file__).resolve().parent
 PROJECT_ROOT = Path(__file__).resolve().parents[5]
 VERSION = next((arg.split("=", 1)[1] for arg in sys.argv[1:] if arg.startswith("--version=")), None)
 if VERSION is None:
-    VERSION = "v2" if "--v2" in sys.argv else ("v3" if "--v3" in sys.argv else "v1")
-if VERSION not in {"v1", "v2", "v3"}:
+    VERSION = "v5" if "--v5" in sys.argv else ("v4" if "--v4" in sys.argv else ("v3" if "--v3" in sys.argv else ("v2" if "--v2" in sys.argv else "v1")))
+if VERSION not in {"v1", "v2", "v3", "v4", "v5"}:
     raise ValueError(f"unsupported candidate version: {VERSION}")
 SOURCE = OUT / f"power_equipment_flat_candidate_{VERSION}.png"
 OUTPUT = OUT / f"power_flat_candidate_{VERSION}.png"
@@ -35,6 +35,14 @@ GENERATION_OUTPUTS = {
         "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/"
         "exec-2bae4a02-c4b9-4ec6-a35d-26398c587147.png"
     ),
+    "v4": (
+        "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/"
+        "exec-ff9ef2ed-43d2-455b-b913-edd50f94a918.png"
+    ),
+    "v5": (
+        "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/"
+        "exec-a8266ab6-aa44-44f7-a775-cd9a07a3340e.png"
+    ),
 }
 INPUT_REFERENCES = {
     "v1": [(
@@ -49,6 +57,13 @@ INPUT_REFERENCES = {
     "v3": [
         ("mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/flat_facility_candidates_contact_sheet.png", "visual style reference only: existing Flat 2D facility candidates"),
         ("mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_equipment_flat_candidate_v3_input.png", "image-edit input: preserve the power equipment layout while flattening the fills"),
+    ],
+    "v4": [
+        ("mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_equipment_flat_candidate_v3.png", "image-edit reference: preserve the power equipment layout while simplifying the flat fills"),
+    ],
+    "v5": [
+        ("mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/flat_facility_candidates_contact_sheet.png", "visual style reference only: use the right-column flat facility art"),
+        ("mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_equipment_flat_candidate_v4.png", "image-edit content reference: preserve the exact power equipment layout"),
     ],
 }
 PROMPTS = {
@@ -71,6 +86,12 @@ PROMPTS = {
     ),
     "v3": (
         "Edit the existing power equipment sprite while keeping its layout and transparent background. Flatten the rendering to match the simple 2D furniture art in the style reference. Replace every gradient or softly shaded area with one uniform solid fill per shape. Keep outlines a consistent flat dark brown. Remove all specular highlights, rim lighting, drop shadows, glow, soft shadows, and metallic sheen. The transformer should be a single medium cool gray fill with a few darker flat vertical slots. Cabinet fronts should be uniform warm cream. Cable tray should be uniform light gray with solid yellow inserts. Keep only crisp shape boundaries, no smooth color transitions. Preserve the front view, baseline, two cabinet groups, center transformer, overhead cable tray, and transparent background. Do not add, remove, or move major components."
+    ),
+    "v4": (
+        "Use the supplied power-room equipment image as a content and composition reference. Create a new candidate illustration for a tiny 2D vertical city management game facility sprite. Preserve the exact front-facing orthographic layout and all equipment: one continuous upper yellow busbar on supports, three cream electrical cabinets on the left, one central gray transformer with three orange insulators and downward leads, three cream cabinets on the right, and one thin dark floor baseline. Keep the overall wide horizontal silhouette and transparent background. Style: strict flat 2D game art, crisp vector-like filled shapes, a small restrained palette of warm ivory, charcoal brown outlines, muted gray, signal yellow, teal and orange. Use uniform bold dark outlines and solid colors only. Remove all gradients, lighting, soft shadows, bevels, metallic reflections, highlights, surface texture, and 3D depth. Simplify small details so they remain legible at 512x160 pixels. No text, labels, logos, perspective, extra equipment, people, background, border, or watermark. Output one standalone transparent PNG candidate; this is a visual-art iteration, not a final accepted game asset."
+    ),
+    "v5": (
+        "Create a new image edit for a 2D game facility sprite. Reference image 1 is a contact sheet of flat facility candidates: use only the illustrations in its right column as a style guide. Match their flat muted fills, simple hand-drawn 2D outlines, minimal shading, low detail, and small-sprite readability. Do not copy their room backgrounds, furniture, labels, windows, or layouts. Reference image 2 is the power-equipment content and composition to redraw. Preserve its wide transparent canvas and exact front-facing arrangement: long yellow overhead busbar and supports, three cream electrical cabinets on the left, central gray transformer with three orange insulators and downward leads, three cream electrical cabinets on the right, and a thin dark shared baseline. Use one uniform warm-ivory solid fill per cabinet body; one uniform cool-gray transformer fill with a few flat dark slots; one solid muted yellow busbar; solid orange insulators. Use crisp flat dark-brown outlines and solid color planes. No gradients, tonal transitions, highlights, rim light, cast shadows, metallic reflections, glossy surfaces, bevels, or texture. No perspective, extra equipment, text, logos, background, floor shell, people, or watermark. Keep the equipment legible at 512x160 pixels. This is a review candidate, not a final accepted game asset."
     ),
 }
 
@@ -189,7 +210,7 @@ def main() -> None:
         "imageAcceptance": "pending_owner_visual_review",
         "limitations": [
             "This is a generated review candidate, not an approved asset or runtime registration.",
-            "The generated equipment uses visible tonal shading; strict style consistency with other facility candidates remains pending visual review.",
+            "The generated equipment may retain visible tonal shading; strict style consistency with other facility candidates remains pending visual review.",
             "Entrance and floor checks validate the composed image only; they do not establish gameplay connectivity or semantic furniture masks.",
         ],
     }

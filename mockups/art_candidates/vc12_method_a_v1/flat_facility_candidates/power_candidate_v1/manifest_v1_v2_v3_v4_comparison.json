@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "purpose": "VC-12 power candidate comparison for owner review; no acceptance implied",
+  "status": "owner_review_pending",
+  "inputImages": [
+    {
+      "path": "power_flat_candidate_v1.png",
+      "sha256": "ec9076600059f35b022e5374ec0abd8fcc24f568f0ba117b38b7f586cb655b31",
+      "sizePx": [
+        512,
+        160
+      ],
+      "label": "v1: equipment candidate"
+    },
+    {
+      "path": "power_flat_candidate_v2.png",
+      "sha256": "8679919b721f3ded870d9c0490d02fca4fd399edc3169dc70b189c1b49d7a5ed",
+      "sizePx": [
+        512,
+        160
+      ],
+      "label": "v2: flatter candidate"
+    },
+    {
+      "path": "power_flat_candidate_v3.png",
+      "sha256": "4e4ffc86783bfcb72ca6eed4a54e2ba957c1fd80bc899c69e0cb03da74e0c5ab",
+      "sizePx": [
+        512,
+        160
+      ],
+      "label": "v3: ImageGen edit"
+    },
+    {
+      "path": "power_flat_candidate_v4.png",
+      "sha256": "cd7d720d1bb5f44111d418efe7f88f7be96e1cf759358302b2e856e2ae692e9e",
+      "sizePx": [
+        512,
+        160
+      ],
+      "label": "v4: flat-shape revision"
+    }
+  ],
+  "comparisonScale": "native candidate pixels, no resize",
+  "output": {
+    "path": "power_flat_candidate_v1_v2_v3_v4_comparison.png",
+    "sizePx": [
+      2120,
+      216
+    ],
+    "sha256": "2732299deb6ad1d46593b2b66f92995bc998b99e4d2bcefa61f58f761954d910"
+  },
+  "acceptance": "pending owner visual review and rights/distribution review"
+}

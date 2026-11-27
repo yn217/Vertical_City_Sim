@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "purpose": "VC-12 owner review; same main-game scene, power v3 versus v4; no asset acceptance implied",
+  "status": "owner_review_pending",
+  "sceneEquality": "same renderer, fixture, placements, floor mapping, simulation state, and runtime registry; only power candidate source differs",
+  "powerRegionPx": [
+    560,
+    400,
+    790,
+    510
+  ],
+  "changedPixels": 6149,
+  "changedBoundingBox": [
+    596,
+    428,
+    749,
+    479
+  ],
+  "inputs": [
+    {
+      "image": "mockups/screenshots/vc12_main_view_candidate_art_power_v3_six_floor_1280x720.png",
+      "imageSha256": "539721d7925e58e679931000926bfc85c33c51452ecb1adc1f489451fcb84ad0",
+      "manifest": "mockups/screenshots/vc12_main_view_candidate_art_power_v3_six_floor_1280x720_manifest.json",
+      "manifestSha256": "14463512458826f82b04df4a513b0ae5d7ff895c0722e3fcc4c94eb4584cab55"
+    },
+    {
+      "image": "mockups/screenshots/vc12_main_view_candidate_art_power_v4_six_floor_1280x720.png",
+      "imageSha256": "19574ac8f3a70f5e275679c6b505a6a54345fc1fd45b98a84e27f26918dfce25",
+      "manifest": "mockups/screenshots/vc12_main_view_candidate_art_power_v4_six_floor_1280x720_manifest.json",
+      "manifestSha256": "411f5e33d883df3b0dbbefd88657cae23b73b7fdb23d3322fbb1dba38a2f2671"
+    }
+  ],
+  "output": {
+    "path": "power_candidate_v3_v4_game_view_comparison.png",
+    "sizePx": [
+      500,
+      158
+    ],
+    "sha256": "7a0b672b42e067eaa5a84f08af964fa9c5ace3a52c32f6646713ae09e2d7d915"
+  },
+  "acceptance": "pending owner visual review, rights review, and runtime asset acceptance"
+}

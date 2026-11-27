@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "purpose": "VC-12 power facility flat 2D candidate review only; not runtime art or approval",
+  "status": "candidate_review_only",
+  "facilityId": "power",
+  "generationTool": "ChatGPT ImageGen built-in",
+  "facilityLoRA": "none",
+  "candidateVersion": "v4",
+  "generationPrompt": "Use the supplied power-room equipment image as a content and composition reference. Create a new candidate illustration for a tiny 2D vertical city management game facility sprite. Preserve the exact front-facing orthographic layout and all equipment: one continuous upper yellow busbar on supports, three cream electrical cabinets on the left, one central gray transformer with three orange insulators and downward leads, three cream cabinets on the right, and one thin dark floor baseline. Keep the overall wide horizontal silhouette and transparent background. Style: strict flat 2D game art, crisp vector-like filled shapes, a small restrained palette of warm ivory, charcoal brown outlines, muted gray, signal yellow, teal and orange. Use uniform bold dark outlines and solid colors only. Remove all gradients, lighting, soft shadows, bevels, metallic reflections, highlights, surface texture, and 3D depth. Simplify small details so they remain legible at 512x160 pixels. No text, labels, logos, perspective, extra equipment, people, background, border, or watermark. Output one standalone transparent PNG candidate; this is a visual-art iteration, not a final accepted game asset.",
+  "generationOutputPath": "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/exec-ff9ef2ed-43d2-455b-b913-edd50f94a918.png",
+  "inputReferences": [
+    {
+      "path": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_equipment_flat_candidate_v3.png",
+      "role": "image-edit reference: preserve the power equipment layout while simplifying the flat fills",
+      "sha256": "594c566418458d2bcd6687ead2816fcf5d8216d82709ebeb564b7e50f5fc5ee7"
+    }
+  ],
+  "sourceImage": {
+    "path": "power_equipment_flat_candidate_v4.png",
+    "sizePx": [
+      2172,
+      724
+    ],
+    "mode": "RGBA",
+    "sha256": "6f7e9be36ad110f4276c46bad5ad58db217750dce006ec32d7645165919e75c8",
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "visibleBoundsThreshold8Px": [
+      130,
+      50,
+      2044,
+      681
+    ]
+  },
+  "renderer": "fixed power-room wall, doorway, and floor shell plus uniformly scaled transparent equipment crop",
+  "runtimeDefinitionCrosscheck": {
+    "path": "data/facilities/power.json",
+    "previewSizePx": [
+      512,
+      160
+    ],
+    "runtimeDerivedSizePx": [
+      512,
+      160
+    ],
+    "previewEntranceAnchorPx": {
+      "x": 64,
+      "y": 144
+    },
+    "runtimeDerivedEntranceAnchorPx": {
+      "x": 64.0,
+      "y": 144.0
+    }
+  },
+  "geometryInspection": {
+    "sizePx": [
+      512,
+      160
+    ],
+    "runtimeDerivedSizePx": [
+      512,
+      160
+    ],
+    "entranceAnchorPx": [
+      64.0,
+      144
+    ],
+    "floorLineY": 144,
+    "entranceRegionOpaquePixels": 13824,
+    "floorRegionOpaquePixels": 8192,
+    "equipmentCropSourcePx": [
+      130,
+      50,
+      2044,
+      681
+    ],
+    "equipmentRenderedSizePx": [
+      408,
+      135
+    ],
+    "equipmentTargetBoxPx": [
+      96,
+      8,
+      504,
+      144
+    ]
+  },
+  "outputs": {
+    "power_flat_candidate_v4.png": {
+      "sizePx": [
+        512,
+        160
+      ],
+      "sha256": "cd7d720d1bb5f44111d418efe7f88f7be96e1cf759358302b2e856e2ae692e9e"
+    }
+  },
+  "rightsStatus": "not_approved_for_distribution",
+  "imageAcceptance": "pending_owner_visual_review",
+  "limitations": [
+    "This is a generated review candidate, not an approved asset or runtime registration.",
+    "The generated equipment may retain visible tonal shading; strict style consistency with other facility candidates remains pending visual review.",
+    "Entrance and floor checks validate the composed image only; they do not establish gameplay connectivity or semantic furniture masks."
+  ]
+}
