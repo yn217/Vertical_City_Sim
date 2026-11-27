@@ -177,7 +177,7 @@ ChatGPT ImageGen built-inで透過のロビーカウンター/ソファ/観葉�
 
 2026-11-28追記（ART-01 電力室フラット簡略候補v8）: ChatGPT ImageGenでoffice flat candidateを画風参照だけに用い、設備レイヤーを新規生成した。既存固定壁/入口/床へ一様縮尺で合成し、512×160px、入口アンカー(64,144)、床線y=144を再確認。レビュー画像 `mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v7_v8_comparison.png` でv7と同寸法比較を行い、左右各3キャビネット/中央変圧器/3碍子を目視した。v8はパネル内部線を減らしたが、設備cropは408×106pxでv7の408×124pxより低く、陰影とアウトラインの太さが残る。比較manifest `manifest_v7_v8_comparison.json` に差分とhashを記録。候補レイヤーの組込み位置確認に限り、画像画風・縮小可読性・権利・論理接続・正式runtime採用の受入証拠ではない。v8も候補のみで、VC-12未完了。
 
-2026-11-28追記（ART-01 電力室比率調整候補v9）: v8の設備crop高が106pxと小さい差を受け、ChatGPT ImageGenで設備構成とoffice Flat 2Dの画風を分けて参照し、設備内容比率を約3.3:1と指定した版を追加した。固定の壁/入口/床シェルへ合成後、512×160px、入口アンカー(64,144)、床線y=144、設備crop408×122pxを確認。v7/v8/v9のnative比較 `power_flat_candidate_v7_v9_comparison.png` で左右3区画ずつ・中央変圧器・3碍子を目視し、v7設備高124pxとの差は2pxまで縮小した。manifestは生成元/入力参照/hashと比較画像hashを記録。v9にも陰影/太めの輪郭が残るため、画風受入や縮小可読性/権利/論理接続/正式runtime採用の証拠ではない。v9も候補のみで、VC-12未完了。
+2026-11-28追記（ART-01 電力室比率調整候補v9）: v8の設備crop高が106pxと小さい差を受け、ChatGPT ImageGenで設備構成とoffice Flat 2Dの画風を分けて参照し、設備内容比率を約3.3:1と指定した版を追加した。固定の壁/入口/床シェルへ合成後、512×160px、入口アンカー(64,144)、床線y=144、設備crop408×122pxを確認。v7/v8/v9のnative比較 `power_flat_candidate_v7_v9_comparison.png` で左右3区画ずつ・中央変圧器・3碍子を目視し、v7設備高124pxとの差は2pxまで縮小した。Godot 4.7.2 Compatibilityの通常main UIで6階fixtureを撮影し、1280×720、30px床間隔、3px床帯、zoom2、registry不変をmanifestへ記録。v3/v9の同条件比較 `power_candidate_v3_v9_game_view_comparison.png` は変更6,893画素、bbox `(596,429)-(749,479)` が電力室範囲に限定される。初回 `.godot` import cache生成後のcaptureは読み込みエラーなし。これは描画倍率/配置の証拠で、画風受入や縮小可読性/権利/論理接続/正式runtime採用の証拠ではない。v9も候補のみで、VC-12未完了。
 
 ### VC-12 現在の受入状況（2026-11-28監査）
 
