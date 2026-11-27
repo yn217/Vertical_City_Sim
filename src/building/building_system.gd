@@ -30,7 +30,7 @@ func _ok(cost: int, extra: Dictionary = {}) -> Dictionary:
 	return result
 
 
-func validate(kind: String, p: Dictionary) -> Dictionary:
+func validate(kind: String, p: Dictionary, preview_only: bool = false) -> Dictionary:
 	match kind:
 		"BuildFloor":
 			return _validate_build_floor(p)
@@ -43,7 +43,7 @@ func validate(kind: String, p: Dictionary) -> Dictionary:
 		"OpenFacility":
 			return _validate_open_facility(p)
 		"RemoveFacility":
-			return _validate_remove_facility(p)
+			return _validate_remove_facility(p, preview_only)
 		"BuildStairs":
 			return _validate_build_stairs(p)
 		"BuildElevator":
@@ -144,13 +144,17 @@ func shaft_spans(shaft: Dictionary, floor_number: int) -> bool:
 	return floor_number != 0 and bottom <= floor_number and floor_number <= top
 
 
-func _cells_from(p: Dictionary) -> Array:
-	var a := int(p.get("xStart", 0))
-	var b := int(p.get("xEnd", a))
+func _validated_floor_cells(p: Dictionary) -> Dictionary:
+	var first := int(p.get("xStart", 0))
+	var end_exclusive := int(p.get("xEnd", first))
+	if end_exclusive <= first:
+		return _fail("INVALID_RANGE")
+	if first < 0 or end_exclusive > sim.width:
+		return _fail("OUT_OF_BOUNDS")
 	var cells: Array = []
-	for cell in range(mini(a, b), maxi(a, b) + 1):
+	for cell in range(first, end_exclusive):
 		cells.append(cell)
-	return cells
+	return _ok(0, {"cells": cells})
 
 
 # ---------------------------------------------------------------- floors
@@ -159,7 +163,10 @@ func _validate_build_floor(p: Dictionary) -> Dictionary:
 	var floor_number := int(p.get("floor", 1))
 	if not floor_in_limits(floor_number):
 		return _fail("OUT_OF_BOUNDS")
-	var cells := _cells_from(p)
+	var range_validation := _validated_floor_cells(p)
+	if not range_validation.ok:
+		return range_validation
+	var cells: Array = range_validation.cells
 	var support := support_floor(floor_number)
 	for cell in cells:
 		if cell < 0 or cell >= sim.width:
@@ -192,7 +199,10 @@ func _validate_remove_floor(p: Dictionary) -> Dictionary:
 	var floor_number := int(p.get("floor", 1))
 	if not floor_in_limits(floor_number):
 		return _fail("OUT_OF_BOUNDS")
-	var cells := _cells_from(p)
+	var range_validation := _validated_floor_cells(p)
+	if not range_validation.ok:
+		return range_validation
+	var cells: Array = range_validation.cells
 	var removed := {}
 	for cell in cells:
 		if not sim.has_floor(floor_number, cell):
@@ -353,7 +363,7 @@ func _commit_open_facility(_p: Dictionary, v: Dictionary) -> Dictionary:
 	return {"affectedIds": [id]}
 
 
-func _validate_remove_facility(p: Dictionary) -> Dictionary:
+func _validate_remove_facility(p: Dictionary, preview_only: bool = false) -> Dictionary:
 	var id := int(p.get("facilityId", 0))
 	if not sim.facilities.has(id):
 		return _fail("NOT_FOUND")
@@ -362,13 +372,31 @@ func _validate_remove_facility(p: Dictionary) -> Dictionary:
 		return _fail("ALREADY_CLOSING", [id])
 	var fee := 0
 	var contract_id := int(facility.get("contractId", 0))
-	if contract_id != 0:
+	var has_contract: bool = contract_id != 0 and sim.contracts.has(contract_id)
+	if has_contract:
 		fee = int(sim.contracts[contract_id].rent) * TERMINATION_RENT_DAYS
-		if not bool(p.get("confirmTermination", false)):
-			return _fail("CONTRACT_ACTIVE", [id])
 	if not _can_afford(fee):
 		return _fail("INSUFFICIENT_FUNDS")
+	if fee > 0:
+		var confirmation_token := _facility_removal_confirmation_token(id, fee)
+		if preview_only and not p.has("confirmationToken"):
+			return _ok(fee, {
+				"terminationFee": fee,
+				"confirmationRequired": true,
+				"confirmationToken": confirmation_token,
+				"confirmationRevision": sim.revision,
+			})
+		if str(p.get("confirmationToken", "")) != confirmation_token:
+			var reason := "CONFIRMATION_REQUIRED" if not p.has("confirmationToken") else "STALE_CONFIRMATION"
+			return _fail(reason, [id])
+	elif p.has("confirmationToken") and str(p.get("confirmationToken", "")) != _facility_removal_confirmation_token(id, 0):
+		return _fail("STALE_CONFIRMATION", [id])
 	return _ok(fee, {"terminationFee": fee})
+
+
+func _facility_removal_confirmation_token(facility_id: int, termination_fee: int) -> String:
+	var binding := "%d:%d:%d" % [facility_id, termination_fee, sim.revision]
+	return binding.sha256_text()
 
 
 func _commit_remove_facility(p: Dictionary, v: Dictionary) -> Dictionary:

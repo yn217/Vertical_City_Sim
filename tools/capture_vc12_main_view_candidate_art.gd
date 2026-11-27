@@ -125,24 +125,24 @@ func _capture() -> void:
 	simulation.time_ms = 43_200_000
 	if six_floor_preview:
 		for floor_number in range(2, 7):
-			var six_floor_result: Dictionary = simulation.submit("BuildFloor", {"floor": floor_number, "xStart": 24, "xEnd": 39})
+			var six_floor_result: Dictionary = simulation.submit("BuildFloor", {"floor": floor_number, "xStart": 24, "xEnd": 40})
 			if not bool(six_floor_result.get("success", false)):
 				_fail("Could not build six-floor review floor %d: %s" % [floor_number, str(six_floor_result.get("reasonCode", "unknown"))])
 				return
 	else:
-		var floor_result: Dictionary = simulation.submit("BuildFloor", {"floor": 2, "xStart": 24, "xEnd": 39})
+		var floor_result: Dictionary = simulation.submit("BuildFloor", {"floor": 2, "xStart": 24, "xEnd": 40})
 		if not bool(floor_result.get("success", false)):
 			_fail("Could not build capture floor: %s" % str(floor_result.get("reasonCode", "unknown")))
 			return
 	if components_preview:
 		var preview_floors: Array = [] if six_floor_preview else ([1, 2, 3] if grid_preview else [1, 2])
 		for floor_number in preview_floors:
-			var span_result: Dictionary = simulation.submit("BuildFloor", {"floor": floor_number, "xStart": 20, "xEnd": 23})
+			var span_result: Dictionary = simulation.submit("BuildFloor", {"floor": floor_number, "xStart": 20, "xEnd": 24})
 			if not bool(span_result.get("success", false)):
 				_fail("Could not build component preview floor span: %s" % str(span_result.get("reasonCode", "unknown")))
 				return
 		if grid_preview:
-			var upper_span_result: Dictionary = simulation.submit("BuildFloor", {"floor": 3, "xStart": 24, "xEnd": 39})
+			var upper_span_result: Dictionary = simulation.submit("BuildFloor", {"floor": 3, "xStart": 24, "xEnd": 40})
 			if not bool(upper_span_result.get("success", false)):
 				_fail("Could not build 3x3 preview upper floor: %s" % str(upper_span_result.get("reasonCode", "unknown")))
 				return

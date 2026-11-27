@@ -20,8 +20,8 @@
           "type": "object",
           "properties": {
             "floor": { "$ref": "#/$defs/integer" },
-            "xStart": { "$ref": "#/$defs/integer" },
-            "xEnd": { "$ref": "#/$defs/integer" }
+            "xStart": { "$ref": "#/$defs/integer", "description": "Inclusive first cell." },
+            "xEnd": { "$ref": "#/$defs/integer", "description": "Exclusive end cell; must be greater than xStart." }
           },
           "required": ["floor", "xStart", "xEnd"]
         }
@@ -64,6 +64,20 @@
           "type": "object",
           "properties": {
             "facilityId": { "$ref": "#/$defs/positiveId" }
+          },
+          "required": ["facilityId"]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "removeFacility": {
+      "allOf": [
+        { "$ref": "#/$defs/payloadBase" },
+        {
+          "type": "object",
+          "properties": {
+            "facilityId": { "$ref": "#/$defs/positiveId" },
+            "confirmationToken": { "$ref": "#/$defs/nonEmptyString" }
           },
           "required": ["facilityId"]
         }
@@ -241,7 +255,7 @@
     { "properties": { "kind": { "const": "PlaceFacility" }, "payload": { "$ref": "#/$defs/placeFacility" } } },
     { "properties": { "kind": { "const": "CloseFacility" }, "payload": { "$ref": "#/$defs/facilityId" } } },
     { "properties": { "kind": { "const": "OpenFacility" }, "payload": { "$ref": "#/$defs/facilityIdRequired" } } },
-    { "properties": { "kind": { "const": "RemoveFacility" }, "payload": { "$ref": "#/$defs/facilityId" } } },
+    { "properties": { "kind": { "const": "RemoveFacility" }, "payload": { "$ref": "#/$defs/removeFacility" } } },
     { "properties": { "kind": { "const": "BuildStairs" }, "payload": { "$ref": "#/$defs/buildStairs" } } },
     { "properties": { "kind": { "const": "BuildElevator" }, "payload": { "$ref": "#/$defs/buildElevator" } } },
     { "properties": { "kind": { "const": "ExtendShaft" }, "payload": { "$ref": "#/$defs/extendShaft" } } },

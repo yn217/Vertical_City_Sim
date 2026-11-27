@@ -8,6 +8,7 @@ const EventHeap = preload("res://src/core/event_heap.gd")
 const AgentLodRenderer = preload("res://src/ui/agent_lod_renderer.gd")
 const ElevatorPassengerRenderer = preload("res://src/ui/elevator_passenger_renderer.gd")
 const CharacterStateRenderer = preload("res://src/ui/character_state_renderer.gd")
+const FloorRange = preload("res://src/ui/floor_range.gd")
 
 var passed: Array = []
 var failed: Array = []
@@ -32,7 +33,7 @@ func _init() -> void:
 		"art_03_candidate_animation_state",
 		"art_03_walk_position_interpolation",
 		"vc02_clock",
-		"bld_01", "bld_02", "bld_03", "bld_05", "bld_06", "bld_07", "bld_04",
+		"bld_01", "bld_02", "bld_03", "bld_floor_range", "bld_remove_floor", "bld_remove_confirmation", "ui_floor_range", "bld_05", "bld_06", "bld_07", "bld_04",
 		"trn_01", "trn_06", "trn_02_07", "trn_04", "trn_05", "trn_10",
 		"eco_03", "eco_04", "eco_05", "agt_01", "eco_01",
 		"sav_01", "sav_02", "det_01", "utl_02", "perf_01", "game_simulation_dispose",
@@ -156,9 +157,9 @@ func test_art_05_runtime_3x3_connectivity() -> void:
 	# two adjacent-but-nonoverlapping stair spans, and nine representative facilities.
 	var sim = new_sim()
 	var floor_results: Array[Dictionary] = [
-		sim.submit("BuildFloor", {"floor": 1, "xStart": 20, "xEnd": 23}),
-		sim.submit("BuildFloor", {"floor": 2, "xStart": 20, "xEnd": 39}),
-		sim.submit("BuildFloor", {"floor": 3, "xStart": 20, "xEnd": 39}),
+		sim.submit("BuildFloor", {"floor": 1, "xStart": 20, "xEnd": 24}),
+		sim.submit("BuildFloor", {"floor": 2, "xStart": 20, "xEnd": 40}),
+		sim.submit("BuildFloor", {"floor": 3, "xStart": 20, "xEnd": 40}),
 	]
 	var floors_built := true
 	for result in floor_results:
@@ -601,7 +602,7 @@ func finish_construction(sim) -> void:
 func tower(top: int, elevators: Array = [30], overrides: Dictionary = {}):
 	var sim = new_sim(overrides)
 	for f in range(2, top + 1):
-		ok(sim, "BuildFloor", {"floor": f, "xStart": 24, "xEnd": 39})
+		ok(sim, "BuildFloor", {"floor": f, "xStart": 24, "xEnd": 40})
 	for x in elevators:
 		var stops: Array = []
 		for f in range(1, top + 1):
@@ -624,7 +625,7 @@ func test_bld_01() -> void:
 func test_bld_02() -> void:
 	var sim = new_sim()
 	var cash: int = sim.cash
-	var a: Dictionary = sim.submit("BuildFloor", {"floor": 3, "xStart": 24, "xEnd": 30})
+	var a: Dictionary = sim.submit("BuildFloor", {"floor": 3, "xStart": 24, "xEnd": 31})
 	var b: Dictionary = sim.submit("BuildFloor", {"floor": 1, "xStart": 60, "xEnd": 70})
 	ok(sim, "PlaceFacility", {"definitionId": "office", "x": 24, "floor": 1})
 	var cash_after: int = sim.cash
@@ -636,15 +637,107 @@ func test_bld_02() -> void:
 func test_bld_03() -> void:
 	var sim = new_sim()
 	var before: int = sim.cash
-	var preview: Dictionary = sim.preview("BuildFloor", {"floor": 2, "xStart": 35, "xEnd": 24})
+	var preview: Dictionary = sim.preview("BuildFloor", {"floor": 2, "xStart": 24, "xEnd": 36})
 	var cash_after_preview: int = sim.cash
-	var result: Dictionary = sim.submit("BuildFloor", {"floor": 2, "xStart": 35, "xEnd": 24})
+	var result: Dictionary = sim.submit("BuildFloor", {"floor": 2, "xStart": 24, "xEnd": 36})
 	check("BLD-03", preview.ok and int(preview.cost) == 1_200_000 and cash_after_preview == before and result.costYen == 1_200_000 and sim.cash == before - 1_200_000 and int(sim.ledger[-1].amountYen) == -1_200_000 and result.affectedIds.size() == 12)
+
+
+func test_bld_floor_range() -> void:
+	var sim = new_sim()
+	var cash_before: int = sim.cash
+	var next_floor_id: int = sim.next_ids.floor
+	var empty_range: Dictionary = sim.preview("BuildFloor", {"floor": 1, "xStart": 40, "xEnd": 40})
+	var reversed_range: Dictionary = sim.submit("BuildFloor", {"floor": 1, "xStart": 41, "xEnd": 40})
+	var invalid_ranges_are_atomic: bool = empty_range.reason == "INVALID_RANGE" and reversed_range.reasonCode == "INVALID_RANGE" and sim.cash == cash_before and sim.next_ids.floor == next_floor_id
+	var built: Dictionary = sim.submit("BuildFloor", {"floor": 1, "xStart": 40, "xEnd": 43})
+	var half_open_cells: bool = built.success and built.affectedIds.size() == 3 and sim.has_floor(1, 40) and sim.has_floor(1, 41) and sim.has_floor(1, 42) and not sim.has_floor(1, 43)
+	var cash_after_build: int = sim.cash
+	var next_after_build: int = sim.next_ids.floor
+	var overlap: Dictionary = sim.submit("BuildFloor", {"floor": 1, "xStart": 42, "xEnd": 45})
+	var overlap_atomic: bool = overlap.reasonCode == "OCCUPIED" and sim.cash == cash_after_build and sim.next_ids.floor == next_after_build and not sim.has_floor(1, 43) and not sim.has_floor(1, 44)
+	check("BLD-RANGE-INVALID-ATOMIC", invalid_ranges_are_atomic)
+	check("BLD-RANGE-HALF-OPEN", half_open_cells and built.costYen == 300_000)
+	check("BLD-RANGE-OVERLAP-ATOMIC", overlap_atomic)
+
+
+func test_bld_remove_floor() -> void:
+	var simple = new_sim()
+	ok(simple, "BuildFloor", {"floor": 1, "xStart": 40, "xEnd": 44})
+	var cash_before: int = simple.cash
+	var invalid_remove_preview: Dictionary = simple.preview("RemoveFloor", {"floor": 1, "xStart": 40, "xEnd": 40})
+	var invalid_remove: Dictionary = simple.submit("RemoveFloor", {"floor": 1, "xStart": 42, "xEnd": 41})
+	check("BLD-REMOVE-FLOOR-RANGE-ATOMIC", invalid_remove_preview.reason == "INVALID_RANGE" and invalid_remove.reasonCode == "INVALID_RANGE" and simple.has_floor(1, 40) and simple.has_floor(1, 42) and simple.cash == cash_before)
+	var removed: Dictionary = simple.submit("RemoveFloor", {"floor": 1, "xStart": 41, "xEnd": 43})
+	check("BLD-REMOVE-FLOOR-SUCCESS", removed.success and removed.affectedIds.size() == 2 and simple.has_floor(1, 40) and not simple.has_floor(1, 41) and not simple.has_floor(1, 42) and simple.has_floor(1, 43) and simple.cash == cash_before)
+
+	var supported = new_sim()
+	ok(supported, "BuildFloor", {"floor": 1, "xStart": 40, "xEnd": 44})
+	ok(supported, "BuildFloor", {"floor": 2, "xStart": 41, "xEnd": 43})
+	var support_cash: int = supported.cash
+	var support_ids: Dictionary = supported.next_ids.duplicate()
+	var support_row: Array = supported.floors[1].duplicate()
+	var support_revision: int = supported.revision
+	var support_refusal: Dictionary = supported.submit("RemoveFloor", {"floor": 1, "xStart": 40, "xEnd": 43})
+	var support_atomic: bool = support_refusal.reasonCode == "DEPENDENT_STRUCTURE" and supported.cash == support_cash and supported.next_ids == support_ids and supported.floors[1] == support_row and supported.revision == support_revision
+	check("BLD-REMOVE-FLOOR-SUPPORT-ATOMIC", support_atomic)
+
+	var entrance = new_sim()
+	var entrance_cash: int = entrance.cash
+	var entrance_row: Array = entrance.floors[1].duplicate()
+	var entrance_refusal: Dictionary = entrance.submit("RemoveFloor", {"floor": 1, "xStart": 31, "xEnd": 33})
+	check("BLD-REMOVE-FLOOR-ENTRANCE", entrance_refusal.reasonCode == "DEPENDENT_STRUCTURE" and entrance.cash == entrance_cash and entrance.floors[1] == entrance_row)
+
+	var occupied = new_sim()
+	ok(occupied, "PlaceFacility", {"definitionId": "office", "x": 24, "floor": 1})
+	var occupied_refusal: Dictionary = occupied.submit("RemoveFloor", {"floor": 1, "xStart": 24, "xEnd": 25})
+	check("BLD-REMOVE-FLOOR-OCCUPIED", occupied_refusal.reasonCode == "DEPENDENT_STRUCTURE" and occupied.has_floor(1, 24))
+
+	var isolated = new_sim()
+	ok(isolated, "PlaceFacility", {"definitionId": "office", "x": 24, "floor": 1})
+	finish_construction(isolated)
+	var isolation_cash: int = isolated.cash
+	var isolation_revision: int = isolated.revision
+	var isolation_refusal: Dictionary = isolated.submit("RemoveFloor", {"floor": 1, "xStart": 30, "xEnd": 31})
+	check("BLD-REMOVE-FLOOR-ISOLATION-ATOMIC", isolation_refusal.reasonCode == "WOULD_ISOLATE" and isolation_refusal.affectedIds.has(1) and isolated.has_floor(1, 30) and isolated.cash == isolation_cash and isolated.revision == isolation_revision)
+
+
+func test_bld_remove_confirmation() -> void:
+	var sim = new_sim()
+	ok(sim, "PlaceFacility", {"definitionId": "office", "x": 24, "floor": 1})
+	finish_construction(sim)
+	var office: Dictionary = sim.facilities.values()[0]
+	sim.economy.start_contract(office)
+	var id := int(office.id)
+	var preview: Dictionary = sim.preview("RemoveFacility", {"facilityId": id})
+	var fee := int(sim.contracts[int(office.contractId)].rent) * 2
+	var token := str(preview.get("confirmationToken", ""))
+	var no_token: Dictionary = sim.submit("RemoveFacility", {"facilityId": id})
+	var wrong_token: Dictionary = sim.submit("RemoveFacility", {"facilityId": id, "confirmationToken": "wrong"})
+	check("BLD-REMOVE-CONFIRMATION-PREVIEW", preview.ok and preview.confirmationRequired and int(preview.terminationFee) == fee and token.length() == 64)
+	check("BLD-REMOVE-CONFIRMATION-REQUIRED", no_token.reasonCode == "CONFIRMATION_REQUIRED" and wrong_token.reasonCode == "STALE_CONFIRMATION" and sim.facilities.has(id) and sim.contracts.has(int(office.contractId)))
+	var old_contract_id := int(office.contractId)
+	sim.contracts[old_contract_id]["rent"] = int(sim.contracts[old_contract_id].rent) + 1_000
+	var stale_amount: Dictionary = sim.submit("RemoveFacility", {"facilityId": id, "confirmationToken": token})
+	var fresh_preview: Dictionary = sim.preview("RemoveFacility", {"facilityId": id})
+	check("BLD-REMOVE-CONFIRMATION-AMOUNT-BINDING", stale_amount.reasonCode == "STALE_CONFIRMATION" and str(fresh_preview.confirmationToken) != token and int(fresh_preview.terminationFee) == fee + 2_000)
+	var fresh_token := str(fresh_preview.confirmationToken)
+	sim.revision += 1
+	var stale_revision: Dictionary = sim.submit("RemoveFacility", {"facilityId": id, "confirmationToken": fresh_token})
+	sim.revision -= 1
+	check("BLD-REMOVE-CONFIRMATION-REVISION-BINDING", stale_revision.reasonCode == "STALE_CONFIRMATION" and sim.facilities.has(id))
+
+
+func test_ui_floor_range() -> void:
+	var forward: Vector2i = FloorRange.from_drag(24, 39)
+	var reverse: Vector2i = FloorRange.from_drag(39, 24)
+	var click: Vector2i = FloorRange.from_drag(31, 31)
+	check("UI-FLOOR-RANGE-DRAG", forward == Vector2i(24, 40) and reverse == forward and click == Vector2i(31, 32))
 
 
 func test_bld_05() -> void:
 	var sim = new_sim()
-	ok(sim, "BuildFloor", {"floor": 2, "xStart": 24, "xEnd": 39})
+	ok(sim, "BuildFloor", {"floor": 2, "xStart": 24, "xEnd": 40})
 	var placed: Dictionary = ok(sim, "PlaceFacility", {"definitionId": "office", "x": 30, "floor": 2})
 	var id: int = placed.affectedIds[0]
 	finish_construction(sim)
@@ -658,7 +751,7 @@ func test_bld_05() -> void:
 func test_bld_06() -> void:
 	var sim = new_sim()
 	var stale: int = sim.revision
-	ok(sim, "BuildFloor", {"floor": 1, "xStart": 40, "xEnd": 41})
+	ok(sim, "BuildFloor", {"floor": 1, "xStart": 40, "xEnd": 42})
 	var cash: int = sim.cash
 	var ids: Dictionary = sim.next_ids.duplicate()
 	var ledger_size: int = sim.ledger.size()
@@ -668,7 +761,7 @@ func test_bld_06() -> void:
 
 func test_bld_07() -> void:
 	var sim = new_sim()
-	ok(sim, "BuildFloor", {"floor": -1, "xStart": 24, "xEnd": 39})
+	ok(sim, "BuildFloor", {"floor": -1, "xStart": 24, "xEnd": 40})
 	ok(sim, "BuildStairs", {"x": 30, "lowerFloor": -1})
 	finish_construction(sim)
 	var route: Dictionary = sim.transport.find_route(1, 32.0, -1, 36.0)
@@ -686,12 +779,17 @@ func test_bld_04() -> void:
 	finish_construction(sim)
 	var office: Dictionary = sim.facilities.values()[0]
 	sim.economy.start_contract(office)
+	var removal_preview: Dictionary = sim.preview("RemoveFacility", {"facilityId": int(office.id)})
 	var refused: Dictionary = sim.submit("RemoveFacility", {"facilityId": int(office.id)})
 	sim.time_ms = 9 * 3_600_000
 	run_until(sim, func() -> bool: return int(office.present) >= 3, 7200)
 	var people_inside: int = office.present
 	var cash: int = sim.cash
-	var removal: Dictionary = sim.submit("RemoveFacility", {"facilityId": int(office.id), "confirmTermination": true})
+	var removal: Dictionary = sim.submit("RemoveFacility", {
+		"facilityId": int(office.id),
+		"confirmationToken": str(removal_preview.get("confirmationToken", "")),
+		"expectedRevision": int(removal_preview.get("confirmationRevision", -1)),
+	})
 	# Evicted occupants leave at once; the facility is Closing until nobody is inside or using it.
 	var closing: bool = not sim.facilities.has(int(office.id)) or str(sim.facilities[int(office.id)].state) == "Closing"
 	run_until(sim, func() -> bool: return not sim.facilities.has(int(office.id)), 3600)
@@ -699,15 +797,15 @@ func test_bld_04() -> void:
 	for person in sim.persons.values():
 		if int(person.workId) == int(office.id) or int(person.targetFacility) == int(office.id):
 			dangling += 1
-	check("BLD-04", refused.reasonCode == "CONTRACT_ACTIVE" and people_inside > 0 and removal.success and closing and sim.cash == cash - 300_000 and not sim.facilities.has(int(office.id)) and dangling == 0 and sim.contracts.is_empty() and sim.validate_invariants().is_empty(), "inside=%d dangling=%d" % [people_inside, dangling])
+	check("BLD-04", removal_preview.ok and refused.reasonCode == "CONFIRMATION_REQUIRED" and people_inside > 0 and removal.success and closing and sim.cash == cash - 300_000 and not sim.facilities.has(int(office.id)) and dangling == 0 and sim.contracts.is_empty() and sim.validate_invariants().is_empty(), "inside=%d dangling=%d" % [people_inside, dangling])
 
 
 # ---------------------------------------------------------------- transport
 
 func test_trn_01() -> void:
 	var sim = new_sim()
-	ok(sim, "BuildFloor", {"floor": -1, "xStart": 24, "xEnd": 39})
-	ok(sim, "BuildFloor", {"floor": 2, "xStart": 24, "xEnd": 39})
+	ok(sim, "BuildFloor", {"floor": -1, "xStart": 24, "xEnd": 40})
+	ok(sim, "BuildFloor", {"floor": 2, "xStart": 24, "xEnd": 40})
 	ok(sim, "BuildStairs", {"x": 26, "lowerFloor": -1})
 	ok(sim, "BuildStairs", {"x": 37, "lowerFloor": 1})
 	finish_construction(sim)
@@ -848,7 +946,7 @@ func test_eco_05() -> void:
 
 func test_agt_01() -> void:
 	var sim = new_sim()
-	ok(sim, "BuildFloor", {"floor": 2, "xStart": 24, "xEnd": 39})
+	ok(sim, "BuildFloor", {"floor": 2, "xStart": 24, "xEnd": 40})
 	ok(sim, "BuildStairs", {"x": 26, "lowerFloor": 1})
 	var office: Dictionary = sim.facilities[int(ok(sim, "PlaceFacility", {"definitionId": "office", "x": 30, "floor": 2}).affectedIds[0])]
 	ok(sim, "PlaceFacility", {"definitionId": "cafe", "x": 33, "floor": 1})
@@ -875,8 +973,8 @@ func test_agt_01() -> void:
 
 func test_eco_01() -> void:
 	var sim = new_sim()
-	ok(sim, "BuildFloor", {"floor": 2, "xStart": 24, "xEnd": 39})
-	ok(sim, "BuildFloor", {"floor": 3, "xStart": 24, "xEnd": 39})
+	ok(sim, "BuildFloor", {"floor": 2, "xStart": 24, "xEnd": 40})
+	ok(sim, "BuildFloor", {"floor": 3, "xStart": 24, "xEnd": 40})
 	ok(sim, "BuildElevator", {"x": 24, "minFloor": 1, "maxFloor": 3, "stops": [1, 2, 3]})
 	ok(sim, "PlaceFacility", {"definitionId": "office", "x": 30, "floor": 2})
 	ok(sim, "PlaceFacility", {"definitionId": "apartment", "x": 30, "floor": 3})
@@ -966,7 +1064,7 @@ func test_game_simulation_dispose() -> void:
 
 func scripted_world(chunk: int):
 	var sim = new_sim()
-	ok(sim, "BuildFloor", {"floor": 2, "xStart": 24, "xEnd": 39})
+	ok(sim, "BuildFloor", {"floor": 2, "xStart": 24, "xEnd": 40})
 	ok(sim, "BuildElevator", {"x": 24, "minFloor": 1, "maxFloor": 2, "stops": [1, 2]})
 	var office: int = ok(sim, "PlaceFacility", {"definitionId": "office", "x": 30, "floor": 2}).affectedIds[0]
 	ok(sim, "PlaceFacility", {"definitionId": "cafe", "x": 33, "floor": 1})
@@ -992,8 +1090,8 @@ func test_utl_02() -> void:
 	# against the 50 kW base grid -> water plant power rate ~0.53, and water capacity follows it
 	# (power -> water, no circular solve).
 	var sim = new_sim()
-	ok(sim, "BuildFloor", {"floor": 1, "xStart": 4, "xEnd": 23})
-	ok(sim, "BuildFloor", {"floor": 2, "xStart": 4, "xEnd": 39})
+	ok(sim, "BuildFloor", {"floor": 1, "xStart": 4, "xEnd": 24})
+	ok(sim, "BuildFloor", {"floor": 2, "xStart": 4, "xEnd": 40})
 	ok(sim, "PlaceFacility", {"definitionId": "water", "x": 4, "floor": 1})
 	for i in range(9):
 		ok(sim, "BuildElevator", {"x": 8 + i * 3, "minFloor": 1, "maxFloor": 2, "stops": [1, 2]})
@@ -1013,10 +1111,10 @@ func test_perf_01() -> void:
 	# The default freeplay scenario already allows B3..25F. floorLimits is a
 	# scenario field, not an allowed runtime override.
 	var sim = new_sim({"sandbox": true})
-	ok(sim, "BuildFloor", {"floor": 1, "xStart": 0, "xEnd": 23})
-	ok(sim, "BuildFloor", {"floor": 1, "xStart": 40, "xEnd": 63})
+	ok(sim, "BuildFloor", {"floor": 1, "xStart": 0, "xEnd": 24})
+	ok(sim, "BuildFloor", {"floor": 1, "xStart": 40, "xEnd": 64})
 	for f in range(2, 26):
-		ok(sim, "BuildFloor", {"floor": f, "xStart": 0, "xEnd": 63})
+		ok(sim, "BuildFloor", {"floor": f, "xStart": 0, "xEnd": 64})
 	for x in [10, 30, 50]:
 		var stops: Array = []
 		for f in range(1, 26):
