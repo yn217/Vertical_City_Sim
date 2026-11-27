@@ -389,8 +389,13 @@ func test_art_03_candidate_animation_state() -> void:
 	var fallback_ok := true
 	for state in ["AtWork", "Home", "Using", "ShopQueue", "Riding", "Boarding", "Arrived"]:
 		fallback_ok = fallback_ok and CharacterStateRenderer.candidate_animation_for_state(state) == ""
+	var explicit_sit_ok := CharacterStateRenderer.candidate_animation_for_state("Using", "sit") == "sit"
+	var explicit_rest_ok := CharacterStateRenderer.candidate_animation_for_state("Using", "rest") == "sit"
+	var unspecified_using_stays_fallback := CharacterStateRenderer.candidate_animation_for_state("Using") == ""
+	var unrelated_action_stays_fallback := CharacterStateRenderer.candidate_animation_for_state("Using", "work") == ""
 	check("ART-03-WALK-CYCLE-STATE", moving_ok and walking_action_ok, str(walking_states))
 	check("ART-03-WAITING-IDLE-STATE", stationary_ok and waiting_idle and fallback_ok, str(stationary_states))
+	check("ART-03-USING-SIT-EXPLICIT-REVIEW-ACTION", explicit_sit_ok and explicit_rest_ok and unspecified_using_stays_fallback and unrelated_action_stays_fallback, "Using only selects the sit candidate for explicit sit/rest review metadata")
 
 
 func test_vc02_clock() -> void:

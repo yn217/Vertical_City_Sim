@@ -12,8 +12,8 @@ const OUTPUT_COMPONENTS_PATH := "res://mockups/screenshots/vc12_main_view_candid
 const MANIFEST_COMPONENTS_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_components_1280x720_manifest.json"
 const OUTPUT_WALK_SEQUENCE_PATH := "res://mockups/screenshots/vc12_character_walk_candidate_v7_game_render_sequence_760x427.png"
 const MANIFEST_WALK_SEQUENCE_PATH := "res://mockups/screenshots/vc12_character_walk_candidate_v7_game_render_sequence_760x427_manifest.json"
-const OUTPUT_CHARACTER_STATE_PATH := "res://mockups/screenshots/vc12_character_state_candidate_1280x720.png"
-const MANIFEST_CHARACTER_STATE_PATH := "res://mockups/screenshots/vc12_character_state_candidate_1280x720_manifest.json"
+const OUTPUT_CHARACTER_STATE_PATH := "res://mockups/screenshots/vc12_character_state_candidate_v2_1280x720.png"
+const MANIFEST_CHARACTER_STATE_PATH := "res://mockups/screenshots/vc12_character_state_candidate_v2_1280x720_manifest.json"
 const OUTPUT_GRID_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_1280x720.png"
 const MANIFEST_GRID_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_1280x720_manifest.json"
 const OUTPUT_GRID_LEGACY_64PX_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_legacy_64px_floor_scale_1280x720.png"
@@ -146,12 +146,16 @@ func _capture() -> void:
 	if character_state_preview:
 		simulation.persons.clear()
 		for actor in [
-			{"id": "preview-walking", "state": "Walking", "x": 24.5, "label": "Walking / candidate walk cycle"},
-			{"id": "preview-at-work", "state": "AtWork", "x": 26.5, "label": "AtWork / stationary marker"},
-			{"id": "preview-using", "state": "Using", "x": 28.5, "label": "Using / stationary marker"},
-			{"id": "preview-waiting", "state": "Waiting", "x": 31.5, "label": "Waiting / candidate idle cycle"},
+			{"id": "preview-walking", "state": "Walking", "x": 23.0, "label": "Walking / candidate walk cycle"},
+			{"id": "preview-at-work", "state": "AtWork", "x": 25.5, "label": "AtWork / stationary marker"},
+			{"id": "preview-using-unknown", "state": "Using", "x": 28.0, "label": "Using / unknown action fallback"},
+			{"id": "preview-using-sit", "state": "Using", "candidateReviewAction": "sit", "x": 30.5, "label": "Using + explicit sit / candidate sit loop"},
+			{"id": "preview-waiting", "state": "Waiting", "x": 33.0, "label": "Waiting / candidate idle cycle"},
 		]:
-			simulation.persons[str(actor.id)] = {"state": str(actor.state), "floor": 1, "x": float(actor.x), "kind": "visitor"}
+			var person := {"state": str(actor.state), "floor": 1, "x": float(actor.x), "kind": "visitor"}
+			if actor.has("candidateReviewAction"):
+				person["candidateReviewAction"] = str(actor.candidateReviewAction)
+			simulation.persons[str(actor.id)] = person
 	for preview_window in [main_ui._management_window, main_ui._elevator_window, main_ui._new_game_window, main_ui._settings_window, main_ui._exit_dialog, main_ui._facility_close_dialog]:
 		if is_instance_valid(preview_window):
 			preview_window.hide()
@@ -172,8 +176,8 @@ func _capture() -> void:
 	if main_ui._vc12_candidate_textures.size() != expected_texture_count:
 		_fail("Expected %d candidate textures, loaded %d" % [expected_texture_count, main_ui._vc12_candidate_textures.size()])
 		return
-	if components_preview and (main_ui._vc12_candidate_component_textures.size() != 6 or main_ui._vc12_candidate_character_frames.size() != 8 or main_ui._vc12_candidate_idle_frames.size() != 4):
-		_fail("Expected six structure textures, eight walk frames and four idle frames; loaded %d, %d and %d" % [main_ui._vc12_candidate_component_textures.size(), main_ui._vc12_candidate_character_frames.size(), main_ui._vc12_candidate_idle_frames.size()])
+	if components_preview and (main_ui._vc12_candidate_component_textures.size() != 6 or main_ui._vc12_candidate_character_frames.size() != 8 or main_ui._vc12_candidate_idle_frames.size() != 4 or main_ui._vc12_candidate_sit_frames.size() != 4):
+		_fail("Expected six structure textures, eight walk frames, four idle frames and four sit frames; loaded %d, %d, %d and %d" % [main_ui._vc12_candidate_component_textures.size(), main_ui._vc12_candidate_character_frames.size(), main_ui._vc12_candidate_idle_frames.size(), main_ui._vc12_candidate_sit_frames.size()])
 		return
 	if not preview_requested:
 		print("Confirmed default main view loads no VC12 candidate textures; floor mapping is %.0f/%.0f px (step/band)." % [main_ui._world_floor_step(), main_ui._world_floor_thickness()])
@@ -231,6 +235,11 @@ func _capture() -> void:
 		"componentsPreview": components_preview,
 		"walkSequencePreview": walk_sequence_preview,
 		"characterStatePreview": character_state_preview,
+		"candidateCharacterAnimations": {
+			"walk": {"sheet": "mockups/art_candidates/vc12_method_a_v1/character_walk_candidate_v7/walk_right_sheet_8f.png", "sha256": FileAccess.get_sha256(ProjectSettings.globalize_path("res://mockups/art_candidates/vc12_method_a_v1/character_walk_candidate_v7/walk_right_sheet_8f.png")), "frames": 8, "fps": 10},
+			"idle": {"sheet": "mockups/art_candidates/vc12_method_a_v1/character_idle_loop_candidate_v2/idle_right_sheet_4f.png", "sha256": FileAccess.get_sha256(ProjectSettings.globalize_path("res://mockups/art_candidates/vc12_method_a_v1/character_idle_loop_candidate_v2/idle_right_sheet_4f.png")), "frames": 4, "fps": 4},
+			"sit": {"sheet": "mockups/art_candidates/vc12_method_a_v1/character_sit_loop_candidate_v2/sit_right_sheet_4f.png", "sha256": FileAccess.get_sha256(ProjectSettings.globalize_path("res://mockups/art_candidates/vc12_method_a_v1/character_sit_loop_candidate_v2/sit_right_sheet_4f.png")), "frames": 4, "fps": 4}
+		} if character_state_preview else {},
 		"gridPreview": grid_preview,
 		"lobbyCandidate": "flat_v2" if lobby_v2_grid_preview else ("flat_v1" if grid_preview else "not_applicable"),
 		"gridFloorScalePreview": "previous_runtime_64px_baseline" if legacy_64px_grid_preview else ("approved_runtime_30px" if grid_preview else "not_applicable"),
@@ -259,10 +268,11 @@ func _capture() -> void:
 				"renderOnly": true,
 			},
 			"characterStateFixture": [
-				{"id": "preview-walking", "state": "Walking", "floor": 1, "xCell": 24.5, "presentation": "candidate walk cycle"},
-				{"id": "preview-at-work", "state": "AtWork", "floor": 1, "xCell": 26.5, "presentation": "fallback marker"},
-				{"id": "preview-using", "state": "Using", "floor": 1, "xCell": 28.5, "presentation": "fallback marker"},
-				{"id": "preview-waiting", "state": "Waiting", "floor": 1, "xCell": 31.5, "presentation": "candidate idle cycle"},
+				{"id": "preview-walking", "state": "Walking", "floor": 1, "xCell": 23.0, "presentation": "candidate walk cycle"},
+				{"id": "preview-at-work", "state": "AtWork", "floor": 1, "xCell": 25.5, "presentation": "fallback marker"},
+				{"id": "preview-using-unknown", "state": "Using", "floor": 1, "xCell": 28.0, "reviewAction": "", "presentation": "fallback marker because runtime action is unavailable"},
+				{"id": "preview-using-sit", "state": "Using", "floor": 1, "xCell": 30.5, "reviewAction": "sit", "presentation": "candidate sit loop from explicit review fixture only"},
+				{"id": "preview-waiting", "state": "Waiting", "floor": 1, "xCell": 33.0, "presentation": "candidate idle cycle"},
 			] if character_state_preview else [],
 		} if components_preview else {},
 		"limitations": [
