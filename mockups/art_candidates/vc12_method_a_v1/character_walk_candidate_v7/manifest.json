@@ -333,5 +333,19 @@
     }
   ],
   "rights": "candidate_only; Anima model weights are non-commercial, Anima model card permits commercial use of outputs; Koharu Rikka commercial use requires separate TOKYO6 permission; exact character-LoRA terms are unverified; model weights are not included",
+  "modelLicenseEvidence": {
+    "retrievedAt": "2026-11-28",
+    "modelCard": "https://huggingface.co/circlestone-labs/Anima",
+    "licenseText": "https://huggingface.co/circlestone-labs/Anima/blob/main/LICENSE.md",
+    "licenseName": "CircleStone Labs Non-Commercial License",
+    "modelAndDerivativeUse": "The model card restricts the model and derivatives (including LoRAs under the license definition) to non-commercial purposes. Model weights and derivatives are not included in this repository or game build.",
+    "generatedOutputs": "The model card expressly allows commercial use of Outputs and gives generating concept art or assets for a paid video game or visual novel as an example.",
+    "remainingGates": [
+      "The output permission does not clear third-party character rights. Commercial use/distribution of Koharu Rikka requires separate TOKYO6 permission.",
+      "The exact source and training-data rights for the configured local Koharu LoRA remain unverified.",
+      "This record does not approve the candidate image, its art direction, or runtime use."
+    ],
+    "status": "candidate_only; Anima output terms support commercial image use, but character rights, local LoRA provenance, art acceptance, and runtime acceptance remain open"
+  },
   "reviewStatus": "probe_pending_manual_visual_review"
 }

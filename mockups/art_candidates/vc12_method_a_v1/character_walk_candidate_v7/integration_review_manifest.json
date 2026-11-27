@@ -112,6 +112,13 @@
   },
   "rightsReview": {
     "animaModel": "model weights are licensed non-commercial; the model card says generated outputs may be used commercially; weights are not included in this repository",
+    "animaLicenseEvidence": {
+      "retrievedAt": "2026-11-28",
+      "modelCard": "https://huggingface.co/circlestone-labs/Anima",
+      "licenseText": "https://huggingface.co/circlestone-labs/Anima/blob/main/LICENSE.md",
+      "outputExample": "The model card expressly allows generated concept art/assets for a paid video game or visual novel.",
+      "limit": "This output permission does not permit embedding or commercially hosting model/derivative weights and does not clear third-party character rights."
+    },
     "koharuRikka": "TOKYO6 guidelines allow non-commercial secondary works to be published/distributed; corporate or other commercial use requires separate permission",
     "koharuCharacterLora": "exact license terms for the configured local LoRA have not been verified against its original source",
     "sources": [
