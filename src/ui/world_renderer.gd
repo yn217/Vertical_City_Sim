@@ -98,11 +98,13 @@ func render(main: Control, center_x: float, area: Vector2, daylight: float, nigh
 	for facility_id in facility_ids:
 		if (rects[int(facility_id)] as Rect2).intersects(_view):
 			_paint_name_plate(sim, int(facility_id), rects[int(facility_id)])
+	_paint_completion_effects(sim, rects)
 	main._draw_build_preview(center_x)
 	_paint_floor_chips(sim, night)
 	_paint_analysis_legend()
 	main._draw_guide_callout()
 	main._draw_ev_overlay()
+	_paint_rank_confetti(sim)
 	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -419,7 +421,9 @@ func _paint_people(sim, center_x: float, rects: Dictionary, night: float) -> voi
 				var spots_sit := maxi(1, int((local_rect.size.x - 16.0) / 11.0))
 				if slot >= spots_sit * 2:
 					continue
-				local_x = 10.0 + fmod(float(slot) * 11.0 + float(WorldPainter._hash(int(person_id)) % 5), local_rect.size.x - 20.0)
+				# Golden-ratio slots spread occupants over the whole room instead of filling from the left.
+				var usable := local_rect.size.x - 20.0
+				local_x = 10.0 + snappedf(fmod(float(slot) * 0.618034 + 0.31, 1.0) * usable, 11.0)
 				pose = "sit"
 			else:
 				var extra := slot - (seat_list.size() if can_sit else 0)
@@ -427,7 +431,17 @@ func _paint_people(sim, center_x: float, rects: Dictionary, night: float) -> voi
 				if extra >= spots:
 					continue
 				local_x = 10.0 + fmod(float(WorldPainter._hash(int(person_id)) % 31) * 3.0 + float(extra) * 13.0, local_rect.size.x - 20.0)
-			var prop := "desk" if pose == "sit" and definition_id.begins_with("office") else ""
+			# Props show what the person is doing there (from live state + the room they are in).
+			var category := str(sim.definitions[definition_id].get("category", ""))
+			var prop := ""
+			if pose == "sit" and definition_id.begins_with("office"):
+				prop = "desk"
+			elif pose == "sit" and category == "food":
+				prop = "meal"
+			elif state == "Using" and category == "retail":
+				prop = "bag"
+			elif str(person.kind) == "guest":
+				prop = "suitcase"
 			_person(int(person_id), str(person.kind), Vector2(rect.position.x + local_x * _k, rect.end.y - 4.0 * _k), pose, facing, 0.0, night, simple, prop)
 			continue
 		var px := float(person.x)
@@ -466,7 +480,7 @@ func _paint_people(sim, center_x: float, rects: Dictionary, night: float) -> voi
 				screen_x += float((stacked + 1) / 2) * 9.0 * _k * (1.0 if stacked % 2 == 0 else -1.0)
 		if not _view.has_point(Vector2(screen_x, foot_y - 4.0)):
 			continue
-		_person(int(person_id), str(person.kind), Vector2(screen_x, foot_y), pose, facing, phase, night, simple)
+		_person(int(person_id), str(person.kind), Vector2(screen_x, foot_y), pose, facing, phase, night, simple, "suitcase" if str(person.kind) == "guest" else "")
 	for spot in _queue_overflow.values():
 		var at: Vector2 = spot[0]
 		var label := "+%d" % int(spot[1])
@@ -517,8 +531,11 @@ func _person(person_id: int, kind: String, foot: Vector2, pose: String, facing: 
 		var a := TAU * float(i) / 10.0
 		pts.append(foot + Vector2(cos(a) * shadow_w, sin(a) * shadow_w * 0.22))
 	_canvas.draw_colored_polygon(pts, Color(0, 0, 0, 0.28 - 0.1 * night))
-	if prop == "desk":
-		_desk_prop(foot, facing, night)
+	match prop:
+		"desk":
+			_desk_prop(foot, facing, night)
+		"meal":
+			_meal_prop(foot, facing, night)
 	if simple:
 		# Far zoom: a handful of primitives in world space, no per-person transform.
 		# Outfit, height and hair come from a stable hash of the person id, so a crowd reads as individuals.
@@ -579,11 +596,14 @@ func _person(person_id: int, kind: String, foot: Vector2, pose: String, facing: 
 			_canvas.draw_rect(Rect2(head + Vector2(-3.1 * _k, -1.6 * _k), Vector2(6.2 * _k, 5.6 * _k)), hair)
 		_canvas.draw_circle(head, 2.9 * _k, WorldPainter.SKIN[h % WorldPainter.SKIN.size()].lerp(shade, dim))
 		_canvas.draw_rect(Rect2(head + Vector2(-2.9 * _k, -3.0 * _k), Vector2(5.8 * _k, 2.0 * _k)), hair)
+		_carried_prop(prop, foot, facing, night)
 		if named:
 			_mark_named(person_id, head + Vector2(0, -3.6 * _k))
 		return
 	_local(foot)
 	WorldPainter.paint_person(_canvas, person_id, kind, Vector2.ZERO, pose, facing, phase, night, simple)
+	_world()
+	_carried_prop(prop, foot, facing, night)
 	if NamedPeople.is_named(person_id):
 		_mark_named(person_id, foot + Vector2(0, -(30.0 if pose != "sit" else 22.0) * _k))
 
@@ -1214,4 +1234,103 @@ func _paint_analysis_legend() -> void:
 	_canvas.draw_rect(box, Color("#F2C96B"), false, 1.0)
 	var text: String = Locale.translate_text(str(_main.ANALYSIS_LABELS.get(mode, mode))) + "   V: " + Locale.translate_text("切替")
 	_canvas.draw_string(font, box.position + Vector2(10.0, 22.0), text, HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 16.0, 14, Color.WHITE)
+	_world()
+
+
+## Small table with a plate and a cup in front of a seated diner (drawn behind the figure).
+func _meal_prop(foot: Vector2, facing: float, night: float) -> void:
+	var dark := Color("#2a3346")
+	var wood := Color("#9a7550").lerp(dark, 0.35 * night)
+	var tx := foot.x + facing * 6.0 * _k
+	var top_y := foot.y - 8.0 * _k
+	_canvas.draw_rect(Rect2(Vector2(tx - 4.0 * _k, top_y), Vector2(8.0 * _k, 1.4 * _k)), wood)
+	_canvas.draw_rect(Rect2(Vector2(tx - 0.5 * _k, top_y), Vector2(1.0 * _k, 8.0 * _k)), wood.darkened(0.3))
+	_canvas.draw_rect(Rect2(Vector2(tx - 2.6 * _k, top_y - 0.8 * _k), Vector2(3.4 * _k, 0.8 * _k)), Color("#f4f1ea").lerp(dark, 0.3 * night))
+	_canvas.draw_rect(Rect2(Vector2(tx + 1.4 * _k, top_y - 2.2 * _k), Vector2(1.4 * _k, 2.2 * _k)), Color("#e9d7b0").lerp(dark, 0.3 * night))
+	# Steam over the dish while it is hot (gentle loop, purely visual).
+	var t := Time.get_ticks_msec() / 600.0 + foot.x * 0.1
+	_canvas.draw_line(Vector2(tx - 1.0 * _k, top_y - 1.5 * _k), Vector2(tx - 1.0 * _k + sin(t) * 0.8 * _k, top_y - 4.0 * _k), Color(1, 1, 1, 0.35), maxf(1.0 / _zoom, 0.5 * _k))
+
+
+## Items carried in the hand: a paper shopping bag or a rolling suitcase (drawn in front of the figure).
+func _carried_prop(prop: String, foot: Vector2, facing: float, night: float) -> void:
+	var dark := Color("#2a3346")
+	match prop:
+		"bag":
+			var bx := foot.x + facing * 3.5 * _k
+			var bag := Rect2(Vector2(bx - 1.8 * _k, foot.y - 8.5 * _k), Vector2(3.6 * _k, 4.2 * _k))
+			_canvas.draw_rect(bag, Color("#e8d2a8").lerp(dark, 0.35 * night))
+			_canvas.draw_rect(Rect2(bag.position + Vector2(0, 0.8 * _k), Vector2(bag.size.x, 0.7 * _k)), Color("#c0504d").lerp(dark, 0.35 * night))
+		"suitcase":
+			var sx := foot.x - facing * 4.5 * _k
+			var case_rect := Rect2(Vector2(sx - 2.2 * _k, foot.y - 7.0 * _k), Vector2(4.4 * _k, 6.2 * _k))
+			_canvas.draw_rect(case_rect, Color("#3f6f9e").lerp(dark, 0.35 * night))
+			_canvas.draw_rect(Rect2(Vector2(case_rect.position.x, case_rect.position.y + 2.6 * _k), Vector2(case_rect.size.x, 0.6 * _k)), Color(0, 0, 0, 0.25))
+			_canvas.draw_rect(Rect2(Vector2(sx - 0.3 * _k, case_rect.position.y - 3.0 * _k), Vector2(0.6 * _k, 3.0 * _k)), Color("#9aa3ad"))
+			_canvas.draw_circle(Vector2(sx - 1.4 * _k, foot.y - 0.5 * _k), 0.6 * _k, Color("#1c2230"))
+			_canvas.draw_circle(Vector2(sx + 1.4 * _k, foot.y - 0.5 * _k), 0.6 * _k, Color("#1c2230"))
+
+
+# ---------------------------------------------------------------- event effects (presentation only)
+
+var _fx_sim: Object = null
+var _fx_states := {}
+var _fx_done_at := {}
+var _fx_rank := -1
+var _fx_confetti_from := -100000
+
+
+## A facility that just finished construction glows gold for a moment. State changes are observed between
+## frames; the first frame after a load only records states, so nothing replays.
+func _paint_completion_effects(sim, rects: Dictionary) -> void:
+	var now := Time.get_ticks_msec()
+	var fresh: bool = sim != _fx_sim
+	if fresh:
+		_fx_sim = sim
+		_fx_states.clear()
+		_fx_done_at.clear()
+		_fx_rank = int(sim.rank)
+	for facility_id in sim.facilities:
+		var state := str(sim.facilities[facility_id].get("state", ""))
+		if not fresh and str(_fx_states.get(facility_id, state)) == "Constructing" and state != "Constructing":
+			_fx_done_at[facility_id] = now
+		_fx_states[facility_id] = state
+	if not fresh and int(sim.rank) > _fx_rank:
+		_fx_confetti_from = now
+	_fx_rank = int(sim.rank)
+	_world()
+	for facility_id in _fx_done_at.keys():
+		var age := float(now - int(_fx_done_at[facility_id])) / 1000.0
+		if age > 2.5 or not rects.has(facility_id):
+			_fx_done_at.erase(facility_id)
+			continue
+		var rect: Rect2 = rects[facility_id]
+		var fade := 1.0 - age / 2.5
+		_canvas.draw_rect(rect, Color(1.0, 0.9, 0.55, 0.35 * fade))
+		_canvas.draw_rect(rect.grow(2.0 * _k + age * 4.0), Color(1.0, 0.82, 0.35, 0.9 * fade), false, maxf(1.5 / _zoom, 2.0 * _k))
+		for i in 6:
+			var a := TAU * float(i) / 6.0 + age * 2.0
+			var p := rect.get_center() + Vector2(cos(a), sin(a) * 0.4) * (rect.size.x * 0.3 + age * 12.0)
+			_canvas.draw_circle(p, maxf(1.0 / _zoom, 1.4 * _k) * fade + 0.2, Color(1.0, 0.95, 0.7, fade))
+
+
+## Rank-up: four seconds of confetti over the whole view (screen space).
+func _paint_rank_confetti(_sim) -> void:
+	var age := float(Time.get_ticks_msec() - _fx_confetti_from) / 1000.0
+	if age < 0.0 or age > 4.0:
+		return
+	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var colors := [Color("#F2C96B"), Color("#e84393"), Color("#42b9e8"), Color("#7BDD9D"), Color("#ffffff")]
+	var size := _canvas.size
+	var fade := clampf((4.0 - age) / 1.0, 0.0, 1.0)
+	for i in 90:
+		var h := WorldPainter._hash(i * 97 + 13)
+		var x := fmod(float(h % 1000) / 1000.0 * size.x + sin(age * 3.0 + float(i)) * 18.0, size.x)
+		var y := -20.0 + (age * (140.0 + float((h >> 10) % 120))) + float((h >> 4) % 200) - 200.0
+		if y < -10.0 or y > size.y:
+			continue
+		var w := 4.0 + float((h >> 8) % 4)
+		_canvas.draw_set_transform(Vector2(x, y), age * 4.0 + float(i), Vector2.ONE)
+		_canvas.draw_rect(Rect2(Vector2(-w * 0.5, -2.0), Vector2(w, 4.0)), Color(colors[i % colors.size()], fade))
+	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_world()
