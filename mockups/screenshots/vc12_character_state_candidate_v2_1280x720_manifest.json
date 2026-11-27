@@ -20,7 +20,7 @@
 		}
 	},
 	"captureOutput": "res://mockups/screenshots/vc12_character_state_candidate_v2_1280x720.png",
-	"captureSha256": "1ecb8d97cb5536adceb90266a2e595e0d1a883efa3229bc05df19971f686ff3d",
+	"captureSha256": "ddb9ef579206bcc901936f04d03377f0c6867575ae63f4a0cefcee495ebb8755",
 	"captureSizePx": [
 		1280,
 		720
@@ -44,6 +44,26 @@
 				"presentation": "horizontally mirrored candidate walk cycle",
 				"state": "Walking",
 				"xCell": 24.0
+			},
+			{
+				"flightProgress": 0.25,
+				"floor": 1,
+				"fromFloor": 1,
+				"id": "preview-stairs-up",
+				"presentation": "candidate walk cycle, right-facing on ascending stair art",
+				"progressFraction": 0.25,
+				"state": "Stairs",
+				"toFloor": 2
+			},
+			{
+				"flightProgress": 0.75,
+				"floor": 2,
+				"fromFloor": 2,
+				"id": "preview-stairs-down",
+				"presentation": "horizontally mirrored candidate walk cycle on descending stair art",
+				"progressFraction": 0.25,
+				"state": "Stairs",
+				"toFloor": 1
 			},
 			{
 				"floor": 1,

@@ -148,9 +148,12 @@ func _capture() -> void:
 		})
 	if character_state_preview:
 		simulation.persons.clear()
+		var walk_duration_ms := int(simulation.transport.stair_travel_sec() * 1_000.0)
 		for actor in [
 			{"id": "preview-walking-right", "state": "Walking", "floor": 1, "x": 21.0, "legs": [{"type": "walk", "x": 23.0}], "label": "Walking right / candidate walk cycle"},
 			{"id": "preview-walking-left", "state": "Walking", "floor": 1, "x": 24.0, "legs": [{"type": "walk", "x": 22.0}], "label": "Walking left / mirrored candidate walk cycle"},
+			{"id": "preview-stairs-up", "state": "Stairs", "floor": 1, "x": 20.8, "legTimerMs": int(round(float(walk_duration_ms) * 0.75)), "legs": [{"type": "stair", "from": 1, "to": 2}], "label": "Stairs up / candidate walk cycle"},
+			{"id": "preview-stairs-down", "state": "Stairs", "floor": 2, "x": 20.8, "legTimerMs": int(round(float(walk_duration_ms) * 0.75)), "legs": [{"type": "stair", "from": 2, "to": 1}], "label": "Stairs down / mirrored candidate walk cycle"},
 			{"id": "preview-at-work", "state": "AtWork", "floor": 1, "x": 26.0, "label": "AtWork / stationary marker"},
 			{"id": "preview-using-unknown", "state": "Using", "floor": 1, "x": 28.0, "label": "Using / unknown action fallback"},
 			{"id": "preview-using-sit", "state": "Using", "candidateReviewAction": "sit", "floor": 1, "x": 30.5, "label": "Using + explicit sit / candidate sit loop"},
@@ -277,6 +280,8 @@ func _capture() -> void:
 			"characterStateFixture": [
 				{"id": "preview-walking-right", "state": "Walking", "floor": 1, "xCell": 21.0, "legTargetXCell": 23.0, "presentation": "candidate walk cycle, right-facing source"},
 				{"id": "preview-walking-left", "state": "Walking", "floor": 1, "xCell": 24.0, "legTargetXCell": 22.0, "presentation": "horizontally mirrored candidate walk cycle"},
+				{"id": "preview-stairs-up", "state": "Stairs", "floor": 1, "fromFloor": 1, "toFloor": 2, "progressFraction": 0.25, "flightProgress": 0.25, "presentation": "candidate walk cycle, right-facing on ascending stair art"},
+				{"id": "preview-stairs-down", "state": "Stairs", "floor": 2, "fromFloor": 2, "toFloor": 1, "progressFraction": 0.25, "flightProgress": 0.75, "presentation": "horizontally mirrored candidate walk cycle on descending stair art"},
 				{"id": "preview-at-work", "state": "AtWork", "floor": 1, "xCell": 25.5, "presentation": "fallback marker"},
 				{"id": "preview-using-unknown", "state": "Using", "floor": 1, "xCell": 28.0, "reviewAction": "", "presentation": "fallback marker because runtime action is unavailable"},
 				{"id": "preview-using-sit", "state": "Using", "floor": 1, "xCell": 30.5, "reviewAction": "sit", "presentation": "candidate sit loop from explicit review fixture only"},
