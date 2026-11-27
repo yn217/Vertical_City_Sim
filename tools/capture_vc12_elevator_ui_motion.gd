@@ -98,7 +98,13 @@ func _capture() -> void:
 	var movement_image := await _capture_world_sample(sim, shaft, "mid_travel", int(sim.time_ms))
 	if movement_image.is_empty():
 		return
-	stage_samples.append(_sample_record(sim, shaft, "mid_travel", int(sim.time_ms)))
+	var movement_record := _sample_record(sim, shaft, "mid_travel", int(sim.time_ms))
+	var visitor_marker_pixels := _count_visitor_marker_pixels(movement_image)
+	movement_record["visibleVisitorMarkerPixels"] = visitor_marker_pixels
+	if movement_record.passengerIds.is_empty() or visitor_marker_pixels <= 0:
+		_fail("Riding passenger is not visible inside the moving car (passengers=%s pink pixels=%d)" % [str(movement_record.passengerIds), visitor_marker_pixels])
+		return
+	stage_samples.append(movement_record)
 	while str(shaft.state) != "Opening":
 		sim.step_second()
 		if int(sim.time_ms) > int(shaft.arriveMs) + 1_000:
@@ -186,7 +192,7 @@ func _capture() -> void:
 		"samples": full_samples,
 		"limitations": [
 			"Uses code-drawn elevator geometry and one synthetic passenger; no candidate or unapproved art is loaded.",
-			"This captures car interpolation, opening/boarding/closing door animation, and the final closed state in the game renderer. Stair animation and formal art approval remain unverified.",
+			"This captures car interpolation, in-car passenger marker visibility, opening/boarding/closing door animation, and the final closed state in the game renderer. Stair animation and formal art approval remain unverified.",
 		],
 	}
 	var manifest_absolute := ProjectSettings.globalize_path(MANIFEST_PATH)
@@ -237,6 +243,9 @@ func _capture_world_sample(sim, shaft: Dictionary, sample_name: String, render_t
 
 func _sample_record(sim, shaft: Dictionary, sample_name: String, render_time_ms: int) -> Dictionary:
 	var door_open_fraction: float = sim.transport.door_open_fraction(shaft, int(shaft.floor), float(render_time_ms))
+	var passenger_ids: Array[int] = []
+	for raw_id in shaft.get("passengers", []):
+		passenger_ids.append(int(raw_id))
 	return {
 		"name": sample_name,
 		"renderTimeMs": render_time_ms,
@@ -244,7 +253,18 @@ func _sample_record(sim, shaft: Dictionary, sample_name: String, render_time_ms:
 		"shaftState": str(shaft.state),
 		"doorOpenFraction": door_open_fraction,
 		"doorsOpen": door_open_fraction > 0.0,
+		"passengerIds": passenger_ids,
 	}
+
+
+func _count_visitor_marker_pixels(image: Image) -> int:
+	var matches := 0
+	for y in range(image.get_height()):
+		for x in range(image.get_width()):
+			var pixel := image.get_pixel(x, y)
+			if pixel.r > 0.48 and pixel.r < 0.86 and pixel.g > 0.16 and pixel.g < 0.46 and pixel.b > 0.22 and pixel.b < 0.56 and pixel.r > pixel.g * 1.35:
+				matches += 1
+	return matches
 
 
 func _fail(message: String) -> void:

@@ -6,10 +6,10 @@
 	"captureTool": "tools/capture_vc12_elevator_ui_motion.gd",
 	"limitations": [
 		"Uses code-drawn elevator geometry and one synthetic passenger; no candidate or unapproved art is loaded.",
-		"This captures car interpolation, opening/boarding/closing door animation, and the final closed state in the game renderer. Stair animation and formal art approval remain unverified."
+		"This captures car interpolation, in-car passenger marker visibility, opening/boarding/closing door animation, and the final closed state in the game renderer. Stair animation and formal art approval remain unverified."
 	],
 	"output": "res://mockups/screenshots/vc12_elevator_ui_motion_6state.png",
-	"outputSha256": "00f986064bb35c656247a3afa1009b2d0ba782fd64dde0a22580a48a7a163534",
+	"outputSha256": "346f7109d3e529debb12c3b4663f7dac6d9f9bd3fe7922f5b0f7cb96e4d009f7",
 	"renderer": "Godot 4.7.2-stable (official) main game UI / Compatibility renderer",
 	"samples": [
 		{
@@ -17,6 +17,9 @@
 			"doorOpenFraction": 0.0,
 			"doorsOpen": false,
 			"name": "depart",
+			"passengerIds": [
+				1
+			],
 			"renderTimeMs": 31207000,
 			"shaftState": "Moving"
 		},
@@ -25,14 +28,21 @@
 			"doorOpenFraction": 0.0,
 			"doorsOpen": false,
 			"name": "mid_travel",
+			"passengerIds": [
+				1
+			],
 			"renderTimeMs": 31216000,
-			"shaftState": "Moving"
+			"shaftState": "Moving",
+			"visibleVisitorMarkerPixels": 65
 		},
 		{
 			"carFloorIndex": 9.0,
 			"doorOpenFraction": 0.5,
 			"doorsOpen": true,
 			"name": "opening_mid",
+			"passengerIds": [
+				1
+			],
 			"renderTimeMs": 31224900,
 			"shaftState": "Opening"
 		},
@@ -41,6 +51,7 @@
 			"doorOpenFraction": 1.0,
 			"doorsOpen": true,
 			"name": "boarding_open",
+			"passengerIds": [],
 			"renderTimeMs": 31226000,
 			"shaftState": "Boarding"
 		},
@@ -49,6 +60,7 @@
 			"doorOpenFraction": 0.5,
 			"doorsOpen": true,
 			"name": "closing_mid",
+			"passengerIds": [],
 			"renderTimeMs": 31228900,
 			"shaftState": "Closing"
 		},
@@ -57,6 +69,7 @@
 			"doorOpenFraction": 0.0,
 			"doorsOpen": false,
 			"name": "closed",
+			"passengerIds": [],
 			"renderTimeMs": 31230000,
 			"shaftState": "Idle"
 		}

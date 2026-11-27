@@ -1,6 +1,7 @@
 extends Control
 
 const AgentLodRenderer = preload("res://src/ui/agent_lod_renderer.gd")
+const ElevatorPassengerRenderer = preload("res://src/ui/elevator_passenger_renderer.gd")
 
 const TUTORIAL_STEPS: Array[Dictionary] = [
 	{"id": "T01", "title": "2Fに連続16セルの床を作る", "help": "床ツールで2Fの空き位置をドラッグします。床を置くセルは支持条件を満たす必要があります。"},
@@ -3012,6 +3013,7 @@ func _draw_world() -> void:
 				Vector2(64.0 * source_scale, 104.0 * source_scale)
 			)
 			_world_view.draw_texture_rect(elevator_car, car_rect, false)
+			_draw_elevator_passenger_markers(shaft, car_rect)
 			for floor_number in range(int(shaft.bottom), int(shaft.top) + 1):
 				var floor_line := _floor_base_line(floor_number)
 				var module_rect := Rect2(Vector2(x, floor_line - 144.0 * source_scale), Vector2(256.0 * source_scale, 160.0 * source_scale))
@@ -3022,7 +3024,9 @@ func _draw_world() -> void:
 			var car_height := 30.0
 			var car_y: float = area.y - _world_ground_height() - car_index * _world_floor_step() - (car_height + _world_floor_thickness())
 			var car_color := Color("#94bdc3") if str(shaft.lifecycle) == "Operating" else Color("#b7a67c")
-			_world_view.draw_rect(Rect2(Vector2(x + 4.0, car_y), Vector2(40.0, car_height)), car_color)
+			var car_rect := Rect2(Vector2(x + 4.0, car_y), Vector2(40.0, car_height))
+			_world_view.draw_rect(car_rect, car_color)
+			_draw_elevator_passenger_markers(shaft, car_rect)
 			for floor_number in range(int(shaft.bottom), int(shaft.top) + 1):
 				var landing_line := _floor_base_line(floor_number)
 				var door_rect := Rect2(Vector2(x + 4.0, landing_line - 18.0), Vector2(40.0, 15.0))
@@ -3081,6 +3085,15 @@ func _draw_world() -> void:
 		var component_suffix := " / floor-stair-elevator-character" if _vc12_candidate_components_preview else ""
 		var candidate_variant_suffix := " / lobby flat v2" if _vc12_candidate_lobby_v2_preview else ""
 		_world_view.draw_string(ThemeDB.fallback_font, Vector2(18.0, 27.0), "VC-12 ART PREVIEW / candidate only / %s%s%s" % [scale_mode, component_suffix, candidate_variant_suffix], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#8b2e36"))
+
+
+func _draw_elevator_passenger_markers(shaft: Dictionary, car_rect: Rect2) -> void:
+	var markers := ElevatorPassengerRenderer.marker_layout(shaft, Game.sim.persons, car_rect, _camera_zoom)
+	for marker in markers:
+		var position: Vector2 = marker.position
+		var radius := float(marker.radius)
+		_world_view.draw_circle(position, radius + 0.8, Color("#24333c"))
+		_world_view.draw_circle(position, radius, marker.color)
 
 
 func _daylight_factor(time_ms: int) -> float:

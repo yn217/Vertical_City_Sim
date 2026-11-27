@@ -6,6 +6,7 @@ const Simulation = preload("res://src/simulation/simulation.gd")
 const GameScript = preload("res://src/core/game.gd")
 const EventHeap = preload("res://src/core/event_heap.gd")
 const AgentLodRenderer = preload("res://src/ui/agent_lod_renderer.gd")
+const ElevatorPassengerRenderer = preload("res://src/ui/elevator_passenger_renderer.gd")
 
 var passed: Array = []
 var failed: Array = []
@@ -26,6 +27,7 @@ func _init() -> void:
 		"art_05_runtime_3x3_connectivity",
 		"art_09_renderer_lod",
 		"art_06_runtime_car_interpolation",
+		"art_06_elevator_passenger_layout",
 		"vc02_clock",
 		"bld_01", "bld_02", "bld_03", "bld_05", "bld_06", "bld_07", "bld_04",
 		"trn_01", "trn_06", "trn_02_07", "trn_04", "trn_05", "trn_10",
@@ -342,6 +344,30 @@ func test_art_06_runtime_car_interpolation() -> void:
 	var completed_close := run_until(sim, func() -> bool: return str(shaft.state) != "Closing", 10)
 	var closed_fraction: float = sim.transport.door_open_fraction(shaft, target_floor, float(sim.time_ms))
 	check("ART-06-DOOR-CLOSING", completed_close and is_equal_approx(closing_start_fraction, 1.0) and is_equal_approx(closing_half_fraction, 0.5) and is_equal_approx(closed_fraction, 0.0), "closing=%.2f/%.2f closed=%.2f state=%s" % [closing_start_fraction, closing_half_fraction, closed_fraction, str(shaft.state)])
+
+
+func test_art_06_elevator_passenger_layout() -> void:
+	var persons := {
+		11: {"kind": "visitor", "state": "Riding"},
+		12: {"kind": "office_worker", "state": "Boarding"},
+		13: {"kind": "visitor", "state": "Walking"},
+	}
+	var before: Dictionary = persons.duplicate(true)
+	var shaft := {"passengers": [11, 12], "boarding": [12, 13], "alighting": [11]}
+	var car_rect := Rect2(Vector2(100.0, 200.0), Vector2(40.0, 30.0))
+	var near_markers := ElevatorPassengerRenderer.marker_layout(shaft, persons, car_rect, 1.0)
+	var near_ids: Array[int] = []
+	var inside_car := true
+	for marker in near_markers:
+		near_ids.append(int(marker.get("personId", -1)))
+		inside_car = inside_car and car_rect.has_point(marker.position)
+	var far_markers := ElevatorPassengerRenderer.marker_layout(shaft, persons, car_rect, 0.25)
+	var far_total := 0
+	for marker in far_markers:
+		far_total += int(marker.count)
+	check("ART-06-RIDERS-DEDUPLICATED", near_markers.size() == 2 and near_ids == [11, 12], str(near_ids))
+	check("ART-06-RIDERS-IN-CAR", inside_car and far_total == 2, "inside=%s far grouped count=%d" % [str(inside_car), far_total])
+	check("ART-06-RIDERS-LOD-STATE", persons == before, "renderer leaves passenger state unchanged")
 
 
 func test_vc02_clock() -> void:
