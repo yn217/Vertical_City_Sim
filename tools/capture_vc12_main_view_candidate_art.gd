@@ -29,6 +29,8 @@ const OUTPUT_GRID_LEGACY_64PX_PATH := "res://mockups/screenshots/vc12_main_view_
 const MANIFEST_GRID_LEGACY_64PX_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_legacy_64px_floor_scale_1280x720_manifest.json"
 const OUTPUT_GRID_LOBBY_V2_PATH := "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/main_view_3x3_1280x720.png"
 const MANIFEST_GRID_LOBBY_V2_PATH := "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/main_view_3x3_1280x720_manifest.json"
+const OUTPUT_SIX_FLOOR_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_six_floor_1280x720.png"
+const MANIFEST_SIX_FLOOR_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_six_floor_1280x720_manifest.json"
 const LOBBY_FLAT_V2_PATH := "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/lobby_flat_candidate_v2.png"
 const EXPECTED_SIZE := Vector2i(1280, 720)
 const FACILITIES := [
@@ -49,6 +51,14 @@ const GRID_FACILITIES := [
 	{"id": "cafe", "floor": 3, "x": 29, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/cafe_flat_candidate_v1.png"},
 	{"id": "lobby", "floor": 3, "x": 34, "path": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v1_method_a.png"},
 ]
+const SIX_FLOOR_FACILITIES := [
+	{"id": "lobby", "floor": 1, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v1_method_a.png"},
+	{"id": "office", "floor": 2, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png"},
+	{"id": "apartment", "floor": 3, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/apartment_flat_candidate_v1.png"},
+	{"id": "convenience", "floor": 4, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/convenience_flat_candidate_v1.png"},
+	{"id": "cafe", "floor": 5, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/cafe_flat_candidate_v1.png"},
+	{"id": "office", "floor": 6, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png"},
+]
 
 var game
 var main_ui
@@ -67,8 +77,9 @@ func _capture() -> void:
 	var character_state_preview := command_line_args.has("--vc12-art-preview-character-state") or sit_sequence_preview or rider_sequence_preview
 	var legacy_64px_grid_preview := command_line_args.has("--vc12-art-preview-3x3-64px-baseline")
 	var lobby_v2_grid_preview := command_line_args.has("--vc12-art-preview-3x3-lobby-v2")
+	var six_floor_preview := command_line_args.has("--vc12-art-preview-six-floor")
 	var grid_preview := command_line_args.has("--vc12-art-preview-3x3") or legacy_64px_grid_preview or lobby_v2_grid_preview
-	var components_preview := command_line_args.has("--vc12-art-preview-components") or walk_sequence_preview or character_state_preview or grid_preview or foreground_occlusion_preview
+	var components_preview := command_line_args.has("--vc12-art-preview-components") or walk_sequence_preview or character_state_preview or grid_preview or foreground_occlusion_preview or six_floor_preview
 	var match_floor_scale := command_line_args.has("--vc12-art-preview-match-floor-scale") or (components_preview and not legacy_64px_grid_preview)
 	var preserve_aspect := command_line_args.has("--vc12-art-preview-preserve-aspect") or match_floor_scale or components_preview
 	var preview_requested := command_line_args.has("--vc12-art-preview") or preserve_aspect or components_preview
@@ -99,12 +110,19 @@ func _capture() -> void:
 	game.set_speed(0)
 	var simulation = game.sim
 	simulation.time_ms = 43_200_000
-	var floor_result: Dictionary = simulation.submit("BuildFloor", {"floor": 2, "xStart": 24, "xEnd": 39})
-	if not bool(floor_result.get("success", false)):
-		_fail("Could not build capture floor: %s" % str(floor_result.get("reasonCode", "unknown")))
-		return
+	if six_floor_preview:
+		for floor_number in range(2, 7):
+			var six_floor_result: Dictionary = simulation.submit("BuildFloor", {"floor": floor_number, "xStart": 24, "xEnd": 39})
+			if not bool(six_floor_result.get("success", false)):
+				_fail("Could not build six-floor review floor %d: %s" % [floor_number, str(six_floor_result.get("reasonCode", "unknown"))])
+				return
+	else:
+		var floor_result: Dictionary = simulation.submit("BuildFloor", {"floor": 2, "xStart": 24, "xEnd": 39})
+		if not bool(floor_result.get("success", false)):
+			_fail("Could not build capture floor: %s" % str(floor_result.get("reasonCode", "unknown")))
+			return
 	if components_preview:
-		var preview_floors: Array = [1, 2, 3] if grid_preview else [1, 2]
+		var preview_floors: Array = [] if six_floor_preview else ([1, 2, 3] if grid_preview else [1, 2])
 		for floor_number in preview_floors:
 			var span_result: Dictionary = simulation.submit("BuildFloor", {"floor": floor_number, "xStart": 20, "xEnd": 23})
 			if not bool(span_result.get("success", false)):
@@ -117,19 +135,28 @@ func _capture() -> void:
 				return
 		var elevator_top := 3 if grid_preview else 2
 		var elevator_stops: Array = [1, 2, 3] if grid_preview else [1, 2]
-		var elevator_result: Dictionary = simulation.submit("BuildElevator", {"x": 20, "minFloor": 1, "maxFloor": elevator_top, "stops": elevator_stops})
+		var elevator_x := 20
+		if six_floor_preview:
+			elevator_top = 6
+			elevator_stops = [1, 2, 3, 4, 5, 6]
+			elevator_x = 38
+		var elevator_result: Dictionary = simulation.submit("BuildElevator", {"x": elevator_x, "minFloor": 1, "maxFloor": elevator_top, "stops": elevator_stops})
 		if not bool(elevator_result.get("success", false)):
 			_fail("Could not build component preview elevator: %s" % str(elevator_result.get("reasonCode", "unknown")))
 			return
 		var stair_lower_floors: Array = [1, 2] if grid_preview else [1]
+		if six_floor_preview:
+			stair_lower_floors = [1, 2, 3, 4, 5]
 		for lower_floor in stair_lower_floors:
 			var stair_x := 23 if grid_preview and lower_floor == 2 else 22
+			if six_floor_preview:
+				stair_x = 35 if int(lower_floor) % 2 == 1 else 36
 			var stairs_result: Dictionary = simulation.submit("BuildStairs", {"x": stair_x, "lowerFloor": lower_floor})
 			if not bool(stairs_result.get("success", false)):
 				_fail("Could not build component preview stairs: %s" % str(stairs_result.get("reasonCode", "unknown")))
 				return
 	var placements: Array[Dictionary] = []
-	var facility_records: Array = GRID_FACILITIES if grid_preview else FACILITIES
+	var facility_records: Array = SIX_FLOOR_FACILITIES if six_floor_preview else (GRID_FACILITIES if grid_preview else FACILITIES)
 	for record in facility_records:
 		var result: Dictionary = simulation.submit("PlaceFacility", {"definitionId": record.id, "floor": record.floor, "x": record.x})
 		if not bool(result.get("success", false)):
@@ -155,6 +182,11 @@ func _capture() -> void:
 			"xScale": float(drawn_size.x) / float(source_size.x),
 			"yScale": float(drawn_size.y) / float(source_size.y),
 		})
+	if six_floor_preview:
+		var power_result: Dictionary = simulation.submit("PlaceFacility", {"definitionId": "power", "floor": 2, "x": 31})
+		if not bool(power_result.get("success", false)):
+			_fail("Could not place the 2F power facility: %s" % str(power_result.get("reasonCode", "unknown")))
+			return
 	if character_state_preview:
 		simulation.persons.clear()
 		var walk_duration_ms := int(simulation.transport.stair_travel_sec() * 1_000.0)
@@ -223,16 +255,24 @@ func _capture() -> void:
 			preview_window.hide()
 	if is_instance_valid(main_ui._toast_panel):
 		main_ui._toast_panel.hide()
+	if six_floor_preview:
+		if main_ui._left_panel_scroll.visible:
+			main_ui._toggle_left_panel()
+		if main_ui._right_panel_scroll.visible:
+			main_ui._toggle_right_panel()
+		await process_frame
+		await process_frame
 	main_ui._refresh()
 	var center_x: float = main_ui._world_view.size.x / 2.0
-	var top_floor := 3 if grid_preview else 2
+	var top_floor := 6 if six_floor_preview else (3 if grid_preview else 2)
 	var top_line: float = main_ui._floor_base_line(top_floor)
 	var floor_step: float = main_ui._world_floor_step()
-	var left_cell := 20.0 if components_preview else 24.0
-	var span_cells := 20.0 if components_preview else 15.0
+	var left_cell := 24.0 if six_floor_preview else (20.0 if components_preview else 24.0)
+	var span_cells := 16.0 if six_floor_preview else (20.0 if components_preview else 15.0)
 	var left_x: float = center_x + (left_cell - 32.0) * 24.0
-	var preview_height_floors := 3.0 if grid_preview else 2.0
-	main_ui._fit_camera_to_rect(Rect2(Vector2(left_x, top_line - floor_step), Vector2(span_cells * 24.0, floor_step * preview_height_floors)))
+	var preview_height_floors := 7.0 if six_floor_preview else (3.0 if grid_preview else 2.0)
+	var preview_top_margin_floors := 1.5 if six_floor_preview else 1.0
+	main_ui._fit_camera_to_rect(Rect2(Vector2(left_x, top_line - floor_step * preview_top_margin_floors), Vector2(span_cells * 24.0, floor_step * preview_height_floors)))
 	main_ui._world_view.queue_redraw()
 	var expected_texture_count := FACILITIES.size() if preview_requested else 0
 	if main_ui._vc12_candidate_textures.size() != expected_texture_count:
@@ -253,7 +293,10 @@ func _capture() -> void:
 		return
 	var output_path := OUTPUT_FIT_PATH
 	var manifest_path := MANIFEST_FIT_PATH
-	if character_state_preview:
+	if six_floor_preview:
+		output_path = OUTPUT_SIX_FLOOR_PATH
+		manifest_path = MANIFEST_SIX_FLOOR_PATH
+	elif character_state_preview:
 		output_path = OUTPUT_CHARACTER_STATE_PATH
 		manifest_path = MANIFEST_CHARACTER_STATE_PATH
 	elif lobby_v2_grid_preview:
@@ -271,10 +314,10 @@ func _capture() -> void:
 	if foreground_occlusion_preview:
 		output_path = OUTPUT_FOREGROUND_PATH
 		manifest_path = MANIFEST_FOREGROUND_PATH
-	elif match_floor_scale:
+	elif match_floor_scale and not six_floor_preview:
 		output_path = OUTPUT_MATCH_PATH
 		manifest_path = MANIFEST_MATCH_PATH
-	elif preserve_aspect:
+	elif preserve_aspect and not six_floor_preview:
 		output_path = OUTPUT_PRESERVE_PATH
 		manifest_path = MANIFEST_PRESERVE_PATH
 	var baseline_foreground_output_sha256 := ""
@@ -332,7 +375,7 @@ func _capture() -> void:
 		"renderer": "Godot %s main game UI / Compatibility renderer" % str(Engine.get_version_info().get("string", "unknown")),
 		"runtimeAssetRegistryChanged": false,
 		"scaleMode": "preserve_source_aspect_ratio_and_match_floor_step" if match_floor_scale else ("preserve_source_aspect_ratio" if preserve_aspect else "fit_current_floor_slot"),
-		"floorMapping": {"stepPx": floor_step, "bandPx": main_ui._world_floor_thickness()},
+		"floorMapping": {"stepPx": floor_step, "bandPx": main_ui._world_floor_thickness(), "cameraZoom": main_ui._camera_zoom, "screenStoreyPx": floor_step * main_ui._camera_zoom, "worldViewportPx": [main_ui._world_view.size.x, main_ui._world_view.size.y]},
 		"componentsPreview": components_preview,
 		"foregroundOcclusionPreview": foreground_occlusion_preview,
 		"foregroundOcclusionActors": foreground_actors if foreground_occlusion_preview else [],
@@ -352,6 +395,7 @@ func _capture() -> void:
 			"sit": {"sheet": "mockups/art_candidates/vc12_method_a_v1/character_sit_loop_candidate_v2/sit_right_sheet_4f.png", "sha256": FileAccess.get_sha256(ProjectSettings.globalize_path("res://mockups/art_candidates/vc12_method_a_v1/character_sit_loop_candidate_v2/sit_right_sheet_4f.png")), "frames": 4, "fps": 4}
 		} if character_state_preview else {},
 		"gridPreview": grid_preview,
+		"sixFloorPreview": six_floor_preview,
 		"lobbyCandidate": "flat_v2" if lobby_v2_grid_preview else ("flat_v1" if grid_preview else "not_applicable"),
 		"gridFloorScalePreview": "previous_runtime_64px_baseline" if legacy_64px_grid_preview else ("approved_runtime_30px" if grid_preview else "not_applicable"),
 		"gridFixtureNotes": [
@@ -361,12 +405,14 @@ func _capture() -> void:
 		"captureOutput": output_path,
 		"captureSha256": FileAccess.get_sha256(absolute_output),
 		"scene": SCENE_PATH,
-		"simulation": {"seed": 314159, "timeMs": simulation.time_ms, "speed": 0},
+		"simulation": {"seed": 314159, "timeMs": simulation.time_ms, "speed": 0, "floorCount": simulation.floors.size(), "facilityCount": simulation.facilities.size(), "minFloor": simulation.min_floor, "maxFloor": simulation.max_floor},
+		"additionalRuntimeFacilityPlacements": [{"facilityId": "power", "floor": 2, "xCell": 31, "candidateTextureLoaded": false, "reason": "No ChatGPT ImageGen power-facility candidate is registered; placeholder shown to expose the v0.9 art gap."}] if six_floor_preview else [],
 		"placements": placements,
 		"componentFixture": {
-			"floorCells": ["20..39 on 1F, 2F, and 3F" if grid_preview else "20..39 on 1F and 2F"],
-			"elevator": {"xCell": 20, "floors": [1, 2, 3] if grid_preview else [1, 2], "sourceLayers": ["elevator_shaft_bg_256x160.png", "elevator_doors_closed_256x160.png", "elevator_doors_open_256x160.png", "elevator_car_64x104.png"]},
-			"stairs": {"placements": [{"xCell": 22, "lowerFloor": 1}, {"xCell": 23, "lowerFloor": 2}] if grid_preview else [{"xCell": 22, "lowerFloor": 1}], "source": "stairs_two_floor_128x320.png"},
+			"floorCells": ["24..39 on 1F..6F; starting 1F span remains intact" if six_floor_preview else ("20..39 on 1F, 2F, and 3F" if grid_preview else "20..39 on 1F and 2F")],
+			"elevator": {"xCell": 38 if six_floor_preview else 20, "floors": [1, 2, 3, 4, 5, 6] if six_floor_preview else ([1, 2, 3] if grid_preview else [1, 2]), "sourceLayers": ["elevator_shaft_bg_256x160.png", "elevator_doors_closed_256x160.png", "elevator_doors_open_256x160.png", "elevator_car_64x104.png"]},
+			"stairs": {"placements": ([{"xCell": 35, "lowerFloor": 1}, {"xCell": 36, "lowerFloor": 2}, {"xCell": 35, "lowerFloor": 3}, {"xCell": 36, "lowerFloor": 4}, {"xCell": 35, "lowerFloor": 5}] if six_floor_preview else ([{"xCell": 22, "lowerFloor": 1}, {"xCell": 23, "lowerFloor": 2}] if grid_preview else [{"xCell": 22, "lowerFloor": 1}])), "source": "stairs_two_floor_128x320.png"},
+			"missingCandidateFacilityPlaceholders": [{"facilityId": "power", "floor": 2, "reason": "No ChatGPT ImageGen candidate is registered for this facility; the existing placeholder is shown for the v0.9 scene gap review."}] if six_floor_preview else [],
 			"previewCharacter": {
 				"xCell": 24.5 if character_state_preview else 23.5,
 				"floor": 1,
