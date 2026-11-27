@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "purpose": "VC-12 power v2/v3 comparison inside identical main-game six-floor capture; review only",
+  "status": "candidate_review_only_not_approved",
+  "cropRegionPx": [
+    560,
+    400,
+    790,
+    510
+  ],
+  "comparisonScale": "native screenshot pixels; no resize",
+  "sceneEqualityChecks": [
+    "captureSizePx",
+    "renderer",
+    "componentsPreview",
+    "floorMapping",
+    "simulation",
+    "facility placements except power source image"
+  ],
+  "pixelDifference": {
+    "bboxPx": [
+      596,
+      429,
+      749,
+      479
+    ],
+    "changedPixelCount": 6741,
+    "containedWithinPowerRegion": true
+  },
+  "inputs": [
+    {
+      "image": "mockups/screenshots/vc12_main_view_candidate_art_six_floor_1280x720.png",
+      "imageSha256": "64d19195e0404e6fd2870d857c82716daac3bf843265c0572cdccf99cfad2ab3",
+      "manifest": "mockups/screenshots/vc12_main_view_candidate_art_six_floor_1280x720_manifest.json",
+      "manifestSha256": "1dd8b97e556f41ab65b74faad6d9b39f6958e84a6a347d5312cfaa7402805176",
+      "candidateVersion": "v2"
+    },
+    {
+      "image": "mockups/screenshots/vc12_main_view_candidate_art_power_v3_six_floor_1280x720.png",
+      "imageSha256": "539721d7925e58e679931000926bfc85c33c51452ecb1adc1f489451fcb84ad0",
+      "manifest": "mockups/screenshots/vc12_main_view_candidate_art_power_v3_six_floor_1280x720_manifest.json",
+      "manifestSha256": "14463512458826f82b04df4a513b0ae5d7ff895c0722e3fcc4c94eb4584cab55",
+      "candidateVersion": "v3"
+    }
+  ],
+  "output": {
+    "image": "power_candidate_v2_v3_game_view_comparison.png",
+    "sizePx": [
+      500,
+      158
+    ],
+    "sha256": "cfc89f66966d270978a1c74e1df1659a909f5befded95688cd19844bd97da516"
+  },
+  "acceptance": "visual style and distribution rights remain pending; no runtime adoption implied"
+}
