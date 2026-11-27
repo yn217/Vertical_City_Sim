@@ -519,6 +519,7 @@
     "ランク": "Rank",
     "Day %d  %s¥%s": "Day %d  %s¥%s",
     "%d人（館内 %d）": "%d (in building %d)",
+    "%d人／館内%d": "%d / %d inside",
     "最初の手順ガイドを表示する（おすすめ）": "Show the first-steps guide (recommended)",
     "詳細ツール ▸": "Advanced tools ▸",
     "詳細ツール ▾": "Advanced tools ▾",

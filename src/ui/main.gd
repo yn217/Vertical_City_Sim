@@ -3369,7 +3369,7 @@ func _refresh() -> void:
 		var profit_sign := "−" if latest_profit < 0 else "+"
 		_profit_label.text = "%s¥%s" % [profit_sign, _format_yen(absi(latest_profit))]
 		_profit_label.tooltip_text = _format_localized("Day %d の営業利益", [int(latest_report.get("day", 0))])
-	_population_label.text = _format_localized("%d人（館内 %d）", [sim.population(), sim.people_in_building()])
+	_population_label.text = _format_localized("%d人／館内%d", [sim.population(), sim.people_in_building()])
 	_rank_label.text = "★ %d" % int(sim.rank)
 	if _facility_card_rank != int(sim.rank):
 		_facility_card_rank = int(sim.rank)
