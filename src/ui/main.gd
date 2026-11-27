@@ -174,7 +174,7 @@ func _ready() -> void:
 	var command_line_args := OS.get_cmdline_user_args()
 	_vc12_candidate_lobby_v2_preview = command_line_args.has("--vc12-art-preview-3x3-lobby-v2")
 	_vc12_legacy_floor_scale_preview = command_line_args.has("--vc12-art-preview-3x3-64px-baseline")
-	_vc12_candidate_components_preview = command_line_args.has("--vc12-art-preview-components") or command_line_args.has("--vc12-art-preview-walk-sequence") or command_line_args.has("--vc12-art-preview-character-state") or command_line_args.has("--vc12-art-preview-sit-sequence") or command_line_args.has("--vc12-art-preview-rider-sequence") or command_line_args.has("--vc12-art-preview-rider-integration") or command_line_args.has("--vc12-art-preview-3x3") or _vc12_candidate_lobby_v2_preview
+	_vc12_candidate_components_preview = command_line_args.has("--vc12-art-preview-components") or command_line_args.has("--vc12-art-preview-walk-sequence") or command_line_args.has("--vc12-art-preview-walk-integration") or command_line_args.has("--vc12-art-preview-character-state") or command_line_args.has("--vc12-art-preview-sit-sequence") or command_line_args.has("--vc12-art-preview-rider-sequence") or command_line_args.has("--vc12-art-preview-rider-integration") or command_line_args.has("--vc12-art-preview-3x3") or _vc12_candidate_lobby_v2_preview
 	_vc12_candidate_components_preview = _vc12_candidate_components_preview or _vc12_legacy_floor_scale_preview
 	_vc12_candidate_match_floor_scale = command_line_args.has("--vc12-art-preview-match-floor-scale") or (_vc12_candidate_components_preview and not _vc12_legacy_floor_scale_preview)
 	_vc12_candidate_preserve_aspect = command_line_args.has("--vc12-art-preview-preserve-aspect") or _vc12_candidate_match_floor_scale or _vc12_candidate_components_preview
@@ -3044,7 +3044,12 @@ func _draw_world() -> void:
 					_world_view.draw_rect(Rect2(Vector2(door_rect.end.x - panel_width, door_rect.position.y), Vector2(panel_width, door_rect.size.y)), door_panel)
 				_world_view.draw_rect(door_rect, door_frame, false, 1.0)
 	if _camera_zoom <= AgentLodRenderer.INDIVIDUAL_ZOOM_THRESHOLD:
-		for batch in AgentLodRenderer.build_batches(sim.persons, _camera_zoom, true):
+		for batch in AgentLodRenderer.build_batches(
+				sim.persons,
+				_camera_zoom,
+				true,
+				Game.interpolation_ms(),
+				float(Game.sim.transport.WALK_CELLS_PER_SEC)):
 			var px := center_x + (float(batch.x) - 32.0) * 24.0 + 12.0
 			var py := _floor_base_line(int(batch.floor)) - 13.0
 			var person_color := Color("#bb5369") if bool(batch.visitor) else Color("#365d96")
@@ -3501,7 +3506,21 @@ func _render_person_floor_line(person: Dictionary) -> float:
 
 func _render_person_world_x(person: Dictionary) -> float:
 	var person_x := float(person.get("x", 0.0))
-	if str(person.get("state", "")) != "Stairs":
+	var person_state := str(person.get("state", ""))
+	if person_state == "Walking":
+		var walk_leg_index := int(person.get("legIndex", -1))
+		var walk_legs: Array = person.get("legs", [])
+		if walk_leg_index >= 0 and walk_leg_index < walk_legs.size():
+			var walk_leg: Dictionary = walk_legs[walk_leg_index]
+			if str(walk_leg.get("type", "")) == "walk":
+				return CharacterStateRenderer.interpolated_walk_x(
+					person_state,
+					person_x,
+					float(walk_leg.get("x", person_x)),
+					Game.interpolation_ms(),
+					float(Game.sim.transport.WALK_CELLS_PER_SEC)
+				)
+	if person_state != "Stairs":
 		return person_x
 	var leg_index := int(person.get("legIndex", -1))
 	var legs: Array = person.get("legs", [])

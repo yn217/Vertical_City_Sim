@@ -2,12 +2,15 @@ extends SceneTree
 ## Capture elevator motion and landing-door states through the real game renderer.
 
 const SCENE_PATH := "res://scenes/main.tscn"
+const CharacterStateRenderer = preload("res://src/ui/character_state_renderer.gd")
 const OUTPUT_PATH := "res://mockups/screenshots/vc12_elevator_ui_motion_6state.png"
 const MANIFEST_PATH := "res://mockups/screenshots/vc12_elevator_ui_motion_6state_manifest.json"
 const CANDIDATE_OUTPUT_PATH := "res://mockups/screenshots/vc12_elevator_candidate_motion_6state.png"
 const CANDIDATE_MANIFEST_PATH := "res://mockups/screenshots/vc12_elevator_candidate_motion_6state_manifest.json"
 const RIDER_INTEGRATION_OUTPUT_PATH := "res://mockups/screenshots/vc12_character_riding_idle_actual_sim_sequence_344x344.png"
 const RIDER_INTEGRATION_MANIFEST_PATH := "res://mockups/screenshots/vc12_character_riding_idle_actual_sim_sequence_344x344_manifest.json"
+const WALK_INTEGRATION_OUTPUT_PATH := "res://mockups/screenshots/vc12_character_walk_actual_sim_sequence_344x344.png"
+const WALK_INTEGRATION_MANIFEST_PATH := "res://mockups/screenshots/vc12_character_walk_actual_sim_sequence_344x344_manifest.json"
 const CAPTURE_SIZE := Vector2i(1280, 720)
 const SAMPLE_NAMES := ["depart", "mid_travel", "opening_mid", "boarding_open", "closing_mid", "closed"]
 
@@ -15,6 +18,7 @@ var game
 var main_ui
 var candidate_component_mode := false
 var rider_integration_mode := false
+var walk_integration_mode := false
 
 
 func _initialize() -> void:
@@ -24,7 +28,8 @@ func _initialize() -> void:
 func _capture() -> void:
 	var command_line_args := OS.get_cmdline_user_args()
 	rider_integration_mode = command_line_args.has("--vc12-art-preview-rider-integration")
-	candidate_component_mode = command_line_args.has("--vc12-art-preview-components") or rider_integration_mode
+	walk_integration_mode = command_line_args.has("--vc12-art-preview-walk-integration")
+	candidate_component_mode = command_line_args.has("--vc12-art-preview-components") or rider_integration_mode or walk_integration_mode
 	var output_path: String = CANDIDATE_OUTPUT_PATH if candidate_component_mode else OUTPUT_PATH
 	var manifest_path: String = CANDIDATE_MANIFEST_PATH if candidate_component_mode else MANIFEST_PATH
 	game = root.get_node_or_null("Game")
@@ -77,8 +82,10 @@ func _capture() -> void:
 	var visitor: Dictionary = sim.agents.spawn("visitor")
 	visitor["state"] = "Walking"
 	visitor["floor"] = 1
-	visitor["x"] = 31.0
+	visitor["x"] = 25.0 if walk_integration_mode else 31.0
 	sim.agents.go(visitor, 10, 36.0, "hold")
+	if walk_integration_mode and not await _capture_actual_walk_sequence(sim, int(visitor.id)):
+		return
 	var shaft: Dictionary = sim.shafts[elevator_id]
 	var moving := false
 	for _second in 120:
@@ -364,6 +371,162 @@ func _capture_actual_rider_sequence(sim, shaft: Dictionary, person_id: int) -> b
 		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://vc12_elevator_rider_integration_%d.png" % frame_index))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://vc12_elevator_rider_integration_without_actor.png"))
 	print("Captured idle frames for actual Sim rider %d: %s" % [person_id, RIDER_INTEGRATION_OUTPUT_PATH])
+	return true
+
+
+func _capture_actual_walk_sequence(sim, person_id: int) -> bool:
+	const FRAME_COUNT := 4
+	const FRAME_INTERVAL_MS := 100
+	const CROP_SIZE := 96
+	const TILE_SIZE := 160
+	const BOARD_GAP := 8
+	var person: Dictionary = sim.persons.get(person_id, {})
+	var legs: Array = person.get("legs", [])
+	var leg_index := int(person.get("legIndex", -1))
+	if str(person.get("state", "")) != "Walking" or leg_index < 0 or leg_index >= legs.size() or str(legs[leg_index].get("type", "")) != "walk":
+		_fail("Actual Sim visitor is not on a walk leg (person=%s)" % str(person))
+		return false
+	var leg: Dictionary = legs[leg_index]
+	var start_x := float(person.get("x", 0.0))
+	var target_x := float(leg.get("x", start_x))
+	for preview_window in [main_ui._management_window, main_ui._elevator_window, main_ui._new_game_window, main_ui._settings_window, main_ui._exit_dialog, main_ui._facility_close_dialog]:
+		if is_instance_valid(preview_window):
+			preview_window.hide()
+	if is_instance_valid(main_ui._toast_panel):
+		main_ui._toast_panel.hide()
+	main_ui._left_panel_scroll.hide()
+	main_ui._right_panel_scroll.hide()
+	await process_frame
+	await process_frame
+	var area: Vector2 = main_ui._world_view.size
+	var center_x := area.x / 2.0 + (start_x - 32.0) * 24.0 + 12.0
+	var floor_line: float = main_ui._floor_base_line(int(person.get("floor", 1)))
+	var sprite_scale := 24.0 / 128.0
+	var sprite_rect := Rect2(Vector2(center_x - 48.0 * sprite_scale, floor_line - 88.0 * sprite_scale), Vector2(96.0 * sprite_scale, 96.0 * sprite_scale))
+	main_ui._fit_camera_to_rect(sprite_rect.grow(64.0))
+	var old_speed: int = int(game.speed)
+	var old_accumulator: float = float(game.accumulator)
+	game.set_process(false)
+	game.speed = 1
+	var world_images: Array[Image] = []
+	var records: Array[Dictionary] = []
+	for frame_index in FRAME_COUNT:
+		var interpolation_ms := float(frame_index * FRAME_INTERVAL_MS)
+		game.accumulator = interpolation_ms / 1000.0
+		var world_image: Image = await _capture_world_sample(sim, sim.shafts.values()[0], "walk_integration_%d" % frame_index, int(sim.time_ms))
+		if world_image.is_empty():
+			game.speed = old_speed
+			game.accumulator = old_accumulator
+			game.set_process(true)
+			return false
+		world_images.append(world_image)
+		var projected_position_x: float = CharacterStateRenderer.interpolated_walk_x("Walking", start_x, target_x, interpolation_ms, float(sim.transport.WALK_CELLS_PER_SEC))
+		records.append({
+			"simulationTimeMs": int(sim.time_ms),
+			"interpolationMs": interpolation_ms,
+			"walkFrameIndex": frame_index,
+			"personId": person_id,
+			"personState": str(person.get("state", "")),
+			"walkLegIndex": leg_index,
+			"positionX": projected_position_x,
+			"targetX": target_x,
+			"projectedWorldPositionX": projected_position_x,
+		})
+	var previous_state := str(person.get("state", ""))
+	person["state"] = "Outside"
+	game.accumulator = 0.0
+	var without_actor_image: Image = await _capture_world_sample(sim, sim.shafts.values()[0], "walk_integration_without_actor", int(sim.time_ms))
+	person["state"] = previous_state
+	game.speed = old_speed
+	game.accumulator = old_accumulator
+	game.set_process(true)
+	if without_actor_image.is_empty():
+		return false
+	var min_actor_x := world_images[0].get_width()
+	var min_actor_y := world_images[0].get_height()
+	var max_actor_x := -1
+	var max_actor_y := -1
+	var changed_pixel_count := 0
+	for y in without_actor_image.get_height():
+		for x in without_actor_image.get_width():
+			if world_images[0].get_pixel(x, y) == without_actor_image.get_pixel(x, y):
+				continue
+			changed_pixel_count += 1
+			min_actor_x = mini(min_actor_x, x)
+			min_actor_y = mini(min_actor_y, y)
+			max_actor_x = maxi(max_actor_x, x)
+			max_actor_y = maxi(max_actor_y, y)
+	var actor_bounds := Rect2i(Vector2i(min_actor_x, min_actor_y), Vector2i(max_actor_x - min_actor_x + 1, max_actor_y - min_actor_y + 1))
+	if changed_pixel_count <= 0 or actor_bounds.size.x <= 0 or actor_bounds.size.y <= 0:
+		_fail("Actual Sim walk capture did not change when the actor was hidden")
+		return false
+	var crop_center := Vector2(actor_bounds.position) + actor_bounds.size / 2.0
+	var crop_rect := Rect2i(Vector2i(roundi(crop_center.x) - CROP_SIZE / 2, roundi(crop_center.y) - CROP_SIZE / 2), Vector2i(CROP_SIZE, CROP_SIZE))
+	if not Rect2i(Vector2i.ZERO, world_images[0].get_size()).encloses(crop_rect):
+		_fail("Detected Sim walk actor is outside the world viewport crop: %s" % str(crop_rect))
+		return false
+	var crops: Array[Image] = []
+	for frame_index in FRAME_COUNT:
+		var crop := Image.create(CROP_SIZE, CROP_SIZE, false, Image.FORMAT_RGBA8)
+		crop.blit_rect(world_images[frame_index], crop_rect, Vector2i.ZERO)
+		crops.append(crop)
+		records[frame_index]["cropPx"] = [crop_rect.position.x, crop_rect.position.y, crop_rect.size.x, crop_rect.size.y]
+		records[frame_index]["cropSha256"] = _image_sha256(crop)
+	var unique_hashes: Dictionary = {}
+	for record in records:
+		unique_hashes[str(record.cropSha256)] = true
+	if unique_hashes.size() != FRAME_COUNT:
+		_fail("Actual Sim walk capture did not produce four distinct rendered crops")
+		return false
+	var board_size := TILE_SIZE * 2 + BOARD_GAP * 3
+	var board := Image.create(board_size, board_size, false, Image.FORMAT_RGBA8)
+	board.fill(Color("#f4f1ea"))
+	for frame_index in FRAME_COUNT:
+		var tile := Image.new()
+		tile.copy_from(crops[frame_index])
+		tile.resize(TILE_SIZE, TILE_SIZE, Image.INTERPOLATE_NEAREST)
+		var tile_position := Vector2i(BOARD_GAP + (frame_index % 2) * (TILE_SIZE + BOARD_GAP), BOARD_GAP + floori(float(frame_index) / 2.0) * (TILE_SIZE + BOARD_GAP))
+		board.blit_rect(tile, Rect2i(Vector2i.ZERO, tile.get_size()), tile_position)
+	var output_absolute := ProjectSettings.globalize_path(WALK_INTEGRATION_OUTPUT_PATH)
+	if board.save_png(output_absolute) != OK:
+		_fail("Could not save actual Sim walk sequence")
+		return false
+	var manifest := {
+		"schemaVersion": 1,
+		"status": "actual_sim_candidate_character_review_only",
+		"runtimeAssetRegistryChanged": false,
+		"captureTool": "tools/capture_vc12_elevator_ui_motion.gd",
+		"renderer": "Godot %s main game UI / Compatibility renderer" % str(Engine.get_version_info().get("string", "unknown")),
+		"output": WALK_INTEGRATION_OUTPUT_PATH,
+		"outputSizePx": [board_size, board_size],
+		"outputSha256": FileAccess.get_sha256(output_absolute),
+		"sourceCandidateSheet": "res://mockups/art_candidates/vc12_method_a_v1/character_walk_candidate_v7/walk_right_sheet_8f.png",
+		"sourceCandidateSheetSha256": FileAccess.get_sha256(ProjectSettings.globalize_path("res://mockups/art_candidates/vc12_method_a_v1/character_walk_candidate_v7/walk_right_sheet_8f.png")),
+		"cameraZoom": main_ui._camera_zoom,
+		"floorMapping": {"stepPx": main_ui._world_floor_step(), "bandPx": main_ui._world_floor_thickness()},
+		"simulation": {"seed": 314159, "personId": person_id, "personState": str(person.get("state", "")), "legIndex": leg_index, "walkStartX": start_x, "walkTargetX": target_x, "walkCellsPerSecond": sim.transport.WALK_CELLS_PER_SEC, "floor": int(person.get("floor", 1))},
+		"fps": 1000.0 / float(FRAME_INTERVAL_MS),
+		"loop": true,
+		"frames": records,
+		"uniqueRenderedCropCount": unique_hashes.size(),
+		"detectedActorBoundsPx": [actor_bounds.position.x, actor_bounds.position.y, actor_bounds.size.x, actor_bounds.size.y],
+		"pixelsChangedWhenActorHidden": changed_pixel_count,
+		"limitations": [
+			"The visitor and walk leg are generated by the seeded game simulation; fractional game-time is injected into the renderer fixture while the world state stays fixed.",
+			"The walk sheet remains an unapproved candidate. This does not establish style/rights approval, full route quality, or runtime asset registration.",
+			"ART-03/ART-05/VC-12 acceptance remains open.",
+		],
+	}
+	var manifest_file := FileAccess.open(ProjectSettings.globalize_path(WALK_INTEGRATION_MANIFEST_PATH), FileAccess.WRITE)
+	if manifest_file == null:
+		_fail("Could not write actual Sim walk manifest")
+		return false
+	manifest_file.store_string(JSON.stringify(manifest, "\t") + "\n")
+	manifest_file.close()
+	for frame_index in FRAME_COUNT:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://vc12_elevator_walk_integration_%d.png" % frame_index))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://vc12_elevator_walk_integration_without_actor.png"))
+	print("Captured walk candidate for actual Sim visitor %d: %s" % [person_id, WALK_INTEGRATION_OUTPUT_PATH])
 	return true
 
 

@@ -1,6 +1,6 @@
 {
 	"captureSizePx": [
-		2316,
+		3840,
 		1236
 	],
 	"captureTool": "tools/capture_vc12_elevator_ui_motion.gd",
@@ -9,7 +9,7 @@
 		"This captures car interpolation, opening/boarding/closing door animation, and the final closed state in the game renderer. Candidate closed-door artwork occludes the car and rider at the sampled mid-travel frame; door/window design and layer treatment need review. Stair animation and formal art approval remain unverified."
 	],
 	"output": "res://mockups/screenshots/vc12_elevator_candidate_motion_6state.png",
-	"outputSha256": "d3f47f09461c6569150ffb7c089ca379751b4dae71f04514d05961689d0f4002",
+	"outputSha256": "e679fb4d882259fdd8fd3ae6969612ea40f8bb12f968a7485a0a53b7f4b93384",
 	"previewLayerOrder": "candidate mode draws shaft background, car, and rider before opaque landing-door textures; default mode uses code-drawn doors.",
 	"renderer": "Godot 4.7.2-stable (official) main game UI / Compatibility renderer",
 	"samples": [
@@ -25,14 +25,14 @@
 			"personStates": {
 				"1": "Riding"
 			},
-			"renderTimeMs": 31207000,
+			"renderTimeMs": 31224000,
 			"shaftState": "Moving"
 		},
 		{
 			"alightingIds": [],
 			"carFloorIndex": 4.84375,
 			"carRectPx": [
-				398,
+				671,
 				283,
 				21,
 				34
@@ -46,7 +46,7 @@
 			"personStates": {
 				"1": "Riding"
 			},
-			"renderTimeMs": 31216000,
+			"renderTimeMs": 31233000,
 			"riderMarkerVisibility": "occluded_by_candidate_landing_door",
 			"shaftState": "Moving",
 			"visibleVisitorMarkerPixels": 0
@@ -55,7 +55,7 @@
 			"alightingIds": [],
 			"carFloorIndex": 9.0,
 			"carRectPx": [
-				398,
+				671,
 				66,
 				21,
 				34
@@ -69,7 +69,7 @@
 			"personStates": {
 				"1": "Riding"
 			},
-			"renderTimeMs": 31224900,
+			"renderTimeMs": 31241900,
 			"shaftState": "Opening",
 			"visibleRidingVisitorMarkerPixels": 0
 		},
@@ -79,7 +79,7 @@
 			],
 			"carFloorIndex": 9.0,
 			"carRectPx": [
-				398,
+				671,
 				66,
 				21,
 				34
@@ -91,7 +91,7 @@
 			"personStates": {
 				"1": "Riding"
 			},
-			"renderTimeMs": 31226000,
+			"renderTimeMs": 31243000,
 			"shaftState": "Boarding",
 			"visibleAlightingVisitorMarkerPixels": 0
 		},
@@ -103,7 +103,7 @@
 			"name": "closing_mid",
 			"passengerIds": [],
 			"personStates": {},
-			"renderTimeMs": 31228900,
+			"renderTimeMs": 31245900,
 			"shaftState": "Closing"
 		},
 		{
@@ -114,7 +114,7 @@
 			"name": "closed",
 			"passengerIds": [],
 			"personStates": {},
-			"renderTimeMs": 31230000,
+			"renderTimeMs": 31247000,
 			"shaftState": "Idle"
 		}
 	],
@@ -136,7 +136,7 @@
 		"closed"
 	],
 	"tileSizePx": [
-		772,
+		1280,
 		618
 	]
 }

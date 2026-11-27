@@ -30,6 +30,7 @@ func _init() -> void:
 		"art_06_runtime_car_interpolation",
 		"art_06_elevator_passenger_layout",
 		"art_03_candidate_animation_state",
+		"art_03_walk_position_interpolation",
 		"vc02_clock",
 		"bld_01", "bld_02", "bld_03", "bld_05", "bld_06", "bld_07", "bld_04",
 		"trn_01", "trn_06", "trn_02_07", "trn_04", "trn_05", "trn_10",
@@ -270,9 +271,12 @@ func test_art_09_renderer_lod() -> void:
 	persons[100] = {"kind": "visitor", "state": "Outside", "floor": 1, "x": 20.0}
 	persons[101] = {"kind": "office_worker", "state": "Riding", "floor": 1, "x": 20.0}
 	persons[102] = {"kind": "visitor", "state": "Stairs", "floor": 1, "x": 30.5, "legIndex": 0, "legs": [{"type": "stair", "from": 1, "to": 2}], "legTimerMs": 6_000}
+	persons[1]["legs"] = [{"type": "walk", "x": 28.0}]
+	persons[1]["legIndex"] = 0
 	var before: Dictionary = persons.duplicate(true)
 	var near_batches: Array[Dictionary] = AgentLodRenderer.build_batches(persons, 1.0)
-	var far_batches: Array[Dictionary] = AgentLodRenderer.build_batches(persons, 0.25, true)
+	var far_batches: Array[Dictionary] = AgentLodRenderer.build_batches(
+		persons, 0.25, true, 500.0, 0.35)
 	var near_count := 0
 	var far_count := 0
 	var stair_travelers := 0
@@ -286,6 +290,11 @@ func test_art_09_renderer_lod() -> void:
 	check("ART-09-LOD-COUNTS", near_count == 49 and far_count + stair_travelers == 49, "near=%d far batches=%d individual stair travelers=%d logical=49" % [near_count, far_count, stair_travelers])
 	check("ART-09-LOD-REDUCTION", far_batches.size() < near_batches.size(), "%d individual markers -> %d distant markers" % [near_batches.size(), far_batches.size()])
 	check("ART-09-LOD-STAIRS", stair_travelers == 1 and far_count == 48, "one moving stair traveler stays out of floor-grouped batches")
+	var interpolated_walk_found := false
+	for batch in far_batches:
+		if int(batch.floor) == 1 and bool(batch.visitor) and float(batch.x) > 20.82:
+			interpolated_walk_found = true
+	check("ART-09-LOD-WALK-INTERPOLATION", interpolated_walk_found, "far grouped marker includes half-step walking interpolation")
 	check("ART-09-LOD-STATE", persons == before, "renderer leaves all actor states and locations unchanged")
 
 
@@ -406,6 +415,15 @@ func test_art_03_candidate_animation_state() -> void:
 	check("ART-03-WAITING-RIDING-IDLE-STATE", stationary_ok and waiting_idle and riding_idle and fallback_ok, str(stationary_states))
 	check("ART-03-USING-SIT-EXPLICIT-REVIEW-ACTION", explicit_sit_ok and explicit_rest_ok and unspecified_using_stays_fallback and unrelated_action_stays_fallback, "Using only selects the sit candidate for explicit sit/rest review metadata")
 	check("ART-03-WALK-DIRECTION-CANDIDATE", direction_ok, "walk mirrors for leftward travel and descending stairs only")
+
+
+func test_art_03_walk_position_interpolation() -> void:
+	var halfway_right := CharacterStateRenderer.interpolated_walk_x("Walking", 20.0, 21.0, 500.0, 0.35)
+	var halfway_left := CharacterStateRenderer.interpolated_walk_x("Walking", 21.0, 20.0, 500.0, 0.35)
+	var clamped_to_target := CharacterStateRenderer.interpolated_walk_x("Walking", 20.0, 20.1, 1000.0, 0.35)
+	var nonwalking_unchanged := CharacterStateRenderer.interpolated_walk_x("Waiting", 20.0, 21.0, 500.0, 0.35) == 20.0
+	var within_one_step := is_equal_approx(CharacterStateRenderer.interpolated_walk_x("Walking", 20.0, 21.0, 1500.0, 0.35), 20.35)
+	check("ART-03-WALK-POSITION-INTERPOLATION", is_equal_approx(halfway_right, 20.175) and is_equal_approx(halfway_left, 20.825) and is_equal_approx(clamped_to_target, 20.1) and nonwalking_unchanged and within_one_step, "right=%.3f left=%.3f target=%.3f" % [halfway_right, halfway_left, clamped_to_target])
 
 
 func test_vc02_clock() -> void:
