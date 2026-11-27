@@ -5,6 +5,12 @@
 ## コンセプト
 一本のビルの中に一つの都市を作る。建設→集客→混雑・経営課題→改善→成長を繰り返す。エレベーターの輸送能力、施設間の相互作用、人物の生活感を中核とする。
 
+## 描画・操作品質改善 v0.9
+- [WORLD_VISUAL_RUNTIME_SPEC.md](docs/WORLD_VISUAL_RUNTIME_SPEC.md)
+- [PERSON_VISUAL_BEHAVIOR_SPEC.md](docs/PERSON_VISUAL_BEHAVIOR_SPEC.md)
+- [GAMEPLAY_UI_REDESIGN_V09.md](docs/GAMEPLAY_UI_REDESIGN_V09.md)
+- [VISUAL_REVIEW_AND_FIX_PLAN_V09.md](docs/VISUAL_REVIEW_AND_FIX_PLAN_V09.md)
+
 ## イベントCG制作仕様 v0.8
 - [イベントCG制作仕様（追加24枚）](docs/EVENT_CG_PRODUCTION_SPEC.md)
 - [個別制作データ](data/spec/event_cg_production_v08.json)
@@ -76,7 +82,7 @@
 - [開発ロードマップ・受入テスト](docs/ROADMAP.md)
 
 ## 状態
-仕様原本はmainのv0.8。作業ブランチ `codex/v04-p4-implementation` にはP0〜P4のGodotプロトタイプとモックアップ10枚を登録し、PR #26でレビュー待ち（レビュー0件）。P4受入ギャップはPR #27、立ち絵・CG候補はPR #28、タイトル/初回導線はPR #29で提案中。PR #26〜#29はいずれもmain未マージで、ローカル作業ブランチへ取り込まれていない変更を含む。MVP受入、正式施設アセット、画面比較、全受入試験、描画性能は未完了。ChatGPT ImageGenの施設画像は候補扱いで、正規アセットではない。価格・容量・需要は初期調整値であり、プレイテストで変更する。仕様優先順は明記された v0.8→v0.7→v0.6→v0.5→v0.4→v0.3→v0.2→v0.1。
+仕様原本はmainのv0.9。作業ブランチ `codex/v04-p4-implementation` にはP0〜P4のGodotプロトタイプとレビュー用アセットを登録し、PR #26でレビュー待ち。P4受入ギャップはPR #27、立ち絵・CG候補はPR #28、タイトル/初回導線はPR #29で提案中。正式施設/人物アセット、MVP全受入、描画性能は未確認。ChatGPT ImageGenの施設画像とAnima/Koharu人物画像は候補扱いで、正規アセットではない。価格・容量・需要は初期調整値であり、プレイテストで変更する。仕様優先順は明記された v0.9→v0.8→v0.7→v0.6→v0.5→v0.4→v0.3→v0.2→v0.1。
 
 ## 開発方針
 Windows PC / Godot 4系 / 2D。日本語を初期言語とし、UI文言は外部化する。既存作品の画像・音声・名称・画面を流用せず、独自の素材とUIを制作する。
