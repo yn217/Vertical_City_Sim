@@ -20,7 +20,7 @@ const GOLD := Color("#E9C77B")
 const CATEGORY_COLORS := {
 	"basic": Color("#5B8DB8"),
 	"office": Color("#4F8FD8"),
-	"residential": Color("#E0A458"),
+	"residential": Color("#E8C84A"),
 	"retail": Color("#D86B8F"),
 	"food": Color("#E58A4E"),
 	"public": Color("#6BBF8E"),
