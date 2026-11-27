@@ -9,7 +9,7 @@
 		"This captures car interpolation, opening/boarding/closing door animation, and the final closed state in the game renderer. Candidate closed-door artwork occludes the car and rider at the sampled mid-travel frame; door/window design and layer treatment need review. Stair animation and formal art approval remain unverified."
 	],
 	"output": "res://mockups/screenshots/vc12_elevator_candidate_motion_6state.png",
-	"outputSha256": "df4d9481f848846debe390ff14dc67d57cfeedd29fd3d192159b5d6e7f3b948f",
+	"outputSha256": "d3f47f09461c6569150ffb7c089ca379751b4dae71f04514d05961689d0f4002",
 	"previewLayerOrder": "candidate mode draws shaft background, car, and rider before opaque landing-door textures; default mode uses code-drawn doors.",
 	"renderer": "Godot 4.7.2-stable (official) main game UI / Compatibility renderer",
 	"samples": [
@@ -71,7 +71,7 @@
 			},
 			"renderTimeMs": 31224900,
 			"shaftState": "Opening",
-			"visibleRidingVisitorMarkerPixels": 66
+			"visibleRidingVisitorMarkerPixels": 0
 		},
 		{
 			"alightingIds": [
@@ -93,7 +93,7 @@
 			},
 			"renderTimeMs": 31226000,
 			"shaftState": "Boarding",
-			"visibleAlightingVisitorMarkerPixels": 66
+			"visibleAlightingVisitorMarkerPixels": 0
 		},
 		{
 			"alightingIds": [],

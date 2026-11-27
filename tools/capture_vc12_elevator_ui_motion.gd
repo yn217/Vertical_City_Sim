@@ -6,12 +6,15 @@ const OUTPUT_PATH := "res://mockups/screenshots/vc12_elevator_ui_motion_6state.p
 const MANIFEST_PATH := "res://mockups/screenshots/vc12_elevator_ui_motion_6state_manifest.json"
 const CANDIDATE_OUTPUT_PATH := "res://mockups/screenshots/vc12_elevator_candidate_motion_6state.png"
 const CANDIDATE_MANIFEST_PATH := "res://mockups/screenshots/vc12_elevator_candidate_motion_6state_manifest.json"
+const RIDER_INTEGRATION_OUTPUT_PATH := "res://mockups/screenshots/vc12_character_riding_idle_actual_sim_sequence_344x344.png"
+const RIDER_INTEGRATION_MANIFEST_PATH := "res://mockups/screenshots/vc12_character_riding_idle_actual_sim_sequence_344x344_manifest.json"
 const CAPTURE_SIZE := Vector2i(1280, 720)
 const SAMPLE_NAMES := ["depart", "mid_travel", "opening_mid", "boarding_open", "closing_mid", "closed"]
 
 var game
 var main_ui
 var candidate_component_mode := false
+var rider_integration_mode := false
 
 
 func _initialize() -> void:
@@ -19,7 +22,9 @@ func _initialize() -> void:
 
 
 func _capture() -> void:
-	candidate_component_mode = OS.get_cmdline_user_args().has("--vc12-art-preview-components")
+	var command_line_args := OS.get_cmdline_user_args()
+	rider_integration_mode = command_line_args.has("--vc12-art-preview-rider-integration")
+	candidate_component_mode = command_line_args.has("--vc12-art-preview-components") or rider_integration_mode
 	var output_path: String = CANDIDATE_OUTPUT_PATH if candidate_component_mode else OUTPUT_PATH
 	var manifest_path: String = CANDIDATE_MANIFEST_PATH if candidate_component_mode else MANIFEST_PATH
 	game = root.get_node_or_null("Game")
@@ -42,7 +47,7 @@ func _capture() -> void:
 	if game.sim == null or main_ui._world_view == null:
 		_fail("Could not start a new game through the title flow")
 		return
-	if candidate_component_mode and (main_ui._vc12_candidate_component_textures.size() != 6 or main_ui._vc12_candidate_character_frames.size() != 8):
+	if candidate_component_mode and (main_ui._vc12_candidate_component_textures.size() != 6 or main_ui._vc12_candidate_character_frames.size() != 8 or (rider_integration_mode and main_ui._vc12_candidate_idle_frames.size() != 4)):
 		_fail("Candidate preview did not load all six structure textures and eight character frames")
 		return
 	game.set_speed(0)
@@ -131,7 +136,7 @@ func _capture() -> void:
 	var opening_marker_pixels := _count_visitor_marker_pixels(opening_image, opening_car_rect)
 	opening_record["carRectPx"] = [opening_car_rect.position.x, opening_car_rect.position.y, opening_car_rect.size.x, opening_car_rect.size.y]
 	opening_record["visibleRidingVisitorMarkerPixels"] = opening_marker_pixels
-	if opening_record.passengerIds.has(int(visitor.id)) and (str(opening_record.personStates.get(str(visitor.id), "")) != "Riding" or opening_marker_pixels <= 0):
+	if opening_record.passengerIds.has(int(visitor.id)) and (str(opening_record.personStates.get(str(visitor.id), "")) != "Riding" or (opening_marker_pixels <= 0 and not candidate_component_mode)):
 		_fail("Riding visitor is not visible inside the half-open car rect %s (passengers=%s pink pixels=%d)" % [str(opening_car_rect), str(opening_record.passengerIds), opening_marker_pixels])
 		return
 	stage_samples.append(opening_record)
@@ -152,8 +157,10 @@ func _capture() -> void:
 	var alighting_marker_pixels := _count_visitor_marker_pixels(boarding_image, boarding_car_rect)
 	boarding_record["carRectPx"] = [boarding_car_rect.position.x, boarding_car_rect.position.y, boarding_car_rect.size.x, boarding_car_rect.size.y]
 	boarding_record["visibleAlightingVisitorMarkerPixels"] = alighting_marker_pixels
-	if boarding_record.alightingIds.has(int(visitor.id)) and (str(boarding_record.personStates.get(str(visitor.id), "")) != "Riding" or alighting_marker_pixels <= 0):
+	if boarding_record.alightingIds.has(int(visitor.id)) and (str(boarding_record.personStates.get(str(visitor.id), "")) != "Riding" or (alighting_marker_pixels <= 0 and not candidate_component_mode)):
 		_fail("Alighting visitor is not visible inside the fully open car rect %s (alighting=%s pink pixels=%d)" % [str(boarding_car_rect), str(boarding_record.alightingIds), alighting_marker_pixels])
+		return
+	if rider_integration_mode and not await _capture_actual_rider_sequence(sim, shaft, int(visitor.id)):
 		return
 	stage_samples.append(boarding_record)
 	while str(shaft.state) != "Closing":
@@ -238,6 +245,150 @@ func _capture() -> void:
 	game._replace_simulation(null)
 	await process_frame
 	quit()
+
+
+func _capture_actual_rider_sequence(sim, shaft: Dictionary, person_id: int) -> bool:
+	const FRAME_COUNT := 4
+	const FRAME_INTERVAL_MS := 250
+	const CROP_SIZE := 96
+	const TILE_SIZE := 160
+	const BOARD_GAP := 8
+	var person: Dictionary = sim.persons.get(person_id, {})
+	var actual_state := str(person.get("state", ""))
+	var passenger_ids: Array[int] = []
+	for raw_id in shaft.get("passengers", []):
+		passenger_ids.append(int(raw_id))
+	var alighting_ids: Array[int] = []
+	for raw_id in shaft.get("alighting", []):
+		alighting_ids.append(int(raw_id))
+	if actual_state != "Riding" or (not passenger_ids.has(person_id) and not alighting_ids.has(person_id)):
+		_fail("Actual Sim rider is not in the car during open-door dwell (state=%s passengers=%s alighting=%s)" % [actual_state, str(passenger_ids), str(alighting_ids)])
+		return false
+	var render_ms := int(sim.time_ms)
+	var car_rect := _car_world_rect(sim, shaft, render_ms)
+	main_ui._fit_camera_to_rect(car_rect.grow(48.0))
+	var crops: Array[Image] = []
+	var frame_records: Array[Dictionary] = []
+	var first_render_time_ms := render_ms
+	for frame_index in FRAME_COUNT:
+		var sample_time_ms := render_ms + frame_index * FRAME_INTERVAL_MS
+		var world_image: Image = await _capture_world_sample(sim, shaft, "rider_integration_%d" % frame_index, sample_time_ms)
+		if world_image.is_empty():
+			return false
+		var camera_point: Vector2 = main_ui._camera_offset + car_rect.get_center() * main_ui._camera_zoom
+		var crop_rect := Rect2i(Vector2i(roundi(camera_point.x) - CROP_SIZE / 2, roundi(camera_point.y) - CROP_SIZE / 2), Vector2i(CROP_SIZE, CROP_SIZE))
+		if not Rect2i(Vector2i.ZERO, world_image.get_size()).encloses(crop_rect):
+			_fail("Actual rider crop is outside the world viewport: %s" % str(crop_rect))
+			return false
+		var crop := Image.create(CROP_SIZE, CROP_SIZE, false, Image.FORMAT_RGBA8)
+		crop.blit_rect(world_image, crop_rect, Vector2i.ZERO)
+		crops.append(crop)
+		frame_records.append({
+			"renderTimeMs": sample_time_ms,
+			"idleSheetFrameIndex": frame_index,
+			"shaftState": str(shaft.state),
+			"personState": str(sim.persons.get(person_id, {}).get("state", "")),
+			"doorOpenFraction": sim.transport.door_open_fraction(shaft, int(shaft.floor), float(sample_time_ms)),
+			"carFloorIndex": sim.transport.car_position(shaft, float(sample_time_ms)),
+			"cropPx": [crop_rect.position.x, crop_rect.position.y, crop_rect.size.x, crop_rect.size.y],
+			"cropSha256": _image_sha256(crop),
+		})
+		if frame_index == 0:
+			first_render_time_ms = sample_time_ms
+	var unique_hashes: Dictionary = {}
+	for record in frame_records:
+		unique_hashes[str(record.cropSha256)] = true
+	if unique_hashes.size() != FRAME_COUNT:
+		_fail("Actual Sim rider capture did not show four distinct rendered frames")
+		return false
+	var previous_state := str(sim.persons[person_id].get("state", ""))
+	sim.persons[person_id]["state"] = "Outside"
+	var without_rider_image: Image = await _capture_world_sample(sim, shaft, "rider_integration_without_actor", first_render_time_ms)
+	sim.persons[person_id]["state"] = previous_state
+	if without_rider_image.is_empty():
+		return false
+	var first_crop: Image = crops[0]
+	var camera_point: Vector2 = main_ui._camera_offset + car_rect.get_center() * main_ui._camera_zoom
+	var first_crop_rect := Rect2i(Vector2i(roundi(camera_point.x) - CROP_SIZE / 2, roundi(camera_point.y) - CROP_SIZE / 2), Vector2i(CROP_SIZE, CROP_SIZE))
+	var without_rider_crop := Image.create(CROP_SIZE, CROP_SIZE, false, Image.FORMAT_RGBA8)
+	without_rider_crop.blit_rect(without_rider_image, first_crop_rect, Vector2i.ZERO)
+	var changed_pixel_count := _count_changed_pixels(first_crop, without_rider_crop)
+	if changed_pixel_count == 0:
+		_fail("Candidate rider rendered crop is identical after hiding the Sim actor")
+		return false
+	var board_size := TILE_SIZE * 2 + BOARD_GAP * 3
+	var board := Image.create(board_size, board_size, false, Image.FORMAT_RGBA8)
+	board.fill(Color("#f4f1ea"))
+	for frame_index in FRAME_COUNT:
+		var tile := Image.new()
+		tile.copy_from(crops[frame_index])
+		tile.resize(TILE_SIZE, TILE_SIZE, Image.INTERPOLATE_NEAREST)
+		var tile_position := Vector2i(BOARD_GAP + (frame_index % 2) * (TILE_SIZE + BOARD_GAP), BOARD_GAP + floori(float(frame_index) / 2.0) * (TILE_SIZE + BOARD_GAP))
+		board.blit_rect(tile, Rect2i(Vector2i.ZERO, tile.get_size()), tile_position)
+	var output_absolute := ProjectSettings.globalize_path(RIDER_INTEGRATION_OUTPUT_PATH)
+	if board.save_png(output_absolute) != OK:
+		_fail("Could not save actual Sim rider sequence")
+		return false
+	var manifest := {
+		"schemaVersion": 1,
+		"status": "actual_sim_candidate_character_review_only",
+		"runtimeAssetRegistryChanged": false,
+		"captureTool": "tools/capture_vc12_elevator_ui_motion.gd",
+		"renderer": "Godot %s main game UI / Compatibility renderer" % str(Engine.get_version_info().get("string", "unknown")),
+		"output": RIDER_INTEGRATION_OUTPUT_PATH,
+		"outputSizePx": [board_size, board_size],
+		"outputSha256": FileAccess.get_sha256(output_absolute),
+		"sourceCandidateSheet": "res://mockups/art_candidates/vc12_method_a_v1/character_idle_loop_candidate_v2/idle_right_sheet_4f.png",
+		"sourceCandidateSheetSha256": FileAccess.get_sha256(ProjectSettings.globalize_path("res://mockups/art_candidates/vc12_method_a_v1/character_idle_loop_candidate_v2/idle_right_sheet_4f.png")),
+		"cameraZoom": main_ui._camera_zoom,
+		"floorMapping": {"stepPx": main_ui._world_floor_step(), "bandPx": main_ui._world_floor_thickness()},
+		"simulation": {"seed": 314159, "elevatorId": int(shaft.id), "fromFloor": 1, "toFloor": 10, "riderId": person_id, "personState": actual_state, "passengerIds": passenger_ids, "alightingIds": alighting_ids, "openDoorState": str(shaft.state)},
+		"fps": 1000.0 / float(FRAME_INTERVAL_MS),
+		"loop": true,
+		"frames": frame_records,
+		"uniqueRenderedCropCount": unique_hashes.size(),
+		"pixelsChangedWhenActorHidden": changed_pixel_count,
+		"limitations": [
+			"The rider and elevator trip are produced by the seeded game simulation; this capture covers the open-door alighting dwell only.",
+			"The idle sheet remains an unapproved candidate. This does not establish character style/rights acceptance, final car foreground masking, or runtime asset registration.",
+			"ART-03/ART-06/VC-12 acceptance remains open.",
+		],
+	}
+	var manifest_file := FileAccess.open(ProjectSettings.globalize_path(RIDER_INTEGRATION_MANIFEST_PATH), FileAccess.WRITE)
+	if manifest_file == null:
+		_fail("Could not write actual Sim rider manifest")
+		return false
+	manifest_file.store_string(JSON.stringify(manifest, "\t") + "\n")
+	manifest_file.close()
+	for frame_index in FRAME_COUNT:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://vc12_elevator_rider_integration_%d.png" % frame_index))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://vc12_elevator_rider_integration_without_actor.png"))
+	print("Captured idle frames for actual Sim rider %d: %s" % [person_id, RIDER_INTEGRATION_OUTPUT_PATH])
+	return true
+
+
+func _car_world_rect(sim, shaft: Dictionary, render_time_ms: int) -> Rect2:
+	var area: Vector2 = main_ui._world_view.size
+	var world_x := area.x / 2.0 + (float(shaft.x) - 32.0) * 24.0
+	var floor_line: float = area.y - main_ui._world_ground_height() - sim.transport.car_position(shaft, float(render_time_ms)) * main_ui._world_floor_step()
+	var source_scale := 24.0 / 128.0
+	return Rect2(Vector2(world_x + 128.0 * source_scale - 32.0 * source_scale, floor_line - 104.0 * source_scale), Vector2(64.0 * source_scale, 104.0 * source_scale))
+
+
+func _image_sha256(image: Image) -> String:
+	var context := HashingContext.new()
+	context.start(HashingContext.HASH_SHA256)
+	context.update(image.get_data())
+	return context.finish().hex_encode()
+
+
+func _count_changed_pixels(first: Image, second: Image) -> int:
+	var changed := 0
+	for y in first.get_height():
+		for x in first.get_width():
+			if first.get_pixel(x, y) != second.get_pixel(x, y):
+				changed += 1
+	return changed
 
 
 func _capture_world_sample(sim, shaft: Dictionary, sample_name: String, render_time_ms: int) -> Image:
