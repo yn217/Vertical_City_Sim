@@ -73,7 +73,7 @@ PR #26はユーザー承認でmainへ統合済み（`b5da3b1`）。VC-02 Issue #
 
 v0.5 `BUILDING_LIFECYCLE_EDGE_SPEC` に合わせて床範囲を`[xStart,xEnd)`へ統一し、空/逆順範囲を拒否する。UIドラッグは始終セルを正規化して終端を加算し、プレビューと確定のrevisionを一致させる。`RemoveFloor`の成功、支持/占有/入口/孤立による拒否と原子性を対象試験へ追加した。
 
-契約中施設の撤去確認は、previewが解約費と対象・金額・revisionに結び付くtokenを返し、確定時に再検証する方式へ変更した。Godot 4.7.2で`bld_01 bld_02 bld_03 bld_floor_range bld_remove_floor bld_remove_confirmation bld_04 bld_05 bld_06 bld_07 ui_floor_range`を実行し21/21 PASS。`git diff --check`と`data/schemas/command.schema.json`のJSON構文検査も通過。フルテストは実施していない。描画/レイアウトコードは変更していないが、床範囲操作/撤去操作のUI入力契約と動作を変更した。同条件スクリーンショットの再取得・比較は未実施のため、Issue受入ゲートとして残す。PR作成時にテスト結果とこの未解決項目を記録する。
+契約中施設の撤去確認は、previewが解約費と対象・金額・revisionに結び付くtokenを返し、確定時に再検証する方式へ変更した。Godot 4.7.2で`bld_01 bld_02 bld_03 bld_floor_range bld_remove_floor bld_remove_confirmation bld_04 bld_05 bld_06 bld_07 ui_floor_range`を実行し21/21 PASS。`git diff --check`と`data/schemas/command.schema.json`のJSON構文検査も通過。フルテストは実施していない。描画/レイアウトコードは変更していないが、床範囲操作/撤去操作のUI入力契約と動作を変更した。同条件スクリーンショットの再取得・比較は未実施のため、Issue受入ゲートとして残す。Draft PR #30とこの未解決項目をIssue #3へ記録した。
 
 ### VC-06 交通イベント期限の監査
 静的監査で見つかった「秒境界以外の期限イベントがstep終端まで遅れる」差分は、VC-02時計基盤で修正した。`Simulation.step_second()` は次の1秒境界より前に到来するイベントの時刻へ内部時計を進めてdispatchし、step終端時刻で通常の固定更新を行う。人物が期限イベントで歩行を始めた場合も、step開始/歩行開始時刻から残時間を算出して移動量を制限する。
