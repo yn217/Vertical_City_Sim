@@ -4,15 +4,18 @@ extends RefCounted
 static func marker_layout(shaft: Dictionary, persons: Dictionary, car_rect: Rect2, zoom: float) -> Array[Dictionary]:
 	var riders: Array[Dictionary] = []
 	var seen: Dictionary = {}
-	for field in ["passengers", "boarding"]:
+	for field in ["passengers", "boarding", "alighting"]:
 		for raw_id in shaft.get(field, []):
 			var person_id := int(raw_id)
 			if seen.has(person_id) or not persons.has(person_id):
 				continue
 			var person: Dictionary = persons[person_id]
 			# `passengers` is the authoritative in-car roster. `boarding` only
-			# contains people physically at the entrance until on_board runs.
+			# contains people physically at the entrance until on_board runs;
+			# `alighting` remains in the car until on_alight runs.
 			if field == "boarding" and str(person.get("state", "")) != "Boarding":
+				continue
+			if field == "alighting" and str(person.get("state", "")) != "Riding":
 				continue
 			if field == "passengers" and str(person.get("state", "")) == "Outside":
 				continue

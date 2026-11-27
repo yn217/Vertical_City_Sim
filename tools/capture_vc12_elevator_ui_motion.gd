@@ -4,11 +4,14 @@ extends SceneTree
 const SCENE_PATH := "res://scenes/main.tscn"
 const OUTPUT_PATH := "res://mockups/screenshots/vc12_elevator_ui_motion_6state.png"
 const MANIFEST_PATH := "res://mockups/screenshots/vc12_elevator_ui_motion_6state_manifest.json"
+const CANDIDATE_OUTPUT_PATH := "res://mockups/screenshots/vc12_elevator_candidate_motion_6state.png"
+const CANDIDATE_MANIFEST_PATH := "res://mockups/screenshots/vc12_elevator_candidate_motion_6state_manifest.json"
 const CAPTURE_SIZE := Vector2i(1280, 720)
 const SAMPLE_NAMES := ["depart", "mid_travel", "opening_mid", "boarding_open", "closing_mid", "closed"]
 
 var game
 var main_ui
+var candidate_component_mode := false
 
 
 func _initialize() -> void:
@@ -16,6 +19,9 @@ func _initialize() -> void:
 
 
 func _capture() -> void:
+	candidate_component_mode = OS.get_cmdline_user_args().has("--vc12-art-preview-components")
+	var output_path: String = CANDIDATE_OUTPUT_PATH if candidate_component_mode else OUTPUT_PATH
+	var manifest_path: String = CANDIDATE_MANIFEST_PATH if candidate_component_mode else MANIFEST_PATH
 	game = root.get_node_or_null("Game")
 	var packed := load(SCENE_PATH) as PackedScene
 	if game == null or packed == null:
@@ -35,6 +41,9 @@ func _capture() -> void:
 	await process_frame
 	if game.sim == null or main_ui._world_view == null:
 		_fail("Could not start a new game through the title flow")
+		return
+	if candidate_component_mode and (main_ui._vc12_candidate_component_textures.size() != 6 or main_ui._vc12_candidate_character_frames.size() != 8):
+		_fail("Candidate preview did not load all six structure textures and eight character frames")
 		return
 	game.set_speed(0)
 	var sim = game.sim
@@ -103,7 +112,8 @@ func _capture() -> void:
 	var visitor_marker_pixels := _count_visitor_marker_pixels(movement_image, car_pixel_rect)
 	movement_record["visibleVisitorMarkerPixels"] = visitor_marker_pixels
 	movement_record["carRectPx"] = [car_pixel_rect.position.x, car_pixel_rect.position.y, car_pixel_rect.size.x, car_pixel_rect.size.y]
-	if movement_record.passengerIds.is_empty() or visitor_marker_pixels <= 0:
+	movement_record["riderMarkerVisibility"] = "visible_inside_car" if visitor_marker_pixels > 0 else "occluded_by_candidate_landing_door"
+	if movement_record.passengerIds.is_empty() or (visitor_marker_pixels <= 0 and not candidate_component_mode):
 		_fail("Riding passenger is not visible inside the moving car rect %s (passengers=%s pink pixels=%d)" % [str(car_pixel_rect), str(movement_record.passengerIds), visitor_marker_pixels])
 		return
 	stage_samples.append(movement_record)
@@ -116,7 +126,15 @@ func _capture() -> void:
 	var opening_image := await _capture_world_sample(sim, shaft, "opening_mid", opening_mid_ms)
 	if opening_image.is_empty():
 		return
-	stage_samples.append(_sample_record(sim, shaft, "opening_mid", opening_mid_ms))
+	var opening_record := _sample_record(sim, shaft, "opening_mid", opening_mid_ms)
+	var opening_car_rect := _car_pixel_rect(sim, shaft, opening_mid_ms)
+	var opening_marker_pixels := _count_visitor_marker_pixels(opening_image, opening_car_rect)
+	opening_record["carRectPx"] = [opening_car_rect.position.x, opening_car_rect.position.y, opening_car_rect.size.x, opening_car_rect.size.y]
+	opening_record["visibleRidingVisitorMarkerPixels"] = opening_marker_pixels
+	if opening_record.passengerIds.has(int(visitor.id)) and opening_marker_pixels <= 0:
+		_fail("Riding visitor is not visible inside the half-open car rect %s (passengers=%s pink pixels=%d)" % [str(opening_car_rect), str(opening_record.passengerIds), opening_marker_pixels])
+		return
+	stage_samples.append(opening_record)
 	var entered_boarding := false
 	for _second in 10:
 		if str(shaft.state) == "Boarding":
@@ -129,7 +147,15 @@ func _capture() -> void:
 	var boarding_image := await _capture_world_sample(sim, shaft, "boarding_open", int(sim.time_ms))
 	if boarding_image.is_empty():
 		return
-	stage_samples.append(_sample_record(sim, shaft, "boarding_open", int(sim.time_ms)))
+	var boarding_record := _sample_record(sim, shaft, "boarding_open", int(sim.time_ms))
+	var boarding_car_rect := _car_pixel_rect(sim, shaft, int(sim.time_ms))
+	var alighting_marker_pixels := _count_visitor_marker_pixels(boarding_image, boarding_car_rect)
+	boarding_record["carRectPx"] = [boarding_car_rect.position.x, boarding_car_rect.position.y, boarding_car_rect.size.x, boarding_car_rect.size.y]
+	boarding_record["visibleAlightingVisitorMarkerPixels"] = alighting_marker_pixels
+	if boarding_record.alightingIds.has(int(visitor.id)) and alighting_marker_pixels <= 0:
+		_fail("Alighting visitor is not visible inside the fully open car rect %s (alighting=%s pink pixels=%d)" % [str(boarding_car_rect), str(boarding_record.alightingIds), alighting_marker_pixels])
+		return
+	stage_samples.append(boarding_record)
 	while str(shaft.state) != "Closing":
 		sim.step_second()
 		if int(sim.time_ms) > int(shaft.arriveMs) + 20_000:
@@ -174,7 +200,7 @@ func _capture() -> void:
 			_fail("Invalid captured viewport tile %s" % tile_path)
 			return
 		sheet.blit_rect(tile, Rect2i(Vector2i.ZERO, tile_size), Vector2i((index % 3) * tile_size.x, (index / 3) * tile_size.y))
-	var output_absolute := ProjectSettings.globalize_path(OUTPUT_PATH)
+	var output_absolute := ProjectSettings.globalize_path(output_path)
 	DirAccess.make_dir_recursive_absolute(output_absolute.get_base_dir())
 	var save_error := sheet.save_png(output_absolute)
 	if save_error != OK:
@@ -182,22 +208,23 @@ func _capture() -> void:
 		return
 	var manifest := {
 		"schemaVersion": 1,
-		"status": "runtime_renderer_motion_review",
+		"status": "candidate_component_renderer_motion_review" if candidate_component_mode else "runtime_renderer_motion_review",
 		"captureTool": "tools/capture_vc12_elevator_ui_motion.gd",
 		"renderer": "Godot %s main game UI / Compatibility renderer" % str(Engine.get_version_info().get("string", "unknown")),
 		"captureSizePx": [tile_size.x * 3, tile_size.y * 2],
 		"tileSizePx": [tile_size.x, tile_size.y],
 		"tileOrder": SAMPLE_NAMES,
-		"output": OUTPUT_PATH,
+		"output": output_path,
 		"outputSha256": FileAccess.get_sha256(output_absolute),
 		"simulation": {"seed": 314159, "elevatorId": elevator_id, "fromFloor": 1, "toFloor": 10, "travelMs": elevator_arrive_ms - elevator_depart_ms},
+		"previewLayerOrder": "candidate mode draws shaft background, car, and rider before opaque landing-door textures; default mode uses code-drawn doors.",
 		"samples": full_samples,
 		"limitations": [
-			"Uses code-drawn elevator geometry and one synthetic passenger; no candidate or unapproved art is loaded.",
-			"This captures car interpolation, in-car passenger marker visibility, opening/boarding/closing door animation, and the final closed state in the game renderer. Stair animation and formal art approval remain unverified.",
+			"Uses one synthetic passenger. Candidate mode previews local unapproved component/character art only; it does not register assets for runtime use.",
+			"This captures car interpolation, opening/boarding/closing door animation, and the final closed state in the game renderer. Candidate closed-door artwork occludes the car and rider at the sampled mid-travel frame; door/window design and layer treatment need review. Stair animation and formal art approval remain unverified.",
 		],
 	}
-	var manifest_absolute := ProjectSettings.globalize_path(MANIFEST_PATH)
+	var manifest_absolute := ProjectSettings.globalize_path(manifest_path)
 	var manifest_file := FileAccess.open(manifest_absolute, FileAccess.WRITE)
 	if manifest_file == null:
 		_fail("Could not write motion manifest")
@@ -206,7 +233,7 @@ func _capture() -> void:
 	manifest_file.close()
 	for name in SAMPLE_NAMES:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://vc12_elevator_%s.png" % name))
-	print("Captured runtime elevator motion and landing-door states: %s" % OUTPUT_PATH)
+	print("Captured %s elevator motion and landing-door states: %s" % ["candidate" if candidate_component_mode else "runtime", output_path])
 	main_ui.queue_free()
 	game._replace_simulation(null)
 	await process_frame
@@ -248,6 +275,9 @@ func _sample_record(sim, shaft: Dictionary, sample_name: String, render_time_ms:
 	var passenger_ids: Array[int] = []
 	for raw_id in shaft.get("passengers", []):
 		passenger_ids.append(int(raw_id))
+	var alighting_ids: Array[int] = []
+	for raw_id in shaft.get("alighting", []):
+		alighting_ids.append(int(raw_id))
 	return {
 		"name": sample_name,
 		"renderTimeMs": render_time_ms,
@@ -256,6 +286,7 @@ func _sample_record(sim, shaft: Dictionary, sample_name: String, render_time_ms:
 		"doorOpenFraction": door_open_fraction,
 		"doorsOpen": door_open_fraction > 0.0,
 		"passengerIds": passenger_ids,
+		"alightingIds": alighting_ids,
 	}
 
 
@@ -264,9 +295,18 @@ func _car_pixel_rect(sim, shaft: Dictionary, render_time_ms: int) -> Rect2i:
 	var center_x := area.x / 2.0
 	var world_x := center_x + (float(shaft.x) - 32.0) * 24.0
 	var car_index: float = sim.transport.car_position(shaft, float(render_time_ms))
-	var car_height := 30.0
-	var car_y: float = area.y - main_ui._world_ground_height() - car_index * main_ui._world_floor_step() - (car_height + main_ui._world_floor_thickness())
-	var world_rect := Rect2(Vector2(world_x + 4.0, car_y), Vector2(40.0, car_height))
+	var car_floor_line: float = area.y - main_ui._world_ground_height() - car_index * main_ui._world_floor_step()
+	var world_rect: Rect2
+	if candidate_component_mode:
+		var source_scale := 24.0 / 128.0
+		world_rect = Rect2(
+			Vector2(world_x + 128.0 * source_scale - 32.0 * source_scale, car_floor_line - 104.0 * source_scale),
+			Vector2(64.0 * source_scale, 104.0 * source_scale)
+		)
+	else:
+		var car_height := 30.0
+		var car_y: float = car_floor_line - (car_height + main_ui._world_floor_thickness())
+		world_rect = Rect2(Vector2(world_x + 4.0, car_y), Vector2(40.0, car_height))
 	var screen_position: Vector2 = world_rect.position * main_ui._camera_zoom + main_ui._camera_offset
 	var screen_size: Vector2 = world_rect.size * main_ui._camera_zoom
 	var rect := Rect2i(Vector2i(floori(screen_position.x), floori(screen_position.y)), Vector2i(ceili(screen_size.x), ceili(screen_size.y)))

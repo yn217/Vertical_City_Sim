@@ -3017,8 +3017,8 @@ func _draw_world() -> void:
 			for floor_number in range(int(shaft.bottom), int(shaft.top) + 1):
 				var floor_line := _floor_base_line(floor_number)
 				var module_rect := Rect2(Vector2(x, floor_line - 144.0 * source_scale), Vector2(256.0 * source_scale, 160.0 * source_scale))
-				var doors_open: bool = sim.transport.door_open_fraction(shaft, floor_number, render_ms) >= 1.0
-				_world_view.draw_texture_rect(elevator_doors_open if doors_open else elevator_doors_closed, module_rect, false)
+				var door_fraction: float = sim.transport.door_open_fraction(shaft, floor_number, render_ms)
+				_draw_vc12_candidate_elevator_doors(elevator_doors_closed, module_rect, door_fraction)
 		else:
 			_world_view.draw_rect(Rect2(Vector2(x, top), Vector2(48.0, bottom - top)), Color("#4f7d9a"), false, 3.0)
 			var car_height := 30.0
@@ -3067,7 +3067,7 @@ func _draw_world() -> void:
 				_world_view.draw_texture_rect(character_texture, Rect2(Vector2(px - 48.0 * character_scale, person_floor_line - 88.0 * character_scale), Vector2(96.0 * character_scale, 96.0 * character_scale)), false)
 			else:
 				_world_view.draw_circle(Vector2(px, py), 4.0, Color("#bb5369") if str(person.kind) == "visitor" else Color("#365d96"))
-	if _vc12_candidate_components_preview and not _vc12_candidate_character_frames.is_empty():
+	if _vc12_candidate_components_preview and not _vc12_candidate_character_frames.is_empty() and sim.persons.is_empty():
 		var preview_floor := 1
 		var preview_x := center_x + (23.5 - 32.0) * 24.0 + 12.0
 		var preview_floor_line := _floor_base_line(preview_floor)
@@ -3094,6 +3094,26 @@ func _draw_elevator_passenger_markers(shaft: Dictionary, car_rect: Rect2) -> voi
 		var radius := float(marker.radius)
 		_world_view.draw_circle(position, radius + 0.8, Color("#24333c"))
 		_world_view.draw_circle(position, radius, marker.color)
+
+
+func _draw_vc12_candidate_elevator_doors(closed_doors: Texture2D, module_rect: Rect2, open_fraction: float) -> void:
+	var scale_x := module_rect.size.x / 256.0
+	var scale_y := module_rect.size.y / 160.0
+	var frame_rect := Rect2(module_rect.position + Vector2(80.0 * scale_x, 28.0 * scale_y), Vector2(96.0 * scale_x, 116.0 * scale_y))
+	_world_view.draw_rect(frame_rect, Color("#526268"), false, maxf(1.0, 3.0 * scale_x))
+	var button_rect := Rect2(module_rect.position + Vector2(178.0 * scale_x, 113.0 * scale_y), Vector2(8.0 * scale_x, 20.0 * scale_y))
+	_world_view.draw_rect(button_rect, Color("#526166"))
+	_world_view.draw_circle(module_rect.position + Vector2(182.0 * scale_x, 119.0 * scale_y), maxf(0.7, 1.5 * scale_x), Color("#d7c88c"))
+	var fraction := clampf(open_fraction, 0.0, 1.0)
+	var panel_width := lerpf(32.0, 13.0, fraction)
+	var left_x := lerpf(96.0, 84.0, fraction)
+	var right_x := lerpf(128.0, 159.0, fraction)
+	var panel_height := 105.0 * scale_y
+	var panel_y := module_rect.position.y + 39.0 * scale_y
+	var left_rect := Rect2(module_rect.position.x + left_x * scale_x, panel_y, panel_width * scale_x, panel_height)
+	var right_rect := Rect2(module_rect.position.x + right_x * scale_x, panel_y, panel_width * scale_x, panel_height)
+	_world_view.draw_texture_rect_region(closed_doors, left_rect, Rect2(96.0, 39.0, 32.0, 105.0))
+	_world_view.draw_texture_rect_region(closed_doors, right_rect, Rect2(128.0, 39.0, 32.0, 105.0))
 
 
 func _daylight_factor(time_ms: int) -> float:

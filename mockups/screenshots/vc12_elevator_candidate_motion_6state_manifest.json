@@ -1,0 +1,128 @@
+{
+	"captureSizePx": [
+		2316,
+		1236
+	],
+	"captureTool": "tools/capture_vc12_elevator_ui_motion.gd",
+	"limitations": [
+		"Uses one synthetic passenger. Candidate mode previews local unapproved component/character art only; it does not register assets for runtime use.",
+		"This captures car interpolation, opening/boarding/closing door animation, and the final closed state in the game renderer. Candidate closed-door artwork intentionally occludes the car and rider at the sampled mid-travel frame; the half-open arrival and full-open boarding samples reveal the rider. Candidate art and formal asset approval remain unverified."
+	],
+	"output": "res://mockups/screenshots/vc12_elevator_candidate_motion_6state.png",
+	"outputSha256": "df4d9481f848846debe390ff14dc67d57cfeedd29fd3d192159b5d6e7f3b948f",
+	"previewLayerOrder": "candidate mode draws shaft background, car, and rider before animated candidate landing-door panels; closed panels occlude the car, opening panels reveal it. Default mode uses code-drawn doors.",
+	"renderer": "Godot 4.7.2-stable (official) main game UI / Compatibility renderer",
+	"samples": [
+		{
+			"alightingIds": [],
+			"carFloorIndex": 0.0,
+			"doorOpenFraction": 0.0,
+			"doorsOpen": false,
+			"name": "depart",
+			"passengerIds": [
+				1
+			],
+			"renderTimeMs": 31207000,
+			"shaftState": "Moving"
+		},
+		{
+			"alightingIds": [],
+			"carFloorIndex": 4.84375,
+			"carRectPx": [
+				398,
+				283,
+				21,
+				34
+			],
+			"doorOpenFraction": 0.0,
+			"doorsOpen": false,
+			"name": "mid_travel",
+			"passengerIds": [
+				1
+			],
+			"renderTimeMs": 31216000,
+			"riderMarkerVisibility": "occluded_by_candidate_landing_door",
+			"shaftState": "Moving",
+			"visibleVisitorMarkerPixels": 0
+		},
+		{
+			"alightingIds": [],
+			"carFloorIndex": 9.0,
+			"carRectPx": [
+				398,
+				66,
+				21,
+				34
+			],
+			"doorOpenFraction": 0.5,
+			"doorsOpen": true,
+			"name": "opening_mid",
+			"passengerIds": [
+				1
+			],
+			"renderTimeMs": 31224900,
+			"shaftState": "Opening",
+			"visibleRidingVisitorMarkerPixels": 66
+		},
+		{
+			"alightingIds": [
+				1
+			],
+			"carFloorIndex": 9.0,
+			"carRectPx": [
+				398,
+				66,
+				21,
+				34
+			],
+			"doorOpenFraction": 1.0,
+			"doorsOpen": true,
+			"name": "boarding_open",
+			"passengerIds": [],
+			"renderTimeMs": 31226000,
+			"shaftState": "Boarding",
+			"visibleAlightingVisitorMarkerPixels": 66
+		},
+		{
+			"alightingIds": [],
+			"carFloorIndex": 9.0,
+			"doorOpenFraction": 0.5,
+			"doorsOpen": true,
+			"name": "closing_mid",
+			"passengerIds": [],
+			"renderTimeMs": 31228900,
+			"shaftState": "Closing"
+		},
+		{
+			"alightingIds": [],
+			"carFloorIndex": 9.0,
+			"doorOpenFraction": 0.0,
+			"doorsOpen": false,
+			"name": "closed",
+			"passengerIds": [],
+			"renderTimeMs": 31230000,
+			"shaftState": "Idle"
+		}
+	],
+	"schemaVersion": 1,
+	"simulation": {
+		"elevatorId": 1,
+		"fromFloor": 1,
+		"seed": 314159,
+		"toFloor": 10,
+		"travelMs": 16900
+	},
+	"status": "candidate_component_renderer_motion_review",
+	"tileOrder": [
+		"depart",
+		"mid_travel",
+		"opening_mid",
+		"boarding_open",
+		"closing_mid",
+		"closed"
+	],
+	"tileSizePx": [
+		772,
+		618
+	]
+}

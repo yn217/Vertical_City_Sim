@@ -351,9 +351,10 @@ func test_art_06_elevator_passenger_layout() -> void:
 		11: {"kind": "visitor", "state": "Riding"},
 		12: {"kind": "office_worker", "state": "Boarding"},
 		13: {"kind": "visitor", "state": "Walking"},
+		14: {"kind": "visitor", "state": "Riding"},
 	}
 	var before: Dictionary = persons.duplicate(true)
-	var shaft := {"passengers": [11, 12], "boarding": [12, 13], "alighting": [11]}
+	var shaft := {"passengers": [11], "boarding": [12, 13], "alighting": [14]}
 	var car_rect := Rect2(Vector2(100.0, 200.0), Vector2(40.0, 30.0))
 	var near_markers := ElevatorPassengerRenderer.marker_layout(shaft, persons, car_rect, 1.0)
 	var near_ids: Array[int] = []
@@ -365,8 +366,8 @@ func test_art_06_elevator_passenger_layout() -> void:
 	var far_total := 0
 	for marker in far_markers:
 		far_total += int(marker.count)
-	check("ART-06-RIDERS-DEDUPLICATED", near_markers.size() == 2 and near_ids == [11, 12], str(near_ids))
-	check("ART-06-RIDERS-IN-CAR", inside_car and far_total == 2, "inside=%s far grouped count=%d" % [str(inside_car), far_total])
+	check("ART-06-RIDERS-TRANSITION-ROSTERS", near_markers.size() == 3 and near_ids == [11, 12, 14], str(near_ids))
+	check("ART-06-RIDERS-IN-CAR", inside_car and far_total == 3, "inside=%s far grouped count=%d" % [str(inside_car), far_total])
 	check("ART-06-RIDERS-LOD-STATE", persons == before, "renderer leaves passenger state unchanged")
 
 
