@@ -22,6 +22,9 @@
 			"passengerIds": [
 				1
 			],
+			"personStates": {
+				"1": "Riding"
+			},
 			"renderTimeMs": 31207000,
 			"shaftState": "Moving"
 		},
@@ -40,6 +43,9 @@
 			"passengerIds": [
 				1
 			],
+			"personStates": {
+				"1": "Riding"
+			},
 			"renderTimeMs": 31216000,
 			"riderMarkerVisibility": "visible_inside_car",
 			"shaftState": "Moving",
@@ -60,6 +66,9 @@
 			"passengerIds": [
 				1
 			],
+			"personStates": {
+				"1": "Riding"
+			},
 			"renderTimeMs": 31224900,
 			"shaftState": "Opening",
 			"visibleRidingVisitorMarkerPixels": 65
@@ -79,6 +88,9 @@
 			"doorsOpen": true,
 			"name": "boarding_open",
 			"passengerIds": [],
+			"personStates": {
+				"1": "Riding"
+			},
 			"renderTimeMs": 31226000,
 			"shaftState": "Boarding",
 			"visibleAlightingVisitorMarkerPixels": 65
@@ -90,6 +102,7 @@
 			"doorsOpen": true,
 			"name": "closing_mid",
 			"passengerIds": [],
+			"personStates": {},
 			"renderTimeMs": 31228900,
 			"shaftState": "Closing"
 		},
@@ -100,6 +113,7 @@
 			"doorsOpen": false,
 			"name": "closed",
 			"passengerIds": [],
+			"personStates": {},
 			"renderTimeMs": 31230000,
 			"shaftState": "Idle"
 		}

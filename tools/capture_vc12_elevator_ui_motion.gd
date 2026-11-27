@@ -113,7 +113,7 @@ func _capture() -> void:
 	movement_record["visibleVisitorMarkerPixels"] = visitor_marker_pixels
 	movement_record["carRectPx"] = [car_pixel_rect.position.x, car_pixel_rect.position.y, car_pixel_rect.size.x, car_pixel_rect.size.y]
 	movement_record["riderMarkerVisibility"] = "visible_inside_car" if visitor_marker_pixels > 0 else "occluded_by_candidate_landing_door"
-	if movement_record.passengerIds.is_empty() or (visitor_marker_pixels <= 0 and not candidate_component_mode):
+	if movement_record.passengerIds.is_empty() or str(movement_record.personStates.get(str(visitor.id), "")) != "Riding" or (visitor_marker_pixels <= 0 and not candidate_component_mode):
 		_fail("Riding passenger is not visible inside the moving car rect %s (passengers=%s pink pixels=%d)" % [str(car_pixel_rect), str(movement_record.passengerIds), visitor_marker_pixels])
 		return
 	stage_samples.append(movement_record)
@@ -131,7 +131,7 @@ func _capture() -> void:
 	var opening_marker_pixels := _count_visitor_marker_pixels(opening_image, opening_car_rect)
 	opening_record["carRectPx"] = [opening_car_rect.position.x, opening_car_rect.position.y, opening_car_rect.size.x, opening_car_rect.size.y]
 	opening_record["visibleRidingVisitorMarkerPixels"] = opening_marker_pixels
-	if opening_record.passengerIds.has(int(visitor.id)) and opening_marker_pixels <= 0:
+	if opening_record.passengerIds.has(int(visitor.id)) and (str(opening_record.personStates.get(str(visitor.id), "")) != "Riding" or opening_marker_pixels <= 0):
 		_fail("Riding visitor is not visible inside the half-open car rect %s (passengers=%s pink pixels=%d)" % [str(opening_car_rect), str(opening_record.passengerIds), opening_marker_pixels])
 		return
 	stage_samples.append(opening_record)
@@ -152,7 +152,7 @@ func _capture() -> void:
 	var alighting_marker_pixels := _count_visitor_marker_pixels(boarding_image, boarding_car_rect)
 	boarding_record["carRectPx"] = [boarding_car_rect.position.x, boarding_car_rect.position.y, boarding_car_rect.size.x, boarding_car_rect.size.y]
 	boarding_record["visibleAlightingVisitorMarkerPixels"] = alighting_marker_pixels
-	if boarding_record.alightingIds.has(int(visitor.id)) and alighting_marker_pixels <= 0:
+	if boarding_record.alightingIds.has(int(visitor.id)) and (str(boarding_record.personStates.get(str(visitor.id), "")) != "Riding" or alighting_marker_pixels <= 0):
 		_fail("Alighting visitor is not visible inside the fully open car rect %s (alighting=%s pink pixels=%d)" % [str(boarding_car_rect), str(boarding_record.alightingIds), alighting_marker_pixels])
 		return
 	stage_samples.append(boarding_record)
@@ -278,6 +278,12 @@ func _sample_record(sim, shaft: Dictionary, sample_name: String, render_time_ms:
 	var alighting_ids: Array[int] = []
 	for raw_id in shaft.get("alighting", []):
 		alighting_ids.append(int(raw_id))
+	var person_states: Dictionary = {}
+	for field in ["passengers", "boarding", "alighting"]:
+		for raw_id in shaft.get(field, []):
+			var person_id := int(raw_id)
+			if sim.persons.has(person_id):
+				person_states[str(person_id)] = str(sim.persons[person_id].get("state", ""))
 	return {
 		"name": sample_name,
 		"renderTimeMs": render_time_ms,
@@ -287,6 +293,7 @@ func _sample_record(sim, shaft: Dictionary, sample_name: String, render_time_ms:
 		"doorsOpen": door_open_fraction > 0.0,
 		"passengerIds": passenger_ids,
 		"alightingIds": alighting_ids,
+		"personStates": person_states,
 	}
 
 
