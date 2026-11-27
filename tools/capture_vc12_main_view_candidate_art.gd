@@ -54,7 +54,7 @@ const GRID_FACILITIES := [
 const SIX_FLOOR_FACILITIES := [
 	{"id": "lobby", "floor": 1, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v1_method_a.png"},
 	{"id": "office", "floor": 2, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png"},
-	{"id": "power", "floor": 2, "x": 31, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v1.png"},
+	{"id": "power", "floor": 2, "x": 31, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v2.png"},
 	{"id": "apartment", "floor": 3, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/apartment_flat_candidate_v1.png"},
 	{"id": "convenience", "floor": 4, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/convenience_flat_candidate_v1.png"},
 	{"id": "cafe", "floor": 5, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/cafe_flat_candidate_v1.png"},
@@ -402,7 +402,7 @@ func _capture() -> void:
 		"captureSha256": FileAccess.get_sha256(absolute_output),
 		"scene": SCENE_PATH,
 		"simulation": {"seed": 314159, "timeMs": simulation.time_ms, "speed": 0, "floorCount": simulation.floors.size(), "facilityCount": simulation.facilities.size(), "minFloor": simulation.min_floor, "maxFloor": simulation.max_floor},
-		"facilityCandidateAssets": [{"facilityId": "power", "image": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v1.png", "manifest": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/manifest.json", "status": "candidate_review_only_not_approved"}] if six_floor_preview else [],
+		"facilityCandidateAssets": [{"facilityId": "power", "image": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v2.png", "manifest": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/manifest_v2.json", "status": "candidate_review_only_not_approved"}] if six_floor_preview else [],
 		"placements": placements,
 		"componentFixture": {
 			"floorCells": ["24..39 on 1F..6F; starting 1F span remains intact" if six_floor_preview else ("20..39 on 1F, 2F, and 3F" if grid_preview else "20..39 on 1F and 2F")],

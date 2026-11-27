@@ -21,7 +21,7 @@ const VC12_CANDIDATE_ART_PATHS := {
 	"apartment": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/apartment_flat_candidate_v1.png",
 	"convenience": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/convenience_flat_candidate_v1.png",
 	"cafe": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/cafe_flat_candidate_v1.png",
-	"power": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v1.png",
+	"power": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v2.png",
 }
 const VC12_LOBBY_FLAT_V2_CANDIDATE_PATH := "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/lobby_flat_candidate_v2.png"
 const VC12_FOREGROUND_REVIEW_DIR := "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/foreground_occlusion_review"

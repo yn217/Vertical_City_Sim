@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "purpose": "VC-12 power facility flat 2D candidate review only; not runtime art or approval",
+  "status": "candidate_review_only",
+  "facilityId": "power",
+  "generationTool": "ChatGPT ImageGen built-in",
+  "facilityLoRA": "none",
+  "candidateVersion": "v2",
+  "generationPrompt": "Use case: stylized-concept\nAsset type: isolated transparent equipment sprite sheet for the power facility of a 2D building-management game.\nInput images: Image 1 is the visual style reference only: match the right-column flat candidates' simple shapes, bold dark-brown outlines, muted fills, and low-detail hand-drawn game-art look. Ignore its labels and room layouts. Image 2 is the equipment-content reference only: preserve the categories of switchgear cabinets, one transformer, and a cable tray.\nPrimary request: create a clean, front-facing 2D equipment sheet with two compact switchgear cabinet groups and one compact transformer, with a short cable tray running above and visually attached to the equipment. Make the cabinet faces simple cream/light gray panels with a few teal control screens and small muted yellow safety accents. Use broad flat color areas, crisp consistent dark outlines, minimal cel shading only. Keep the equipment low and wide, readable when reduced to 408×126 pixels.\nComposition/framing: one horizontal lineup, shared bottom baseline, no perspective, generous transparent background, fully visible objects.\nConstraints: strict orthographic front elevation; no photographic or 3D rendering, gradients, metallic shine, bevels, texture, tiny dense controls, room shell, windows, floor slab, people, labels, text, logos, shadows, or watermark.",
+  "generationOutputPath": "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/exec-7ed2ef21-8796-4f26-a994-76b4943cde02.png",
+  "inputReferences": [
+    {
+      "path": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/flat_facility_candidates_contact_sheet.png",
+      "role": "visual style reference only: right-column Flat 2D candidate art",
+      "sha256": "263d025fb4f54b367fd3f36398e36b4b55480f58ba85a8300dd38c35bbc778a6"
+    },
+    {
+      "path": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_equipment_flat_candidate_v1.png",
+      "role": "equipment content reference: switchgear, transformer, and cable tray",
+      "sha256": "a9773db8e5545d8a354227af77c4f8bc4d4f92664ad69c658a60842d2a692402"
+    }
+  ],
+  "sourceImage": {
+    "path": "power_equipment_flat_candidate_v2.png",
+    "sizePx": [
+      2172,
+      724
+    ],
+    "mode": "RGBA",
+    "sha256": "391804238cef6a39781176814f1fc2366f1fcd3710f9a6a181ae6d6e818beea2",
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "visibleBoundsThreshold8Px": [
+      86,
+      34,
+      2087,
+      692
+    ]
+  },
+  "renderer": "fixed power-room wall, doorway, and floor shell plus uniformly scaled transparent equipment crop",
+  "runtimeDefinitionCrosscheck": {
+    "path": "data/facilities/power.json",
+    "previewSizePx": [
+      512,
+      160
+    ],
+    "runtimeDerivedSizePx": [
+      512,
+      160
+    ],
+    "previewEntranceAnchorPx": {
+      "x": 64,
+      "y": 144
+    },
+    "runtimeDerivedEntranceAnchorPx": {
+      "x": 64.0,
+      "y": 144.0
+    }
+  },
+  "geometryInspection": {
+    "sizePx": [
+      512,
+      160
+    ],
+    "runtimeDerivedSizePx": [
+      512,
+      160
+    ],
+    "entranceAnchorPx": [
+      64.0,
+      144
+    ],
+    "floorLineY": 144,
+    "entranceRegionOpaquePixels": 13824,
+    "floorRegionOpaquePixels": 8192,
+    "equipmentCropSourcePx": [
+      86,
+      34,
+      2087,
+      692
+    ],
+    "equipmentRenderedSizePx": [
+      408,
+      134
+    ],
+    "equipmentTargetBoxPx": [
+      96,
+      8,
+      504,
+      144
+    ]
+  },
+  "outputs": {
+    "power_flat_candidate_v2.png": {
+      "sizePx": [
+        512,
+        160
+      ],
+      "sha256": "8679919b721f3ded870d9c0490d02fca4fd399edc3169dc70b189c1b49d7a5ed"
+    }
+  },
+  "rightsStatus": "not_approved_for_distribution",
+  "imageAcceptance": "pending_owner_visual_review",
+  "limitations": [
+    "This is a generated review candidate, not an approved asset or runtime registration.",
+    "The generated equipment uses visible tonal shading; strict style consistency with other facility candidates remains pending visual review.",
+    "Entrance and floor checks validate the composed image only; they do not establish gameplay connectivity or semantic furniture masks."
+  ]
+}

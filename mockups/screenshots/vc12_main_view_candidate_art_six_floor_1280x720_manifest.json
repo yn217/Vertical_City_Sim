@@ -1,7 +1,7 @@
 {
 	"candidateCharacterAnimations": {},
 	"captureOutput": "res://mockups/screenshots/vc12_main_view_candidate_art_six_floor_1280x720.png",
-	"captureSha256": "7ee7d98d638c6dbbf0787e8cb656421844da48bd47fbd029892500365e8ed906",
+	"captureSha256": "64d19195e0404e6fd2870d857c82716daac3bf843265c0572cdccf99cfad2ab3",
 	"captureSizePx": [
 		1280,
 		720
@@ -79,8 +79,8 @@
 	"facilityCandidateAssets": [
 		{
 			"facilityId": "power",
-			"image": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v1.png",
-			"manifest": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/manifest.json",
+			"image": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v2.png",
+			"manifest": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/manifest_v2.json",
 			"status": "candidate_review_only_not_approved"
 		}
 	],
@@ -166,8 +166,8 @@
 				96,
 				27
 			],
-			"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v1.png",
-			"sourceSha256": "ec9076600059f35b022e5374ec0abd8fcc24f568f0ba117b38b7f586cb655b31",
+			"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v2.png",
+			"sourceSha256": "8679919b721f3ded870d9c0490d02fca4fd399edc3169dc70b189c1b49d7a5ed",
 			"sourceSizePx": [
 				512,
 				160

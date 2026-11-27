@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -12,19 +13,34 @@ from PIL import Image, ImageDraw
 
 OUT = Path(__file__).resolve().parent
 PROJECT_ROOT = Path(__file__).resolve().parents[5]
-SOURCE = OUT / "power_equipment_flat_candidate_v1.png"
-OUTPUT = OUT / "power_flat_candidate_v1.png"
-MANIFEST = OUT / "manifest.json"
+VERSION = "v2" if "--v2" in sys.argv else "v1"
+SOURCE = OUT / f"power_equipment_flat_candidate_{VERSION}.png"
+OUTPUT = OUT / f"power_flat_candidate_{VERSION}.png"
+MANIFEST = OUT / ("manifest.json" if VERSION == "v1" else f"manifest_{VERSION}.json")
 TARGET_SIZE = (512, 160)
-GENERATION_OUTPUT = (
+GENERATION_OUTPUTS = {
+    "v1": (
     "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/"
     "exec-fdc369c4-0ebd-4e89-92da-23113a11431c.png"
-)
-INPUT_REFERENCE = (
+    ),
+    "v2": (
+        "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/"
+        "exec-7ed2ef21-8796-4f26-a994-76b4943cde02.png"
+    ),
+}
+INPUT_REFERENCES = {
+    "v1": [(
     "C:/Users/yuuna/.codex/generated_images/01a21280-a9a4-72b0-8f91-3a0003aa768a/"
-    "exec-d26f01ed-3763-46a6-8c92-014e293fa4ed.png"
-)
-PROMPT = (
+    "exec-d26f01ed-3763-46a6-8c92-014e293fa4ed.png",
+    "initial ChatGPT ImageGen equipment-sheet result, edited to a flatter 2D presentation",
+    )],
+    "v2": [
+        ("mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/flat_facility_candidates_contact_sheet.png", "visual style reference only: right-column Flat 2D candidate art"),
+        ("mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_equipment_flat_candidate_v1.png", "equipment content reference: switchgear, transformer, and cable tray"),
+    ],
+}
+PROMPTS = {
+    "v1": (
     "Use case: stylized-concept\n"
     "Asset type: review-only transparent furniture sheet for a flat 2D management simulation game.\n"
     "Input image: Image 1 is the equipment subject and layout reference. Preserve the visible categories and shared baseline: two switchgear cabinets, one central transformer, and the overhead cable tray.\n"
@@ -32,7 +48,16 @@ PROMPT = (
     "Composition/framing: keep the same horizontal lineup, no perspective, objects fully visible, transparent background.\n"
     "Color palette: restrained light warm-gray cabinet faces, medium-gray outlines, cool-gray transformer, small safety-yellow accents, dark simple control panels.\n"
     "Constraints: preserve the three equipment categories and overall lineup. Do not add room walls, background, floor slab, labels, text, logos, people, shadows, or watermark."
-)
+    ),
+    "v2": (
+        "Use case: stylized-concept\n"
+        "Asset type: isolated transparent equipment sprite sheet for the power facility of a 2D building-management game.\n"
+        "Input images: Image 1 is the visual style reference only: match the right-column flat candidates' simple shapes, bold dark-brown outlines, muted fills, and low-detail hand-drawn game-art look. Ignore its labels and room layouts. Image 2 is the equipment-content reference only: preserve the categories of switchgear cabinets, one transformer, and a cable tray.\n"
+        "Primary request: create a clean, front-facing 2D equipment sheet with two compact switchgear cabinet groups and one compact transformer, with a short cable tray running above and visually attached to the equipment. Make the cabinet faces simple cream/light gray panels with a few teal control screens and small muted yellow safety accents. Use broad flat color areas, crisp consistent dark outlines, minimal cel shading only. Keep the equipment low and wide, readable when reduced to 408×126 pixels.\n"
+        "Composition/framing: one horizontal lineup, shared bottom baseline, no perspective, generous transparent background, fully visible objects.\n"
+        "Constraints: strict orthographic front elevation; no photographic or 3D rendering, gradients, metallic shine, bevels, texture, tiny dense controls, room shell, windows, floor slab, people, labels, text, logos, shadows, or watermark."
+    ),
+}
 
 
 def sha256(path: Path) -> str:
@@ -116,13 +141,17 @@ def main() -> None:
         "facilityId": "power",
         "generationTool": "ChatGPT ImageGen built-in",
         "facilityLoRA": "none",
-        "generationPrompt": PROMPT,
-        "generationOutputPath": GENERATION_OUTPUT,
-        "inputReference": {
-            "path": INPUT_REFERENCE,
-            "role": "initial ChatGPT ImageGen equipment-sheet result, edited to a flatter 2D presentation",
-            "sha256": sha256(Path(INPUT_REFERENCE)) if Path(INPUT_REFERENCE).exists() else "source file retained outside repository; hash unavailable in this environment",
-        },
+        "candidateVersion": VERSION,
+        "generationPrompt": PROMPTS[VERSION],
+        "generationOutputPath": GENERATION_OUTPUTS[VERSION],
+        "inputReferences": [
+            {
+                "path": path,
+                "role": role,
+                "sha256": sha256(PROJECT_ROOT / path) if not path.startswith("C:/") else (sha256(Path(path)) if Path(path).exists() else "source file retained outside repository; hash unavailable in this environment"),
+            }
+            for path, role in INPUT_REFERENCES[VERSION]
+        ],
         "sourceImage": {
             "path": SOURCE.name,
             "sizePx": list(source.size),
