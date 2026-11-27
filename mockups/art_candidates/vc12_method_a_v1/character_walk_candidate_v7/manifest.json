@@ -347,5 +347,24 @@
     ],
     "status": "candidate_only; Anima output terms support commercial image use, but character rights, local LoRA provenance, art acceptance, and runtime acceptance remain open"
   },
+  "poseControlLicenseEvidence": {
+    "retrievedAt": "2026-11-28",
+    "configuredFile": "anima-lllite-pose-1.safetensors",
+    "localFile": {
+      "path": "ComfyUI/models/controlnet/anima-lllite-pose-1.safetensors",
+      "sizeBytes": 23310040,
+      "sha256": "ddb543be5e74ce8ca79ae45807aa0c1328a4888e00706727c6fd7100dde7c864"
+    },
+    "officialModelCard": "https://huggingface.co/kohya-ss/Anima-LLLite",
+    "officialLicenseSource": "https://huggingface.co/circlestone-labs/Anima/blob/main/LICENSE.md",
+    "terms": "The Anima-LLLite model card states its weights follow the Anima base model license. The local pose-control file is treated as a non-commercial model weight; this is not permission to distribute it or use model weights commercially.",
+    "identityLimit": "The local file is fingerprinted by size and SHA-256, but its bytes were not compared with an upstream repository file; exact upstream binary identity is unverified.",
+    "remainingGates": [
+      "This control-weight license does not clear Koharu Rikka character rights or the local character LoRA source/training-data rights.",
+      "The control weight is not included in the repository or game build.",
+      "Candidate art, art direction, and runtime use remain unapproved."
+    ],
+    "status": "candidate_only; control-model terms recorded, local binary identity and other rights/review gates remain open"
+  },
   "reviewStatus": "probe_pending_manual_visual_review"
 }
