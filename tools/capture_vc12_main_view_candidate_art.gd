@@ -31,6 +31,8 @@ const OUTPUT_GRID_LOBBY_V2_PATH := "res://mockups/art_candidates/vc12_method_a_v
 const MANIFEST_GRID_LOBBY_V2_PATH := "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/main_view_3x3_1280x720_manifest.json"
 const OUTPUT_SIX_FLOOR_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_six_floor_1280x720.png"
 const MANIFEST_SIX_FLOOR_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_six_floor_1280x720_manifest.json"
+const OUTPUT_S2_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_s2_1280x720.png"
+const MANIFEST_S2_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_s2_1280x720_manifest.json"
 const LOBBY_FLAT_V2_PATH := "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/lobby_flat_candidate_v2.png"
 const EXPECTED_SIZE := Vector2i(1280, 720)
 const FACILITIES := [
@@ -60,6 +62,15 @@ const SIX_FLOOR_FACILITIES := [
 	{"id": "cafe", "floor": 5, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/cafe_flat_candidate_v1.png"},
 	{"id": "office", "floor": 6, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png"},
 ]
+const S2_FACILITIES := [
+	{"id": "lobby", "floor": 1, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v1_method_a.png"},
+	{"id": "office", "floor": 2, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png"},
+	{"id": "power", "floor": 2, "x": 31, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v2.png"},
+	{"id": "office", "floor": 3, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png"},
+	{"id": "cafe", "floor": 4, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/cafe_flat_candidate_v1.png"},
+	{"id": "office", "floor": 5, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png"},
+	{"id": "apartment", "floor": 6, "x": 24, "path": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/apartment_flat_candidate_v1.png"},
+]
 
 var game
 var main_ui
@@ -78,7 +89,8 @@ func _capture() -> void:
 	var character_state_preview := command_line_args.has("--vc12-art-preview-character-state") or sit_sequence_preview or rider_sequence_preview
 	var legacy_64px_grid_preview := command_line_args.has("--vc12-art-preview-3x3-64px-baseline")
 	var lobby_v2_grid_preview := command_line_args.has("--vc12-art-preview-3x3-lobby-v2")
-	var six_floor_preview := command_line_args.has("--vc12-art-preview-six-floor")
+	var s2_preview := command_line_args.has("--vc12-art-preview-six-floor-s2")
+	var six_floor_preview := command_line_args.has("--vc12-art-preview-six-floor") or s2_preview
 	var grid_preview := command_line_args.has("--vc12-art-preview-3x3") or legacy_64px_grid_preview or lobby_v2_grid_preview
 	var components_preview := command_line_args.has("--vc12-art-preview-components") or walk_sequence_preview or character_state_preview or grid_preview or foreground_occlusion_preview or six_floor_preview
 	var match_floor_scale := command_line_args.has("--vc12-art-preview-match-floor-scale") or (components_preview and not legacy_64px_grid_preview)
@@ -157,7 +169,7 @@ func _capture() -> void:
 				_fail("Could not build component preview stairs: %s" % str(stairs_result.get("reasonCode", "unknown")))
 				return
 	var placements: Array[Dictionary] = []
-	var facility_records: Array = SIX_FLOOR_FACILITIES if six_floor_preview else (GRID_FACILITIES if grid_preview else FACILITIES)
+	var facility_records: Array = S2_FACILITIES if s2_preview else (SIX_FLOOR_FACILITIES if six_floor_preview else (GRID_FACILITIES if grid_preview else FACILITIES))
 	for record in facility_records:
 		var result: Dictionary = simulation.submit("PlaceFacility", {"definitionId": record.id, "floor": record.floor, "x": record.x})
 		if not bool(result.get("success", false)):
@@ -289,7 +301,10 @@ func _capture() -> void:
 		return
 	var output_path := OUTPUT_FIT_PATH
 	var manifest_path := MANIFEST_FIT_PATH
-	if six_floor_preview:
+	if s2_preview:
+		output_path = OUTPUT_S2_PATH
+		manifest_path = MANIFEST_S2_PATH
+	elif six_floor_preview:
 		output_path = OUTPUT_SIX_FLOOR_PATH
 		manifest_path = MANIFEST_SIX_FLOOR_PATH
 	elif character_state_preview:
@@ -392,6 +407,7 @@ func _capture() -> void:
 		} if character_state_preview else {},
 		"gridPreview": grid_preview,
 		"sixFloorPreview": six_floor_preview,
+		"comparisonSceneId": "S2_v0.9" if s2_preview else ("VC12_six_floor_review" if six_floor_preview else "not_applicable"),
 		"lobbyCandidate": "flat_v2" if lobby_v2_grid_preview else ("flat_v1" if grid_preview else "not_applicable"),
 		"gridFloorScalePreview": "previous_runtime_64px_baseline" if legacy_64px_grid_preview else ("approved_runtime_30px" if grid_preview else "not_applicable"),
 		"gridFixtureNotes": [
@@ -401,11 +417,12 @@ func _capture() -> void:
 		"captureOutput": output_path,
 		"captureSha256": FileAccess.get_sha256(absolute_output),
 		"scene": SCENE_PATH,
-		"simulation": {"seed": 314159, "timeMs": simulation.time_ms, "speed": 0, "floorCount": simulation.floors.size(), "facilityCount": simulation.facilities.size(), "minFloor": simulation.min_floor, "maxFloor": simulation.max_floor},
+		"simulation": {"seed": 314159, "timeMs": simulation.time_ms, "speed": 0, "floorCount": simulation.floors.size(), "facilityCount": simulation.facilities.size(), "personCount": simulation.persons.size(), "minFloor": simulation.min_floor, "maxFloor": simulation.max_floor},
 		"facilityCandidateAssets": [{"facilityId": "power", "image": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/power_flat_candidate_v2.png", "manifest": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/power_candidate_v1/manifest_v2.json", "status": "candidate_review_only_not_approved"}] if six_floor_preview else [],
 		"placements": placements,
 		"componentFixture": {
 			"floorCells": ["24..39 on 1F..6F; starting 1F span remains intact" if six_floor_preview else ("20..39 on 1F, 2F, and 3F" if grid_preview else "20..39 on 1F and 2F")],
+			"comparisonSceneNotes": ["v0.9 S2 facility arrangement: 1F entrance represented by a lobby candidate, 2F office and power, 3F office, 4F cafe, 5F office, 6F apartment, with a 6-stop elevator.", "Static review fixture with no simulated population or construction completion; not operational-state or gameplay acceptance."] if s2_preview else [],
 			"elevator": {"xCell": 38 if six_floor_preview else 20, "floors": [1, 2, 3, 4, 5, 6] if six_floor_preview else ([1, 2, 3] if grid_preview else [1, 2]), "sourceLayers": ["elevator_shaft_bg_256x160.png", "elevator_doors_closed_256x160.png", "elevator_doors_open_256x160.png", "elevator_car_64x104.png"]},
 			"stairs": {"placements": ([{"xCell": 35, "lowerFloor": 1}, {"xCell": 36, "lowerFloor": 2}, {"xCell": 35, "lowerFloor": 3}, {"xCell": 36, "lowerFloor": 4}, {"xCell": 35, "lowerFloor": 5}] if six_floor_preview else ([{"xCell": 22, "lowerFloor": 1}, {"xCell": 23, "lowerFloor": 2}] if grid_preview else [{"xCell": 22, "lowerFloor": 1}])), "source": "stairs_two_floor_128x320.png"},
 			"missingCandidateFacilityPlaceholders": [],

@@ -242,3 +242,8 @@ Character Animation仕様の`Riding→idle/car occlusion`に合わせ、review p
 `--vc12-art-preview-six-floor` を追加し、既存の30px/階・床帯3pxを使って6階、EV6停止、5区間階段、6種7配置の施設候補、render-onlyのAnima/Koharu歩行候補をGodotメインUIから1280×720で撮影した。画像は[6階capture](../mockups/screenshots/vc12_main_view_candidate_art_six_floor_1280x720.png)、[manifest](../mockups/screenshots/vc12_main_view_candidate_art_six_floor_1280x720_manifest.json)。サイドパネルを閉じたworld viewportは1280×618px、camera zoomは2.0、6階分の表示高は360px（58.3%）であり、v0.9目標の60–85%を下回る。zoom上限を含む現在のcamera fitの差として記録し、正式表示受入とはしない。
 
 2Fのpower候補をChatGPT ImageGen/no-LoRAで生成し、正規定義から導いた512×160px、入口アンカー(64,144)、床線y=144へ合成した。v1の画風差を受け、既存5候補contact sheetをstyle reference、v1設備シートをcontent referenceにしたv2へ更新。v1/v2の同寸法比較画像とhash manifestも追加した。v2はより単純な色面と濃色輪郭になったが、個別画像・画風・権利は未承認。素材と固定シェルの寸法/入口/床帯検査、およびゲーム描画callbackから6階captureの再生成を行う。候補textureは6階レビューflag時だけ読み込み、通常runtime asset registryは未変更。これは構図/カメラ/素材レビューで、runtime art、権利、LOD、実ゲーム人口/運行、VC-12受入を示さない。全体テストは未実施。
+
+### v0.9 S2 6階レイアウト比較fixture
+仕様にあるS2の階構成を別captureとして追加した。`--vc12-art-preview-six-floor-s2` で、1Fロビー入口、2Fオフィス/電力、3Fオフィス、4Fカフェ、5Fオフィス、6F住宅、6停止EV、5区間階段をGodotメイン描画経路から撮影する。画像は[1280×720 capture](../mockups/screenshots/vc12_main_view_candidate_art_s2_1280x720.png)、[manifest](../mockups/screenshots/vc12_main_view_candidate_art_s2_1280x720_manifest.json)。manifestで6階、7施設配置、candidate texture 6件、30/3px階ピッチ/床帯、viewport占有率58.3%を確認した。
+
+これはv0.9の施設配置を比較するreview fixtureであり、実シナリオ/セーブや建設完了状態を再現しない。Sim人口は0で、画面のKoharu歩行者はrender-only候補。オフィスも入居/実運行状態を示さない。候補アート、rights、LOD、操作、実人口、初回fitの60–85%目標（現行58.3%）は未受入。`--vc12-art-preview-six-floor` の旧配置captureも保持する。
