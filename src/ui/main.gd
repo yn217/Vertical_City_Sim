@@ -23,6 +23,7 @@ const VC12_CANDIDATE_ART_PATHS := {
 	"cafe": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/cafe_flat_candidate_v1.png",
 }
 const VC12_LOBBY_FLAT_V2_CANDIDATE_PATH := "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v2/lobby_flat_candidate_v2.png"
+const VC12_FOREGROUND_REVIEW_DIR := "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/foreground_occlusion_review"
 
 var _title_root: Control
 var _game_root: Control
@@ -157,8 +158,11 @@ var _vc12_candidate_lobby_v2_preview: bool = false
 var _vc12_candidate_preserve_aspect: bool = false
 var _vc12_candidate_match_floor_scale: bool = false
 var _vc12_candidate_components_preview: bool = false
+var _vc12_candidate_foreground_occlusion_preview: bool = false
 var _vc12_legacy_floor_scale_preview: bool = false
 var _vc12_candidate_component_textures: Dictionary = {}
+var _vc12_candidate_foreground_backgrounds: Dictionary = {}
+var _vc12_candidate_foreground_layers: Dictionary = {}
 var _vc12_candidate_character_frames: Array[Texture2D] = []
 var _vc12_candidate_character_frames_flipped: Array[Texture2D] = []
 var _vc12_candidate_idle_frames: Array[Texture2D] = []
@@ -173,8 +177,9 @@ func _ready() -> void:
 	_load_display_settings()
 	var command_line_args := OS.get_cmdline_user_args()
 	_vc12_candidate_lobby_v2_preview = command_line_args.has("--vc12-art-preview-3x3-lobby-v2")
+	_vc12_candidate_foreground_occlusion_preview = command_line_args.has("--vc12-art-preview-foreground-occlusion")
 	_vc12_legacy_floor_scale_preview = command_line_args.has("--vc12-art-preview-3x3-64px-baseline")
-	_vc12_candidate_components_preview = command_line_args.has("--vc12-art-preview-components") or command_line_args.has("--vc12-art-preview-walk-sequence") or command_line_args.has("--vc12-art-preview-walk-integration") or command_line_args.has("--vc12-art-preview-character-state") or command_line_args.has("--vc12-art-preview-sit-sequence") or command_line_args.has("--vc12-art-preview-rider-sequence") or command_line_args.has("--vc12-art-preview-rider-integration") or command_line_args.has("--vc12-art-preview-3x3") or _vc12_candidate_lobby_v2_preview
+	_vc12_candidate_components_preview = command_line_args.has("--vc12-art-preview-components") or command_line_args.has("--vc12-art-preview-walk-sequence") or command_line_args.has("--vc12-art-preview-walk-integration") or command_line_args.has("--vc12-art-preview-character-state") or command_line_args.has("--vc12-art-preview-sit-sequence") or command_line_args.has("--vc12-art-preview-rider-sequence") or command_line_args.has("--vc12-art-preview-rider-integration") or command_line_args.has("--vc12-art-preview-3x3") or _vc12_candidate_lobby_v2_preview or _vc12_candidate_foreground_occlusion_preview
 	_vc12_candidate_components_preview = _vc12_candidate_components_preview or _vc12_legacy_floor_scale_preview
 	_vc12_candidate_match_floor_scale = command_line_args.has("--vc12-art-preview-match-floor-scale") or (_vc12_candidate_components_preview and not _vc12_legacy_floor_scale_preview)
 	_vc12_candidate_preserve_aspect = command_line_args.has("--vc12-art-preview-preserve-aspect") or _vc12_candidate_match_floor_scale or _vc12_candidate_components_preview
@@ -2898,6 +2903,7 @@ func _draw_world() -> void:
 	var ground_left_world := -_camera_offset.x / _camera_zoom
 	var ground_right_world := (area.x - _camera_offset.x) / _camera_zoom
 	_world_view.draw_rect(Rect2(Vector2(ground_left_world, ground_y), Vector2(ground_right_world - ground_left_world, _world_ground_height())), ground_color)
+	var candidate_foreground_draws: Array[Dictionary] = []
 	for floor_number in sim.floors:
 		var row: Array = sim.floors[floor_number]
 		var line := _floor_base_line(int(floor_number))
@@ -2927,6 +2933,13 @@ func _draw_world() -> void:
 		var h := float(definition.heightFloors) * _world_floor_step() - _world_floor_thickness()
 		var color := Color("#70a4aa") if str(facility.state) == "Operating" else Color("#aab7c2")
 		var candidate_texture: Texture2D = _vc12_candidate_textures.get(str(definition.get("assetId", "")))
+		var candidate_foreground: Texture2D
+		if _vc12_candidate_foreground_occlusion_preview:
+			var facility_asset_id := str(definition.get("assetId", ""))
+			candidate_foreground = _vc12_candidate_foreground_layers.get(facility_asset_id)
+			var foreground_background: Texture2D = _vc12_candidate_foreground_backgrounds.get(facility_asset_id)
+			if foreground_background != null:
+				candidate_texture = foreground_background
 		if str(facility.state) == "BlockedAccess":
 			color = Color("#d6a15d")
 		if _color_vision_assist:
@@ -2942,6 +2955,8 @@ func _draw_world() -> void:
 				candidate_rect.size.y = float(candidate_texture.get_height()) * uniform_scale
 				candidate_rect.position.y = line - candidate_rect.size.y
 			_world_view.draw_texture_rect(candidate_texture, candidate_rect, false)
+			if candidate_foreground != null:
+				candidate_foreground_draws.append({"texture": candidate_foreground, "rect": candidate_rect})
 		else:
 			_world_view.draw_rect(facility_rect, color)
 			_world_view.draw_rect(facility_rect, Color("#365163"), false, 2.0)
@@ -3112,14 +3127,18 @@ func _draw_world() -> void:
 		var preview_frame_index := posmod(floori(render_ms / 100.0), _vc12_candidate_character_frames.size())
 		var preview_frame := _vc12_candidate_character_frames[preview_frame_index]
 		_world_view.draw_texture_rect(preview_frame, Rect2(Vector2(preview_x - 48.0 * preview_scale, preview_floor_line - 88.0 * preview_scale), Vector2(96.0 * preview_scale, 96.0 * preview_scale)), false)
+	for foreground_draw in candidate_foreground_draws:
+		_world_view.draw_texture_rect(foreground_draw.texture, foreground_draw.rect, false)
 	_draw_build_preview(center_x)
 	var caption_color := Color("#526a79").lerp(Color("#d7e5f3"), night_amount * 0.9)
 	_world_view.draw_string(ThemeDB.fallback_font, Vector2(20.0, 28.0), "正面断面 / 1セル=4m", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, caption_color)
 	_world_view.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if not _vc12_candidate_textures.is_empty():
-		_world_view.draw_rect(Rect2(Vector2(10.0, 8.0), Vector2(520.0, 28.0)), Color("#fff0d8"))
+		_world_view.draw_rect(Rect2(Vector2(10.0, 8.0), Vector2(minf(742.0, area.x - 20.0), 28.0)), Color("#fff0d8"))
 		var scale_mode := "uniform source ratio + floor scale" if _vc12_candidate_match_floor_scale else ("uniform source ratio" if _vc12_candidate_preserve_aspect else "fit current floor slot")
 		var component_suffix := " / floor-stair-elevator-character" if _vc12_candidate_components_preview else ""
+		if _vc12_candidate_foreground_occlusion_preview:
+			component_suffix += " / foreground-layer-candidate"
 		var candidate_variant_suffix := " / lobby flat v2" if _vc12_candidate_lobby_v2_preview else ""
 		_world_view.draw_string(ThemeDB.fallback_font, Vector2(18.0, 27.0), "VC-12 ART PREVIEW / candidate only / %s%s%s" % [scale_mode, component_suffix, candidate_variant_suffix], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#8b2e36"))
 
@@ -3255,6 +3274,27 @@ func _load_vc12_candidate_textures() -> void:
 	print("VC12 candidate art preview enabled for %d facilities; candidates are not runtime assets." % _vc12_candidate_textures.size())
 	if _vc12_candidate_components_preview:
 		_load_vc12_candidate_component_textures()
+	if _vc12_candidate_foreground_occlusion_preview:
+		_load_vc12_candidate_foreground_layers()
+
+
+func _load_vc12_candidate_foreground_layers() -> void:
+	for facility_asset_id in _vc12_candidate_textures:
+		if not Game.sim.definitions.has(facility_asset_id):
+			continue
+		var definition: Dictionary = Game.sim.definitions[facility_asset_id]
+		var expected_size := Vector2i(int(definition.widthCells) * 128, int(definition.heightFloors) * 160)
+		var background_path := "%s/%s_background_for_character.png" % [VC12_FOREGROUND_REVIEW_DIR, facility_asset_id]
+		var foreground_path := "%s/%s_foreground_candidate.png" % [VC12_FOREGROUND_REVIEW_DIR, facility_asset_id]
+		for entry in [{"path": background_path, "destination": _vc12_candidate_foreground_backgrounds}, {"path": foreground_path, "destination": _vc12_candidate_foreground_layers}]:
+			var path := str(entry.path)
+			var image := Image.new()
+			var load_error := image.load(ProjectSettings.globalize_path(path))
+			if load_error != OK or image.get_size() != expected_size:
+				push_warning("VC12 foreground candidate skipped %s: size=%s expected=%s error=%s" % [path, image.get_size(), expected_size, load_error])
+				continue
+			(entry.destination as Dictionary)[facility_asset_id] = ImageTexture.create_from_image(image)
+	print("VC12 candidate foreground review loaded %d/%d background and foreground layer pairs; masks remain unapproved." % [_vc12_candidate_foreground_layers.size(), _vc12_candidate_textures.size()])
 
 
 func _load_vc12_candidate_component_textures() -> void:

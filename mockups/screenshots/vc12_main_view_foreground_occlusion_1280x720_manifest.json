@@ -1,0 +1,292 @@
+{
+	"candidateCharacterAnimations": {},
+	"captureOutput": "res://mockups/screenshots/vc12_main_view_foreground_occlusion_1280x720.png",
+	"captureSha256": "babca71a9d1c636bb7bb5859e719c239115b0f826b268e2c8fbeda48c1ecd046",
+	"captureSizePx": [
+		1280,
+		720
+	],
+	"captureTool": "tools/capture_vc12_main_view_candidate_art.gd",
+	"characterStatePreview": false,
+	"componentFixture": {
+		"characterStateFixture": [],
+		"elevator": {
+			"floors": [
+				1,
+				2
+			],
+			"sourceLayers": [
+				"elevator_shaft_bg_256x160.png",
+				"elevator_doors_closed_256x160.png",
+				"elevator_doors_open_256x160.png",
+				"elevator_car_64x104.png"
+			],
+			"xCell": 20
+		},
+		"elevatorRiderFixture": [],
+		"floorCells": [
+			"20..39 on 1F and 2F"
+		],
+		"previewCharacter": {
+			"drawnSizePx": [
+				18,
+				18
+			],
+			"floor": 1,
+			"footAnchorPx": [
+				48,
+				88
+			],
+			"fps": 10,
+			"framesLoaded": 8,
+			"loop": true,
+			"renderOnly": true,
+			"source": "character_walk_candidate_v7/walk_right_sheet_8f.png",
+			"xCell": 23.5
+		},
+		"stairs": {
+			"placements": [
+				{
+					"lowerFloor": 1,
+					"xCell": 22
+				}
+			],
+			"source": "stairs_two_floor_128x320.png"
+		}
+	},
+	"componentsPreview": true,
+	"floorMapping": {
+		"bandPx": 3.0,
+		"stepPx": 30.0
+	},
+	"foregroundLayers": [
+		{
+			"background": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/foreground_occlusion_review/lobby_background_for_character.png",
+			"backgroundSha256": "6a56b15cfe78d1286ada0f25d3942ab03fb0eb231768b4eda7afa19d02959819",
+			"facilityId": "lobby",
+			"foregroundCandidate": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/foreground_occlusion_review/lobby_foreground_candidate.png",
+			"foregroundSha256": "e85ab5e103d085cab5289c249b40f3b6302ae390083b49661c2873d14c97b3e5"
+		},
+		{
+			"background": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/foreground_occlusion_review/office_background_for_character.png",
+			"backgroundSha256": "246454992690b3924e921cdc16a1d964d8b1dc92f7a424ac926820878a4936ed",
+			"facilityId": "office",
+			"foregroundCandidate": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/foreground_occlusion_review/office_foreground_candidate.png",
+			"foregroundSha256": "6aef95f6f540b0cf5ec74c4e573169040538e8cc6c4a4abfb149763940037ed9"
+		},
+		{
+			"background": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/foreground_occlusion_review/apartment_background_for_character.png",
+			"backgroundSha256": "00aea3a4b72051f9bd9ffe2e0d82d14fcb9b6734137ef3daee2f27e2414f53ab",
+			"facilityId": "apartment",
+			"foregroundCandidate": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/foreground_occlusion_review/apartment_foreground_candidate.png",
+			"foregroundSha256": "e63eafdae38bc4cc7940ade3456ea368df34b6454bf3453dec85ab08479d1b29"
+		},
+		{
+			"background": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/foreground_occlusion_review/convenience_background_for_character.png",
+			"backgroundSha256": "e5fc919e6c674b0b3290f65764c450e000bd86db760c5231241166d9ccdbcc52",
+			"facilityId": "convenience",
+			"foregroundCandidate": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/foreground_occlusion_review/convenience_foreground_candidate.png",
+			"foregroundSha256": "37458caecad26d09905b858d99964c4b85dbfeb6555e9a1842772997626c079f"
+		},
+		{
+			"background": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/foreground_occlusion_review/cafe_background_for_character.png",
+			"backgroundSha256": "49265aed223871b17fd902ad9cdee7f5b479229d29bf17414cdef67b3c17612a",
+			"facilityId": "cafe",
+			"foregroundCandidate": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/foreground_occlusion_review/cafe_foreground_candidate.png",
+			"foregroundSha256": "a7a48f95668a77f8da4cf2e162c4aa1c60714af740309b2c95e477da48a4cde0"
+		}
+	],
+	"foregroundOcclusionActors": [
+		{
+			"anchorPx": [
+				360.0,
+				144.0
+			],
+			"facilityId": "lobby",
+			"floor": 1,
+			"id": 9101,
+			"xCell": 26.3125
+		},
+		{
+			"anchorPx": [
+				227.0,
+				144.0
+			],
+			"facilityId": "office",
+			"floor": 1,
+			"id": 9102,
+			"xCell": 29.2734375
+		},
+		{
+			"anchorPx": [
+				179.0,
+				144.0
+			],
+			"facilityId": "apartment",
+			"floor": 1,
+			"id": 9103,
+			"xCell": 34.8984375
+		},
+		{
+			"anchorPx": [
+				292.0,
+				144.0
+			],
+			"facilityId": "convenience",
+			"floor": 2,
+			"id": 9104,
+			"xCell": 25.78125
+		},
+		{
+			"anchorPx": [
+				202.0,
+				144.0
+			],
+			"facilityId": "cafe",
+			"floor": 2,
+			"id": 9105,
+			"xCell": 29.078125
+		}
+	],
+	"foregroundOcclusionComparison": {
+		"baselineImage": "mockups/screenshots/vc12_main_view_foreground_occlusion_baseline_1280x720.png",
+		"baselineSha256": "5b48328f98652a714624e07138677c7a4d992274efe738a49a36073b160b48f2",
+		"candidateImage": "mockups/screenshots/vc12_main_view_foreground_occlusion_1280x720.png",
+		"candidateSha256": "babca71a9d1c636bb7bb5859e719c239115b0f826b268e2c8fbeda48c1ecd046",
+		"sameSimulationState": true
+	},
+	"foregroundOcclusionPreview": true,
+	"gridFixtureNotes": [],
+	"gridFloorScalePreview": "not_applicable",
+	"gridPreview": false,
+	"limitations": [
+		"Uses the main game UI and world drawing callback with unapproved candidate textures loaded only for this review mode.",
+		"The approved default mapping uses a 30 px floor step and 3 px floor band, derived from 24 display px per 128 source px; the preview does not change simulation rules.",
+		"The component mode places candidate floor, stair, elevator, and render-only character fixtures in the actual game world; these do not represent accepted runtime assets or operational population.",
+		"Per-facility slot and drawn dimensions plus xScale and yScale are recorded for review.",
+		"This is not final runtime art, style approval, rights approval, LOD acceptance, or gameplay acceptance.",
+		"Walk direction flips are candidate-rendering conveniences derived from the current horizontal target or stair from/to floors; the source sheet is still right-facing only, and no dedicated left-facing artwork is implied.",
+		"Candidate art comes from mockups/ and remains outside the runtime asset registry.",
+		"Foreground layers use illustrative horizontal furniture splits with render-only walking actors; they are not approved semantic masks or runtime occlusion data."
+	],
+	"lobbyCandidate": "not_applicable",
+	"placements": [
+		{
+			"drawnSizePx": [
+				96,
+				30
+			],
+			"facilityId": "lobby",
+			"floor": 1,
+			"gameViewportSlotSizePx": [
+				96,
+				27
+			],
+			"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/lobby_flat_candidate_v1_method_a.png",
+			"sourceSha256": "7f10e6969bf2bdbd5e80583d97c447668f4c291f1fc886f8facbc37f52d841a0",
+			"sourceSizePx": [
+				512,
+				160
+			],
+			"xCell": 24,
+			"xScale": 0.1875,
+			"yScale": 0.1875
+		},
+		{
+			"drawnSizePx": [
+				144,
+				30
+			],
+			"facilityId": "office",
+			"floor": 1,
+			"gameViewportSlotSizePx": [
+				144,
+				27
+			],
+			"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/office_flat_candidate_v1.png",
+			"sourceSha256": "53d2829469b49b973b481566284033f1f0b0a43183591c188bf49278e88dab7b",
+			"sourceSizePx": [
+				768,
+				160
+			],
+			"xCell": 28,
+			"xScale": 0.1875,
+			"yScale": 0.1875
+		},
+		{
+			"drawnSizePx": [
+				120,
+				30
+			],
+			"facilityId": "apartment",
+			"floor": 1,
+			"gameViewportSlotSizePx": [
+				120,
+				27
+			],
+			"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/apartment_flat_candidate_v1.png",
+			"sourceSha256": "7c49efeb8e7c432903a34f24e26427057ae3e19a418d89edb7e5a800d47d5d4d",
+			"sourceSizePx": [
+				640,
+				160
+			],
+			"xCell": 34,
+			"xScale": 0.1875,
+			"yScale": 0.1875
+		},
+		{
+			"drawnSizePx": [
+				96,
+				30
+			],
+			"facilityId": "convenience",
+			"floor": 2,
+			"gameViewportSlotSizePx": [
+				96,
+				27
+			],
+			"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/convenience_flat_candidate_v1.png",
+			"sourceSha256": "bc924b454f4d564460ab594673710fd2b3fede32b73396a34339687e0bd9408a",
+			"sourceSizePx": [
+				512,
+				160
+			],
+			"xCell": 24,
+			"xScale": 0.1875,
+			"yScale": 0.1875
+		},
+		{
+			"drawnSizePx": [
+				120,
+				30
+			],
+			"facilityId": "cafe",
+			"floor": 2,
+			"gameViewportSlotSizePx": [
+				120,
+				27
+			],
+			"sourceImage": "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/cafe_flat_candidate_v1.png",
+			"sourceSha256": "6a5c9df140ac756c2785cc776ecf693dc4ce735f164ecb41cfd8e2a7eaf1f788",
+			"sourceSizePx": [
+				640,
+				160
+			],
+			"xCell": 28,
+			"xScale": 0.1875,
+			"yScale": 0.1875
+		}
+	],
+	"renderer": "Godot 4.7.2-stable (official) main game UI / Compatibility renderer",
+	"runtimeAssetRegistryChanged": false,
+	"scaleMode": "preserve_source_aspect_ratio_and_match_floor_step",
+	"scene": "res://scenes/main.tscn",
+	"schemaVersion": 1,
+	"simulation": {
+		"seed": 314159,
+		"speed": 0,
+		"timeMs": 43200000
+	},
+	"status": "candidate_preview_not_approved",
+	"walkSequencePreview": false
+}

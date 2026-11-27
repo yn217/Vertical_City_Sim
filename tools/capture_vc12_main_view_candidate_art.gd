@@ -11,6 +11,10 @@ const OUTPUT_MATCH_PATH := "res://mockups/screenshots/vc12_main_view_candidate_a
 const MANIFEST_MATCH_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_match_floor_scale_1280x720_manifest.json"
 const OUTPUT_COMPONENTS_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_components_1280x720.png"
 const MANIFEST_COMPONENTS_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_components_1280x720_manifest.json"
+const OUTPUT_FOREGROUND_PATH := "res://mockups/screenshots/vc12_main_view_foreground_occlusion_1280x720.png"
+const MANIFEST_FOREGROUND_PATH := "res://mockups/screenshots/vc12_main_view_foreground_occlusion_1280x720_manifest.json"
+const OUTPUT_FOREGROUND_BASELINE_PATH := "res://mockups/screenshots/vc12_main_view_foreground_occlusion_baseline_1280x720.png"
+const FOREGROUND_REVIEW_MANIFEST_PATH := "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/foreground_occlusion_review/manifest.json"
 const OUTPUT_WALK_SEQUENCE_PATH := "res://mockups/screenshots/vc12_character_walk_candidate_v7_game_render_sequence_760x427.png"
 const MANIFEST_WALK_SEQUENCE_PATH := "res://mockups/screenshots/vc12_character_walk_candidate_v7_game_render_sequence_760x427_manifest.json"
 const OUTPUT_CHARACTER_STATE_PATH := "res://mockups/screenshots/vc12_character_state_candidate_v2_1280x720.png"
@@ -57,13 +61,14 @@ func _initialize() -> void:
 func _capture() -> void:
 	var command_line_args := OS.get_cmdline_user_args()
 	var walk_sequence_preview := command_line_args.has("--vc12-art-preview-walk-sequence")
+	var foreground_occlusion_preview := command_line_args.has("--vc12-art-preview-foreground-occlusion")
 	var sit_sequence_preview := command_line_args.has("--vc12-art-preview-sit-sequence")
 	var rider_sequence_preview := command_line_args.has("--vc12-art-preview-rider-sequence")
 	var character_state_preview := command_line_args.has("--vc12-art-preview-character-state") or sit_sequence_preview or rider_sequence_preview
 	var legacy_64px_grid_preview := command_line_args.has("--vc12-art-preview-3x3-64px-baseline")
 	var lobby_v2_grid_preview := command_line_args.has("--vc12-art-preview-3x3-lobby-v2")
 	var grid_preview := command_line_args.has("--vc12-art-preview-3x3") or legacy_64px_grid_preview or lobby_v2_grid_preview
-	var components_preview := command_line_args.has("--vc12-art-preview-components") or walk_sequence_preview or character_state_preview or grid_preview
+	var components_preview := command_line_args.has("--vc12-art-preview-components") or walk_sequence_preview or character_state_preview or grid_preview or foreground_occlusion_preview
 	var match_floor_scale := command_line_args.has("--vc12-art-preview-match-floor-scale") or (components_preview and not legacy_64px_grid_preview)
 	var preserve_aspect := command_line_args.has("--vc12-art-preview-preserve-aspect") or match_floor_scale or components_preview
 	var preview_requested := command_line_args.has("--vc12-art-preview") or preserve_aspect or components_preview
@@ -181,6 +186,38 @@ func _capture() -> void:
 			rider_shaft["alighting"] = []
 			for rider_id in rider_ids:
 				simulation.persons[rider_id] = {"id": rider_id, "kind": "visitor", "state": "Riding", "floor": 1, "x": 20.0, "legs": [], "legIndex": -1}
+	var foreground_actors: Array[Dictionary] = []
+	if foreground_occlusion_preview:
+		var occlusion_manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string(FOREGROUND_REVIEW_MANIFEST_PATH))
+		if not occlusion_manifest is Dictionary:
+			_fail("Could not load candidate foreground manifest")
+			return
+		simulation.persons.clear()
+		for index in FACILITIES.size():
+			var record: Dictionary = FACILITIES[index]
+			var asset_id := str(record.id)
+			var facility_review: Dictionary = {}
+			for review_value in occlusion_manifest.get("facilities", []):
+				var review: Dictionary = review_value
+				if str(review.get("facilityId", "")) == asset_id:
+					facility_review = review
+					break
+			var anchor: Array = facility_review.get("characterAnchorPx", [])
+			if anchor.size() != 2:
+				_fail("Missing review anchor for %s" % asset_id)
+				return
+			var actor_id := 9_101 + index
+			var actor_x := float(record.x) + float(anchor[0]) / 128.0 - 0.5
+			simulation.persons[actor_id] = {
+				"id": actor_id,
+				"kind": "visitor",
+				"state": "Walking",
+				"floor": int(record.floor),
+				"x": actor_x,
+				"legs": [{"type": "walk", "x": actor_x + 0.6}],
+				"legIndex": 0,
+			}
+			foreground_actors.append({"id": actor_id, "facilityId": asset_id, "floor": int(record.floor), "xCell": actor_x, "anchorPx": anchor})
 	for preview_window in [main_ui._management_window, main_ui._elevator_window, main_ui._new_game_window, main_ui._settings_window, main_ui._exit_dialog, main_ui._facility_close_dialog]:
 		if is_instance_valid(preview_window):
 			preview_window.hide()
@@ -200,6 +237,9 @@ func _capture() -> void:
 	var expected_texture_count := FACILITIES.size() if preview_requested else 0
 	if main_ui._vc12_candidate_textures.size() != expected_texture_count:
 		_fail("Expected %d candidate textures, loaded %d" % [expected_texture_count, main_ui._vc12_candidate_textures.size()])
+		return
+	if foreground_occlusion_preview and (main_ui._vc12_candidate_foreground_backgrounds.size() != FACILITIES.size() or main_ui._vc12_candidate_foreground_layers.size() != FACILITIES.size()):
+		_fail("Expected background and foreground candidate layers for all five facilities")
 		return
 	if components_preview and (main_ui._vc12_candidate_component_textures.size() != 6 or main_ui._vc12_candidate_character_frames.size() != 8 or main_ui._vc12_candidate_idle_frames.size() != 4 or main_ui._vc12_candidate_sit_frames.size() != 4):
 		_fail("Expected six structure textures, eight walk frames, four idle frames and four sit frames; loaded %d, %d, %d and %d" % [main_ui._vc12_candidate_component_textures.size(), main_ui._vc12_candidate_character_frames.size(), main_ui._vc12_candidate_idle_frames.size(), main_ui._vc12_candidate_sit_frames.size()])
@@ -228,12 +268,34 @@ func _capture() -> void:
 	elif components_preview:
 		output_path = OUTPUT_COMPONENTS_PATH
 		manifest_path = MANIFEST_COMPONENTS_PATH
+	if foreground_occlusion_preview:
+		output_path = OUTPUT_FOREGROUND_PATH
+		manifest_path = MANIFEST_FOREGROUND_PATH
 	elif match_floor_scale:
 		output_path = OUTPUT_MATCH_PATH
 		manifest_path = MANIFEST_MATCH_PATH
 	elif preserve_aspect:
 		output_path = OUTPUT_PRESERVE_PATH
 		manifest_path = MANIFEST_PRESERVE_PATH
+	var baseline_foreground_output_sha256 := ""
+	if foreground_occlusion_preview:
+		main_ui._vc12_candidate_foreground_occlusion_preview = false
+		main_ui._world_view.queue_redraw()
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var baseline_image := root.get_texture().get_image()
+		if baseline_image.get_size() != EXPECTED_SIZE:
+			_fail("Unexpected baseline screenshot size: %s" % str(baseline_image.get_size()))
+			return
+		var baseline_output_absolute := ProjectSettings.globalize_path(OUTPUT_FOREGROUND_BASELINE_PATH)
+		var baseline_save_error := baseline_image.save_png(baseline_output_absolute)
+		if baseline_save_error != OK:
+			_fail("Could not save the same-state baseline: %s" % str(baseline_save_error))
+			return
+		baseline_foreground_output_sha256 = FileAccess.get_sha256(baseline_output_absolute)
+		main_ui._vc12_candidate_foreground_occlusion_preview = true
+		main_ui._world_view.queue_redraw()
+		await process_frame
 	await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
 	if image.get_size() != EXPECTED_SIZE:
@@ -248,6 +310,20 @@ func _capture() -> void:
 	if save_error != OK:
 		_fail("Could not save screenshot: %s" % save_error)
 		return
+	var foreground_layer_records: Array[Dictionary] = []
+	if foreground_occlusion_preview:
+		var foreground_review_dir := "res://mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/foreground_occlusion_review"
+		for record in FACILITIES:
+			var asset_id := str(record.id)
+			var background_path := "%s/%s_background_for_character.png" % [foreground_review_dir, asset_id]
+			var foreground_path := "%s/%s_foreground_candidate.png" % [foreground_review_dir, asset_id]
+			foreground_layer_records.append({
+				"facilityId": asset_id,
+				"background": background_path.trim_prefix("res://"),
+				"backgroundSha256": FileAccess.get_sha256(ProjectSettings.globalize_path(background_path)),
+				"foregroundCandidate": foreground_path.trim_prefix("res://"),
+				"foregroundSha256": FileAccess.get_sha256(ProjectSettings.globalize_path(foreground_path)),
+			})
 	var manifest := {
 		"schemaVersion": 1,
 		"status": "candidate_preview_not_approved",
@@ -258,6 +334,16 @@ func _capture() -> void:
 		"scaleMode": "preserve_source_aspect_ratio_and_match_floor_step" if match_floor_scale else ("preserve_source_aspect_ratio" if preserve_aspect else "fit_current_floor_slot"),
 		"floorMapping": {"stepPx": floor_step, "bandPx": main_ui._world_floor_thickness()},
 		"componentsPreview": components_preview,
+		"foregroundOcclusionPreview": foreground_occlusion_preview,
+		"foregroundOcclusionActors": foreground_actors if foreground_occlusion_preview else [],
+		"foregroundLayers": foreground_layer_records,
+		"foregroundOcclusionComparison": {
+			"baselineImage": OUTPUT_FOREGROUND_BASELINE_PATH.trim_prefix("res://"),
+			"baselineSha256": baseline_foreground_output_sha256,
+			"candidateImage": output_path.trim_prefix("res://"),
+			"candidateSha256": FileAccess.get_sha256(absolute_output),
+			"sameSimulationState": true,
+		} if foreground_occlusion_preview else {},
 		"walkSequencePreview": walk_sequence_preview,
 		"characterStatePreview": character_state_preview,
 		"candidateCharacterAnimations": {
@@ -316,6 +402,7 @@ func _capture() -> void:
 			"This is not final runtime art, style approval, rights approval, LOD acceptance, or gameplay acceptance.",
 			"Walk direction flips are candidate-rendering conveniences derived from the current horizontal target or stair from/to floors; the source sheet is still right-facing only, and no dedicated left-facing artwork is implied.",
 			"Candidate art comes from mockups/ and remains outside the runtime asset registry.",
+			"Foreground layers use illustrative horizontal furniture splits with render-only walking actors; they are not approved semantic masks or runtime occlusion data." if foreground_occlusion_preview else "Foreground furniture masks are not enabled in this capture.",
 		],
 	}
 	var manifest_path_absolute := ProjectSettings.globalize_path(manifest_path)
