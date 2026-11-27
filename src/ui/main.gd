@@ -2645,7 +2645,7 @@ func _on_world_input(event: InputEvent) -> void:
 			break
 	if _selected_transport_instance_id == 0:
 		for stair in sim.stairs.values():
-			var stair_x := center_x + (float(stair.x) + 0.5 - 32.0) * 24.0 + 12.0
+			var stair_x := _stair_center_world_x(stair, center_x)
 			var stair_margin := _world_floor_step() * 0.09375
 			var stair_y1 := _floor_base_line(int(stair.lower)) - _world_floor_thickness()
 			var stair_y2 := _floor_base_line(int(stair.upper)) - _world_floor_thickness()
@@ -2962,7 +2962,7 @@ func _draw_world() -> void:
 		if candidate_texture == null:
 			_world_view.draw_string(ThemeDB.fallback_font, Vector2(x + 5.0, line - 20.0), str(definition.get("name", "施設")), HORIZONTAL_ALIGNMENT_LEFT, w - 8.0, 12, facility_label_color)
 	for stair in sim.stairs.values():
-		var x := center_x + (float(stair.x) + 0.5 - 32.0) * 24.0 + 12.0
+		var x := _stair_center_world_x(stair, center_x)
 		var y1 := _floor_base_line(int(stair.lower)) - _world_floor_thickness()
 		var y2 := _floor_base_line(int(stair.upper)) - _world_floor_thickness()
 		var stair_color := Color("#b26c39") if str(stair.get("lifecycle", "Operating")) == "Operating" else Color("#caa866")
@@ -3433,6 +3433,10 @@ func _world_floor_step() -> float:
 	return 64.0 if _vc12_legacy_floor_scale_preview else 30.0
 
 
+func _stair_center_world_x(stair: Dictionary, center_x: float) -> float:
+	return center_x + (float(stair.x) + 0.5 - 32.0) * 24.0 + 12.0
+
+
 func _world_floor_thickness() -> float:
 	return 12.0 if _vc12_legacy_floor_scale_preview else 3.0
 
@@ -3482,12 +3486,12 @@ func _fit_selection() -> void:
 		bounds = Rect2(Vector2(x, floor_line - height), Vector2(float(definition.widthCells) * 24.0, height))
 	elif Game.sim.stairs.has(_selected_transport_instance_id):
 		var stair: Dictionary = Game.sim.stairs[_selected_transport_instance_id]
-		var x := center_x + (float(stair.x) + 0.5 - 32.0) * 24.0
+		var x := _stair_center_world_x(stair, center_x)
 		var lower_line := _floor_base_line(int(stair.lower))
 		var upper_line := _floor_base_line(int(stair.upper))
 		var top := minf(lower_line, upper_line)
 		var bottom := maxf(lower_line, upper_line)
-		bounds = Rect2(Vector2(x - 12.0, top - _world_floor_step()), Vector2(48.0, bottom - top + _world_floor_step()))
+		bounds = Rect2(Vector2(x - 24.0, top - _world_floor_step()), Vector2(48.0, bottom - top + _world_floor_step()))
 	elif Game.sim.shafts.has(_selected_transport_instance_id):
 		var shaft: Dictionary = Game.sim.shafts[_selected_transport_instance_id]
 		var x := center_x + (float(shaft.x) - 32.0) * 24.0
