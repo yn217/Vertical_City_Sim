@@ -107,3 +107,7 @@ OpenAIの2026-01-01発効Terms of Useは、法令の許す範囲で利用者がO
 Candidate UI preview `--vc12-art-preview-character-state` ではWaitingに同seed idle loop、Walking/Stairsにwalk候補を表示する。AtWork/Home/Using等は既知のaction/poseをruntime状態から決められないためマーカーのまま。通常renderer captureは `mockups/screenshots/vc12_character_state_candidate_1280x720.png` と同名manifest。Anima Baseを画像生成baseとして使い、Qwen Image生成checkpointは使わない。参照workflowにQwen3 text encoder loader設定が残る。Koharu LoRA exact licenseとTOKYO6の配布許可、キャラ候補の画風/ループ品質は未受入で、ゲームへの配布・正式採用はできない。
 
 2026-11-27追記: `Using`状態だけでは活動姿勢を決めず、review fixtureに明示した`candidateReviewAction: sit`/`rest`のときだけ、4fpsのsit loop v2をcandidate UIで表示する。action不明の`Using`は従来どおりfallback marker。5状態のGodot main renderer captureは `mockups/screenshots/vc12_character_state_candidate_v2_1280x720.png` と同名manifest。manifestにはwalk/idle/sitシートのhashと5 actor fixture/actionを記録し、Godot限定testは3/3 PASS。runtime登録、runtime activity action、着席配置/椅子前景mask、画風/権利承認ではない。
+
+### 着席ループのメインゲーム描画確認
+`tools/capture_vc12_main_view_candidate_art.gd -- --vc12-art-preview-sit-sequence` はレビューfixtureの`Using + sit`をmain UI描画callbackから250ms刻みで4枚撮る。camera zoom 2、floor step 30px/floor band 3px。4枚の時刻とsheet index (0..3)、描画crop SHA-256が4種異なることをmanifestで確認する。比較画像 `mockups/screenshots/vc12_character_sit_candidate_v2_game_render_sequence_759x427.png` はレビュー候補のみ。Sim action-slot連携、着席位置、椅子mask、画風/権利、loop品質の受入証拠ではない。
+再確認: sit sequenceのmain-renderer crop hashは4/4相異なり、simulation time 250ms刻みでsheet frame 0→1→2→3へ進む。撮影カメラ倍率は2、実保存画像寸法は759×427。manifestでcaptureと入力sheetのSHA-256を照合済み。

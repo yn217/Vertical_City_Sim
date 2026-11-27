@@ -14,6 +14,8 @@ const OUTPUT_WALK_SEQUENCE_PATH := "res://mockups/screenshots/vc12_character_wal
 const MANIFEST_WALK_SEQUENCE_PATH := "res://mockups/screenshots/vc12_character_walk_candidate_v7_game_render_sequence_760x427_manifest.json"
 const OUTPUT_CHARACTER_STATE_PATH := "res://mockups/screenshots/vc12_character_state_candidate_v2_1280x720.png"
 const MANIFEST_CHARACTER_STATE_PATH := "res://mockups/screenshots/vc12_character_state_candidate_v2_1280x720_manifest.json"
+const OUTPUT_SIT_SEQUENCE_PATH := "res://mockups/screenshots/vc12_character_sit_candidate_v2_game_render_sequence_759x427.png"
+const MANIFEST_SIT_SEQUENCE_PATH := "res://mockups/screenshots/vc12_character_sit_candidate_v2_game_render_sequence_manifest.json"
 const OUTPUT_GRID_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_1280x720.png"
 const MANIFEST_GRID_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_1280x720_manifest.json"
 const OUTPUT_GRID_LEGACY_64PX_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_legacy_64px_floor_scale_1280x720.png"
@@ -52,7 +54,8 @@ func _initialize() -> void:
 func _capture() -> void:
 	var command_line_args := OS.get_cmdline_user_args()
 	var walk_sequence_preview := command_line_args.has("--vc12-art-preview-walk-sequence")
-	var character_state_preview := command_line_args.has("--vc12-art-preview-character-state")
+	var sit_sequence_preview := command_line_args.has("--vc12-art-preview-sit-sequence")
+	var character_state_preview := command_line_args.has("--vc12-art-preview-character-state") or sit_sequence_preview
 	var legacy_64px_grid_preview := command_line_args.has("--vc12-art-preview-3x3-64px-baseline")
 	var lobby_v2_grid_preview := command_line_args.has("--vc12-art-preview-3x3-lobby-v2")
 	var grid_preview := command_line_args.has("--vc12-art-preview-3x3") or legacy_64px_grid_preview or lobby_v2_grid_preview
@@ -294,6 +297,8 @@ func _capture() -> void:
 	print("Captured actual game UI with %d candidate facility placements: %s" % [placements.size(), output_path])
 	if walk_sequence_preview:
 		await _capture_walk_sequence(simulation)
+	if sit_sequence_preview:
+		await _capture_sit_sequence(simulation)
 	main_ui.queue_free()
 	game._replace_simulation(null)
 	await process_frame
@@ -412,6 +417,133 @@ func _capture_walk_sequence(simulation) -> void:
 	manifest_file.store_string(JSON.stringify(manifest, "\t") + "\n")
 	manifest_file.close()
 	print("Captured eight candidate walk frames from the game renderer: %s" % OUTPUT_WALK_SEQUENCE_PATH)
+
+
+func _capture_sit_sequence(simulation) -> void:
+	const FRAME_COUNT := 4
+	const FRAME_INTERVAL_MS := 250
+	const CROP_SIZE := 64
+	const MAGNIFIED_SIZE := 128
+	const CELL_WIDTH := 180
+	const CELL_HEIGHT := 176
+	var base_time_ms := int(simulation.time_ms)
+	var source_path := "res://mockups/art_candidates/vc12_method_a_v1/character_sit_loop_candidate_v2/sit_right_sheet_4f.png"
+	var frames: Array[Image] = []
+	var frame_records: Array[Dictionary] = []
+	var floor_step: float = main_ui._world_floor_step()
+	var floor_line: float = main_ui._floor_base_line(1)
+	var view_center_x: float = main_ui._world_view.size.x / 2.0
+	main_ui._fit_camera_to_rect(Rect2(Vector2(view_center_x + (28.0 - 32.0) * 24.0, floor_line - floor_step), Vector2(5.0 * 24.0, floor_step)))
+	await process_frame
+	var center_x: float = main_ui._world_view.size.x / 2.0 + (30.5 - 32.0) * 24.0 + 12.0
+	var source_scale := 24.0 / 128.0
+	var center_world := Vector2(center_x, floor_line - 88.0 * source_scale + 48.0 * source_scale)
+	for frame_index in FRAME_COUNT:
+		simulation.time_ms = base_time_ms + frame_index * FRAME_INTERVAL_MS
+		main_ui._world_view.queue_redraw()
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var full_capture := root.get_texture().get_image()
+		var local_capture_point: Vector2 = main_ui._camera_offset + center_world * main_ui._camera_zoom
+		var capture_center: Vector2 = main_ui._world_view.get_global_transform_with_canvas() * local_capture_point
+		var crop_origin := Vector2i(roundi(capture_center.x) - CROP_SIZE / 2, roundi(capture_center.y) - CROP_SIZE / 2)
+		var crop_rect := Rect2i(crop_origin, Vector2i(CROP_SIZE, CROP_SIZE))
+		if not Rect2i(Vector2i.ZERO, full_capture.get_size()).encloses(crop_rect):
+			_fail("Sit candidate frame crop outside captured game viewport: %s" % crop_rect)
+			return
+		var crop := Image.create(CROP_SIZE, CROP_SIZE, false, Image.FORMAT_RGBA8)
+		crop.blit_rect(full_capture, crop_rect, Vector2i.ZERO)
+		frames.append(crop)
+		var crop_hash_context := HashingContext.new()
+		crop_hash_context.start(HashingContext.HASH_SHA256)
+		crop_hash_context.update(crop.get_data())
+		frame_records.append({
+			"frameIndex": frame_index,
+			"simulationTimeMs": int(simulation.time_ms),
+			"captureCropPx": [crop_rect.position.x, crop_rect.position.y, crop_rect.size.x, crop_rect.size.y],
+			"sheetFrameIndex": posmod(floori(float(simulation.time_ms) / float(FRAME_INTERVAL_MS)), FRAME_COUNT),
+			"captureCropSha256": crop_hash_context.finish().hex_encode(),
+		})
+	main_ui.hide()
+	root.size = Vector2i(760, 427)
+	var board := Control.new()
+	board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(board)
+	var background := ColorRect.new()
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.color = Color("#f4f1ea")
+	board.add_child(background)
+	var heading := Label.new()
+	heading.position = Vector2(16, 10)
+	heading.text = "VC-12 / candidate sit frames rendered by the main game scene (2× crop)"
+	heading.add_theme_color_override("font_color", Color("#20343c"))
+	heading.add_theme_font_size_override("font_size", 17)
+	board.add_child(heading)
+	for frame_index in FRAME_COUNT:
+		var cell_x := 12.0 + float(frame_index) * CELL_WIDTH
+		var cell_y := 44.0
+		var tile := Image.new()
+		tile.copy_from(frames[frame_index])
+		tile.resize(MAGNIFIED_SIZE, MAGNIFIED_SIZE, Image.INTERPOLATE_NEAREST)
+		var preview := TextureRect.new()
+		preview.position = Vector2(cell_x, cell_y)
+		preview.size = Vector2(MAGNIFIED_SIZE, MAGNIFIED_SIZE)
+		preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		preview.texture = ImageTexture.create_from_image(tile)
+		board.add_child(preview)
+		var index_label := Label.new()
+		index_label.position = Vector2(cell_x, cell_y + MAGNIFIED_SIZE + 2.0)
+		index_label.text = "Frame %d / %d ms" % [frame_index, frame_index * FRAME_INTERVAL_MS]
+		index_label.add_theme_color_override("font_color", Color("#314c58"))
+		index_label.add_theme_font_size_override("font_size", 12)
+		board.add_child(index_label)
+	await process_frame
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var board_image := root.get_texture().get_image()
+	var unique_crop_hashes: Dictionary = {}
+	for frame_record in frame_records:
+		unique_crop_hashes[str(frame_record.captureCropSha256)] = true
+	var output_absolute := ProjectSettings.globalize_path(OUTPUT_SIT_SEQUENCE_PATH)
+	var save_error := board_image.save_png(output_absolute)
+	if save_error != OK:
+		_fail("Could not save game-rendered sit sequence board: %s" % save_error)
+		return
+	var manifest := {
+		"schemaVersion": 1,
+		"status": "candidate_animation_review_only",
+		"captureTool": "tools/capture_vc12_main_view_candidate_art.gd",
+		"output": OUTPUT_SIT_SEQUENCE_PATH,
+		"outputSizePx": [board_image.get_width(), board_image.get_height()],
+		"outputSha256": FileAccess.get_sha256(output_absolute),
+		"sourceGameCaptureSizePx": [EXPECTED_SIZE.x, EXPECTED_SIZE.y],
+		"sourceCandidateSheet": source_path,
+		"sourceCandidateSheetSha256": FileAccess.get_sha256(ProjectSettings.globalize_path(source_path)),
+		"frameCount": FRAME_COUNT,
+		"fps": 1000.0 / float(FRAME_INTERVAL_MS),
+		"loop": true,
+		"sequenceOrder": "row-major frame 0 through 3",
+		"cropSizePx": [CROP_SIZE, CROP_SIZE],
+		"magnifiedTileSizePx": [MAGNIFIED_SIZE, MAGNIFIED_SIZE],
+		"reviewFixture": {"state": "Using", "candidateReviewAction": "sit", "xCell": 30.5, "floor": 1},
+		"cameraZoom": main_ui._camera_zoom,
+		"floorMapping": {"stepPx": floor_step, "bandPx": main_ui._world_floor_thickness()},
+		"frames": frame_records,
+		"uniqueRenderedCropCount": unique_crop_hashes.size(),
+		"limitations": [
+			"Each tile is a crop from the actual main game drawing callback with a render-only Using/sit review fixture; each capture advances 250 simulation milliseconds and enlarges the crop 2x for inspection.",
+			"This is not a real simulated visitor with a runtime facility activity slot; activity placement, chair foreground masking, loop/style/rights acceptance and gameplay behavior remain open.",
+		],
+	}
+	var manifest_absolute := ProjectSettings.globalize_path(MANIFEST_SIT_SEQUENCE_PATH)
+	var manifest_file := FileAccess.open(manifest_absolute, FileAccess.WRITE)
+	if manifest_file == null:
+		_fail("Could not write sit sequence manifest: %s" % MANIFEST_SIT_SEQUENCE_PATH)
+		return
+	manifest_file.store_string(JSON.stringify(manifest, "\t") + "\n")
+	manifest_file.close()
+	print("Captured four candidate sit frames from the game renderer: %s" % OUTPUT_SIT_SEQUENCE_PATH)
 
 
 func _fail(message: String) -> void:
