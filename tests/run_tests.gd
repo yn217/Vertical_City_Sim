@@ -7,6 +7,7 @@ const GameScript = preload("res://src/core/game.gd")
 const EventHeap = preload("res://src/core/event_heap.gd")
 const AgentLodRenderer = preload("res://src/ui/agent_lod_renderer.gd")
 const ElevatorPassengerRenderer = preload("res://src/ui/elevator_passenger_renderer.gd")
+const CharacterStateRenderer = preload("res://src/ui/character_state_renderer.gd")
 
 var passed: Array = []
 var failed: Array = []
@@ -28,6 +29,7 @@ func _init() -> void:
 		"art_09_renderer_lod",
 		"art_06_runtime_car_interpolation",
 		"art_06_elevator_passenger_layout",
+		"art_03_candidate_animation_state",
 		"vc02_clock",
 		"bld_01", "bld_02", "bld_03", "bld_05", "bld_06", "bld_07", "bld_04",
 		"trn_01", "trn_06", "trn_02_07", "trn_04", "trn_05", "trn_10",
@@ -369,6 +371,19 @@ func test_art_06_elevator_passenger_layout() -> void:
 	check("ART-06-RIDERS-TRANSITION-ROSTERS", near_markers.size() == 3 and near_ids == [11, 12, 14], str(near_ids))
 	check("ART-06-RIDERS-IN-CAR", inside_car and far_total == 3, "inside=%s far grouped count=%d" % [str(inside_car), far_total])
 	check("ART-06-RIDERS-LOD-STATE", persons == before, "renderer leaves passenger state unchanged")
+
+
+func test_art_03_candidate_animation_state() -> void:
+	var walking_states := ["Walking", "Stairs"]
+	var stationary_states := ["Waiting", "AtWork", "Home", "Using", "ShopQueue", "Riding", "Boarding", "Arrived"]
+	var moving_ok := true
+	var stationary_ok := true
+	for state in walking_states:
+		moving_ok = moving_ok and CharacterStateRenderer.uses_walk_cycle(state)
+	for state in stationary_states:
+		stationary_ok = stationary_ok and not CharacterStateRenderer.uses_walk_cycle(state)
+	check("ART-03-WALK-CYCLE-STATE", moving_ok, str(walking_states))
+	check("ART-03-STATIONARY-POSE-STATE", stationary_ok, str(stationary_states))
 
 
 func test_vc02_clock() -> void:

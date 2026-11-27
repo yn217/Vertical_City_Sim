@@ -142,3 +142,5 @@ ChatGPT ImageGen built-inで透過のロビーカウンター/ソファ/観葉�
 
 ### ART-07 通常ゲーム画面の昼夜切替（2026-11-27）
 実ゲームの`main.gd`が `time_ms` から昼光量を引き、背景/床/施設色と窓明かりを描く処理を確認した。代表5施設を実Simに置いた同一fixtureを12:00/22:00で比較するcaptureを追加。初回画面では、現在のowner-selected 30px/階設定に対して窓のyループ条件が旧床高を前提にし、1階施設の窓が0個だったため修正。Godot 4.7.2の通常UI captureでSimulationの床/施設/交通辞書同一、昼夜world画素差471,502、暖色窓3,351pxを自動照合。1,280×720画像および同じ772×618 viewportの左右比較を目視し、施設位置/床線は同一で夜側に暖色窓が表示されることを確認した。入力候補アートはロードせずruntime登録も不変。正式アートnight mask/夜間視認性・権利・画風承認は未確認でありART-07/VC-12全体は未完了。
+
+2026-11-27追記（ART-03候補歩行アニメの状態選択）: `src/ui/character_state_renderer.gd`を追加し、候補歩行サイクルを`Walking`/`Stairs`状態に限定する。`Waiting`、`AtWork`、`Home`、`Using`、`ShopQueue`、`Riding`、`Boarding`、`Arrived`は従来の静止マーカー表示とする。これは表示上の選択だけで、Simulationの状態・遷移を変更しない。`art_03_candidate_animation_state`は移動/静止8状態を2/2 PASS。通常Godot rendererの1280×720候補capture `mockups/screenshots/vc12_character_state_candidate_1280x720.png` とmanifestで、合成Walking/AtWork/Using各actorの表示を目視確認。人物の着座・立位など状態別ポーズの素材、配置点、前景遮蔽、権利/画風承認は未確定なので候補歩行素材の範囲を増やさず、ART-03とVC-12は未完了。

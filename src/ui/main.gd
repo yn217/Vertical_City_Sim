@@ -2,6 +2,7 @@ extends Control
 
 const AgentLodRenderer = preload("res://src/ui/agent_lod_renderer.gd")
 const ElevatorPassengerRenderer = preload("res://src/ui/elevator_passenger_renderer.gd")
+const CharacterStateRenderer = preload("res://src/ui/character_state_renderer.gd")
 
 const TUTORIAL_STEPS: Array[Dictionary] = [
 	{"id": "T01", "title": "2Fに連続16セルの床を作る", "help": "床ツールで2Fの空き位置をドラッグします。床を置くセルは支持条件を満たす必要があります。"},
@@ -170,7 +171,7 @@ func _ready() -> void:
 	var command_line_args := OS.get_cmdline_user_args()
 	_vc12_candidate_lobby_v2_preview = command_line_args.has("--vc12-art-preview-3x3-lobby-v2")
 	_vc12_legacy_floor_scale_preview = command_line_args.has("--vc12-art-preview-3x3-64px-baseline")
-	_vc12_candidate_components_preview = command_line_args.has("--vc12-art-preview-components") or command_line_args.has("--vc12-art-preview-walk-sequence") or command_line_args.has("--vc12-art-preview-3x3") or _vc12_candidate_lobby_v2_preview
+	_vc12_candidate_components_preview = command_line_args.has("--vc12-art-preview-components") or command_line_args.has("--vc12-art-preview-walk-sequence") or command_line_args.has("--vc12-art-preview-character-state") or command_line_args.has("--vc12-art-preview-3x3") or _vc12_candidate_lobby_v2_preview
 	_vc12_candidate_components_preview = _vc12_candidate_components_preview or _vc12_legacy_floor_scale_preview
 	_vc12_candidate_match_floor_scale = command_line_args.has("--vc12-art-preview-match-floor-scale") or (_vc12_candidate_components_preview and not _vc12_legacy_floor_scale_preview)
 	_vc12_candidate_preserve_aspect = command_line_args.has("--vc12-art-preview-preserve-aspect") or _vc12_candidate_match_floor_scale or _vc12_candidate_components_preview
@@ -3060,7 +3061,8 @@ func _draw_world() -> void:
 			var px := center_x + (_render_person_world_x(person) - 32.0) * 24.0 + 12.0
 			var person_floor_line := _render_person_floor_line(person)
 			var py := person_floor_line - 13.0
-			if _vc12_candidate_components_preview and not _vc12_candidate_character_frames.is_empty():
+			var person_state := str(person.get("state", ""))
+			if _vc12_candidate_components_preview and not _vc12_candidate_character_frames.is_empty() and CharacterStateRenderer.uses_walk_cycle(person_state):
 				var frame_index := posmod(floori(render_ms / 100.0), _vc12_candidate_character_frames.size())
 				var character_texture: Texture2D = _vc12_candidate_character_frames[frame_index]
 				var character_scale := 24.0 / 128.0

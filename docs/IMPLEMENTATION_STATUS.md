@@ -207,3 +207,6 @@ EV shaftの`passengers`配列から人物をかご内に色マーカーで描画
 
 ### 2026-11-27 VC-12 30px階高で階段選択・カメラフォーカス
 `main.gd` の階段中心座標を描画、クリック判定、選択フォーカスで共通化した。元の選択矩形は幅48pxの中心が描画中心と一致していたため、既存の視覚ずれを直した変更ではなく、座標の二重管理を解消して回帰検査を追加した。`tools/capture_vc12_stair_focus.gd` は通常のmain UIから新規Simを起動し、2F床と1F〜2F階段を建設、工事完了まで1,800ゲーム秒進める。描画された階段中心を合成クリックし、交通設備ID `1` の選択と30px/階・3px床帯を検査し、選択フォーカス誤差0pxで1280×720 captureを取得した。画像は `mockups/screenshots/vc12_stair_focus_1280x720.png`、manifestは同名の `_manifest.json`、実行ログは `artifacts/verification/vc12_stair_focus.log`。Godot 4.7.2 Compatibility rendererで成功し画像を目視した。これは階段1件の表示/選択/フォーカス確認で、全カメラ操作、全解像度、正式アート/権利、VC-12受入ではない。
+
+### 2026-11-27 ART-03 候補キャラクターの状態別アニメ表示
+候補の歩行8フレームを`Walking`/`Stairs`に限定し、待機、勤務、居住、施設利用、列待ち、EV乗降、到着ではマーカー表示にする状態判定を追加した。Simulationのactor stateは読み取りのみ。Godot通常rendererのcapture `mockups/screenshots/vc12_character_state_candidate_1280x720.png` は合成Walking/AtWork/Using actorを同じワールドに置き、歩行素材と静止マーカーの描画差を確認する。manifestはfixtureの状態と出力hashを記録。`art_03_candidate_animation_state`を限定実行し2/2 PASS、captureを目視した。着座/立位等のポーズ割当て、活動位置、前景mask、キャラクター権利と正式アート承認は未完了。試験は当該対象だけで、Godot全体試験は実施していない。

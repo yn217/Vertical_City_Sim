@@ -12,6 +12,8 @@ const OUTPUT_COMPONENTS_PATH := "res://mockups/screenshots/vc12_main_view_candid
 const MANIFEST_COMPONENTS_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_components_1280x720_manifest.json"
 const OUTPUT_WALK_SEQUENCE_PATH := "res://mockups/screenshots/vc12_character_walk_candidate_v7_game_render_sequence_760x427.png"
 const MANIFEST_WALK_SEQUENCE_PATH := "res://mockups/screenshots/vc12_character_walk_candidate_v7_game_render_sequence_760x427_manifest.json"
+const OUTPUT_CHARACTER_STATE_PATH := "res://mockups/screenshots/vc12_character_state_candidate_1280x720.png"
+const MANIFEST_CHARACTER_STATE_PATH := "res://mockups/screenshots/vc12_character_state_candidate_1280x720_manifest.json"
 const OUTPUT_GRID_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_1280x720.png"
 const MANIFEST_GRID_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_1280x720_manifest.json"
 const OUTPUT_GRID_LEGACY_64PX_PATH := "res://mockups/screenshots/vc12_main_view_candidate_art_3x3_legacy_64px_floor_scale_1280x720.png"
@@ -50,10 +52,11 @@ func _initialize() -> void:
 func _capture() -> void:
 	var command_line_args := OS.get_cmdline_user_args()
 	var walk_sequence_preview := command_line_args.has("--vc12-art-preview-walk-sequence")
+	var character_state_preview := command_line_args.has("--vc12-art-preview-character-state")
 	var legacy_64px_grid_preview := command_line_args.has("--vc12-art-preview-3x3-64px-baseline")
 	var lobby_v2_grid_preview := command_line_args.has("--vc12-art-preview-3x3-lobby-v2")
 	var grid_preview := command_line_args.has("--vc12-art-preview-3x3") or legacy_64px_grid_preview or lobby_v2_grid_preview
-	var components_preview := command_line_args.has("--vc12-art-preview-components") or walk_sequence_preview or grid_preview
+	var components_preview := command_line_args.has("--vc12-art-preview-components") or walk_sequence_preview or character_state_preview or grid_preview
 	var match_floor_scale := command_line_args.has("--vc12-art-preview-match-floor-scale") or (components_preview and not legacy_64px_grid_preview)
 	var preserve_aspect := command_line_args.has("--vc12-art-preview-preserve-aspect") or match_floor_scale or components_preview
 	var preview_requested := command_line_args.has("--vc12-art-preview") or preserve_aspect or components_preview
@@ -140,6 +143,14 @@ func _capture() -> void:
 			"xScale": float(drawn_size.x) / float(source_size.x),
 			"yScale": float(drawn_size.y) / float(source_size.y),
 		})
+	if character_state_preview:
+		simulation.persons.clear()
+		for actor in [
+			{"id": "preview-walking", "state": "Walking", "x": 24.5, "label": "Walking / candidate walk cycle"},
+			{"id": "preview-at-work", "state": "AtWork", "x": 26.5, "label": "AtWork / stationary marker"},
+			{"id": "preview-using", "state": "Using", "x": 28.5, "label": "Using / stationary marker"},
+		]:
+			simulation.persons[str(actor.id)] = {"state": str(actor.state), "floor": 1, "x": float(actor.x), "kind": "visitor"}
 	for preview_window in [main_ui._management_window, main_ui._elevator_window, main_ui._new_game_window, main_ui._settings_window, main_ui._exit_dialog, main_ui._facility_close_dialog]:
 		if is_instance_valid(preview_window):
 			preview_window.hide()
@@ -170,8 +181,29 @@ func _capture() -> void:
 		await process_frame
 		quit()
 		return
-	var output_path := OUTPUT_GRID_LOBBY_V2_PATH if lobby_v2_grid_preview else (OUTPUT_GRID_LEGACY_64PX_PATH if legacy_64px_grid_preview else (OUTPUT_GRID_PATH if grid_preview else (OUTPUT_COMPONENTS_PATH if components_preview else (OUTPUT_MATCH_PATH if match_floor_scale else (OUTPUT_PRESERVE_PATH if preserve_aspect else OUTPUT_FIT_PATH)))))
-	var manifest_path := MANIFEST_GRID_LOBBY_V2_PATH if lobby_v2_grid_preview else (MANIFEST_GRID_LEGACY_64PX_PATH if legacy_64px_grid_preview else (MANIFEST_GRID_PATH if grid_preview else (MANIFEST_COMPONENTS_PATH if components_preview else (MANIFEST_MATCH_PATH if match_floor_scale else (MANIFEST_PRESERVE_PATH if preserve_aspect else MANIFEST_FIT_PATH)))))
+	var output_path := OUTPUT_FIT_PATH
+	var manifest_path := MANIFEST_FIT_PATH
+	if character_state_preview:
+		output_path = OUTPUT_CHARACTER_STATE_PATH
+		manifest_path = MANIFEST_CHARACTER_STATE_PATH
+	elif lobby_v2_grid_preview:
+		output_path = OUTPUT_GRID_LOBBY_V2_PATH
+		manifest_path = MANIFEST_GRID_LOBBY_V2_PATH
+	elif legacy_64px_grid_preview:
+		output_path = OUTPUT_GRID_LEGACY_64PX_PATH
+		manifest_path = MANIFEST_GRID_LEGACY_64PX_PATH
+	elif grid_preview:
+		output_path = OUTPUT_GRID_PATH
+		manifest_path = MANIFEST_GRID_PATH
+	elif components_preview:
+		output_path = OUTPUT_COMPONENTS_PATH
+		manifest_path = MANIFEST_COMPONENTS_PATH
+	elif match_floor_scale:
+		output_path = OUTPUT_MATCH_PATH
+		manifest_path = MANIFEST_MATCH_PATH
+	elif preserve_aspect:
+		output_path = OUTPUT_PRESERVE_PATH
+		manifest_path = MANIFEST_PRESERVE_PATH
 	await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
 	if image.get_size() != EXPECTED_SIZE:
@@ -197,6 +229,7 @@ func _capture() -> void:
 		"floorMapping": {"stepPx": floor_step, "bandPx": main_ui._world_floor_thickness()},
 		"componentsPreview": components_preview,
 		"walkSequencePreview": walk_sequence_preview,
+		"characterStatePreview": character_state_preview,
 		"gridPreview": grid_preview,
 		"lobbyCandidate": "flat_v2" if lobby_v2_grid_preview else ("flat_v1" if grid_preview else "not_applicable"),
 		"gridFloorScalePreview": "previous_runtime_64px_baseline" if legacy_64px_grid_preview else ("approved_runtime_30px" if grid_preview else "not_applicable"),
@@ -214,6 +247,11 @@ func _capture() -> void:
 			"elevator": {"xCell": 20, "floors": [1, 2, 3] if grid_preview else [1, 2], "sourceLayers": ["elevator_shaft_bg_256x160.png", "elevator_doors_closed_256x160.png", "elevator_doors_open_256x160.png", "elevator_car_64x104.png"]},
 			"stairs": {"placements": [{"xCell": 22, "lowerFloor": 1}, {"xCell": 23, "lowerFloor": 2}] if grid_preview else [{"xCell": 22, "lowerFloor": 1}], "source": "stairs_two_floor_128x320.png"},
 			"previewCharacter": {"xCell": 23.5, "floor": 1, "source": "character_walk_candidate_v7/walk_right_sheet_8f.png", "framesLoaded": 8, "fps": 10, "loop": true, "drawnSizePx": [18, 18], "footAnchorPx": [48, 88], "renderOnly": true},
+		"characterStateFixture": [
+			{"id": "preview-walking", "state": "Walking", "presentation": "candidate walk cycle"},
+			{"id": "preview-at-work", "state": "AtWork", "presentation": "fallback marker"},
+			{"id": "preview-using", "state": "Using", "presentation": "fallback marker"},
+		] if character_state_preview else [],
 		} if components_preview else {},
 		"limitations": [
 			"Uses the main game UI and world drawing callback with unapproved candidate textures loaded only for this review mode.",
