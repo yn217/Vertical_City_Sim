@@ -6,6 +6,7 @@ extends RefCounted
 
 const WorldPainter := preload("res://src/ui/world_painter.gd")
 const Icons := preload("res://src/ui/icons.gd")
+const UiTheme := preload("res://src/ui/ui_theme.gd")
 
 const CATEGORY_ICON := {
 	"office": "office", "food": "food", "retail": "bag", "residential": "house",
@@ -399,20 +400,53 @@ func _paint_people(sim, center_x: float, rects: Dictionary, night: float) -> voi
 func _person(person_id: int, kind: String, foot: Vector2, pose: String, facing: float, phase: float, night: float, simple: bool) -> void:
 	if simple:
 		# Far zoom: a handful of primitives in world space, no per-person transform.
+		# Outfit, height and hair come from a stable hash of the person id, so a crowd reads as individuals.
 		var h := WorldPainter._hash(person_id)
-		var top: Color = (WorldPainter.SUIT if kind == "worker" else WorldPainter.CASUAL)[(h >> 6) % (WorldPainter.SUIT.size() if kind == "worker" else WorldPainter.CASUAL.size())]
-		top = top.lerp(Color("#2a3346"), 0.35 * night)
-		var body_h := (12.0 if pose == "sit" else 17.0) * _k
 		var dim := 0.35 * night
-		# Legs, torso, light shirt front (workers) and a hair cap: a few primitives that still read on dark interiors.
-		var legs_h := body_h * (0.3 if pose == "sit" else 0.45)
-		_canvas.draw_rect(Rect2(foot + Vector2(-3.0 * _k, -body_h), Vector2(6.0 * _k, body_h - legs_h)), top)
-		_canvas.draw_rect(Rect2(foot + Vector2(-2.6 * _k, -legs_h), Vector2(5.2 * _k, legs_h)), WorldPainter.PANTS[(h >> 9) % WorldPainter.PANTS.size()].lerp(Color("#2a3346"), dim))
+		var shade := Color("#2a3346")
+		var style := (h >> 12) % 10
+		var top: Color
+		var front := Color(0, 0, 0, 0)
 		if kind == "worker":
-			_canvas.draw_rect(Rect2(foot + Vector2(-1.1 * _k, -body_h), Vector2(2.2 * _k, (body_h - legs_h) * 0.55)), Color("#eef2f5").lerp(Color("#2a3346"), dim))
+			if style < 5:
+				top = WorldPainter.SUIT[(h >> 6) % WorldPainter.SUIT.size()]
+				front = Color("#eef2f5")
+			elif style < 8:
+				top = [Color("#f2f4f6"), Color("#cfe0f2"), Color("#e8e1d4")][(h >> 6) % 3]
+			else:
+				top = [Color("#b9a68a"), Color("#8a96a6"), Color("#6f6a7e")][(h >> 6) % 3]
+				front = Color("#f3f1ec")
+		else:
+			top = WorldPainter.CASUAL[(h >> 6) % WorldPainter.CASUAL.size()]
+		top = top.lerp(shade, dim)
+		var scale_h := 0.9 + float((h >> 15) % 5) * 0.05
+		var body_h := (12.0 if pose == "sit" else 17.0) * _k * scale_h
+		var skirt := ((h >> 18) % 3) == 0
+		var long_hair := ((h >> 20) % 3) == 0
+		var legs_h := body_h * (0.3 if pose == "sit" else 0.45)
+		var pants: Color = WorldPainter.PANTS[(h >> 9) % WorldPainter.PANTS.size()].lerp(shade, dim)
+		if skirt and pose != "sit":
+			# Skirt: a slightly flared block, then thin legs.
+			_canvas.draw_rect(Rect2(foot + Vector2(-3.4 * _k, -legs_h), Vector2(6.8 * _k, legs_h * 0.55)), pants)
+			_canvas.draw_rect(Rect2(foot + Vector2(-2.2 * _k, -legs_h * 0.45), Vector2(1.6 * _k, legs_h * 0.45)), WorldPainter.SKIN[h % WorldPainter.SKIN.size()].lerp(shade, dim + 0.15))
+			_canvas.draw_rect(Rect2(foot + Vector2(0.6 * _k, -legs_h * 0.45), Vector2(1.6 * _k, legs_h * 0.45)), WorldPainter.SKIN[h % WorldPainter.SKIN.size()].lerp(shade, dim + 0.15))
+		else:
+			_canvas.draw_rect(Rect2(foot + Vector2(-2.6 * _k, -legs_h), Vector2(5.2 * _k, legs_h)), pants)
+			if pose == "walk":
+				var stride := sin(phase) * 1.4 * _k
+				_canvas.draw_rect(Rect2(foot + Vector2(-0.4 * _k + stride, -legs_h * 0.5), Vector2(0.8 * _k, legs_h * 0.5)), pants.darkened(0.35))
+		_canvas.draw_rect(Rect2(foot + Vector2(-3.0 * _k, -body_h), Vector2(6.0 * _k, body_h - legs_h)), top)
+		if front.a > 0.0:
+			_canvas.draw_rect(Rect2(foot + Vector2(-1.1 * _k, -body_h), Vector2(2.2 * _k, (body_h - legs_h) * 0.55)), front.lerp(shade, dim))
+		elif kind == "worker":
+			# Shirt sleeves: a dark tie line.
+			_canvas.draw_rect(Rect2(foot + Vector2(-0.4 * _k, -body_h), Vector2(0.8 * _k, (body_h - legs_h) * 0.6)), Color("#34405a").lerp(shade, dim))
 		var head := foot + Vector2(0, -body_h - 3.5 * _k)
-		_canvas.draw_circle(head, 3.5 * _k, WorldPainter.SKIN[h % WorldPainter.SKIN.size()].lerp(Color("#2a3346"), dim))
-		_canvas.draw_rect(Rect2(head + Vector2(-3.5 * _k, -3.6 * _k), Vector2(7.0 * _k, 2.4 * _k)), WorldPainter.HAIR[(h >> 3) % WorldPainter.HAIR.size()].lerp(Color("#2a3346"), dim))
+		var hair: Color = WorldPainter.HAIR[(h >> 3) % WorldPainter.HAIR.size()].lerp(shade, dim)
+		if long_hair:
+			_canvas.draw_rect(Rect2(head + Vector2(-3.8 * _k, -2.0 * _k), Vector2(7.6 * _k, 6.5 * _k)), hair)
+		_canvas.draw_circle(head, 3.5 * _k, WorldPainter.SKIN[h % WorldPainter.SKIN.size()].lerp(shade, dim))
+		_canvas.draw_rect(Rect2(head + Vector2(-3.5 * _k, -3.6 * _k), Vector2(7.0 * _k, 2.4 * _k)), hair)
 		return
 	_local(foot)
 	WorldPainter.paint_person(_canvas, person_id, kind, Vector2.ZERO, pose, facing, phase, night, simple)
@@ -458,7 +492,8 @@ func _paint_name_plate(sim, facility_id: int, rect: Rect2) -> void:
 	var plate_w := minf(screen_w - 4.0, font.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 10.0)
 	var plate := Rect2(screen_pos + Vector2(2.0, 2.0), Vector2(plate_w, float(size) + 5.0))
 	_canvas.draw_rect(plate, Color(0.06, 0.1, 0.17, 0.72))
-	_canvas.draw_string(font, plate.position + Vector2(5.0, float(size) + 1.0), name_text, HORIZONTAL_ALIGNMENT_LEFT, plate_w - 6.0, size, Color("#f3f6fa"))
+	_canvas.draw_rect(Rect2(plate.position, Vector2(3.0, plate.size.y)), _category_color(definition))
+	_canvas.draw_string(font, plate.position + Vector2(6.0, float(size) + 1.0), name_text, HORIZONTAL_ALIGNMENT_LEFT, plate_w - 6.0, size, Color("#f3f6fa"))
 	_world()
 
 
@@ -707,6 +742,24 @@ func _lights_on(facility: Dictionary, definition: Dictionary) -> bool:
 	return sim.economy.is_open(definition, sim.minute_of_day())
 
 
+## Category colour (same palette as the build bar) so facility types stay distinguishable when zoomed out:
+## a tint that grows as the storey gets smaller on screen, plus a ceiling band and a floor strip.
+func _category_color(definition: Dictionary) -> Color:
+	var category := str(definition.get("category", ""))
+	return UiTheme.CATEGORY_COLORS.get(category, UiTheme.CATEGORY_COLORS.get("management") if category == "service" else Color("#8BA3B8"))
+
+
+func _paint_category_identity(definition: Dictionary, rect: Rect2, state: String) -> void:
+	var color := _category_color(definition)
+	var storey_px := rect.size.y * _zoom
+	var far := clampf((48.0 - storey_px) / 32.0, 0.0, 1.0)
+	var strength := 0.6 if state == "Vacant" else 1.0
+	_canvas.draw_rect(rect, Color(color, (0.08 + 0.3 * far) * strength))
+	var band := maxf(1.5 / _zoom, rect.size.y * (0.07 + 0.05 * far))
+	_canvas.draw_rect(Rect2(rect.position, Vector2(rect.size.x, band)), Color(color, 0.85 * strength))
+	_canvas.draw_rect(Rect2(Vector2(rect.position.x, rect.end.y - band * 0.6), Vector2(rect.size.x, band * 0.6)), Color(color.darkened(0.25), 0.7 * strength))
+
+
 func _paint_stopgap(facility: Dictionary, definition: Dictionary, rect: Rect2, night: float) -> bool:
 	var state := str(facility.get("state", "Operating"))
 	if state == "Constructing":
@@ -723,6 +776,7 @@ func _paint_stopgap(facility: Dictionary, definition: Dictionary, rect: Rect2, n
 	if state == "Vacant":
 		shade = 0.62 - night * 0.3
 	_canvas.draw_texture_rect(texture, image_rect, false, Color(shade, shade * (0.98 if lit else 1.0), shade * (0.9 if lit else 1.08)))
+	_paint_category_identity(definition, rect, state)
 	if night > 0.15:
 		# Lit rooms glow warm against the dark facade; rooms with the lights off fall to a cool blue-grey.
 		_canvas.draw_rect(rect, Color(1.0, 0.76, 0.4, 0.12 * night) if lit else Color(0.06, 0.09, 0.18, 0.35 * night))
