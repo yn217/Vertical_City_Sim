@@ -45,14 +45,20 @@ func _draw() -> void:
 	var storey: float = main._world_floor_step()
 	var ground: Vector2 = to_map.call(Vector2(world.position.x, main._floor_base_line(1)))
 	draw_rect(Rect2(Vector2(origin.x, ground.y), Vector2(used.x, origin.y + used.y - ground.y)), Color("#3d3428"))
+	# One rect per contiguous built run (not per cell): the minimap redraws with the world every frame.
 	for floor_number in sim.floors:
 		var row: Array = sim.floors[floor_number]
 		var line: float = main._floor_base_line(int(floor_number))
-		for cell in row.size():
+		var cell := 0
+		while cell < row.size():
 			if int(row[cell]) == 0:
+				cell += 1
 				continue
-			var p: Vector2 = to_map.call(Vector2(center_x + float(cell - 32) * 24.0, line - storey))
-			draw_rect(Rect2(p, Vector2(maxf(1.0, 24.0 * _scale), maxf(1.0, storey * _scale - 0.5))), Color("#5b6778"))
+			var start := cell
+			while cell < row.size() and int(row[cell]) != 0:
+				cell += 1
+			var p: Vector2 = to_map.call(Vector2(center_x + float(start - 32) * 24.0, line - storey))
+			draw_rect(Rect2(p, Vector2(maxf(1.0, float(cell - start) * 24.0 * _scale), maxf(1.0, storey * _scale - 0.5))), Color("#5b6778"))
 	for facility in sim.facilities.values():
 		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
 		var color: Color = UiTheme.CATEGORY_COLORS.get(str(definition.get("category", "")), Color("#8BA3B8"))

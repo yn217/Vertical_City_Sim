@@ -39,7 +39,9 @@ func render(main: Control, center_x: float, area: Vector2, daylight: float, nigh
 	_k = WorldPainter.K
 	var line_of := func(floor_number: int) -> float: return main._floor_base_line(floor_number)
 	_view = Rect2(-_offset / _zoom, _canvas.size / _zoom).grow(24.0)
-	_detail = storey * _zoom >= 18.0
+	# Fine detail (corridor glass, street furniture, rooftop plant) only from the normal zoom upwards; the
+	# whole-tower view stays within its draw-call budget.
+	_detail = storey * _zoom >= 26.0
 	var covered := {}
 	for facility in sim.facilities.values():
 		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
@@ -156,7 +158,8 @@ func _paint_streetscape(sim, center_x: float, night: float) -> void:
 			if x < _view.position.x - 40.0 or x > _view.end.x + 40.0:
 				continue
 			# Low hedge and flower bed on every cell of the sidewalk strip (between trees and lamps).
-			_paint_planting(x, ground, cell, night, storm)
+			if _zoom >= 1.2:
+				_paint_planting(x, ground, cell, night, storm)
 			if i % 2 == 0:
 				var s := 1.0 + float(WorldPainter._hash(cell) % 3) * 0.12
 				_canvas.draw_rect(Rect2(Vector2(x - 1.5, ground - 14.0 * s), Vector2(3.0, 14.0 * s)), trunk)
@@ -306,6 +309,10 @@ func _paint_neighbour(rect: Rect2, floors: int, style: int, h: int, night: float
 	var cells := int(rect.size.x / 24.0)
 	for f in floors:
 		var y := rect.position.y + float(f) * storey
+		if storey * _zoom < 26.0:
+			# Overview: one window band per floor.
+			_canvas.draw_rect(Rect2(Vector2(rect.position.x + 3.0, y + storey * 0.22), Vector2(rect.size.x - 6.0, storey * 0.5)), Color(glass, 0.9) if night <= 0.25 else Color(1.0, 0.82, 0.52, 0.35 * night))
+			continue
 		match style:
 			0:
 				# Curtain wall: continuous glass with spandrel bands and mullions every half cell.
@@ -549,6 +556,9 @@ func _flush_name_tags() -> void:
 
 
 func _person(person_id: int, kind: String, foot: Vector2, pose: String, facing: float, phase: float, night: float, simple: bool, prop: String = "") -> void:
+	if _zoom * _k < PEOPLE_DETAIL_SCALE:
+		_figure_lod(person_id, kind, foot, pose, night)
+		return
 	_world()  # the previous detailed figure leaves its local transform set
 	# Contact shadow so figures stand on the floor instead of floating over the picture.
 	var shadow_w := 5.5 * _k
@@ -1182,6 +1192,10 @@ func _desk_prop(foot: Vector2, facing: float, night: float) -> void:
 ## darker floor contact band. Same light direction and strength for every facility.
 func _paint_room_light(rect: Rect2, lit: bool, night: float, light: Color = Color(1.0, 0.92, 0.78)) -> void:
 	var h := rect.size.y
+	if h * _zoom < 26.0:
+		# Overview: one soft ceiling band instead of the full gradient (draw-call budget).
+		_canvas.draw_rect(Rect2(rect.position, Vector2(rect.size.x, h * 0.18)), Color(0.02, 0.03, 0.06, 0.2))
+		return
 	var steps := 4
 	for i in steps:
 		var t := float(i) / float(steps)
@@ -1603,14 +1617,23 @@ func _paint_weather(sim) -> void:
 	_world()
 
 
+## Cells covered by rooftop decks, rebuilt once per frame (keyed by frame) instead of scanning every facility
+## for every cell.
+var _roof_cells := {}
+var _roof_cells_frame := -1
+
+
 func _roof_deck_at(sim, floor_number: int, cell: int) -> bool:
-	for facility in sim.facilities.values():
-		if int(facility.floor) != floor_number:
-			continue
-		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
-		if bool(definition.get("roofOnly", false)) and cell >= int(facility.x) and cell < int(facility.x) + int(definition.widthCells):
-			return true
-	return false
+	var frame := Engine.get_process_frames()
+	if frame != _roof_cells_frame:
+		_roof_cells.clear()
+		for facility in sim.facilities.values():
+			var definition: Dictionary = sim.definitions[str(facility.definitionId)]
+			if bool(definition.get("roofOnly", false)):
+				for dx in int(definition.widthCells):
+					_roof_cells[Vector2i(int(facility.floor), int(facility.x) + dx)] = true
+		_roof_cells_frame = frame
+	return _roof_cells.has(Vector2i(floor_number, cell))
 
 
 
@@ -1630,3 +1653,34 @@ func _paint_planting(x: float, ground: float, cell: int, night: float, storm: bo
 		var fy := ground - 2.5 - float((fh >> 5) % 5)
 		_canvas.draw_circle(Vector2(fx, fy), 0.9, (flowers[(fh >> 9) % flowers.size()] as Color).lerp(Color("#3a3a4a"), night * 0.6))
 	_canvas.draw_rect(Rect2(Vector2(x - 13.0, ground - 1.5), Vector2(26.0, 1.5)), Color("#9a8f80").lerp(Color("#2a2a2e"), night * 0.8))
+
+
+
+## Below this on-screen scale people are drawn with a handful of primitives (draw-call budget: hundreds of
+## people in the whole-tower view). Above it they get the full illustrated figure, props and faces.
+const PEOPLE_DETAIL_SCALE := 0.75
+const PEOPLE_TINY_SCALE := 0.45
+
+
+func _figure_lod(person_id: int, kind: String, foot: Vector2, pose: String, night: float) -> void:
+	var h := WorldPainter._hash(person_id)
+	var shade := Color("#2a3346")
+	var dim := 0.35 * night
+	var top: Color
+	if NamedPeople.is_named(person_id):
+		top = NamedPeople.look_of(person_id)[0]
+	elif kind == "worker":
+		top = WorldPainter.SUIT[(h >> 6) % WorldPainter.SUIT.size()] if (h >> 12) % 10 < 5 else Color("#e8ecf0")
+	else:
+		top = WorldPainter.CASUAL[(h >> 6) % WorldPainter.CASUAL.size()]
+	var body_h := (14.0 if pose == "sit" else 20.0) * _k
+	if _zoom * _k < PEOPLE_TINY_SCALE:
+		# Whole-tower view: two commands per person (body + head) keep hundreds of people affordable.
+		_canvas.draw_rect(Rect2(foot + Vector2(-2.6 * _k, -body_h), Vector2(5.2 * _k, body_h)), top.lerp(shade, dim))
+		_canvas.draw_rect(Rect2(foot + Vector2(-2.4 * _k, -body_h - 5.0 * _k), Vector2(4.8 * _k, 4.8 * _k)), WorldPainter.SKIN[h % WorldPainter.SKIN.size()].lerp(shade, dim))
+		return
+	_canvas.draw_rect(Rect2(foot + Vector2(-4.0 * _k, -0.6 * _k), Vector2(8.0 * _k, 1.2 * _k)), Color(0, 0, 0, 0.22))
+	_canvas.draw_rect(Rect2(foot + Vector2(-2.6 * _k, -body_h), Vector2(5.2 * _k, body_h)), top.lerp(shade, dim))
+	_canvas.draw_rect(Rect2(foot + Vector2(-2.4 * _k, -body_h * 0.45), Vector2(4.8 * _k, body_h * 0.45)), WorldPainter.PANTS[(h >> 9) % WorldPainter.PANTS.size()].lerp(shade, dim))
+	_canvas.draw_circle(foot + Vector2(0, -body_h - 2.6 * _k), 2.6 * _k, WorldPainter.SKIN[h % WorldPainter.SKIN.size()].lerp(shade, dim))
+	_canvas.draw_rect(Rect2(foot + Vector2(-2.6 * _k, -body_h - 5.2 * _k), Vector2(5.2 * _k, 2.0 * _k)), WorldPainter.HAIR[(h >> 3) % WorldPainter.HAIR.size()].lerp(shade, dim))
