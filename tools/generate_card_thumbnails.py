@@ -57,6 +57,8 @@ SUBJECTS = {
     "hotel_suite": "luxury hotel suite living room and king bed, chandelier, gold accents, panoramic city night view",
     "solar": "rows of blue solar panels on a sunny building rooftop, clear blue sky, city skyline in the distance",
     "roof_garden": "green rooftop garden on a skyscraper with lawn, flower beds, benches and a pergola, blue sky, city skyline",
+    "parking": "clean underground parking garage with parked colorful cars, painted space lines, concrete pillars, bright lights",
+    "subway_gate": "underground subway station concourse with automatic ticket gates, tiled walls, bright lights, stairs to the platform",
 }
 
 

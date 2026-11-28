@@ -68,6 +68,9 @@ SUBJECTS = {
     # 2026-11-28 owner-requested rooftop facilities (roof only; outdoor deck, pending the owner's review).
     "solar": (8, "rows of tilted blue solar panels on metal frames, grey inverter cabinets with small status lights, cable trays, maintenance walkway"),
     "roof_garden": (12, "rooftop garden with lawn, flower beds, small trees in planters, wooden benches, pergola, stone paths"),
+    # 2026-11-28 owner-approved underground transport facilities (basement only).
+    "parking": (12, "underground parking garage, several parked colorful cars side by side, painted parking space lines on concrete floor, concrete pillars, fluorescent ceiling lights, exit sign arrow without text, ventilation ducts"),
+    "subway_gate": (12, "underground subway station concourse, a long row of grey automatic ticket gate machines with small green lights standing in the middle, commuters absent, tiled walls, bright ceiling lights, station map board without text, stairs going down to the platform, clean floor"),
 }
 # Rooftop subjects are outdoor decks: open sky instead of a ceiling, daylight instead of indoor lighting.
 ROOFTOP = {"solar", "roof_garden"}

@@ -183,6 +183,16 @@
       "promptId": "43dca4c2-5e1a-4e9c-8b89-1909be9713a5",
       "prompt": "green rooftop garden on a skyscraper with lawn, flower beds, benches and a pergola, blue sky, city skyline",
       "approval": "owner_approved_2026_11_28"
+    },
+    "parking": {
+      "seed": 75532,
+      "promptId": "7859f80f-3065-4df3-853c-aae816f5fcce",
+      "prompt": "clean underground parking garage with parked colorful cars, painted space lines, concrete pillars, bright lights"
+    },
+    "subway_gate": {
+      "seed": 75533,
+      "promptId": "fc5d8572-3e3c-46b7-a2bb-dc6f9092bcf7",
+      "prompt": "underground subway station concourse with automatic ticket gates, tiled walls, bright lights, stairs to the platform"
     }
   }
 }

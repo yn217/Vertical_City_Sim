@@ -748,6 +748,7 @@ const STREET_WALK_SEC := 2.6
 const STREET_WALK_MAX := 36
 var _street_sim: Object = null
 var _street_prev := {}
+var _street_at_door := {}
 var _street_walkers: Array = []
 
 
@@ -755,6 +756,7 @@ func _track_street_walkers(sim) -> void:
 	if sim != _street_sim:
 		_street_sim = sim
 		_street_prev.clear()
+		_street_at_door.clear()
 		_street_walkers.clear()
 		for id in sim.persons:
 			_street_prev[id] = str(sim.persons[id].state)
@@ -763,16 +765,23 @@ func _track_street_walkers(sim) -> void:
 	for id in sim.persons:
 		var state := str(sim.persons[id].state)
 		var prev: String = _street_prev.get(id, "")
+		var person: Dictionary = sim.persons[id]
 		if (prev == "" or prev == "Outside") and state != "Outside":
-			_add_street_walker(int(id), str(sim.persons[id].kind), now, true)
+			# Arrivals by car (parking) or subway gate do not walk in along the street.
+			if str(person.get("arrivalVia", "entrance")) == "entrance":
+				_add_street_walker(int(id), str(person.kind), now, true)
 		elif prev != "" and prev != "Outside" and state == "Outside":
-			_add_street_walker(int(id), str(sim.persons[id].kind), now, false)
+			if int(person.floor) == int(sim.entrance.get("floor", 1)) and absf(float(person.x) - float(sim.entrance.get("x", 32))) < 0.5:
+				_add_street_walker(int(id), str(person.kind), now, false)
 		_street_prev[id] = state
+		_street_at_door[id] = int(person.floor) == int(sim.entrance.get("floor", 1)) and absf(float(person.x) - float(sim.entrance.get("x", 32))) < 3.0
 	for id in _street_prev.keys():
 		if not sim.persons.has(id):
-			if str(_street_prev[id]) != "Outside":
+			# Removed visitors walk away only if they were last seen near the 1F entrance (not at a parking/gate).
+			if str(_street_prev[id]) != "Outside" and bool(_street_at_door.get(id, true)):
 				_add_street_walker(int(id), "visitor", now, false)
 			_street_prev.erase(id)
+			_street_at_door.erase(id)
 
 
 func _add_street_walker(person_id: int, kind: String, now: int, arriving: bool) -> void:
