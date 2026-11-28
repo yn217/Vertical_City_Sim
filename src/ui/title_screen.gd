@@ -15,7 +15,7 @@ signal help_requested
 signal credits_requested
 
 const BACKGROUND_PATH := "res://assets/ui/title/background.png"
-## Daytime background for the console-light UI (owner review pending); falls back to the dusk one.
+## Daytime background for the console-light UI (owner approved 2026-11-28); falls back to the dusk one.
 const BACKGROUND_DAY_PATH := "res://assets/ui/title/background_day.png"
 const CHARACTER_PATH := "res://assets/characters/koharu_rikka/title_present.png"
 const CHARACTER_FALLBACK := "res://assets/characters/koharu_rikka/standing_joy.png"

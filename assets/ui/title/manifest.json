@@ -16,7 +16,7 @@
       "use": "title screen daytime background for the console-light UI (no text, no character)",
       "seed": 75428,
       "promptId": "165b4719-c35c-4911-bdaf-34dab1ba...",
-      "approval": "pending_owner_review",
+      "approval": "owner_approved_2026_11_28",
       "note": "Generated 2026-11-28 with tools/generate_title_assets.py --only background_day --seed-offset 7 (first attempt seed 75421 rejected: hard vertical seam)."
     },
     {
