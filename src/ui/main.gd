@@ -50,7 +50,8 @@ var _autosave_minutes: int = 5
 var _autosave_elapsed: float = 0.0
 var _color_vision_assist: bool = false
 var _notification_min_severity: int = 0
-var _notification_toast_min_severity: int = 1
+## Toasts only for serious alerts by default; warnings and info go to the assistant's notice list.
+var _notification_toast_min_severity: int = 2
 var _pause_on_serious_notification: bool = false
 var _master_volume_percent: int = 100
 var _locale_id: String = "ja"
@@ -546,9 +547,9 @@ func _load_display_settings() -> void:
 	_notification_min_severity = int(config.get_value("notifications", "min_severity", 0))
 	if not [0, 1, 2].has(_notification_min_severity):
 		_notification_min_severity = 0
-	_notification_toast_min_severity = int(config.get_value("notifications", "toast_min_severity", 1))
+	_notification_toast_min_severity = int(config.get_value("notifications", "toast_min_severity", 2))
 	if not [0, 1, 2, 3].has(_notification_toast_min_severity):
-		_notification_toast_min_severity = 1
+		_notification_toast_min_severity = 2
 	_pause_on_serious_notification = bool(config.get_value("notifications", "pause_on_serious", false))
 	Game.pause_on_serious_notifications = _pause_on_serious_notification
 	if not [0, 5, 10, 15].has(_autosave_minutes):

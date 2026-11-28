@@ -19,6 +19,7 @@ var _last_key := ""
 ## rank goals. Set by main.gd before the node enters the tree.
 var compact := false
 var _goals_open := false
+var _notices: VBoxContainer
 
 
 func _ready() -> void:
@@ -70,6 +71,10 @@ func _ready() -> void:
 				_last_key = ""
 				refresh())
 	bubble_box.add_child(_bubble)
+	# Notice list: the latest notifications of today in one place (✓ / ! / i), replacing repeated toasts.
+	_notices = VBoxContainer.new()
+	_notices.add_theme_constant_override("separation", 2)
+	add_child(_notices)
 	_goals_box = PanelContainer.new()
 	_goals_box.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL_GLASS, Color(UiTheme.BORDER, 0.9), 14, 1, 10))
 	add_child(_goals_box)
@@ -103,6 +108,7 @@ func refresh() -> void:
 		return
 	_last_key = key
 	_bubble.text = _message(sim)
+	_refresh_notices(sim)
 	var show_goals: bool = int(sim.rank) < int(sim.MAX_RANK) and not bool(sim.sandbox) and (_goals_open or not compact)
 	_goals_box.visible = show_goals
 	if not show_goals:
@@ -146,13 +152,14 @@ func _goal_row(text: String, done: bool) -> void:
 
 func _message(sim) -> String:
 	var today: int = sim.day_number()
-	for index in range(sim.notifications.size() - 1, -1, -1):
+	# Compact chip: notifications are listed under the bubble, so the bubble itself gives advice only.
+	for index in range(sim.notifications.size() - 1 if not compact else -1, -1, -1):
 		var entry: Dictionary = sim.notifications[index]
 		# ASSET_PLACEHOLDER is a developer-facing registry notice; the art view draws interiors anyway.
 		if str(entry.get("code", "")) == "ASSET_PLACEHOLDER":
 			continue
 		# Warnings already appear once in the alert toast; the assistant gives advice instead of repeating them.
-		if str(entry.get("severity", "")) in ["warning", "critical", "error"]:
+		if str(entry.get("severity", "")) in ["warning", "serious"]:
 			continue
 		if int(entry.get("day", -1)) == today and not str(entry.get("text", "")).is_empty():
 			return Locale.translate_text(str(entry.text))
@@ -177,3 +184,58 @@ static func _yen(value: int) -> String:
 		out = "," + digits.substr(digits.length() - 3) + out
 		digits = digits.substr(0, digits.length() - 3)
 	return sign + "¥" + digits + out
+
+
+func _refresh_notices(sim) -> void:
+	for child in _notices.get_children():
+		child.queue_free()
+	var today: int = sim.day_number()
+	var shown := 0
+	var seen := {}
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", UiTheme.pill(UiTheme.PANEL_GLASS, 14, 10.0))
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 3)
+	box.add_child(column)
+	var header := Label.new()
+	header.text = Locale.translate_text("お知らせ")
+	header.add_theme_font_size_override("font_size", 14)
+	header.add_theme_color_override("font_color", UiTheme.ACCENT_DARK)
+	column.add_child(header)
+	for index in range(sim.notifications.size() - 1, -1, -1):
+		var entry: Dictionary = sim.notifications[index]
+		if int(entry.get("day", -1)) < today - 1 or str(entry.get("code", "")) == "ASSET_PLACEHOLDER":
+			continue
+		# One line per issue: repeated notices about the same thing show only the newest.
+		var key := "%s|%s" % [str(entry.get("code", "")), str(entry.get("targetKey", entry.get("target", "")))]
+		if seen.has(key):
+			continue
+		seen[key] = true
+		var severity := str(entry.get("severity", "info"))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		var mark := Label.new()
+		mark.text = "!" if severity in ["warning", "serious"] else "i"
+		mark.custom_minimum_size = Vector2(20, 20)
+		mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		mark.add_theme_font_size_override("font_size", 14)
+		mark.add_theme_color_override("font_color", Color.WHITE)
+		var color := UiTheme.DANGER if severity == "serious" else (UiTheme.WARNING if severity == "warning" else UiTheme.ACCENT)
+		mark.add_theme_stylebox_override("normal", UiTheme.box(color, Color(0, 0, 0, 0), 10, 0, 0))
+		row.add_child(mark)
+		var text := Label.new()
+		text.text = Locale.translate_text(str(entry.get("text", "")))
+		text.add_theme_font_size_override("font_size", 14)
+		text.add_theme_color_override("font_color", UiTheme.TEXT)
+		text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		text.clip_text = true
+		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		text.tooltip_text = text.text
+		text.mouse_filter = Control.MOUSE_FILTER_PASS
+		row.add_child(text)
+		column.add_child(row)
+		shown += 1
+		if shown >= 3:
+			break
+	if shown > 0:
+		_notices.add_child(box)
