@@ -30,7 +30,10 @@ def make_root(tmp: Path, mutate) -> Path:
     asset_dir = root / "assets" / "facilities" / "cafe"
     asset_dir.mkdir(parents=True)
     for layer in ("bg", "fg", "night"):
-        Image.new("RGBA", (width, height), (40, 60, 80, 255)).save(asset_dir / f"{layer}.png")
+        # The validator requires transparent pixels in the foreground layer (occluders over people), so a valid
+        # fixture's fg is see-through; bg and night stay opaque.
+        fill = (40, 60, 80, 0) if layer == "fg" else (40, 60, 80, 255)
+        Image.new("RGBA", (width, height), fill).save(asset_dir / f"{layer}.png")
     manifest = {
         "id": "cafe",
         "widthCells": definition["widthCells"],
