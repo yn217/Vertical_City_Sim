@@ -5,6 +5,7 @@ extends PanelContainer
 
 const UiTheme := preload("res://src/ui/ui_theme.gd")
 const Icons := preload("res://src/ui/icons.gd")
+const IllustratedIcons := preload("res://src/ui/illustrated_icons.gd")
 
 signal pick(kind: String, id: String)
 
@@ -119,8 +120,8 @@ func add_primary(title: String, icon: String, callback: Callable, is_build: bool
 	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	if is_build:
 		button.toggle_mode = true
-	var glyph := Icons.new(icon, UiTheme.ACCENT_DARK if not is_build else Color("#8A5A00"), 24.0)
-	glyph.position = Vector2(14, 13)
+	var glyph: Control = IllustratedIcons.new("build", 30.0) if is_build else Icons.new(icon, UiTheme.ACCENT_DARK, 24.0)
+	glyph.position = Vector2(12, 10) if is_build else Vector2(14, 13)
 	button.add_child(glyph)
 	button.pressed.connect(callback)
 	primary.add_child(button)
@@ -159,7 +160,7 @@ func add_nav(title: String, icon: String, callback: Callable) -> Button:
 	return button
 
 
-func _icon_button(title: String, icon: String, minimum: Vector2) -> Button:
+func _icon_button(title: String, icon: String, minimum: Vector2, art_kind: String = "") -> Button:
 	# Tight side margins so ten category tabs and the navigation still share one row at 1280 px.
 	var button := Button.new()
 	button.custom_minimum_size = minimum
@@ -171,9 +172,16 @@ func _icon_button(title: String, icon: String, minimum: Vector2) -> Button:
 	button.add_theme_stylebox_override("hover", UiTheme.box(Color(0.12, 0.2, 0.34, 0.95), UiTheme.ACCENT, 8, 1, 7))
 	button.add_theme_stylebox_override("pressed", UiTheme.box(Color(0.1, 0.36, 0.5, 0.95), Color("#80D9FF"), 8, 2, 7))
 	button.add_theme_stylebox_override("hover_pressed", UiTheme.box(Color(0.12, 0.42, 0.56, 0.95), Color("#80D9FF"), 8, 2, 7))
-	var glyph := Icons.new(icon, UiTheme.ACCENT_DARK, 20.0)
-	glyph.position = Vector2(8, 9)
-	button.add_child(glyph)
+	if art_kind.is_empty():
+		var glyph := Icons.new(icon, UiTheme.ACCENT_DARK, 20.0)
+		glyph.position = Vector2(8, 9)
+		button.add_child(glyph)
+	else:
+		# Build categories get full-colour illustrated icons (primary action), not line icons.
+		var art := IllustratedIcons.new(art_kind, 26.0)
+		art.position = Vector2(6, 7)
+		button.add_child(art)
+		button.text = "       " + Locale.translate_text(title)
 	return button
 
 
@@ -192,7 +200,7 @@ func bind(sim) -> void:
 	for tab_id in TAB_ORDER:
 		if not present.has(tab_id):
 			continue
-		var button := _icon_button(str(TAB_LABELS.get(tab_id, tab_id)), str(TAB_ICONS.get(tab_id, "grid")), Vector2(0, 38))
+		var button := _icon_button(str(TAB_LABELS.get(tab_id, tab_id)), str(TAB_ICONS.get(tab_id, "grid")), Vector2(0, 40), tab_id)
 		# Each category has its accent: a coloured underline always, and a coloured frame when selected.
 		var accent: Color = UiTheme.CATEGORY_COLORS.get(tab_id, UiTheme.ACCENT)
 		var normal := UiTheme.pill(UiTheme.PANEL, 14, 7.0)
