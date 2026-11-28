@@ -4509,7 +4509,9 @@ func _build_status_strip() -> Control:
 
 func _rail_button(icon: String, title: String, help: String, callback: Callable) -> Button:
 	var button := Button.new()
-	button.custom_minimum_size = Vector2(44, 44)
+	# 40 px rail buttons; build / traffic / revenue live in the bottom menu, so the rail holds only tools and
+	# views (8 buttons fit the stage even while the build panel is open at 720 px).
+	button.custom_minimum_size = Vector2(40, 40)
 	button.tooltip_text = Locale.translate_text(title) + "\n" + Locale.translate_text(help)
 	button.add_theme_stylebox_override("normal", UiTheme.pill(UiTheme.PANEL_GLASS, 14, 4.0))
 	button.add_theme_stylebox_override("hover", UiTheme.pill(Color("#E3F3FC"), 14, 4.0))
@@ -4528,25 +4530,22 @@ func _rail_button(icon: String, title: String, help: String, callback: Callable)
 ## Small vertical icon rail on the left of the world (select / build / remove / camera / overlays).
 func _build_tool_rail() -> void:
 	_tool_rail = VBoxContainer.new()
-	_tool_rail.add_theme_constant_override("separation", 6)
+	_tool_rail.add_theme_constant_override("separation", 5)
 	_tool_rail.position = Vector2(8, 8)
 	_stage.add_child(_tool_rail)
 	_rail_button("mouse", "選択・調査", "施設・EV・床をクリックすると詳細を表示します（Esc）。", func() -> void: _set_tool("select"))
-	_rail_button("hammer", "建設", "下の建設メニューを開閉します。", func() -> void:
-		_build_bar.set_collapsed(not _build_bar.collapsed))
 	_rail_button("power", "撤去", "選択中の施設・交通設備・床を撤去します。", func() -> void:
 		if _selected_facility_id <= 0 and _selected_transport_instance_id <= 0 and _selected_floor_cell < 0:
 			_status_label.text = Locale.translate_text("撤去する対象を先にクリックで選択してください。")
 		else:
 			_confirm_remove_selected())
 	_rail_button("skyline", "全体表示", "ビル全体を画面に収めます（Home）。選択中はFで対象へ移動。", _fit_building)
-	_rail_button("elevator", "交通表示", "エレベーターの待ち行列と運行状況を表示します。", _toggle_ev_panel)
 	_rail_button("eye", "分析表示", "通常表示 → カテゴリ → 利用率 → 電力・給水 を切り替えます（V）。", _cycle_analysis_mode)
-	_rail_button("chart", "収益表示", "経営ダッシュボードを開きます。", func() -> void: _open_dashboard(0))
 	_rail_button("gear", "設備表示", "電力・給水の供給状況を表示します。", func() -> void: _open_management_tab(1))
 	_rail_button("question", "アシスタント", "アシスタントの表示・非表示を切り替えます。", func() -> void:
 		_assistant_hidden = not _assistant_hidden
 		_refresh_overlay_panels())
+	_rail_button("book", "ヘルプ", "遊び方と操作方法を表示します。", _open_help)
 	_rail_button("grid", "詳細ツール", "デバッグ・検証用の詳細ツールを開閉します。", _toggle_advanced_tools)
 	# Top-right chip; the right column replaces it while something is selected.
 	_assistant_panel.anchor_left = 1.0
