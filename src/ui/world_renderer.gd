@@ -524,9 +524,11 @@ var _queue_overflow := {}
 
 
 func _paint_people(sim, center_x: float, rects: Dictionary, night: float) -> void:
+	_track_street_walkers(sim)
 	if WorldPainter.STOREY * _zoom < 14.0:
 		return
 	var simple := _zoom * _k < 0.8
+	_paint_street_walkers(sim, center_x, night, simple)
 	var interp := Game.interpolation_ms() / 1000.0
 	var clock := Time.get_ticks_msec() / 1000.0
 	var counts := {}
@@ -677,6 +679,81 @@ func _flush_name_tags() -> void:
 		_canvas.draw_rect(box, Color(0.06, 0.1, 0.17, 0.82))
 		_canvas.draw_rect(Rect2(box.position, Vector2(w, 1.5)), Color("#f2c96b"))
 		_canvas.draw_string(font, box.position + Vector2(4.0, 12.0), text, HORIZONTAL_ALIGNMENT_LEFT, w, 11, Color("#f3f6fa"))
+	_world()
+
+
+# Street passers-by (presentation of confirmed world changes): when a simulated person enters the building
+# (leaves the Outside state) or leaves it (returns to Outside / is removed), that same person is drawn walking
+# along the sidewalk to / from the entrance for a moment. Only real arrivals and departures are shown, so the
+# street matches the population numbers; nothing feeds back into the simulation.
+const STREET_WALK_SEC := 2.6
+const STREET_WALK_MAX := 36
+var _street_sim: Object = null
+var _street_prev := {}
+var _street_walkers: Array = []
+
+
+func _track_street_walkers(sim) -> void:
+	if sim != _street_sim:
+		_street_sim = sim
+		_street_prev.clear()
+		_street_walkers.clear()
+		for id in sim.persons:
+			_street_prev[id] = str(sim.persons[id].state)
+		return
+	var now := Time.get_ticks_msec()
+	for id in sim.persons:
+		var state := str(sim.persons[id].state)
+		var prev: String = _street_prev.get(id, "")
+		if (prev == "" or prev == "Outside") and state != "Outside":
+			_add_street_walker(int(id), str(sim.persons[id].kind), now, true)
+		elif prev != "" and prev != "Outside" and state == "Outside":
+			_add_street_walker(int(id), str(sim.persons[id].kind), now, false)
+		_street_prev[id] = state
+	for id in _street_prev.keys():
+		if not sim.persons.has(id):
+			if str(_street_prev[id]) != "Outside":
+				_add_street_walker(int(id), "visitor", now, false)
+			_street_prev.erase(id)
+
+
+func _add_street_walker(person_id: int, kind: String, now: int, arriving: bool) -> void:
+	if _street_walkers.size() >= STREET_WALK_MAX:
+		return
+	var side := -1.0 if WorldPainter._hash(person_id * 31 + 7) % 2 == 0 else 1.0
+	_street_walkers.append([person_id, kind, now, side, arriving])
+
+
+func _paint_street_walkers(sim, center_x: float, night: float, simple: bool) -> void:
+	if _street_walkers.is_empty():
+		return
+	var now := Time.get_ticks_msec()
+	var entrance_floor := int(sim.entrance.get("floor", 1))
+	var foot_y: float = _main._floor_base_line(entrance_floor) - 1.0
+	# Walk to the building's edge on that side, then along the sidewalk; start just outside the facade.
+	var row: Array = sim.floors.get(entrance_floor, [])
+	var first := 0
+	var last := row.size() - 1
+	while first < row.size() and int(row[first]) == 0:
+		first += 1
+	while last > 0 and int(row[last]) == 0:
+		last -= 1
+	var kept: Array = []
+	for walker in _street_walkers:
+		var t := float(now - int(walker[2])) / 1000.0 / STREET_WALK_SEC
+		if t >= 1.0:
+			continue
+		kept.append(walker)
+		var side: float = walker[3]
+		var edge_x := center_x + ((float(first) - 32.0) * 24.0 - 6.0 if side < 0.0 else (float(last + 1) - 32.0) * 24.0 + 6.0)
+		var far_x := edge_x + side * 150.0
+		var u := t if bool(walker[4]) else 1.0 - t
+		# Arriving: far -> edge; leaving: edge -> far. Hidden while "inside" the facade span.
+		var x := lerpf(far_x, edge_x, u)
+		var facing := -side if bool(walker[4]) else side
+		var lane := float(WorldPainter._hash(int(walker[0])) % 3) * 1.5
+		_person(int(walker[0]), str(walker[1]), Vector2(x, foot_y + lane), "walk", facing, float(now) / 1000.0 * 9.0 + float(int(walker[0]) % 7), night, simple, "suitcase" if str(walker[1]) == "guest" else "")
+	_street_walkers = kept
 	_world()
 
 
