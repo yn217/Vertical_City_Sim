@@ -73,7 +73,13 @@ func render(main: Control, center_x: float, area: Vector2, daylight: float, nigh
 		if not rect.intersects(_view):
 			continue
 		if rect.size.y * _zoom < FAR_STOREY_PX and str(facility.get("state", "")) != "Constructing":
-			_paint_far_lod(facility, definition, rect, night)
+			# Whole-tower view: the interior picture (mipmapped, so it stays clean when small) with a light
+			# category tint keeps the mockup's "every room is lived in" look; tiny storeys use the flat LOD.
+			if rect.size.y * _zoom >= FAR_PICTURE_PX and _paint_stopgap(facility, definition, rect, night):
+				var tint: Color = CATEGORY_MATERIAL.get(str(definition.get("category", "")), Color("#b8c2cc"))
+				_canvas.draw_rect(rect, Color(tint, 0.18 * (1.0 - night * 0.6)))
+			else:
+				_paint_far_lod(facility, definition, rect, night)
 		elif _paint_stopgap(facility, definition, rect, night):
 			pass
 		elif rect.size.y * _zoom < 16.0:
@@ -218,6 +224,65 @@ func _paint_streetscape(sim, center_x: float, night: float) -> void:
 				_canvas.draw_circle(Vector2(x + 6.0, ground - 25.0), 2.0, Color(1.0, 0.9, 0.65, 0.5 + 0.5 * night))
 				if night > 0.2:
 					_canvas.draw_circle(Vector2(x + 6.0, ground - 24.0), 9.0, Color(glow, 0.12 * night))
+	_paint_plaza(first, last, ground, center_x, night)
+
+
+## Plaza furniture on the sidewalk either side of the tower (decoration only, never on built cells): an
+## abstract ring sculpture on a plinth, benches, a bus stop, bike racks and flower tubs between the trees.
+func _paint_plaza(first: int, last: int, ground: float, center_x: float, night: float) -> void:
+	var metal := Color("#c9d1d9").lerp(Color("#4c5562"), night * 0.75)
+	var dark := Color("#3a4656").lerp(Color("#1b222c"), night * 0.6)
+	var wood := Color("#b58a5e").lerp(Color("#3a2c22"), night * 0.75)
+	var stone := Color("#d8d2c6").lerp(Color("#4a4a50"), night * 0.8)
+	for side in [-1, 1]:
+		for i in 6:
+			var cell_f: float = (float(first) - 3.5 - float(i) * 3.0) if side < 0 else (float(last) + 3.5 + float(i) * 3.0)
+			var x := center_x + (cell_f - 32.0 + 0.5) * 24.0
+			if x < _view.position.x - 40.0 or x > _view.end.x + 40.0:
+				continue
+			var kind := (i + (0 if side < 0 else 2)) % 5
+			if i == 0 and side < 0:
+				# Ring sculpture on a stone plinth, lit from below at night.
+				_canvas.draw_rect(Rect2(Vector2(x - 6.0, ground - 5.0), Vector2(12.0, 5.0)), stone)
+				_canvas.draw_rect(Rect2(Vector2(x - 6.0, ground - 5.0), Vector2(12.0, 0.8)), stone.lightened(0.15))
+				_canvas.draw_arc(Vector2(x, ground - 14.0), 7.0, 0.0, TAU, 28, metal, 2.2)
+				_canvas.draw_arc(Vector2(x, ground - 14.0), 4.2, PI * 0.2, PI * 1.6, 20, Color("#d9b26a").lerp(Color("#f0c878"), night), 1.6)
+				if night > 0.2:
+					_canvas.draw_circle(Vector2(x, ground - 12.0), 12.0, Color(1.0, 0.85, 0.55, 0.10 * night))
+				continue
+			match kind:
+				0:  # bench
+					_canvas.draw_rect(Rect2(Vector2(x - 7.0, ground - 4.0), Vector2(14.0, 1.4)), wood)
+					_canvas.draw_rect(Rect2(Vector2(x - 7.0, ground - 7.5), Vector2(14.0, 1.2)), wood.darkened(0.1))
+					_canvas.draw_rect(Rect2(Vector2(x - 6.0, ground - 7.5), Vector2(0.9, 7.5)), dark)
+					_canvas.draw_rect(Rect2(Vector2(x + 5.1, ground - 7.5), Vector2(0.9, 7.5)), dark)
+				1:  # bus stop
+					_canvas.draw_rect(Rect2(Vector2(x - 0.6, ground - 22.0), Vector2(1.2, 22.0)), dark)
+					_canvas.draw_circle(Vector2(x, ground - 22.0), 3.2, Color("#2f7fd1").lerp(Color("#1c3d66"), night * 0.5))
+					_canvas.draw_circle(Vector2(x, ground - 22.0), 2.0, Color(1, 1, 1, 0.9 - 0.3 * night))
+					_canvas.draw_rect(Rect2(Vector2(x + 3.0, ground - 14.0), Vector2(10.0, 14.0)), Color(0.75, 0.88, 0.95, 0.35))
+					_canvas.draw_rect(Rect2(Vector2(x + 3.0, ground - 14.5), Vector2(11.0, 1.2)), dark)
+				2:  # flower tub
+					_canvas.draw_rect(Rect2(Vector2(x - 5.0, ground - 5.0), Vector2(10.0, 5.0)), stone.darkened(0.1))
+					var leaf := Color("#5c9a55").lerp(Color("#1e3a2c"), night * 0.8)
+					_canvas.draw_circle(Vector2(x - 2.0, ground - 6.5), 3.0, leaf)
+					_canvas.draw_circle(Vector2(x + 2.2, ground - 6.8), 3.2, leaf.lightened(0.06))
+					var flowers := [Color("#f28ab2"), Color("#ffd24a"), Color("#ffffff")]
+					for j in 4:
+						_canvas.draw_circle(Vector2(x - 3.0 + float(j) * 2.0, ground - 8.0 + float(j % 2)), 0.9, (flowers[j % 3] as Color).lerp(Color("#3a3a4a"), night * 0.6))
+				3:  # bike rack with a bike
+					for j in 3:
+						_canvas.draw_arc(Vector2(x - 5.0 + float(j) * 5.0, ground - 2.5), 2.5, PI, TAU, 8, metal, 1.0)
+					_canvas.draw_arc(Vector2(x - 3.5, ground - 2.8), 2.6, 0.0, TAU, 12, dark, 0.8)
+					_canvas.draw_arc(Vector2(x + 3.5, ground - 2.8), 2.6, 0.0, TAU, 12, dark, 0.8)
+					_canvas.draw_line(Vector2(x - 3.5, ground - 2.8), Vector2(x, ground - 6.0), Color("#d9534f").lerp(Color("#4a2020"), night * 0.6), 1.0)
+					_canvas.draw_line(Vector2(x, ground - 6.0), Vector2(x + 3.5, ground - 2.8), Color("#d9534f").lerp(Color("#4a2020"), night * 0.6), 1.0)
+				_:  # bollards
+					for j in 3:
+						var bx := x - 5.0 + float(j) * 5.0
+						_canvas.draw_rect(Rect2(Vector2(bx - 0.9, ground - 4.5), Vector2(1.8, 4.5)), metal.darkened(0.1))
+						if night > 0.3:
+							_canvas.draw_circle(Vector2(bx, ground - 4.2), 0.8, Color(1.0, 0.9, 0.7, night))
 
 
 ## Ground cross-section (decoration): a thin road surface on the ground line and layered soil below it, so
@@ -1116,6 +1181,7 @@ const CATEGORY_MATERIAL := {
 	"management": Color("#c2ccd8"),
 }
 const FAR_STOREY_PX := 14.0
+const FAR_PICTURE_PX := 7.0
 
 
 func _paint_stopgap(facility: Dictionary, definition: Dictionary, rect: Rect2, night: float) -> bool:
