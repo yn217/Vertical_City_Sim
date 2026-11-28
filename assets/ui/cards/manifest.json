@@ -85,77 +85,92 @@
     "ramen": {
       "seed": 75515,
       "promptId": "1bf8d22d-e54f-4a8f-bf86-313224acecb2",
-      "prompt": "interior of a small japanese ramen shop, wooden counter with stools, steaming bowls of ramen, red paper lanterns"
+      "prompt": "interior of a small japanese ramen shop, wooden counter with stools, steaming bowls of ramen, red paper lanterns",
+      "approval": "owner_approved_2026_11_28"
     },
     "izakaya": {
       "seed": 75516,
       "promptId": "3c1a33e2-5ba8-47f0-b709-368a7d6a43a6",
-      "prompt": "interior of a lively japanese izakaya, wooden counter, red lanterns, sake bottles, warm evening light"
+      "prompt": "interior of a lively japanese izakaya, wooden counter, red lanterns, sake bottles, warm evening light",
+      "approval": "owner_approved_2026_11_28"
     },
     "bakery": {
       "seed": 75517,
       "promptId": "08789c29-0580-48d5-8fe6-ddc46aeb2bea",
-      "prompt": "interior of a bakery, glass cases full of fresh bread and croissants, wooden shelves, warm light"
+      "prompt": "interior of a bakery, glass cases full of fresh bread and croissants, wooden shelves, warm light",
+      "approval": "owner_approved_2026_11_28"
     },
     "sweets_shop": {
       "seed": 75518,
       "promptId": "af642cdf-d7d6-4ba1-b892-e518db57ce4c",
-      "prompt": "interior of a pastel sweets shop, cake display case with strawberry shortcakes, macarons, pink decor"
+      "prompt": "interior of a pastel sweets shop, cake display case with strawberry shortcakes, macarons, pink decor",
+      "approval": "owner_approved_2026_11_28"
     },
     "bookstore": {
       "seed": 75519,
       "promptId": "0de30fef-1fc0-462d-9b7e-e7a9355f5f3a",
-      "prompt": "interior of a cozy bookstore, tall wooden bookshelves, stacked books on display tables, reading lamp"
+      "prompt": "interior of a cozy bookstore, tall wooden bookshelves, stacked books on display tables, reading lamp",
+      "approval": "owner_approved_2026_11_28"
     },
     "apparel": {
       "seed": 75520,
       "promptId": "2b64cbee-6329-4c83-a221-05501cc86315",
-      "prompt": "interior of a modern apparel store, clothing racks with coats and shirts, folded sweaters, bright spotlights"
+      "prompt": "interior of a modern apparel store, clothing racks with coats and shirts, folded sweaters, bright spotlights",
+      "approval": "owner_approved_2026_11_28"
     },
     "drugstore": {
       "seed": 75521,
       "promptId": "9fe3b8d7-e10d-4759-a472-5ebac4a14a7d",
-      "prompt": "interior of a bright drugstore, white shelves of medicine and cosmetics, pharmacy counter"
+      "prompt": "interior of a bright drugstore, white shelves of medicine and cosmetics, pharmacy counter",
+      "approval": "owner_approved_2026_11_28"
     },
     "florist": {
       "seed": 75522,
       "promptId": "49caab57-d1db-4443-940e-bf11ea2d4adb",
-      "prompt": "interior of a flower shop, buckets of colorful fresh flowers, potted plants, wooden counter"
+      "prompt": "interior of a flower shop, buckets of colorful fresh flowers, potted plants, wooden counter",
+      "approval": "owner_approved_2026_11_28"
     },
     "office_b": {
       "seed": 75523,
       "promptId": "7b9932c6-3880-467a-ba93-acd4d0d43704",
-      "prompt": "interior of an upscale modern office, wooden desks, ergonomic chairs, glass meeting room, plants, skyline windows"
+      "prompt": "interior of an upscale modern office, wooden desks, ergonomic chairs, glass meeting room, plants, skyline windows",
+      "approval": "owner_approved_2026_11_28"
     },
     "office_a": {
       "seed": 75524,
       "promptId": "cf694983-7bf4-418c-931a-7ade5d5efb80",
-      "prompt": "interior of a premium high-grade office, sleek white desks, designer chairs, glass conference room, marble accents, floor-to-ceiling skyline windows"
+      "prompt": "interior of a premium high-grade office, sleek white desks, designer chairs, glass conference room, marble accents, floor-to-ceiling skyline windows",
+      "approval": "owner_approved_2026_11_28"
     },
     "office_s": {
       "seed": 75525,
       "promptId": "a0c5a4a7-0fb7-4c10-be3d-6a058063e2fb",
-      "prompt": "luxurious corporate headquarters boardroom, long table with leather chairs, dark wood and gold accents, panoramic skyline windows"
+      "prompt": "luxurious corporate headquarters boardroom, long table with leather chairs, dark wood and gold accents, panoramic skyline windows",
+      "approval": "owner_approved_2026_11_28"
     },
     "hotel_lobby": {
       "seed": 75526,
       "promptId": "fe11a71a-2bc0-4b4b-9061-74fe8d89c2a2",
-      "prompt": "elegant hotel lobby with front desk, chandelier, lounge sofas, marble floor, flower arrangement"
+      "prompt": "elegant hotel lobby with front desk, chandelier, lounge sofas, marble floor, flower arrangement",
+      "approval": "owner_approved_2026_11_28"
     },
     "hotel_room": {
       "seed": 75527,
       "promptId": "d0dec53f-7ad7-4eda-b71e-3ba553db4a2f",
-      "prompt": "compact business hotel single room, single bed, small desk with lamp, window with curtains"
+      "prompt": "compact business hotel single room, single bed, small desk with lamp, window with curtains",
+      "approval": "owner_approved_2026_11_28"
     },
     "hotel_twin": {
       "seed": 75528,
       "promptId": "ce883e72-8f41-46f1-a4f2-cac436f37b0d",
-      "prompt": "stylish city hotel twin room, two beds with white duvets, armchair, warm lamps, night view window"
+      "prompt": "stylish city hotel twin room, two beds with white duvets, armchair, warm lamps, night view window",
+      "approval": "owner_approved_2026_11_28"
     },
     "hotel_suite": {
       "seed": 75529,
       "promptId": "011c73c6-da8d-4ae0-86e2-2dfa8efcb3e4",
-      "prompt": "luxury hotel suite living room and king bed, chandelier, gold accents, panoramic city night view"
+      "prompt": "luxury hotel suite living room and king bed, chandelier, gold accents, panoramic city night view",
+      "approval": "owner_approved_2026_11_28"
     }
   }
 }

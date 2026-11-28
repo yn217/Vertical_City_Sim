@@ -3,7 +3,7 @@ extends Control
 ## matching illustration is raised during play, shows that CG with a short line from Koharu. Closing it (or never
 ## opening it) does not touch the simulation. Notifications that already existed when a world was loaded are
 ## not replayed. Each CG is shown at most once per session.
-## The CGs under assets/events/cg are prototype candidates pending art-style/character approval (CG-08: do not
+## The CGs under assets/events/cg are owner-approved for in-game use (2026-11-28); character rights are unresolved (CG-08: do not
 ## distribute); missing files are skipped.
 
 const UiTheme := preload("res://src/ui/ui_theme.gd")

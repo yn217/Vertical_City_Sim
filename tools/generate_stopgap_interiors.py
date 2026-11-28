@@ -67,6 +67,9 @@ SUBJECTS = {
     "hotel_suite": (8, "luxury hotel suite, king size bed, living room with sofas and coffee table, dining table, chandelier, gold accents, panoramic window with city night view"),
 }
 OWNER_APPROVED = {"office", "cafe", "restaurant", "apartment", "convenience", "retail", "lobby", "restroom", "cleaning", "security", "power", "water"}
+# Approved by the owner on 2026-11-28 ("全部承認"): shops, office grades and hotel rooms.
+OWNER_APPROVED_1128 = {"ramen", "izakaya", "bakery", "sweets_shop", "bookstore", "apparel", "drugstore", "florist",
+                       "office_b", "office_a", "office_s", "hotel_lobby", "hotel_room", "hotel_twin", "hotel_suite"}
 SEED_BASE = 82301
 
 
@@ -142,7 +145,7 @@ def main() -> int:
             trim_margins(image.convert("RGB")).resize((cells * 128, 160), Image.LANCZOS).save(out, optimize=True)
         files[facility_id] = {"id": facility_id, "file": out.name, "pixelWidth": cells * 128, "pixelHeight": 160, "seed": seed,
                               "subject": SUBJECTS[facility_id][1],
-                              "approval": "owner_approved_2026_11_27" if facility_id in OWNER_APPROVED else "pending_owner_review"}
+                              "approval": "owner_approved_2026_11_27" if facility_id in OWNER_APPROVED else ("owner_approved_2026_11_28" if facility_id in OWNER_APPROVED_1128 else "pending_owner_review")}
         print(f"{facility_id}: {out}")
     manifest = {
         "id": "stopgap_interiors_v001",

@@ -133,3 +133,12 @@ ChatGPT ImageGen built-inで透過のロビーカウンター/ソファ/観葉�
 - **イベントCG**: EVENT_CG_PRODUCTION_SPEC 先行5枚のうち未生成だった traffic_recovered / seasonal_market を生成。表示用ポップアップ `src/ui/event_cg_popup.gd` を追加（確定済み通知からのみ表示、ロード時は再生しない、閉じても世界結果は不変）。全CGは画風・キャラ承認待ちの候補（CG-08: 配布不可）。
 - 新規の内装画像15枚・カード画像15枚（ComfyUI）は**所有者未承認**（manifestに `pending_owner_review`）。
 - Sim変更（Codex担当領域）: `simulation.gd`（ID一覧・名称・ランク表・上限・ホテル予約フック・lifecycle "hotel"）、`economy_system.gd`（グレード入居条件・ホテル予約/精算・ランク評価一般化・収益カテゴリ）、`agent_system.gd`（宿泊客）。`tests/run_tests.gd` のVC01件数/IDを更新。
+
+### 2026-11-28 所有者による新規画像の承認
+
+- 所有者回答「2: 全部承認」（2026-11-28）により、以下をゲーム内使用で承認済みとした。
+  - 施設内装 15点（`assets/world/stopgap_interiors`）: ramen, izakaya, bakery, sweets_shop, bookstore, apparel, drugstore, florist, office_b, office_a, office_s, hotel_lobby, hotel_room, hotel_twin, hotel_suite。manifest の `approval` は `owner_approved_2026_11_28`。
+  - 建設カード 15点（`assets/ui/cards`）: 同じ15施設。各エントリに `approval: owner_approved_2026_11_28`。
+  - イベントCG 2点（`assets/events/cg`）: traffic_recovered, seasonal_market。
+- 承認は画像の画風・品質についてのもの。キャラクター権利（小春六花：TOKYO6 ガイドラインの非商用試作利用）は未解決のままであり、CG-08 の配布・商用リリース制限は継続する。
+- VC-12 / ART-01 の正式アート受入とは別扱い（暫定内装の扱いは従来どおり）。
