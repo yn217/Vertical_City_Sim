@@ -20,6 +20,7 @@ const BY_CODE := {
 ## EVENT_STARTED target.eventId -> [cg id, title, line].
 const BY_EVENT := {
 	"seasonal_market": ["seasonal_market", "季節の商業キャンペーン", "商業キャンペーンの機会です。広告の規模を選びましょう。"],
+	"typhoon": ["typhoon", "台風の接近", "台風が接近しています。屋上施設と設備の状況を確認しましょう。"],
 }
 
 ## Emitted when a new illustrated event is ready; main shows a small button that calls open_pending().
@@ -111,8 +112,15 @@ func refresh() -> void:
 		_seen_ms = at
 		var pick: Array = BY_CODE.get(str(entry.get("code", "")), [])
 		if str(entry.get("code", "")) == "EVENT_STARTED":
+			# The notice carries the event instance id; look up which event definition it is.
 			var target: Variant = entry.get("target", {})
-			pick = BY_EVENT.get(str(target.get("eventId", "")) if target is Dictionary else "", [])
+			var instance_id := int(target.get("eventId", 0)) if target is Dictionary else 0
+			var definition_id := ""
+			for event in sim.event_history:
+				if int(event.get("id", -1)) == instance_id:
+					definition_id = str(event.get("definitionId", ""))
+					break
+			pick = BY_EVENT.get(definition_id, [])
 		if pick.is_empty() or _shown.has(pick[0]) or not ResourceLoader.exists(CG_PATH % str(pick[0])):
 			continue
 		_shown[pick[0]] = true
