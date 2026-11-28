@@ -10,6 +10,16 @@
       "seed": 75401
     },
     {
+      "file": "background_day.png",
+      "pixelWidth": 1920,
+      "pixelHeight": 1080,
+      "use": "title screen daytime background for the console-light UI (no text, no character)",
+      "seed": 75428,
+      "promptId": "165b4719-c35c-4911-bdaf-34dab1ba...",
+      "approval": "pending_owner_review",
+      "note": "Generated 2026-11-28 with tools/generate_title_assets.py --only background_day --seed-offset 7 (first attempt seed 75421 rejected: hard vertical seam)."
+    },
+    {
       "file": "../../characters/koharu_rikka/title_present.png",
       "pixelWidth": 1024,
       "pixelHeight": 1536,

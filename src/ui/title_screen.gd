@@ -15,6 +15,8 @@ signal help_requested
 signal credits_requested
 
 const BACKGROUND_PATH := "res://assets/ui/title/background.png"
+## Daytime background for the console-light UI (owner review pending); falls back to the dusk one.
+const BACKGROUND_DAY_PATH := "res://assets/ui/title/background_day.png"
 const CHARACTER_PATH := "res://assets/characters/koharu_rikka/title_present.png"
 const CHARACTER_FALLBACK := "res://assets/characters/koharu_rikka/standing_joy.png"
 
@@ -48,16 +50,18 @@ func _build() -> void:
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	background.texture = _texture(BACKGROUND_PATH)
+	var day_texture := _texture(BACKGROUND_DAY_PATH)
+	background.texture = day_texture if day_texture != null else _texture(BACKGROUND_PATH)
 	add_child(background)
 	var shade := TextureRect.new()
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	shade.stretch_mode = TextureRect.STRETCH_SCALE
 	var gradient := Gradient.new()
-	gradient.set_color(0, Color(0.02, 0.05, 0.14, 0.35))
-	gradient.set_color(1, Color(0.02, 0.05, 0.14, 0.0))
-	gradient.add_point(0.45, Color(0.02, 0.05, 0.16, 0.55))
+	# Soft white veil behind the menu column so ink text stays readable on the bright sky.
+	gradient.set_color(0, Color(1, 1, 1, 0.1))
+	gradient.set_color(1, Color(1, 1, 1, 0.0))
+	gradient.add_point(0.5, Color(1, 1, 1, 0.38))
 	var gradient_texture := GradientTexture2D.new()
 	gradient_texture.gradient = gradient
 	gradient_texture.fill_from = Vector2(0, 0)
@@ -132,9 +136,9 @@ func _plain_label(text: String, size: int) -> Label:
 	label.text = Locale.translate_text(text)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", size)
-	label.add_theme_color_override("font_color", Color("#E9F1FA"))
-	label.add_theme_color_override("font_outline_color", Color(0, 0, 0.05, 0.8))
-	label.add_theme_constant_override("outline_size", 4)
+	label.add_theme_color_override("font_color", UiTheme.TEXT)
+	label.add_theme_color_override("font_outline_color", Color(1, 1, 1, 0.9))
+	label.add_theme_constant_override("outline_size", 6)
 	return label
 
 
