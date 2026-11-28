@@ -339,6 +339,8 @@ func _paint_neighbours(sim, center_x: float, night: float) -> void:
 ## One neighbouring building: glass curtain wall, punched-window concrete or warm masonry, with mullions,
 ## a parapet, rooftop plant and lit windows at night (decoration only).
 func _paint_neighbour(rect: Rect2, floors: int, style: int, h: int, night: float, haze: float, sky: Color) -> void:
+	if _paint_neighbour_sprite(rect, floors, h, night, haze, sky):
+		return
 	var storey := WorldPainter.STOREY
 	var bodies := [Color("#7f95ab"), Color("#b7b4ad"), Color("#b99c84")]
 	var body: Color = (bodies[style] as Color).lerp(Color("#1c2436"), night * 0.85).lerp(sky, haze)
@@ -1905,3 +1907,49 @@ func _paint_roof_canopy(x0: float, x1: float, base_y: float, night: float) -> vo
 	if night > 0.3:
 		_canvas.draw_polyline(arc, Color(0.62, 0.9, 1.0, 0.85 * night), maxf(1.0 / _zoom, 1.0 * _k))
 		_canvas.draw_colored_polygon(fill, Color(1.0, 0.85, 0.55, 0.08 * night))
+
+
+
+# ---------------------------------------------------------------- painted neighbour buildings
+
+## Painted buildings (assets/world/city) for the street around the tower; procedural blocks are the fallback.
+## The sprite keeps its aspect ratio: height from the planned storeys, width from the image, bottom on the
+## ground, centred on the planned plot. Hazier and darker with distance and at night; lit windows at night.
+const CITY_TALL := ["tower_glass", "tower_apartment", "tower_hotel"]
+const CITY_LOW := ["low_shops", "low_brick", "low_office"]
+var _city_sprites := {}
+
+
+func _city_sprite(id: String) -> Texture2D:
+	if not _city_sprites.has(id):
+		var path := "res://assets/world/city/%s.png" % id
+		_city_sprites[id] = load(path) if ResourceLoader.exists(path) else null
+	return _city_sprites[id]
+
+
+func _paint_neighbour_sprite(rect: Rect2, floors: int, h: int, night: float, haze: float, sky: Color) -> bool:
+	var pool: Array = CITY_TALL if floors >= 9 else CITY_LOW
+	var sprite := _city_sprite(str(pool[(h >> 5) % pool.size()]))
+	if sprite == null:
+		return false
+	var height := rect.size.y
+	var width := height * float(sprite.get_width()) / float(sprite.get_height())
+	var target := Rect2(Vector2(rect.get_center().x - width * 0.5, rect.end.y - height), Vector2(width, height))
+	var tint := Color(1, 1, 1).lerp(sky, haze * 0.8).lerp(Color(0.22, 0.27, 0.42), night * 0.78)
+	_canvas.draw_texture_rect(sprite, target, false, tint)
+	if night > 0.25:
+		# Lit windows inside the central part of the facade (stable pattern per building).
+		var storey := WorldPainter.STOREY
+		var inner := Rect2(target.position + Vector2(width * 0.18, height * 0.1), Vector2(width * 0.64, height * 0.85))
+		var cols := maxi(1, int(inner.size.x / 14.0))
+		var rows := maxi(1, int(inner.size.y / storey))
+		for r in rows:
+			for c in cols:
+				var roll := WorldPainter._hash(h + r * 31 + c * 7) % 10
+				if roll >= 4:
+					continue
+				var lit := Color(1.0, 0.82, 0.52) if roll < 3 else Color(0.8, 0.9, 1.0)
+				var wx := inner.position.x + (float(c) + 0.2) * inner.size.x / float(cols)
+				var wy := inner.position.y + float(r) * storey + storey * 0.3
+				_canvas.draw_rect(Rect2(Vector2(wx, wy), Vector2(inner.size.x / float(cols) * 0.55, storey * 0.38)), Color(lit, (0.75 - haze) * night))
+	return true

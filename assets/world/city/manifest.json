@@ -1,0 +1,62 @@
+{
+  "id": "world_city_buildings_v001",
+  "use": "neighbour buildings beside the player's tower (parallax background layers); aspect ratio preserved",
+  "source": "ComfyUI, Anima Base v1.0 + anima-style LoRA, character LoRA strength 0, BiRefNet background removal (tools/generate_city_buildings.py)",
+  "license": "Non-commercial project; model/LoRA terms per assets/characters/koharu_rikka/manifest.json rightsReview",
+  "buildings": {
+    "tower_glass": {
+      "file": "tower_glass.png",
+      "pixelWidth": 281,
+      "pixelHeight": 972,
+      "seed": 85104,
+      "promptId": "0a357dee-ee6a-4a4f-aca8-3dc8bb60f98c",
+      "subject": "tall modern glass office tower with blue curtain wall and steel mullions",
+      "approval": "generated_2026_11_28_owner_preapproved"
+    },
+    "tower_apartment": {
+      "file": "tower_apartment.png",
+      "pixelWidth": 285,
+      "pixelHeight": 1003,
+      "seed": 85114,
+      "promptId": "bfd58e8b-c2f0-452f-8924-3b081a2e49c2",
+      "subject": "tall residential apartment tower with balconies, plants on balconies and beige concrete",
+      "approval": "generated_2026_11_28_owner_preapproved"
+    },
+    "tower_hotel": {
+      "file": "tower_hotel.png",
+      "pixelWidth": 381,
+      "pixelHeight": 988,
+      "seed": 85121,
+      "promptId": "e3041a26-8d59-4088-81ac-9ca1ae536969",
+      "subject": "elegant tall hotel building with warm stone facade, arched top and rows of windows",
+      "approval": "generated_2026_11_28_owner_preapproved"
+    },
+    "low_shops": {
+      "file": "low_shops.png",
+      "pixelWidth": 317,
+      "pixelHeight": 269,
+      "seed": 85131,
+      "promptId": "2022c7ad-5848-4ac1-a36b-a832fca92d3b",
+      "subject": "three-storey shop building with shop fronts, awnings and offices above",
+      "approval": "generated_2026_11_28_owner_preapproved"
+    },
+    "low_brick": {
+      "file": "low_brick.png",
+      "pixelWidth": 351,
+      "pixelHeight": 628,
+      "seed": 85144,
+      "promptId": "8aa48193-0a13-4d48-a1ee-8fa2da743b06",
+      "subject": "five-storey red brick office building with white window frames",
+      "approval": "generated_2026_11_28_owner_preapproved"
+    },
+    "low_office": {
+      "file": "low_office.png",
+      "pixelWidth": 345,
+      "pixelHeight": 623,
+      "seed": 85154,
+      "promptId": "b775a343-4d44-4f71-8cf1-706655378052",
+      "subject": "six-storey small white office building with rows of large glass windows on every floor",
+      "approval": "generated_2026_11_28_owner_preapproved"
+    }
+  }
+}
