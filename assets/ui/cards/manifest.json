@@ -187,12 +187,14 @@
     "parking": {
       "seed": 75532,
       "promptId": "7859f80f-3065-4df3-853c-aae816f5fcce",
-      "prompt": "clean underground parking garage with parked colorful cars, painted space lines, concrete pillars, bright lights"
+      "prompt": "clean underground parking garage with parked colorful cars, painted space lines, concrete pillars, bright lights",
+      "approval": "owner_approved_2026_11_29"
     },
     "subway_gate": {
       "seed": 75533,
       "promptId": "fc5d8572-3e3c-46b7-a2bb-dc6f9092bcf7",
-      "prompt": "underground subway station concourse with automatic ticket gates, tiled walls, bright lights, stairs to the platform"
+      "prompt": "underground subway station concourse with automatic ticket gates, tiled walls, bright lights, stairs to the platform",
+      "approval": "owner_approved_2026_11_29"
     }
   }
 }

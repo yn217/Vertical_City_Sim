@@ -90,7 +90,7 @@ OWNER_APPROVED = {"office", "cafe", "restaurant", "apartment", "convenience", "r
 # Approved by the owner on 2026-11-28 ("全部承認"): shops, office grades and hotel rooms.
 OWNER_APPROVED_1128 = {"ramen", "izakaya", "bakery", "sweets_shop", "bookstore", "apparel", "drugstore", "florist",
                        "office_b", "office_a", "office_s", "hotel_lobby", "hotel_room", "hotel_twin", "hotel_suite",
-                       "solar", "roof_garden"}
+                       "solar", "roof_garden", "parking", "subway_gate"}  # parking / subway_gate: approved 2026-11-29
 SEED_BASE = 82301
 
 
