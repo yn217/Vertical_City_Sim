@@ -43,6 +43,13 @@ SPRITES = {
     "elder_man": "kind elderly man with grey hair in a sweater vest and slacks, holding a walking stick, standing",
     "diner_man_sit": "man in a casual shirt sitting on a simple wooden chair, holding a coffee cup with both hands, seated pose",
     "diner_woman_sit": "woman in a blouse and long skirt sitting on a simple wooden chair, holding chopsticks and a small bowl, seated pose",
+    # Variants so rows of the same kind of person do not look like clones.
+    "office_man2_sit": "middle-aged businessman with glasses in a light grey suit sitting on an office chair, reading documents, seated pose",
+    "office_woman2_sit": "businesswoman with a long ponytail in a navy pantsuit sitting on an office chair, talking on a phone, seated pose",
+    "office_man2_stand": "young office worker in shirt sleeves and loose tie, no jacket, carrying a coffee cup and a tablet, standing",
+    "office_woman2_stand": "office woman with short black hair in a white blouse and dark trousers, holding a smartphone, standing",
+    "casual_man2_stand": "young man in a denim jacket, white t-shirt, chinos and cap, standing with hands in pockets",
+    "casual_woman2_stand": "young woman in an oversized hoodie and pleated skirt with a tote bag, twin buns hair, standing",
 }
 SEED_BASE = 84101
 

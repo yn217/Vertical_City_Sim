@@ -1820,24 +1820,29 @@ func _person_sprite(id: String) -> Texture2D:
 func _sprite_for(person_id: int, kind: String, pose: String, prop: String) -> String:
 	var h := WorldPainter._hash(person_id)
 	var female := (h >> 18) % 2 == 0
+	var alt := (h >> 21) % 2 == 0  # second outfit variant
 	if pose == "sit":
 		if prop == "desk" or kind == "worker":
-			return "office_woman_sit" if female else "office_man_sit"
+			if female:
+				return "office_woman2_sit" if alt else "office_woman_sit"
+			return "office_man2_sit" if alt else "office_man_sit"
 		return "diner_woman_sit" if female else "diner_man_sit"
 	if kind == "guest" or prop == "suitcase":
 		return "hotel_guest"
 	if prop == "bag":
 		return "shopper_woman"
 	if kind == "worker":
-		return "office_woman_stand" if female else "office_man_stand"
+		if female:
+			return "office_woman2_stand" if alt else "office_woman_stand"
+		return "office_man2_stand" if alt else "office_man_stand"
 	match (h >> 7) % 6:
 		0:
 			return "tourist_backpack"
 		1:
 			return "elder_man"
 		2, 3:
-			return "casual_woman_stand"
-	return "casual_man_stand"
+			return "casual_woman2_stand" if alt else "casual_woman_stand"
+	return "casual_man2_stand" if alt else "casual_man_stand"
 
 
 func _draw_person_sprite(sprite: Texture2D, foot: Vector2, pose: String, facing: float, phase: float, night: float, person_id: int = 0) -> void:
