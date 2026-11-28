@@ -220,6 +220,90 @@
       "promptId": "f8a68b09-aba5-4c6c-a6ca-ffa4d15e699e",
       "source": "elder_man.png (img2img denoise 0.55)",
       "approval": "generated_2026_11_28_owner_preapproved"
+    },
+    "office_man_stand_walk2": {
+      "file": "office_man_stand_walk2.png",
+      "seed": 86106,
+      "promptId": "58249910-1cfb-458a-ba3c-7a0829a6a64d",
+      "source": "office_man_stand.png (img2img denoise 0.55, pose: walking, full stride, the back leg pushing off and the front leg reaching forward, opposite arm swinging forward)",
+      "approval": "pending_owner_review"
+    },
+    "office_woman_stand_walk2": {
+      "file": "office_woman_stand_walk2.png",
+      "seed": 86116,
+      "promptId": "0fd56982-665a-447c-9dcd-4882e8a92e36",
+      "source": "office_woman_stand.png (img2img denoise 0.55, pose: walking, full stride, the back leg pushing off and the front leg reaching forward, opposite arm swinging forward)",
+      "approval": "pending_owner_review"
+    },
+    "office_man2_stand_walk2": {
+      "file": "office_man2_stand_walk2.png",
+      "seed": 86126,
+      "promptId": "01debd54-27ce-49e8-b329-403ea15d48b5",
+      "source": "office_man2_stand.png (img2img denoise 0.55, pose: walking, full stride, the back leg pushing off and the front leg reaching forward, opposite arm swinging forward)",
+      "approval": "pending_owner_review"
+    },
+    "office_woman2_stand_walk2": {
+      "file": "office_woman2_stand_walk2.png",
+      "seed": 86136,
+      "promptId": "fe45d84f-1c9b-436d-8eb7-66f603768548",
+      "source": "office_woman2_stand.png (img2img denoise 0.55, pose: walking, full stride, the back leg pushing off and the front leg reaching forward, opposite arm swinging forward)",
+      "approval": "pending_owner_review"
+    },
+    "casual_man_stand_walk2": {
+      "file": "casual_man_stand_walk2.png",
+      "seed": 86146,
+      "promptId": "bfdb3023-afb9-4b40-b8cc-0d821c41224c",
+      "source": "casual_man_stand.png (img2img denoise 0.55, pose: walking, full stride, the back leg pushing off and the front leg reaching forward, opposite arm swinging forward)",
+      "approval": "pending_owner_review"
+    },
+    "casual_woman_stand_walk2": {
+      "file": "casual_woman_stand_walk2.png",
+      "seed": 86156,
+      "promptId": "c354a227-8081-4f65-befe-3c3a4db7e2b9",
+      "source": "casual_woman_stand.png (img2img denoise 0.55, pose: walking, full stride, the back leg pushing off and the front leg reaching forward, opposite arm swinging forward)",
+      "approval": "pending_owner_review"
+    },
+    "casual_man2_stand_walk2": {
+      "file": "casual_man2_stand_walk2.png",
+      "seed": 86166,
+      "promptId": "4fe71664-c752-41d2-b24f-8fb4fbca3994",
+      "source": "casual_man2_stand.png (img2img denoise 0.55, pose: walking, full stride, the back leg pushing off and the front leg reaching forward, opposite arm swinging forward)",
+      "approval": "pending_owner_review"
+    },
+    "casual_woman2_stand_walk2": {
+      "file": "casual_woman2_stand_walk2.png",
+      "seed": 86176,
+      "promptId": "75ff561d-1875-42c1-a030-e0cfc9b6d2e3",
+      "source": "casual_woman2_stand.png (img2img denoise 0.55, pose: walking, full stride, the back leg pushing off and the front leg reaching forward, opposite arm swinging forward)",
+      "approval": "pending_owner_review"
+    },
+    "shopper_woman_walk2": {
+      "file": "shopper_woman_walk2.png",
+      "seed": 86186,
+      "promptId": "52824dbe-2a48-4c83-aaa2-d53d3c9e963a",
+      "source": "shopper_woman.png (img2img denoise 0.55, pose: walking, full stride, the back leg pushing off and the front leg reaching forward, opposite arm swinging forward)",
+      "approval": "pending_owner_review"
+    },
+    "tourist_backpack_walk2": {
+      "file": "tourist_backpack_walk2.png",
+      "seed": 86196,
+      "promptId": "a15dabce-92b3-4c95-ab77-4c344466e1f0",
+      "source": "tourist_backpack.png (img2img denoise 0.55, pose: walking, full stride, the back leg pushing off and the front leg reaching forward, opposite arm swinging forward)",
+      "approval": "pending_owner_review"
+    },
+    "hotel_guest_walk2": {
+      "file": "hotel_guest_walk2.png",
+      "seed": 86206,
+      "promptId": "6005799e-1f0e-4686-8575-a8d71b5ec4b9",
+      "source": "hotel_guest.png (img2img denoise 0.55, pose: walking, full stride, the back leg pushing off and the front leg reaching forward, opposite arm swinging forward)",
+      "approval": "pending_owner_review"
+    },
+    "elder_man_walk2": {
+      "file": "elder_man_walk2.png",
+      "seed": 86216,
+      "promptId": "2faed6b6-c4a7-4ca8-8cd3-ce24c3978ea4",
+      "source": "elder_man.png (img2img denoise 0.55, pose: walking, full stride, the back leg pushing off and the front leg reaching forward, opposite arm swinging forward)",
+      "approval": "pending_owner_review"
     }
   }
 }

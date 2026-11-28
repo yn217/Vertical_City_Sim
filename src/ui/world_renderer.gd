@@ -831,9 +831,14 @@ func _person(person_id: int, kind: String, foot: Vector2, pose: String, facing: 
 	_world()  # the previous detailed figure leaves its local transform set
 	if _zoom * _k >= PEOPLE_SPRITE_SCALE:
 		var sprite_id := _sprite_for(person_id, kind, pose, prop)
-		# 2-frame walk cycle: alternate with the img2img "_walk" frame (same size and foot point).
-		if pose == "walk" and int(phase / PI) % 2 == 1 and _person_sprite(sprite_id + "_walk") != null:
-			sprite_id += "_walk"
+		# 4-step walk cycle: stand -> walk -> stand -> walk2 (img2img frames on the same canvas and foot
+		# point; walk2 falls back to walk when missing).
+		if pose == "walk":
+			var step := int(phase / PI) % 4
+			if step == 3 and _person_sprite(sprite_id + "_walk2") != null:
+				sprite_id += "_walk2"
+			elif step % 2 == 1 and _person_sprite(sprite_id + "_walk") != null:
+				sprite_id += "_walk"
 		var sprite := _person_sprite(sprite_id)
 		if sprite != null:
 			_draw_person_sprite(sprite, foot, pose, facing, phase, night, person_id)

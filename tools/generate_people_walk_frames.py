@@ -29,9 +29,9 @@ STANDING = ["office_man_stand", "office_woman_stand", "office_man2_stand", "offi
 SEED_BASE = 86101
 
 
-def graph_for(settings: dict, key: str, source_name: str, seed: int, denoise: float) -> dict:
+def graph_for(settings: dict, key: str, source_name: str, seed: int, denoise: float, pose: str) -> dict:
     scene = {**settings, "characterLoraStrength": 0.0, "denoise": denoise}
-    prompt = ", ".join([sprites.COMMON, sprites.SPRITES[key], "walking, mid stride, one leg stepping forward, arms swinging naturally"])
+    prompt = ", ".join([sprites.COMMON, sprites.SPRITES[key], pose])
     graph = base.build_graph(f"vertical_city/world/people_{key}_walk", prompt, seed, 512, 1024, scene)
     graph["6"]["inputs"]["text"] = sprites.NEGATIVE + ", standing still, both feet together"
     graph["19"] = {"class_type": "LoadImage", "inputs": {"image": source_name}}
@@ -53,6 +53,8 @@ def main() -> int:
     parser.add_argument("--only", nargs="+", choices=STANDING)
     parser.add_argument("--denoise", type=float, default=0.55)
     parser.add_argument("--seed-offset", type=int, default=0)
+    parser.add_argument("--suffix", default="walk", help="output frame name: <id>_<suffix>.png (walk / walk2)")
+    parser.add_argument("--pose", default="walking, mid stride, one leg stepping forward, arms swinging naturally")
     args = parser.parse_args()
     settings, _ = base.load_reference_settings(base.REFERENCE_WORKFLOW_PATH)
     keys = args.only or STANDING
@@ -66,7 +68,7 @@ def main() -> int:
         white.convert("RGB").resize((512, 1024), Image.LANCZOS).save(upload_path)
         name = upload_image(args.host, upload_path)
         seed = SEED_BASE + STANDING.index(key) * 10 + args.seed_offset
-        queued.append((key, seed, base.post(args.host, graph_for(settings, key, name, seed, args.denoise))))
+        queued.append((key, seed, base.post(args.host, graph_for(settings, key, name, seed, args.denoise, args.pose))))
     manifest_path = PEOPLE_DIR / "manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     for key, seed, prompt_id in queued:
@@ -75,7 +77,7 @@ def main() -> int:
         if len(alpha_images) != 1:
             print(f"Unexpected ComfyUI outputs for {key}", file=sys.stderr)
             return 1
-        raw_path = temp_dir / f"{key}_walk_raw.png"
+        raw_path = temp_dir / f"{key}_{args.suffix}_raw.png"
         base.copy_alpha_output(args.host, alpha_images[0], raw_path)
         standing = Image.open(PEOPLE_DIR / f"{key}.png").convert("RGBA")
         sx0, sy0, sx1, sy1 = figure_bounds(standing)
@@ -87,8 +89,8 @@ def main() -> int:
         canvas = Image.new("RGBA", standing.size, (0, 0, 0, 0))
         center_x = (sx0 + sx1) // 2
         canvas.alpha_composite(figure, (max(0, min(standing.width - figure.width, center_x - figure.width // 2)), sy1 - figure.height))
-        canvas.save(PEOPLE_DIR / f"{key}_walk.png")
-        manifest["sprites"][f"{key}_walk"] = {"file": f"{key}_walk.png", "seed": seed, "promptId": prompt_id, "source": f"{key}.png (img2img denoise {args.denoise})", "approval": "generated_2026_11_28_owner_preapproved"}
+        canvas.save(PEOPLE_DIR / f"{key}_{args.suffix}.png")
+        manifest["sprites"][f"{key}_{args.suffix}"] = {"file": f"{key}_{args.suffix}.png", "seed": seed, "promptId": prompt_id, "source": f"{key}.png (img2img denoise {args.denoise}, pose: {args.pose})", "approval": "generated_2026_11_28_owner_preapproved" if args.suffix == "walk" else "pending_owner_review"}
         print(key, "walk frame", flush=True)
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return 0
