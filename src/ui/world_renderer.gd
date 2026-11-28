@@ -460,6 +460,18 @@ func _paint_people(sim, center_x: float, rects: Dictionary, night: float) -> voi
 	var clock := Time.get_ticks_msec() / 1000.0
 	var counts := {}
 	_name_tags.clear()
+	# Per-facility facts computed once per pass (not once per person): definition id, picture room, seat map,
+	# seated-room flag, category.
+	var room_info := {}
+	for facility_id in rects:
+		if not sim.facilities.has(facility_id):
+			continue
+		var rect_f: Rect2 = rects[facility_id]
+		if not rect_f.intersects(_view):
+			continue
+		var def_id := str(sim.facilities[facility_id].definitionId)
+		var picture := _stopgap(def_id) != null
+		room_info[facility_id] = [def_id, picture, [] if picture else WorldPainter.seats(def_id, Rect2(Vector2.ZERO, rect_f.size / _k)), SEATED_ROOMS.has(def_id), str(sim.definitions[def_id].get("category", ""))]
 	var ids: Array = sim.persons.keys()
 	ids.sort()
 	for person_id in ids:
@@ -474,25 +486,24 @@ func _paint_people(sim, center_x: float, rects: Dictionary, night: float) -> voi
 		elif state == "Home" and int(person.get("homeId", 0)) != 0:
 			facility_id = int(person.homeId)
 		if state in ["AtWork", "Home", "Using", "Arrived"]:
-			if not rects.has(facility_id) or not sim.facilities.has(facility_id):
+			var info: Array = room_info.get(facility_id, [])
+			if info.is_empty():
 				continue
 			var rect: Rect2 = rects[facility_id]
-			if not rect.intersects(_view):
-				continue
 			var slot: int = counts.get(facility_id, 0)
 			counts[facility_id] = slot + 1
-			var definition_id := str(sim.facilities[facility_id].definitionId)
+			var definition_id: String = info[0]
 			var local_rect := Rect2(Vector2.ZERO, rect.size / _k)
-			var seat_list: Array = [] if _stopgap(definition_id) != null else WorldPainter.seats(definition_id, local_rect)
-			var can_sit := state in ["AtWork", "Using", "Home"]
+			var seat_list: Array = info[2]
+			var can_sit := state == "AtWork" or state == "Using" or state == "Home"
 			var local_x := 0.0
 			var pose := "stand"
-			var image_room := _stopgap(definition_id) != null
+			var image_room: bool = info[1]
 			if can_sit and slot < seat_list.size():
 				local_x = float(seat_list[slot].x)
 				facing = float(seat_list[slot].facing)
 				pose = "sit"
-			elif can_sit and image_room and definition_id in SEATED_ROOMS and (WorldPainter._hash(int(person_id) + 7) % 4) != 0:
+			elif can_sit and image_room and bool(info[3]) and (WorldPainter._hash(int(person_id) + 7) % 4) != 0:
 				# Interior images have no seat map yet: seat most occupants on a drawn chair, spread evenly.
 				var spots_sit := maxi(1, int((local_rect.size.x - 16.0) / 11.0))
 				if slot >= spots_sit * 2:
@@ -508,7 +519,7 @@ func _paint_people(sim, center_x: float, rects: Dictionary, night: float) -> voi
 					continue
 				local_x = 10.0 + fmod(float(WorldPainter._hash(int(person_id)) % 31) * 3.0 + float(extra) * 13.0, local_rect.size.x - 20.0)
 			# Props show what the person is doing there (from live state + the room they are in).
-			var category := str(sim.definitions[definition_id].get("category", ""))
+			var category: String = info[4]
 			var prop := ""
 			if pose == "sit" and definition_id.begins_with("office"):
 				prop = "desk"
