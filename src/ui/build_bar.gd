@@ -54,8 +54,14 @@ func _ready() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_row.add_child(spacer)
+	# Management/navigation is a different kind of control from building: flat secondary buttons behind a
+	# divider, so the build categories read as the primary action.
+	var divider := ColorRect.new()
+	divider.custom_minimum_size = Vector2(1, 44)
+	divider.color = Color(UiTheme.BORDER, 0.8)
+	top_row.add_child(divider)
 	nav = HBoxContainer.new()
-	nav.add_theme_constant_override("separation", 6)
+	nav.add_theme_constant_override("separation", 2)
 	top_row.add_child(nav)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size.y = CARD_SIZE.y + 8
@@ -73,9 +79,10 @@ func add_nav(title: String, icon: String, callback: Callable) -> Button:
 	var button := Button.new()
 	button.custom_minimum_size = Vector2(58, 52)
 	button.tooltip_text = Locale.translate_text(title)
-	button.add_theme_stylebox_override("normal", UiTheme.box(Color(0.08, 0.14, 0.25, 0.92), Color(UiTheme.BORDER, 0.9), 8, 1, 4))
-	button.add_theme_stylebox_override("hover", UiTheme.box(Color(0.12, 0.2, 0.34, 0.95), UiTheme.ACCENT, 8, 1, 4))
-	button.add_theme_stylebox_override("pressed", UiTheme.box(Color(0.1, 0.36, 0.5, 0.95), Color("#80D9FF"), 8, 2, 4))
+	button.add_theme_stylebox_override("normal", UiTheme.box(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 8, 0, 4))
+	button.add_theme_stylebox_override("hover", UiTheme.box(Color(1, 1, 1, 0.08), Color(0, 0, 0, 0), 8, 0, 4))
+	button.add_theme_stylebox_override("pressed", UiTheme.box(Color(1, 1, 1, 0.14), Color(0, 0, 0, 0), 8, 0, 4))
+	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	var stack := VBoxContainer.new()
 	stack.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	stack.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -83,13 +90,13 @@ func add_nav(title: String, icon: String, callback: Callable) -> Button:
 	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var glyph_holder := CenterContainer.new()
 	glyph_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	glyph_holder.add_child(Icons.new(icon, Color("#CFEAF8"), 20.0))
+	glyph_holder.add_child(Icons.new(icon, Color("#9FB4C8"), 20.0))
 	stack.add_child(glyph_holder)
 	var label := Label.new()
 	label.text = Locale.translate_text(title)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", 14)
-	label.add_theme_color_override("font_color", UiTheme.TEXT)
+	label.add_theme_color_override("font_color", Color("#B8C8D8"))
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stack.add_child(label)
 	button.add_child(stack)
@@ -132,6 +139,16 @@ func bind(sim) -> void:
 		if not present.has(tab_id):
 			continue
 		var button := _icon_button(str(TAB_LABELS.get(tab_id, tab_id)), str(TAB_ICONS.get(tab_id, "grid")), Vector2(0, 38))
+		# Each category has its accent: a coloured underline always, and a coloured frame when selected.
+		var accent: Color = UiTheme.CATEGORY_COLORS.get(tab_id, UiTheme.ACCENT)
+		var normal := UiTheme.box(Color(0.08, 0.14, 0.25, 0.92), Color(UiTheme.BORDER, 0.6), 8, 1, 7)
+		normal.border_width_bottom = 3
+		normal.border_color = Color(accent, 0.55)
+		button.add_theme_stylebox_override("normal", normal)
+		var selected := UiTheme.box(Color(accent.darkened(0.55), 0.95), accent, 8, 2, 7)
+		selected.border_width_bottom = 3
+		button.add_theme_stylebox_override("pressed", selected)
+		button.add_theme_stylebox_override("hover_pressed", selected)
 		button.toggle_mode = true
 		button.button_group = group
 		button.button_pressed = tab_id == _current_tab

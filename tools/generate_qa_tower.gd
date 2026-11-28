@@ -2,9 +2,10 @@ extends SceneTree
 ## Quality-check scene (品質確認用): one representative 6-storey tower plus B1, built to be judged as a whole
 ## game screen (architecture + interiors + people + elevator + background + lighting + UI together) rather than
 ## asset by asset. SANDBOX world, simulated to Day 3 noon. Writes res://data/demo/qa_tower_save.json only.
-## Usage: Godot --headless --path . --script tools/generate_qa_tower.gd
+## Usage: Godot --headless --path . --script tools/generate_qa_tower.gd [-- tall]   (tall = 28F + B2 tower)
 ## Capture: Godot --path . --script tools/capture_qa_scene.gd -- <out_dir>
 const QA_PATH := "res://data/demo/qa_tower_save.json"
+const QA_TALL_PATH := "res://data/demo/qa_tall_tower_save.json"
 
 
 func _initialize() -> void:
@@ -12,30 +13,67 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var tall := "tall" in OS.get_cmdline_user_args()
 	var game: Node = root.get_node("Game")
 	game.new_game({"sandbox": true})
 	game.skip_tutorial()
 	var sim = game.sim
 	var fails := {}
+	var top := 28 if tall else 6
+	var bottom := -2 if tall else -1
 	for x in range(22, 45):
 		game.submit_command("BuildFloor", {"floor": 1, "xStart": x, "xEnd": x})
-	for f in range(2, 7):
+	for f in range(2, top + 1):
 		_ok(game.submit_command("BuildFloor", {"floor": f, "xStart": 22, "xEnd": 44}), "floor %d" % f, fails)
-	_ok(game.submit_command("BuildFloor", {"floor": -1, "xStart": 22, "xEnd": 44}), "B1", fails)
-	var stops: Array = [-1, 1, 2, 3, 4, 5, 6]
-	_ok(game.submit_command("BuildElevator", {"x": 42, "minFloor": -1, "maxFloor": 6, "stops": stops}), "ev", fails)
-	for f in [-1, 2, 4]:  # a stair spans two storeys
-		_ok(game.submit_command("BuildStairs", {"x": 44, "lowerFloor": f}), "stairs %d" % f, fails)
-	# One floor per kind of life: plant rooms, lobby + shops, food, offices (two grades), homes, hotel.
-	var layout := {
-		-1: [["power", 22], ["power", 26], ["water", 30], ["water", 33], ["security", 36], ["cleaning", 39]],
-		1: [["lobby", 22], ["cafe", 26], ["convenience", 31], ["retail", 36]],
-		2: [["restaurant", 22], ["ramen", 30], ["bakery", 35]],
-		3: [["office", 22], ["office", 28], ["office_b", 34]],
-		4: [["office_a", 22], ["office", 30], ["restroom", 36], ["cleaning", 38]],
-		5: [["apartment", 22], ["apartment", 27], ["apartment", 32], ["restroom", 37]],
-		6: [["hotel_lobby", 22], ["hotel_room", 30], ["hotel_twin", 33], ["hotel_room", 37]],
-	}
+	for f in range(-1, bottom - 1, -1):
+		_ok(game.submit_command("BuildFloor", {"floor": f, "xStart": 22, "xEnd": 44}), "B%d" % -f, fails)
+	# A general elevator serves at most 25 stops: the tall tower uses a low-zone car (B2-20F) and a high-zone
+	# car (1F + 17F-28F) in a full-height shaft.
+	var low: Array = []
+	for f in range(bottom, (20 if tall else top) + 1):
+		if f != 0:
+			low.append(f)
+	_ok(game.submit_command("BuildElevator", {"x": 42, "minFloor": bottom, "maxFloor": 20 if tall else top, "stops": low}), "ev", fails)
+	if tall:
+		var high: Array = [1]
+		for f in range(17, top + 1):
+			high.append(f)
+		_ok(game.submit_command("BuildElevator", {"x": 40, "minFloor": 1, "maxFloor": top, "stops": high}), "ev2", fails)
+	var f_stair := bottom
+	while f_stair < top:
+		_ok(game.submit_command("BuildStairs", {"x": 44, "lowerFloor": f_stair}), "stairs %d" % f_stair, fails)
+		f_stair += 2 if f_stair != -1 else 3
+		if f_stair == 0:
+			f_stair = 1
+	# Spec floor order (QA only; normal play never fixes floor uses):
+	# 6F hotel / 5F homes / 4F offices / 3F food / 2F retail / 1F lobby + public / B1 plant rooms.
+	var plant := [["power", 22], ["power", 26], ["water", 30], ["water", 33], ["security", 36]]
+	var lobby := [["lobby", 22], ["restroom", 26], ["cafe", 28], ["convenience", 33], ["restroom", 37]]
+	var retail := [["retail", 22], ["apparel", 28], ["florist", 34], ["restroom", 37]]
+	var food := [["restaurant", 22], ["ramen", 30], ["bakery", 35]]
+	var offices := [["office_a", 22], ["office", 30], ["cleaning", 36]]
+	var offices2 := [["office", 22], ["office", 28], ["office_b", 34]]
+	var homes := [["apartment", 22], ["apartment", 27], ["apartment", 32], ["restroom", 37]]
+	var hotel := [["hotel_room", 22], ["hotel_twin", 25], ["hotel_room", 29], ["hotel_twin", 32], ["hotel_room", 36]]
+	var layout := {}
+	if tall:
+		layout[-2] = plant
+		layout[-1] = [["water", 22], ["power", 25], ["cleaning", 29], ["security", 32]]
+		layout[1] = lobby
+		for f in range(2, 5):
+			layout[f] = retail if f != 3 else [["convenience", 22], ["bookstore", 27], ["sweets_shop", 34]]
+		for f in range(5, 8):
+			layout[f] = food if f != 6 else [["izakaya", 22], ["cafe", 30], ["bakery", 35]]
+		for f in range(8, 18):
+			layout[f] = offices if f % 2 == 0 else offices2
+		for f in range(18, 24):
+			layout[f] = homes
+		layout[24] = [["hotel_lobby", 22], ["hotel_suite", 30]]
+		for f in range(25, 29):
+			layout[f] = hotel
+	else:
+		layout = {-1: plant, 1: lobby, 2: retail, 3: food, 4: offices, 5: homes,
+			6: [["hotel_lobby", 22], ["hotel_room", 30], ["hotel_twin", 33], ["hotel_room", 37]]}
 	for f in layout:
 		for room in layout[f]:
 			_ok(game.submit_command("PlaceFacility", {"definitionId": room[0], "x": room[1], "floor": f}), "%s@%dF" % [room[0], f], fails)
@@ -47,7 +85,7 @@ func _run() -> void:
 	var noon: int = (sim.day_number() - 1) * sim.DAY_MS + 12 * 3_600_000
 	while sim.time_ms < noon:
 		sim.step_second()
-	var out_path: String = ProjectSettings.globalize_path(QA_PATH)
+	var out_path: String = ProjectSettings.globalize_path(QA_TALL_PATH if tall else QA_PATH)
 	DirAccess.make_dir_recursive_absolute(out_path.get_base_dir())
 	var file := FileAccess.open(out_path, FileAccess.WRITE)
 	file.store_string(JSON.stringify(sim.to_dict(), "", true, true))

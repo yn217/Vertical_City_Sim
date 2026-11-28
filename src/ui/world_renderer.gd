@@ -46,8 +46,7 @@ func render(main: Control, center_x: float, area: Vector2, daylight: float, nigh
 		for dx in int(definition.widthCells):
 			covered["%d:%d" % [int(facility.floor), int(facility.x) + dx]] = true
 	_paint_underground(sim, center_x, night)
-	if _detail:
-		_paint_neighbours(sim, center_x, night)
+	_paint_neighbours(sim, center_x, night)
 	WorldPainter.paint_shell(_canvas, sim, center_x, line_of, night, covered, _view, _detail)
 	_paint_entrance(sim, center_x, night)
 	if _detail:
@@ -71,7 +70,9 @@ func render(main: Control, center_x: float, area: Vector2, daylight: float, nigh
 		rects[int(facility_id)] = rect
 		if not rect.intersects(_view):
 			continue
-		if _paint_stopgap(facility, definition, rect, night):
+		if rect.size.y * _zoom < FAR_STOREY_PX and str(facility.get("state", "")) != "Constructing":
+			_paint_far_lod(facility, definition, rect, night)
+		elif _paint_stopgap(facility, definition, rect, night):
 			pass
 		elif rect.size.y * _zoom < 16.0:
 			WorldPainter.paint_facility_lod(_canvas, facility, definition, rect, night)
@@ -102,6 +103,7 @@ func render(main: Control, center_x: float, area: Vector2, daylight: float, nigh
 	main._draw_build_preview(center_x)
 	_paint_floor_chips(sim, night)
 	_paint_analysis_legend()
+	_paint_zone_labels(sim, center_x)
 	main._draw_guide_callout()
 	main._draw_ev_overlay()
 	_paint_rank_confetti(sim)
@@ -938,11 +940,27 @@ func _paint_category_identity(definition: Dictionary, rect: Rect2, state: String
 
 ## One colour temperature per category (offices cool and clean, food/retail warm, homes/hotel warm-neutral,
 ## plant rooms dark and industrial) so pictures from different generations sit under one lighting plan.
+## Category identity comes from material grading and light colour, never from a flat overlay:
+## offices blue/white/silver, homes green/cream/wood, hotel gold/beige, food orange/red, retail pink/purple,
+## public green/teal, plant rooms grey/blue-grey.
 const CATEGORY_GRADE := {
-	"office": Color(0.93, 0.98, 1.06), "food": Color(1.06, 0.98, 0.88), "retail": Color(1.05, 0.99, 0.9),
-	"residential": Color(1.03, 0.99, 0.93), "hotel": Color(1.02, 0.98, 0.94), "utility": Color(0.78, 0.81, 0.86),
-	"service": Color(0.92, 0.95, 0.98), "public": Color(0.98, 0.98, 0.98), "management": Color(0.92, 0.95, 0.98),
+	"office": Color(0.86, 0.95, 1.14), "food": Color(1.14, 0.94, 0.78), "retail": Color(1.08, 0.92, 1.06),
+	"residential": Color(0.92, 1.07, 0.86), "hotel": Color(1.14, 0.98, 0.76), "utility": Color(0.74, 0.8, 0.88),
+	"service": Color(0.92, 0.96, 1.02), "public": Color(0.9, 1.04, 1.0), "management": Color(0.92, 0.96, 1.02),
 }
+## Interior light colour per category (downlights, night glow, far-zoom windows).
+const CATEGORY_LIGHT := {
+	"office": Color(0.8, 0.92, 1.0), "food": Color(1.0, 0.68, 0.38), "retail": Color(1.0, 0.74, 0.94),
+	"residential": Color(1.0, 0.9, 0.68), "hotel": Color(1.0, 0.8, 0.46), "utility": Color(0.66, 0.82, 1.0),
+	"service": Color(0.9, 0.95, 1.0), "public": Color(0.74, 1.0, 0.88), "management": Color(0.9, 0.95, 1.0),
+}
+## Far-zoom material colour per category (daylight).
+const CATEGORY_MATERIAL := {
+	"office": Color("#cfe2f4"), "food": Color("#e9a066"), "retail": Color("#e8acd2"), "residential": Color("#c8dcae"),
+	"hotel": Color("#e6c98c"), "utility": Color("#8a96a5"), "service": Color("#c2ccd8"), "public": Color("#a2d8c6"),
+	"management": Color("#c2ccd8"),
+}
+const FAR_STOREY_PX := 14.0
 
 
 func _paint_stopgap(facility: Dictionary, definition: Dictionary, rect: Rect2, night: float) -> bool:
@@ -975,11 +993,12 @@ func _paint_stopgap(facility: Dictionary, definition: Dictionary, rect: Rect2, n
 		_world()
 	else:
 		_canvas.draw_texture_rect(texture, image_rect, false, modulate)
-	_paint_room_light(rect, lit, night)
+	_paint_room_light(rect, lit, night, CATEGORY_LIGHT.get(str(definition.get("category", "")), Color(1.0, 0.92, 0.78)))
 	_paint_category_identity(definition, rect, state)
 	if night > 0.15:
 		# Lit rooms glow warm against the dark facade; rooms with the lights off fall to a cool blue-grey.
-		_canvas.draw_rect(rect, Color(1.0, 0.76, 0.4, 0.12 * night) if lit else Color(0.06, 0.09, 0.18, 0.35 * night))
+		var light: Color = CATEGORY_LIGHT.get(str(definition.get("category", "")), Color(1.0, 0.76, 0.4))
+		_canvas.draw_rect(rect, Color(light, 0.14 * night) if lit else Color(0.06, 0.09, 0.18, 0.35 * night))
 	match state:
 		"BlockedAccess":
 			_canvas.draw_rect(rect, Color(0.95, 0.62, 0.2, 0.22))
@@ -1086,7 +1105,7 @@ func _desk_prop(foot: Vector2, facing: float, night: float) -> void:
 
 ## Shared lighting over every room picture: a soft shadow under the ceiling slab, recessed downlights and a
 ## darker floor contact band. Same light direction and strength for every facility.
-func _paint_room_light(rect: Rect2, lit: bool, night: float) -> void:
+func _paint_room_light(rect: Rect2, lit: bool, night: float, light: Color = Color(1.0, 0.92, 0.78)) -> void:
 	var h := rect.size.y
 	var steps := 4
 	for i in steps:
@@ -1097,13 +1116,13 @@ func _paint_room_light(rect: Rect2, lit: bool, night: float) -> void:
 		return
 	var spacing := 24.0
 	var x := rect.position.x + spacing * 0.5
-	var glow := Color(1.0, 0.93, 0.78, 0.55 + 0.35 * night)
+	var glow := Color(light.lightened(0.3), 0.55 + 0.35 * night)
 	while x < rect.end.x - 4.0:
 		_canvas.draw_rect(Rect2(Vector2(x - 3.0 * _k, rect.position.y + 0.5 * _k), Vector2(6.0 * _k, 1.0 * _k)), glow)
 		_canvas.draw_colored_polygon(PackedVector2Array([
 			Vector2(x - 3.0 * _k, rect.position.y + 1.5 * _k), Vector2(x + 3.0 * _k, rect.position.y + 1.5 * _k),
 			Vector2(x + 9.0 * _k, rect.position.y + h * 0.5), Vector2(x - 9.0 * _k, rect.position.y + h * 0.5),
-		]), Color(1.0, 0.92, 0.75, 0.035 + 0.05 * night))
+		]), Color(light, 0.035 + 0.05 * night))
 		x += spacing
 
 
@@ -1334,3 +1353,105 @@ func _paint_rank_confetti(_sim) -> void:
 		_canvas.draw_rect(Rect2(Vector2(-w * 0.5, -3.0), Vector2(w, 6.0)), Color(colors[i % colors.size()], fade))
 	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_world()
+
+
+## Far-zoom LOD: when a storey is only a few pixels tall the interior pictures turn into noisy stripes, so each
+## room becomes its category material with window mullions; at night lit rooms glow in their category light,
+## dark rooms fall to deep blue. Lights follow the same rule as close-up (open hours / people / no hours).
+func _paint_far_lod(facility: Dictionary, definition: Dictionary, rect: Rect2, night: float) -> void:
+	var category := str(definition.get("category", ""))
+	var state := str(facility.get("state", ""))
+	var material: Color = CATEGORY_MATERIAL.get(category, Color("#b8c2cc"))
+	var light: Color = CATEGORY_LIGHT.get(category, Color(1.0, 0.9, 0.7))
+	var lit := state in ["Operating", "BlockedAccess"] and _lights_on(facility, definition)
+	var day_color := material if state != "Vacant" else material.lerp(Color("#9aa1a8"), 0.6)
+	var night_color := light.darkened(0.08) if lit else Color("#1b2438")
+	var body := day_color.lerp(night_color, night)
+	_canvas.draw_rect(rect, body)
+	_canvas.draw_rect(Rect2(rect.position, Vector2(rect.size.x, rect.size.y * 0.22)), Color(0, 0, 0, 0.28))
+	var mx := rect.position.x + 8.0
+	while mx < rect.end.x - 1.0:
+		_canvas.draw_rect(Rect2(Vector2(mx, rect.position.y), Vector2(maxf(1.0 / _zoom, 1.2), rect.size.y)), Color(0, 0, 0, 0.22))
+		mx += 8.0
+	if night > 0.3 and lit:
+		_canvas.draw_rect(rect.grow(1.0), Color(light, 0.12 * night))
+	if state in ["Closed", "Closing"]:
+		_canvas.draw_rect(rect, Color(0.1, 0.12, 0.16, 0.55))
+
+
+# ---------------------------------------------------------------- floor-zone labels (mockup style)
+
+const ZONE_NAMES := {
+	"office": ["オフィスフロア", "office"], "residential": ["住宅フロア", "house"], "hotel": ["ホテルフロア", "bed"],
+	"food": ["飲食フロア", "food"], "retail": ["商業フロア", "bag"], "public": ["ロビー・公共", "public"],
+	"utility": ["設備フロア", "gear"], "service": ["サービス", "service"],
+}
+
+
+## Overview only: groups consecutive storeys whose main use (widest category) is the same and labels them
+## beside the tower ("オフィスフロア 8F–17F"), like the mockup. Derived from live facilities; presentation only.
+func _paint_zone_labels(sim, center_x: float) -> void:
+	var storey_px := WorldPainter.STOREY * _zoom
+	if storey_px >= PLATE_MIN_STOREY_PX or storey_px < 8.0 or not str(_main.get("analysis_mode")).is_empty():
+		return
+	var widths := {}
+	var leftmost: int = sim.width
+	for facility in sim.facilities.values():
+		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
+		var category := str(definition.get("category", ""))
+		leftmost = mini(leftmost, int(facility.x))
+		if str(definition.get("id", facility.definitionId)) in ["restroom", "cleaning", "security"]:
+			continue
+		var per: Dictionary = widths.get(int(facility.floor), {})
+		var weight := 3 if str(definition.get("id", "")) in ["lobby", "hotel_lobby"] else 1
+		per[category] = int(per.get(category, 0)) + int(definition.widthCells) * weight
+		widths[int(facility.floor)] = per
+	var main_use := {}
+	for floor_number in widths:
+		var best := ""
+		var best_w := -1
+		for category in widths[floor_number]:
+			if int(widths[floor_number][category]) > best_w:
+				best_w = int(widths[floor_number][category])
+				best = category
+		main_use[floor_number] = best
+	var floors: Array = main_use.keys()
+	floors.sort()
+	var groups: Array = []
+	for floor_number in floors:
+		var category: String = main_use[floor_number]
+		if not groups.is_empty() and groups[-1][0] == category and int(groups[-1][2]) + (2 if int(groups[-1][2]) == -1 else 1) == int(floor_number):
+			groups[-1][2] = floor_number
+		else:
+			groups.append([category, floor_number, floor_number])
+	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var tower_left := _offset.x + (center_x + (float(leftmost) - 32.0) * 24.0 - 10.0) * _zoom
+	var chip_w := 150.0
+	var chip_x := tower_left - chip_w - 26.0
+	if chip_x < RULER_X + 56.0:
+		_world()
+		return
+	var font := ThemeDB.fallback_font
+	for group in groups:
+		var info: Array = ZONE_NAMES.get(str(group[0]), [str(group[0]), "grid"])
+		var top_y: float = (_main._floor_base_line(int(group[2])) - WorldPainter.STOREY) * _zoom + _offset.y
+		var bottom_y: float = _main._floor_base_line(int(group[1])) * _zoom + _offset.y
+		var mid := (top_y + bottom_y) * 0.5
+		var h := clampf(bottom_y - top_y - 4.0, 22.0, 40.0)
+		var chip := Rect2(Vector2(chip_x, mid - h * 0.5), Vector2(chip_w, h))
+		var accent: Color = UiTheme.CATEGORY_COLORS.get(str(group[0]), Color("#8BA3B8"))
+		_canvas.draw_style_box(UiTheme.box(Color(0.04, 0.08, 0.15, 0.82), Color(accent, 0.75), 10, 1, 0), chip)
+		_canvas.draw_line(Vector2(chip.end.x, mid), Vector2(tower_left - 2.0, mid), Color(accent, 0.7), 1.5)
+		_canvas.draw_circle(Vector2(tower_left - 2.0, mid), 3.0, accent)
+		Icons.paint(_canvas, str(info[1]), Rect2(Vector2(chip.position.x + 8.0, mid - 8.0), Vector2(16, 16)), accent, 1.6)
+		var range_text := _floor_label(int(group[1])) if group[1] == group[2] else "%s–%s" % [_floor_label(int(group[1])), _floor_label(int(group[2]))]
+		if h >= 34.0:
+			_canvas.draw_string(font, Vector2(chip.position.x + 30.0, mid - 2.0), Locale.translate_text(str(info[0])), HORIZONTAL_ALIGNMENT_LEFT, chip_w - 34.0, 14, Color.WHITE)
+			_canvas.draw_string(font, Vector2(chip.position.x + 30.0, mid + 14.0), range_text, HORIZONTAL_ALIGNMENT_LEFT, chip_w - 34.0, 13, Color("#cfe3f3"))
+		else:
+			_canvas.draw_string(font, Vector2(chip.position.x + 30.0, mid + 5.0), Locale.translate_text(str(info[0])) + "  " + range_text, HORIZONTAL_ALIGNMENT_LEFT, chip_w - 34.0, 13, Color.WHITE)
+	_world()
+
+
+static func _floor_label(floor_number: int) -> String:
+	return "%dF" % floor_number if floor_number > 0 else "B%d" % -floor_number

@@ -629,6 +629,13 @@
     "分析: 施設カテゴリ": "Analysis: facility category",
     "分析: 利用率（青=空き → 赤=満員）": "Analysis: usage (blue = empty → red = full)",
     "分析: 電力・給水（緑=十分 → 赤=不足）": "Analysis: power/water (green = enough → red = short)",
-    "切替": "switch"
+    "切替": "switch",
+    "オフィスフロア": "Office floors",
+    "住宅フロア": "Residential floors",
+    "ホテルフロア": "Hotel floors",
+    "飲食フロア": "Dining floors",
+    "商業フロア": "Shopping floors",
+    "ロビー・公共": "Lobby / public",
+    "設備フロア": "Plant floors"
   }
 }

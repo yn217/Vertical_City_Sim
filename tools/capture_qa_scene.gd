@@ -3,8 +3,10 @@ extends SceneTree
 ## comparisons use the same save, time, camera, zoom and UI scale. Real game screen; no post-processing.
 ## Usage (needs a window, not --headless):
 ##   Godot --path . --script tools/capture_qa_scene.gd -- <out_dir> [tag]
-## Shots per resolution (1280x720, 1920x1080): overview, offices (3-4F), food (2F), elevator, night.
+## Shots per resolution (1280x720, 1920x1080): 6F tower day / offices / food+retail / elevator / dusk / night,
+## 28F tower day / night (data/demo/qa_tall_tower_save.json).
 const QA_PATH := "res://data/demo/qa_tower_save.json"
+const QA_TALL_PATH := "res://data/demo/qa_tall_tower_save.json"
 const RESOLUTIONS := [Vector2i(1280, 720), Vector2i(1920, 1080)]
 
 var main: Node
@@ -32,28 +34,41 @@ func _run() -> void:
 	for resolution in RESOLUTIONS:
 		DisplayServer.window_set_size(resolution)
 		await frames(4)
-		await _load()
 		var name := "%s/%s_%dx%d" % [out_dir, tag, resolution.x, resolution.y]
+		await _load(QA_PATH)
 		main._fit_building()
-		await _shot(name + "_overview.png")
-		await _focus(3.5, 29.0, 2.6)
-		await _shot(name + "_offices.png")
-		await _focus(2.0, 30.0, 2.8)
-		await _shot(name + "_food.png")
+		await _shot(name + "_6f_day.png")
+		await _focus(4.0, 29.0, 2.6)
+		await _shot(name + "_6f_offices.png")
+		await _focus(2.5, 30.0, 2.6)
+		await _shot(name + "_6f_food_retail.png")
 		await _focus(1.5, 40.0, 2.4)
-		await _shot(name + "_elevator.png")
-		var sim = game.sim
-		var night: int = (sim.day_number() - 1) * sim.DAY_MS + 20 * 3_600_000
-		while sim.time_ms < night:
-			sim.step_second()
+		await _shot(name + "_6f_elevator.png")
+		await _advance_to(17 * 60 + 30)
 		main._fit_building()
-		await _shot(name + "_night.png")
+		await _shot(name + "_6f_dusk.png")
+		await _advance_to(20 * 60)
+		main._fit_building()
+		await _shot(name + "_6f_night.png")
+		await _load(QA_TALL_PATH)
+		main._fit_building()
+		await _shot(name + "_28f_day.png")
+		await _advance_to(20 * 60)
+		main._fit_building()
+		await _shot(name + "_28f_night.png")
 	print("qa scene captured: ", ProjectSettings.globalize_path(out_dir))
 	quit(0)
 
 
-func _load() -> void:
-	var text := FileAccess.get_file_as_string(QA_PATH)
+func _advance_to(minute_of_day: int) -> void:
+	var sim = game.sim
+	var target: int = (sim.day_number() - 1) * sim.DAY_MS + minute_of_day * 60_000
+	while sim.time_ms < target:
+		sim.step_second()
+
+
+func _load(path: String) -> void:
+	var text := FileAccess.get_file_as_string(path)
 	var document: Variant = JSON.parse_string(text)
 	main._clear_game_ui()
 	main._clear_title()
