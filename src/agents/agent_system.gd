@@ -376,16 +376,39 @@ func _arrival_point(person: Dictionary) -> Array:
 	var roll := _mix(int(person.id), int(sim.time_ms / 1000))
 	if str(person.kind) == "visitor" and roll % 1000 < 200:
 		for facility in _arrival_facilities("parking"):
-			var definition: Dictionary = sim.definitions[str(facility.definitionId)]
-			if int(facility.get("parked", 0)) < int(definition.visitorCapacity):
-				facility["parked"] = int(facility.get("parked", 0)) + 1
+			var car_id := _board_car(facility, roll)
+			if car_id > 0:
 				person["parkingId"] = int(facility.id)
+				person["parkingCar"] = car_id
 				return [sim.building.facility_entrance_floor(facility), sim.building.facility_entrance_x(facility), "parking", int(facility.id)]
 	var gates := _arrival_facilities("subway")
 	if not gates.is_empty() and (roll / 1000) % 1600 < 600:
 		var gate: Dictionary = gates[(roll / 1600000) % gates.size()]
 		return [sim.building.facility_entrance_floor(gate), sim.building.facility_entrance_x(gate), "subway", int(gate.id)]
 	return entrance
+
+
+## HIGH_RISE_TRANSPORT_SPEC: one car carries 1-3 people and uses one space. Car visitors arriving at the same
+## parking in the same game minute share the open car until its seats are taken; otherwise a new car takes a
+## free space. Returns the car id (0 = parking full). Fee is charged once per car, when its last rider leaves.
+func _board_car(facility: Dictionary, roll: int) -> int:
+	var minute := int(sim.time_ms / 60_000)
+	var riders: Dictionary = facility.get("carRiders", {})
+	var open_car: Dictionary = facility.get("openCar", {})
+	if not open_car.is_empty() and int(open_car.get("minute", -1)) == minute and int(open_car.get("seatsLeft", 0)) > 0 and riders.has(str(int(open_car.carId))):
+		open_car["seatsLeft"] = int(open_car.seatsLeft) - 1
+		riders[str(int(open_car.carId))] = int(riders[str(int(open_car.carId))]) + 1
+		return int(open_car.carId)
+	var definition: Dictionary = sim.definitions[str(facility.definitionId)]
+	if int(facility.get("parked", 0)) >= int(definition.visitorCapacity):
+		return 0
+	var car_id := int(facility.get("nextCarId", 0)) + 1
+	facility["nextCarId"] = car_id
+	facility["parked"] = int(facility.get("parked", 0)) + 1
+	riders[str(car_id)] = 1
+	facility["carRiders"] = riders
+	facility["openCar"] = {"minute": minute, "seatsLeft": (roll / 7) % 3, "carId": car_id}
+	return car_id
 
 
 ## Where a person leaves: the parking they came by, else the gate they came through (if still usable), else 1F.
@@ -412,9 +435,17 @@ func _settle_parking(person: Dictionary, charge: bool) -> void:
 	if facility_id == 0:
 		return
 	person["parkingId"] = 0
+	var car_key := str(int(person.get("parkingCar", 0)))
+	person["parkingCar"] = 0
 	var facility: Dictionary = sim.facilities.get(facility_id, {})
 	if facility.is_empty():
 		return
+	var riders: Dictionary = facility.get("carRiders", {})
+	if riders.has(car_key) and int(riders[car_key]) > 1:
+		# Other riders of this car are still in the building: the car stays parked.
+		riders[car_key] = int(riders[car_key]) - 1
+		return
+	riders.erase(car_key)
 	facility["parked"] = maxi(0, int(facility.get("parked", 0)) - 1)
 	if not charge:
 		return

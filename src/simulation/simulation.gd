@@ -1419,7 +1419,7 @@ func _validate_save_shape(doc: Dictionary) -> String:
 		for key in ["definitionId", "state"]:
 			if not facility[key] is String:
 				return "SAVE_FACILITY_FIELD_INVALID:%s" % key
-		for key in ["rentSetting", "accessSec", "lowDays", "parked"]:
+		for key in ["rentSetting", "accessSec", "lowDays", "parked", "nextCarId"]:
 			if facility.has(key) and not _is_save_number(facility[key]):
 				return "SAVE_FACILITY_FIELD_INVALID:%s" % key
 	if not _validate_save_record_array(doc.stairs, ["id", "x", "lower", "upper"], true):
@@ -1449,7 +1449,7 @@ func _validate_save_shape(doc: Dictionary) -> String:
 		for key in ["kind", "state"]:
 			if not person[key] is String:
 				return "SAVE_PERSON_FIELD_INVALID:%s" % key
-		for key in ["contractId", "legRef", "legTimerMs", "targetFacility", "destFloor", "destX", "stress", "restSinceMs", "tripWaitMs", "tripStairs", "tripCrowdMs", "tripNoiseMs", "tripExposureMs", "queueWaitCarryMs", "queueEnterMs", "lastAlternativeCheckMs", "legStartMs", "gen", "lunchMs", "leaveMs", "returnMs", "price", "parkingId", "arrivalFacilityId"]:
+		for key in ["contractId", "legRef", "legTimerMs", "targetFacility", "destFloor", "destX", "stress", "restSinceMs", "tripWaitMs", "tripStairs", "tripCrowdMs", "tripNoiseMs", "tripExposureMs", "queueWaitCarryMs", "queueEnterMs", "lastAlternativeCheckMs", "legStartMs", "gen", "lunchMs", "leaveMs", "returnMs", "price", "parkingId", "parkingCar", "arrivalFacilityId"]:
 			if person.has(key) and not _is_save_number(person[key]):
 				return "SAVE_PERSON_FIELD_INVALID:%s" % key
 		if person.has("arrivalVia") and not person.arrivalVia is String:
