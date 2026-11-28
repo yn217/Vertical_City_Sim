@@ -1,0 +1,97 @@
+{
+  "id": "world_people_v001",
+  "use": "world view people at close zoom (mirrored for facing left); procedural figures remain the fallback",
+  "source": "ComfyUI, Anima Base v1.0 + anima-style LoRA, character LoRA strength 0, BiRefNet background removal (tools/generate_people_sprites.py)",
+  "license": "Non-commercial project; model/LoRA terms per assets/characters/koharu_rikka/manifest.json rightsReview",
+  "canvas": {
+    "width": 256,
+    "height": 512,
+    "anchor": "bottom-center feet"
+  },
+  "sprites": {
+    "office_man_stand": {
+      "file": "office_man_stand.png",
+      "seed": 84101,
+      "promptId": "55c5e182-960d-478f-b277-ae3e34f2350b",
+      "prompt": "young businessman in a dark navy suit with white shirt and tie, black hair, holding a slim briefcase, standing",
+      "approval": "generated_2026_11_28_owner_preapproved"
+    },
+    "office_woman_stand": {
+      "file": "office_woman_stand.png",
+      "seed": 84111,
+      "promptId": "c2a2d4e7-c8f4-4046-8669-6e79f46b8f39",
+      "prompt": "young businesswoman in a grey blazer, white blouse and knee-length skirt, brown bob hair, holding a folder, standing",
+      "approval": "generated_2026_11_28_owner_preapproved"
+    },
+    "office_man_sit": {
+      "file": "office_man_sit.png",
+      "seed": 84121,
+      "promptId": "15198cbd-a50d-4610-8017-5a1ffdebe624",
+      "prompt": "businessman in a dark suit sitting on an office chair, typing on a laptop on his knees, seated pose",
+      "approval": "generated_2026_11_28_owner_preapproved"
+    },
+    "office_woman_sit": {
+      "file": "office_woman_sit.png",
+      "seed": 84131,
+      "promptId": "dd4e2c9c-cd9f-4f65-898a-b691e987c601",
+      "prompt": "businesswoman in a beige cardigan and skirt sitting on an office chair, writing in a notebook, seated pose",
+      "approval": "generated_2026_11_28_owner_preapproved"
+    },
+    "casual_man_stand": {
+      "file": "casual_man_stand.png",
+      "seed": 84141,
+      "promptId": "64b19963-8998-431f-8176-56c53d691662",
+      "prompt": "young man in a casual hoodie, jeans and sneakers, short brown hair, standing relaxed",
+      "approval": "generated_2026_11_28_owner_preapproved"
+    },
+    "casual_woman_stand": {
+      "file": "casual_woman_stand.png",
+      "seed": 84151,
+      "promptId": "3d9d1641-89f5-41b9-b218-19c99f85382c",
+      "prompt": "young woman in a light spring dress and cardigan, long black hair, standing relaxed",
+      "approval": "generated_2026_11_28_owner_preapproved"
+    },
+    "shopper_woman": {
+      "file": "shopper_woman.png",
+      "seed": 84161,
+      "promptId": "82f87a0f-dcae-40cf-981f-cea53286b960",
+      "prompt": "woman in a casual coat carrying colourful paper shopping bags, ponytail, walking",
+      "approval": "generated_2026_11_28_owner_preapproved"
+    },
+    "tourist_backpack": {
+      "file": "tourist_backpack.png",
+      "seed": 84171,
+      "promptId": "fb04a34e-3116-458f-82b3-61bc778c59a2",
+      "prompt": "tourist in a t-shirt, shorts and sun hat with a backpack, holding a camera, walking",
+      "approval": "generated_2026_11_28_owner_preapproved"
+    },
+    "hotel_guest": {
+      "file": "hotel_guest.png",
+      "seed": 84181,
+      "promptId": "4b129d11-212b-4950-b7c8-22aa901d9e88",
+      "prompt": "traveller in a trench coat pulling a rolling suitcase, walking",
+      "approval": "generated_2026_11_28_owner_preapproved"
+    },
+    "elder_man": {
+      "file": "elder_man.png",
+      "seed": 84191,
+      "promptId": "c7ab4a1f-b78c-4cee-b6e9-0597ef9668e9",
+      "prompt": "kind elderly man with grey hair in a sweater vest and slacks, holding a walking stick, standing",
+      "approval": "generated_2026_11_28_owner_preapproved"
+    },
+    "diner_man_sit": {
+      "file": "diner_man_sit.png",
+      "seed": 84201,
+      "promptId": "990b143e-ae9e-4461-8dd0-3ec5476faa1b",
+      "prompt": "man in a casual shirt sitting on a simple wooden chair, holding a coffee cup with both hands, seated pose",
+      "approval": "generated_2026_11_28_owner_preapproved"
+    },
+    "diner_woman_sit": {
+      "file": "diner_woman_sit.png",
+      "seed": 84211,
+      "promptId": "553bda16-e9cf-4637-aa30-868c78d435cb",
+      "prompt": "woman in a blouse and long skirt sitting on a simple wooden chair, holding chopsticks and a small bowl, seated pose",
+      "approval": "generated_2026_11_28_owner_preapproved"
+    }
+  }
+}

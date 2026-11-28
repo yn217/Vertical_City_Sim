@@ -995,6 +995,7 @@ func _build_ui() -> void:
 	_people_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_people_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_people_overlay.draw.connect(_draw_people_overlay)
+	_people_overlay.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS  # downscaled sprites
 	_world_view.add_child(_people_overlay)
 	_fx_overlay = Control.new()
 	_fx_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

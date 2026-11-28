@@ -601,6 +601,13 @@ func _person(person_id: int, kind: String, foot: Vector2, pose: String, facing: 
 		_figure_lod(person_id, kind, foot, pose, night)
 		return
 	_world()  # the previous detailed figure leaves its local transform set
+	if _zoom * _k >= PEOPLE_SPRITE_SCALE:
+		var sprite := _person_sprite(_sprite_for(person_id, kind, pose, prop))
+		if sprite != null:
+			_draw_person_sprite(sprite, foot, pose, facing, phase, night, person_id)
+			if NamedPeople.is_named(person_id):
+				_mark_named(person_id, foot + Vector2(0, -(27.0 if pose != "sit" else 21.0) * _k))
+			return
 	# Contact shadow so figures stand on the floor instead of floating over the picture.
 	var shadow_w := 5.5 * _k
 	var pts := PackedVector2Array()
@@ -1792,3 +1799,64 @@ func _bind_dynamic(main: Control, canvas: Control) -> void:
 	_view = Rect2(-_offset / _zoom, _canvas.size / _zoom).grow(24.0)
 	_detail = WorldPainter.STOREY * _zoom >= 26.0
 	_world()
+
+
+
+# ---------------------------------------------------------------- illustrated people sprites (close zoom)
+
+## From this on-screen scale people use the illustrated sprites (assets/world/people, same style as the
+## interiors). Sprites face right and are mirrored for facing left; they carry their own chair / bag / case.
+const PEOPLE_SPRITE_SCALE := 0.9
+var _people_sprites := {}
+
+
+func _person_sprite(id: String) -> Texture2D:
+	if not _people_sprites.has(id):
+		var path := "res://assets/world/people/%s.png" % id
+		_people_sprites[id] = load(path) if ResourceLoader.exists(path) else null
+	return _people_sprites[id]
+
+
+func _sprite_for(person_id: int, kind: String, pose: String, prop: String) -> String:
+	var h := WorldPainter._hash(person_id)
+	var female := (h >> 18) % 2 == 0
+	if pose == "sit":
+		if prop == "desk" or kind == "worker":
+			return "office_woman_sit" if female else "office_man_sit"
+		return "diner_woman_sit" if female else "diner_man_sit"
+	if kind == "guest" or prop == "suitcase":
+		return "hotel_guest"
+	if prop == "bag":
+		return "shopper_woman"
+	if kind == "worker":
+		return "office_woman_stand" if female else "office_man_stand"
+	match (h >> 7) % 6:
+		0:
+			return "tourist_backpack"
+		1:
+			return "elder_man"
+		2, 3:
+			return "casual_woman_stand"
+	return "casual_man_stand"
+
+
+func _draw_person_sprite(sprite: Texture2D, foot: Vector2, pose: String, facing: float, phase: float, night: float, person_id: int = 0) -> void:
+	var height := (21.0 if pose == "sit" else 27.0) * _k * (0.94 + float(WorldPainter._hash(person_id) % 5) * 0.03)
+	var width := height * float(sprite.get_width()) / float(sprite.get_height())
+	var bob := -absf(sin(phase)) * 0.8 * _k if pose == "walk" else 0.0
+	var shadow := PackedVector2Array()
+	for i in 10:
+		var a := TAU * float(i) / 10.0
+		shadow.append(foot + Vector2(cos(a) * 5.0 * _k, sin(a) * 1.1 * _k))
+	_canvas.draw_colored_polygon(shadow, Color(0, 0, 0, 0.26 - 0.1 * night))
+	# Small stable colour shift per person so repeated sprites do not read as clones.
+	var h := WorldPainter._hash(person_id * 7 + 3)
+	var variant := Color(0.9 + float(h % 11) * 0.012, 0.9 + float((h >> 4) % 11) * 0.012, 0.9 + float((h >> 8) % 11) * 0.012)
+	var tint := variant.lerp(Color(0.62, 0.66, 0.8), 0.4 * night)
+	var top_left := foot + Vector2(-width * 0.5, -height + bob)
+	if facing < 0.0:
+		_canvas.draw_set_transform(_offset + Vector2(top_left.x + width, top_left.y) * _zoom, 0.0, Vector2(-_zoom, _zoom))
+		_canvas.draw_texture_rect(sprite, Rect2(Vector2.ZERO, Vector2(width, height)), false, tint)
+		_world()
+	else:
+		_canvas.draw_texture_rect(sprite, Rect2(top_left, Vector2(width, height)), false, tint)
