@@ -29,7 +29,9 @@
         "license": null,
         "checkedOn": "2026-11-27",
         "headerBytes": 119064,
-        "headerFields": ["format"]
+        "headerFields": [
+          "format"
+        ]
       },
       "license": "unidentified; local safetensors metadata has no model card, author, or license field; web search did not verify the exact file against a source listing",
       "commercialPermission": "not_verified",
@@ -43,7 +45,12 @@
         "originalSourceReference": "https://civitai.com/models/153564/koharu-rikka-lora"
       }
     },
-    "distribution": "Do not treat as cleared for commercial release. Recheck character and LoRA terms before public asset redistribution or commercial use."
+    "distribution": "Do not treat as cleared for commercial release. Recheck character and LoRA terms before public asset redistribution or commercial use.",
+    "ownerDecision": {
+      "date": "2026-11-28",
+      "decision": "The owner will not use this project commercially (「商用しない」). Character use stays within TOKYO6's non-commercial individual/doujin guideline.",
+      "consequence": "No commercial licence is pursued. Non-commercial distribution must follow the TOKYO6 guideline (credit, no corporate/commercial use) and the model/LoRA terms above; any future commercial plan reopens this review."
+    }
   },
   "source": "Generated locally with ComfyUI (tools/generate_koharu_assets.py). Character settings follow the reference image metadata; outfit changed to a city-operations uniform.",
   "referenceImage": "F:/Stable Diffusion/ComfyUI-Windows/ComfyUI_windows_portable/ComfyUI/output/town_game_specs/char_student_reaction_b_v002_00001_.png",
