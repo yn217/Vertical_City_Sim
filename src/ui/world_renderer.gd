@@ -155,6 +155,8 @@ func _paint_streetscape(sim, center_x: float, night: float) -> void:
 			var x := center_x + (float(cell) - 32.0 + 0.5) * 24.0
 			if x < _view.position.x - 40.0 or x > _view.end.x + 40.0:
 				continue
+			# Low hedge and flower bed on every cell of the sidewalk strip (between trees and lamps).
+			_paint_planting(x, ground, cell, night, storm)
 			if i % 2 == 0:
 				var s := 1.0 + float(WorldPainter._hash(cell) % 3) * 0.12
 				_canvas.draw_rect(Rect2(Vector2(x - 1.5, ground - 14.0 * s), Vector2(3.0, 14.0 * s)), trunk)
@@ -181,13 +183,31 @@ func _paint_underground(sim, center_x: float, night: float) -> void:
 	var depth := float(maxi(0, -sim.floor_index(sim.min_floor))) * WorldPainter.STOREY + 240.0
 	var left := _view.position.x
 	var width := _view.size.x
-	var soil_top := Color("#7a6a55").lerp(Color("#211d1a"), night * 0.8)
-	var soil_low := Color("#5a4c3d").lerp(Color("#15120f"), night * 0.8)
-	var bands := 6
-	for i in bands:
-		var t := float(i) / float(bands)
-		_canvas.draw_rect(Rect2(Vector2(left, ground + depth * t * 0.5), Vector2(width, depth * 0.5 / bands + 1.0)), soil_top.lerp(soil_low, t))
-	_canvas.draw_rect(Rect2(Vector2(left, ground + depth * 0.5), Vector2(width, depth * 0.5)), soil_low)
+	# Ground cross-section: topsoil, clay, gravel and bedrock strata with gently waving boundaries, and a
+	# service layer (water / gas / cable conduits) just under the road. Decoration only.
+	var strata := [Color("#8c7658"), Color("#a88b62"), Color("#8e887c"), Color("#6c6762")]
+	var tops := [0.0, 0.22, 0.5, 0.78]
+	_canvas.draw_rect(Rect2(Vector2(left, ground), Vector2(width, depth + 40.0)), (strata[0] as Color).lerp(Color("#211d1a"), night * 0.8))
+	for layer in range(1, strata.size()):
+		var color: Color = (strata[layer] as Color).lerp(Color("#15120f"), night * 0.8)
+		var base_y: float = ground + depth * float(tops[layer])
+		var pts := PackedVector2Array()
+		var step := 32.0
+		var x0 := floorf(left / step) * step
+		var xw := x0
+		while xw <= _view.end.x + step:
+			pts.append(Vector2(xw, base_y + sin(xw * 0.013 + float(layer) * 1.7) * 6.0 + sin(xw * 0.031) * 3.0))
+			xw += step
+		pts.append(Vector2(xw, ground + depth + 40.0))
+		pts.append(Vector2(x0, ground + depth + 40.0))
+		_canvas.draw_colored_polygon(pts, color)
+	var service_y := ground + 24.0
+	var pipe_colors := [Color("#4f86c6"), Color("#d9a441"), Color("#7d8a96")]
+	for i in pipe_colors.size():
+		var y := service_y + float(i) * 6.0
+		_canvas.draw_rect(Rect2(Vector2(left, y), Vector2(width, 3.0)), (pipe_colors[i] as Color).lerp(Color("#15120f"), night * 0.7))
+		_canvas.draw_rect(Rect2(Vector2(left, y), Vector2(width, 0.8)), Color(1, 1, 1, 0.25 * (1.0 - night)))
+	var soil_low: Color = (strata[2] as Color).lerp(Color("#15120f"), night * 0.8)
 	if _detail:
 		var pebble := soil_low.darkened(0.25)
 		var x := floorf(left / 23.0) * 23.0
@@ -1591,3 +1611,22 @@ func _roof_deck_at(sim, floor_number: int, cell: int) -> bool:
 		if bool(definition.get("roofOnly", false)) and cell >= int(facility.x) and cell < int(facility.x) + int(definition.widthCells):
 			return true
 	return false
+
+
+
+## Sidewalk planting: a rounded hedge with a few coloured flowers (sways in a typhoon). Decoration only.
+func _paint_planting(x: float, ground: float, cell: int, night: float, storm: bool) -> void:
+	var h := WorldPainter._hash(cell * 31 + 5)
+	var green := Color("#5c9a55").lerp(Color("#1e3a2c"), night * 0.8)
+	var sway := sin(Time.get_ticks_msec() / 200.0 + float(cell)) * 1.2 if storm else 0.0
+	for j in 3:
+		var bx := x - 9.0 + float(j) * 9.0 + sway
+		var r := 4.2 + float((h >> (j * 3)) % 3) * 0.8
+		_canvas.draw_circle(Vector2(bx, ground - r * 0.7), r, green.darkened(0.06 * float(j % 2)))
+	var flowers := [Color("#f28ab2"), Color("#ffd24a"), Color("#ffffff"), Color("#e8604c")]
+	for j in 5:
+		var fh := WorldPainter._hash(cell * 97 + j)
+		var fx := x - 11.0 + float(fh % 22) + sway
+		var fy := ground - 2.5 - float((fh >> 5) % 5)
+		_canvas.draw_circle(Vector2(fx, fy), 0.9, (flowers[(fh >> 9) % flowers.size()] as Color).lerp(Color("#3a3a4a"), night * 0.6))
+	_canvas.draw_rect(Rect2(Vector2(x - 13.0, ground - 1.5), Vector2(26.0, 1.5)), Color("#9a8f80").lerp(Color("#2a2a2e"), night * 0.8))
