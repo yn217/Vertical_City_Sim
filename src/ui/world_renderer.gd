@@ -99,6 +99,7 @@ func render(main: Control, center_x: float, area: Vector2, daylight: float, nigh
 	for facility_id in facility_ids:
 		if (rects[int(facility_id)] as Rect2).intersects(_view):
 			_paint_name_plate(sim, int(facility_id), rects[int(facility_id)])
+	_paint_weather(sim)
 	_paint_completion_effects(sim, rects)
 	main._draw_build_preview(center_x)
 	_paint_floor_chips(sim, night)
@@ -145,6 +146,7 @@ func _paint_streetscape(sim, center_x: float, night: float) -> void:
 			last = maxi(last, cell)
 	if last < 0:
 		return
+	var storm := _storm_active(sim)
 	var leaf := Color("#4f8f5a").lerp(Color("#1e3a2c"), night * 0.8)
 	var trunk := Color("#6b4a32").lerp(Color("#2a2018"), night * 0.7)
 	for side in [-1, 1]:
@@ -156,9 +158,11 @@ func _paint_streetscape(sim, center_x: float, night: float) -> void:
 			if i % 2 == 0:
 				var s := 1.0 + float(WorldPainter._hash(cell) % 3) * 0.12
 				_canvas.draw_rect(Rect2(Vector2(x - 1.5, ground - 14.0 * s), Vector2(3.0, 14.0 * s)), trunk)
-				_canvas.draw_circle(Vector2(x, ground - 20.0 * s), 9.0 * s, leaf)
-				_canvas.draw_circle(Vector2(x - 6.0 * s, ground - 16.0 * s), 6.0 * s, leaf.darkened(0.1))
-				_canvas.draw_circle(Vector2(x + 6.0 * s, ground - 17.0 * s), 6.5 * s, leaf.lightened(0.08))
+				# Typhoon: crowns sway in the wind (visual only).
+				var sway := sin(Time.get_ticks_msec() / 180.0 + float(cell)) * 3.5 * s if storm else 0.0
+				_canvas.draw_circle(Vector2(x + sway, ground - 20.0 * s), 9.0 * s, leaf)
+				_canvas.draw_circle(Vector2(x - 6.0 * s + sway * 0.8, ground - 16.0 * s), 6.0 * s, leaf.darkened(0.1))
+				_canvas.draw_circle(Vector2(x + 6.0 * s + sway * 1.1, ground - 17.0 * s), 6.5 * s, leaf.lightened(0.08))
 			else:
 				_canvas.draw_line(Vector2(x, ground), Vector2(x, ground - 26.0), Color("#3a4656"), 1.5)
 				_canvas.draw_line(Vector2(x, ground - 26.0), Vector2(x + 6.0, ground - 26.0), Color("#3a4656"), 1.5)
@@ -771,6 +775,9 @@ func draw_backdrop(main: Control, area: Vector2, horizon_y: float) -> bool:
 		first = false
 	# Soften the panorama so the tower stays the focus.
 	canvas.draw_rect(Rect2(Vector2.ZERO, area), Color(0.05, 0.08, 0.16, 0.18))
+	if _storm_active(Game.sim):
+		# Typhoon: heavy grey overcast over the whole backdrop (only while the event is active).
+		canvas.draw_rect(Rect2(Vector2.ZERO, area), Color(0.32, 0.36, 0.42, 0.55))
 	return true
 
 
@@ -1467,3 +1474,37 @@ func _paint_zone_labels(sim, center_x: float) -> void:
 
 static func _floor_label(floor_number: int) -> String:
 	return "%dF" % floor_number if floor_number > 0 else "B%d" % -floor_number
+
+
+# ---------------------------------------------------------------- weather (presentation of world events only)
+
+## True while a typhoon event is active in the world (event_history). Weather is never drawn without one.
+func _storm_active(sim) -> bool:
+	if sim == null:
+		return false
+	for event in sim.event_history:
+		if str(event.get("definitionId", "")) == "typhoon" and str(event.get("state", "")) == "active":
+			return true
+	return false
+
+
+## Typhoon: slanted rain streaks over the whole view and a wet, darker tint (screen space, deterministic
+## pattern scrolled by wall-clock time). Purely visual; the event's effect lives in the simulation.
+func _paint_weather(sim) -> void:
+	if not _storm_active(sim):
+		return
+	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var size := _canvas.size
+	_canvas.draw_rect(Rect2(Vector2.ZERO, size), Color(0.2, 0.25, 0.32, 0.18))
+	var t := Time.get_ticks_msec() / 1000.0
+	var drop := Color(0.82, 0.88, 0.95, 0.45)
+	for i in 220:
+		var h := WorldPainter._hash(i * 131 + 7)
+		var speed := 900.0 + float(h % 400)
+		var x := fmod(float(h % 2000) / 2000.0 * (size.x + 200.0) - t * 260.0, size.x + 200.0)
+		if x < -100.0:
+			x += size.x + 200.0
+		var y := fmod(float((h >> 11) % 1000) / 1000.0 * size.y + t * speed, size.y + 40.0) - 20.0
+		var length := 14.0 + float((h >> 5) % 10)
+		_canvas.draw_line(Vector2(x, y), Vector2(x - length * 0.45, y + length), drop, 1.2)
+	_world()

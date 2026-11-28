@@ -644,6 +644,9 @@
     "要求": "Requests",
     "輸送": "Transported",
     "  待ち%d": "  waiting %d",
-    "ほか %d階（待ちの多い順に表示）": "%d more floors (sorted by waiting)"
+    "ほか %d階（待ちの多い順に表示）": "%d more floors (sorted by waiting)",
+    "%d年目 %d月": "Year %d, month %d",
+    "台風の接近": "Typhoon approaching",
+    "台風が接近しています。来館者が減ります（約9時間）。": "A typhoon is approaching. Fewer visitors will come (about 9 hours)."
   }
 }

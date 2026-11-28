@@ -3484,7 +3484,8 @@ func _refresh() -> void:
 	_floor_selector.max_value = sim.max_floor
 	if int(_floor_selector.value) == 0:
 		_floor_selector.set_value_no_signal(1)
-	_clock_label.text = sim.format_clock()
+	var date: Dictionary = sim.calendar()
+	_clock_label.text = _format_localized("%d年目 %d月", [int(date.year), int(date.month)]) + "  " + sim.format_clock()
 	_cash_label.text = _header_yen(int(sim.cash))
 	_refresh_guide()
 	if sim.reports.is_empty():

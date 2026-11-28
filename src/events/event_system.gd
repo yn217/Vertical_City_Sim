@@ -9,6 +9,7 @@ func _init(simulation) -> void:
 
 
 func on_day_started(day: int) -> void:
+	_roll_independent(day)
 	var candidates: Array[Dictionary] = []
 	var total_weight := 0.0
 	var ids: Array = sim.event_definitions.keys()
@@ -175,3 +176,35 @@ func _start(definition_id: String, target: Dictionary, summary: String, day: int
 	})
 	sim.prune_event_history()
 	sim.notify("info", "EVENT_STARTED", summary, {"eventId": event_id})
+
+
+
+## "daily_independent" events (weather): rolled separately from the weighted daily pick so they do not change
+## how often the existing events occur, and without an RNG stream (a hash of world seed, day and event id),
+## so existing streams and the save format stay unchanged. eligibility.months limits them to calendar months;
+## eligibility.noSandbox keeps them out of sandbox worlds.
+func _roll_independent(day: int) -> void:
+	var ids: Array = sim.event_definitions.keys()
+	ids.sort()
+	for event_id in ids:
+		var definition: Dictionary = sim.event_definitions[event_id]
+		if str(definition.get("trigger", "")) != "daily_independent" or not _eligible(definition):
+			continue
+		var eligibility: Dictionary = definition.get("eligibility", {})
+		if bool(eligibility.get("noSandbox", false)) and bool(sim.sandbox):
+			continue
+		var months: Array = eligibility.get("months", [])
+		if not months.is_empty() and not months.has(int(sim.calendar(day).month)):
+			continue
+		if not _cooldown_ready(str(event_id), "{}", int(definition.get("cooldownMs", 0))):
+			continue
+		if independent_roll(sim.seed, day, str(event_id)) >= float(definition.get("activationProbability", 0.0)):
+			continue
+		_start(str(event_id), {}, str(definition.get("message", definition.get("title", "イベントが発生しました。"))), day)
+
+
+static func independent_roll(world_seed: int, day: int, event_id: String) -> float:
+	var h := (world_seed * 73856093) ^ (day * 19349663) ^ (event_id.hash() * 83492791)
+	h = (h ^ (h >> 13)) * 1274126177
+	h = h ^ (h >> 16)
+	return float(posmod(h, 1_000_000)) / 1_000_000.0

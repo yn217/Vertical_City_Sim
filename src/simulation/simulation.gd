@@ -650,8 +650,12 @@ func load_event_definitions(doc: Dictionary) -> String:
 			notification_codes[end_code] = true
 		if int(definition.cooldownMs) < 0 or int(definition.get("durationMs", 0)) < 0:
 			return "EVENT_DEFINITION_COOLDOWN_INVALID"
-		if not trigger.is_empty() and trigger != "daily_weighted":
+		if not trigger.is_empty() and trigger not in ["daily_weighted", "daily_independent"]:
 			return "EVENT_DEFINITION_TRIGGER_INVALID"
+		if trigger == "daily_independent":
+			var months: Variant = definition.get("eligibility", {}).get("months", []) if definition.get("eligibility", {}) is Dictionary else []
+			if float(definition.get("activationProbability", 0.0)) < 0.0 or float(definition.get("activationProbability", 0.0)) > 1.0 or not months is Array:
+				return "EVENT_DEFINITION_WEIGHT_INVALID"
 		if trigger == "daily_weighted":
 			if float(definition.get("weight", 0.0)) <= 0.0 or float(definition.get("activationProbability", 0.0)) < 0.0 or float(definition.get("activationProbability", 0.0)) > 1.0:
 				return "EVENT_DEFINITION_WEIGHT_INVALID"
@@ -724,6 +728,20 @@ func day_start_ms() -> int:
 
 func minute_of_day() -> int:
 	return int((time_ms % DAY_MS) / 60_000)
+
+
+## Calendar (draft, SPEC_REVIEW_V05 2026-11-28): derived from the day number only, never saved.
+## 1 month = 7 days (one week), 12 months a year, Day 1 = year 1, April (spring).
+const DAYS_PER_MONTH := 7
+const FIRST_MONTH := 4
+
+
+func calendar(day: int = -1) -> Dictionary:
+	var value := day if day > 0 else day_number()
+	var month_index := int((value - 1) / DAYS_PER_MONTH) + FIRST_MONTH - 1
+	var month := month_index % 12 + 1
+	var season := "春" if month in [3, 4, 5] else ("夏" if month in [6, 7, 8] else ("秋" if month in [9, 10, 11] else "冬"))
+	return {"year": int(month_index / 12) + 1, "month": month, "dayOfMonth": (value - 1) % DAYS_PER_MONTH + 1, "season": season}
 
 
 func is_weekday(day: int = -1) -> bool:
