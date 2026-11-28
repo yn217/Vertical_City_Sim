@@ -66,7 +66,8 @@ func advance() -> void:
 		sim.touch_events()
 		event["lastMs"] = sim.time_ms
 		event["summary"] = str(event.get("summary", "")) + "（期間終了）"
-		sim.notify("info", "EVENT_ENDED", "%sが終了しました。" % str(sim.event_definitions.get(str(event.definitionId), {}).get("title", "期間イベント")), {"eventId": int(event.id)})
+		if not bool(definition.get("quiet", false)):
+			sim.notify("info", "EVENT_ENDED", "%sが終了しました。" % str(sim.event_definitions.get(str(event.definitionId), {}).get("title", "期間イベント")), {"eventId": int(event.id)})
 
 
 func demand_multiplier(category: String) -> float:
@@ -175,7 +176,9 @@ func _start(definition_id: String, target: Dictionary, summary: String, day: int
 		"day": day,
 	})
 	sim.prune_event_history()
-	sim.notify("info", "EVENT_STARTED", summary, {"eventId": event_id})
+	# "quiet" events (everyday weather) change only the scenery, so they add no notice.
+	if not bool(definition.get("quiet", false)):
+		sim.notify("info", "EVENT_STARTED", summary, {"eventId": event_id})
 
 
 
@@ -192,6 +195,8 @@ func _roll_independent(day: int) -> void:
 			continue
 		var eligibility: Dictionary = definition.get("eligibility", {})
 		if bool(eligibility.get("noSandbox", false)) and bool(sim.sandbox):
+			continue
+		if str(definition.get("category", "")) == "disaster" and not bool(sim.flags.get("disastersEnabled", true)):
 			continue
 		var months: Array = eligibility.get("months", [])
 		if not months.is_empty() and not months.has(int(sim.calendar(day).month)):

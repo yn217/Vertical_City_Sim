@@ -30,6 +30,7 @@ var _new_game_seed: LineEdit
 var _new_game_difficulty: OptionButton
 var _new_game_map_option: OptionButton
 var _new_game_sandbox: CheckBox
+var _new_game_disasters: CheckBox
 var _new_game_message: Label
 var _settings_window: Window
 var _language_option: OptionButton
@@ -390,6 +391,10 @@ func _build_new_game_window() -> void:
 	_new_game_sandbox = CheckBox.new()
 	_new_game_sandbox.text = Locale.translate_text("サンドボックス（資金・ランク制限なし）")
 	panel.add_child(_new_game_sandbox)
+	_new_game_disasters = CheckBox.new()
+	_new_game_disasters.text = Locale.translate_text("災害イベントを有効にする（台風など）")
+	_new_game_disasters.button_pressed = true
+	panel.add_child(_new_game_disasters)
 	_new_game_tutorial = CheckBox.new()
 	_new_game_tutorial.text = Locale.translate_text("最初の手順ガイドを表示する（おすすめ）")
 	_new_game_tutorial.button_pressed = true
@@ -430,6 +435,8 @@ func _launch_new_game() -> void:
 	difficulty["scenarioPath"] = str(_new_game_map_option.get_item_metadata(_new_game_map_option.selected))
 	difficulty["difficultyId"] = difficulty_id
 	difficulty["sandbox"] = _new_game_sandbox.button_pressed
+	if not _new_game_disasters.button_pressed:
+		difficulty["disasters"] = false
 	_new_game_window.hide()
 	_clear_title()
 	_build_ui()

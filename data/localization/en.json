@@ -648,6 +648,9 @@
     "%d年目 %d月": "Year %d, month %d",
     "台風の接近": "Typhoon approaching",
     "台風が接近しています。来館者が減ります（約9時間）。": "A typhoon is approaching. Fewer visitors will come (about 9 hours).",
-    "台風が接近しています。屋上施設と設備の状況を確認しましょう。": "A typhoon is approaching. Check the rooftop facilities and plant rooms."
+    "台風が接近しています。屋上施設と設備の状況を確認しましょう。": "A typhoon is approaching. Check the rooftop facilities and plant rooms.",
+    "災害イベントを有効にする（台風など）": "Enable disaster events (typhoons etc.)",
+    "雨": "Rain",
+    "雪": "Snow"
   }
 }

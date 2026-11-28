@@ -775,9 +775,14 @@ func draw_backdrop(main: Control, area: Vector2, horizon_y: float) -> bool:
 		first = false
 	# Soften the panorama so the tower stays the focus.
 	canvas.draw_rect(Rect2(Vector2.ZERO, area), Color(0.05, 0.08, 0.16, 0.18))
-	if _storm_active(Game.sim):
-		# Typhoon: heavy grey overcast over the whole backdrop (only while the event is active).
-		canvas.draw_rect(Rect2(Vector2.ZERO, area), Color(0.32, 0.36, 0.42, 0.55))
+	match _weather(Game.sim):
+		"typhoon":
+			# Heavy grey overcast over the whole backdrop (only while the event is active).
+			canvas.draw_rect(Rect2(Vector2.ZERO, area), Color(0.32, 0.36, 0.42, 0.55))
+		"rain":
+			canvas.draw_rect(Rect2(Vector2.ZERO, area), Color(0.45, 0.5, 0.56, 0.35))
+		"snow":
+			canvas.draw_rect(Rect2(Vector2.ZERO, area), Color(0.82, 0.86, 0.92, 0.35))
 	return true
 
 
@@ -1478,33 +1483,59 @@ static func _floor_label(floor_number: int) -> String:
 
 # ---------------------------------------------------------------- weather (presentation of world events only)
 
-## True while a typhoon event is active in the world (event_history). Weather is never drawn without one.
-func _storm_active(sim) -> bool:
+## Active weather from world events: "typhoon", "snow", "rain" or "" (strongest first). Never drawn without one.
+func _weather(sim) -> String:
 	if sim == null:
-		return false
+		return ""
+	var found := ""
 	for event in sim.event_history:
-		if str(event.get("definitionId", "")) == "typhoon" and str(event.get("state", "")) == "active":
-			return true
-	return false
+		if str(event.get("state", "")) != "active":
+			continue
+		var id := str(event.get("definitionId", ""))
+		if id == "typhoon":
+			return "typhoon"
+		if id == "snow" or (id == "rain" and found.is_empty()):
+			found = id
+	return found
 
 
-## Typhoon: slanted rain streaks over the whole view and a wet, darker tint (screen space, deterministic
-## pattern scrolled by wall-clock time). Purely visual; the event's effect lives in the simulation.
+func _storm_active(sim) -> bool:
+	return _weather(sim) == "typhoon"
+
+
+## Weather overlay (screen space, deterministic pattern scrolled by wall-clock time). Purely visual; any
+## gameplay effect lives in the simulation event. Typhoon: heavy slanted rain; rain: lighter, straighter;
+## snow: slow drifting flakes.
 func _paint_weather(sim) -> void:
-	if not _storm_active(sim):
+	var kind := _weather(sim)
+	if kind.is_empty():
 		return
 	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var size := _canvas.size
-	_canvas.draw_rect(Rect2(Vector2.ZERO, size), Color(0.2, 0.25, 0.32, 0.18))
 	var t := Time.get_ticks_msec() / 1000.0
-	var drop := Color(0.82, 0.88, 0.95, 0.45)
-	for i in 220:
+	if kind == "snow":
+		_canvas.draw_rect(Rect2(Vector2.ZERO, size), Color(0.85, 0.9, 1.0, 0.08))
+		for i in 160:
+			var h := WorldPainter._hash(i * 97 + 3)
+			var fall := 40.0 + float(h % 50)
+			var x := fmod(float(h % 2000) / 2000.0 * size.x + sin(t * 0.8 + float(i)) * 14.0, size.x)
+			var y := fmod(float((h >> 11) % 1000) / 1000.0 * size.y + t * fall, size.y + 10.0) - 5.0
+			_canvas.draw_circle(Vector2(x, y), 1.4 + float((h >> 4) % 3) * 0.6, Color(1, 1, 1, 0.85))
+		_world()
+		return
+	var heavy := kind == "typhoon"
+	_canvas.draw_rect(Rect2(Vector2.ZERO, size), Color(0.2, 0.25, 0.32, 0.18 if heavy else 0.08))
+	var drop := Color(0.82, 0.88, 0.95, 0.45 if heavy else 0.32)
+	var count := 220 if heavy else 120
+	var slant := 0.45 if heavy else 0.15
+	var drift := 260.0 if heavy else 60.0
+	for i in count:
 		var h := WorldPainter._hash(i * 131 + 7)
-		var speed := 900.0 + float(h % 400)
-		var x := fmod(float(h % 2000) / 2000.0 * (size.x + 200.0) - t * 260.0, size.x + 200.0)
+		var speed := (900.0 if heavy else 700.0) + float(h % 400)
+		var x := fmod(float(h % 2000) / 2000.0 * (size.x + 200.0) - t * drift, size.x + 200.0)
 		if x < -100.0:
 			x += size.x + 200.0
 		var y := fmod(float((h >> 11) % 1000) / 1000.0 * size.y + t * speed, size.y + 40.0) - 20.0
-		var length := 14.0 + float((h >> 5) % 10)
-		_canvas.draw_line(Vector2(x, y), Vector2(x - length * 0.45, y + length), drop, 1.2)
+		var length := (14.0 if heavy else 11.0) + float((h >> 5) % 10)
+		_canvas.draw_line(Vector2(x, y), Vector2(x - length * slant, y + length), drop, 1.2)
 	_world()

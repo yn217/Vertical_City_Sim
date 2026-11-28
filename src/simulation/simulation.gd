@@ -159,14 +159,14 @@ func setup_from_files(scenario_path: String = "res://data/scenarios/freeplay_nor
 	if not schema_error.is_empty():
 		return schema_error
 	for key in overrides:
-		if str(key) not in ["seed", "initialCashYen", "constructionCostMultiplier", "demandMultiplier", "sandbox", "difficultyId"]:
+		if str(key) not in ["seed", "initialCashYen", "constructionCostMultiplier", "demandMultiplier", "sandbox", "difficultyId", "disasters"]:
 			return "SCENARIO_OVERRIDE_UNKNOWN:%s" % str(key)
 		var value: Variant = overrides[key]
 		if key in ["seed", "initialCashYen"] and (not _is_integer_value(value) or int(value) < 0):
 			return "SCENARIO_OVERRIDE_INVALID:%s" % str(key)
 		if key in ["constructionCostMultiplier", "demandMultiplier"] and (not _is_number_value(value) or float(value) < 0.0):
 			return "SCENARIO_OVERRIDE_INVALID:%s" % str(key)
-		if key == "sandbox" and not value is bool:
+		if key in ["sandbox", "disasters"] and not value is bool:
 			return "SCENARIO_OVERRIDE_INVALID:%s" % str(key)
 		if key == "difficultyId" and str(value) not in ["easy", "normal", "hard"]:
 			return "SCENARIO_OVERRIDE_INVALID:%s" % str(key)
@@ -485,6 +485,11 @@ func setup(scenario_doc: Dictionary, defs_doc: Dictionary) -> String:
 		"utilityWarning": false,
 		"tutorial": {"enabled": false, "completed": [], "skipped": []},
 	}
+	# World option (new game): disasters off is stored only when chosen, so default worlds and older saves
+	# are unchanged (missing key = disasters on).
+	if scenario.has("disasters") and not bool(scenario.disasters):
+		flags["disastersEnabled"] = false
+	scenario.erase("disasters")  # lives in flags; the scenario document keeps its schema
 	stats = {"waitSamples": [], "censoredWaits": [], "dayWaits": [], "tripSamples": [], "transportEvents": [], "rideLoadSegments": [], "transported": 0, "visitorsSpawned": 0, "visitorsLost": 0, "routeFailures": 0, "demandOverflow": 0, "demandLambdaOverflow": 0.0, "cashDeficitDays": 0, "cashDeficitAdviceActive": false}
 	var initial_utilities: Dictionary = scenario.get("initialUtilities", {})
 	utility = {"powerSupply": float(initial_utilities.get("powerSupplyKw", 50)), "powerDemand": 0, "waterSupply": float(initial_utilities.get("waterSupplyUnitsPerDay", 20)), "waterDemand": 0, "ratio": 1.0}
@@ -531,7 +536,7 @@ static func _normalize_scenario(doc: Dictionary) -> Dictionary:
 		"sandbox": bool(doc.get("sandbox", str(doc.get("mode", "freeplay")) == "sandbox")), "flags": flags_doc.duplicate(true),
 		"demandCoefficient": float(doc.get("demandCoefficient", 0.08)), "regionDemand": int(doc.get("regionDemand", 80)),
 	}
-	for key in ["difficultyId", "constructionCostMultiplier", "demandMultiplier"]:
+	for key in ["difficultyId", "constructionCostMultiplier", "demandMultiplier", "disasters"]:
 		if doc.has(key):
 			normalized[key] = doc[key]
 	return normalized
