@@ -2096,6 +2096,26 @@ func _refresh_traffic_window() -> void:
 		int(sim.stats.get("visitorsSpawned", 0)), int(sim.stats.get("visitorsLost", 0)),
 	])
 	_clear_children(_traffic_rows)
+	# Charts first (same numbers as the rows below, which stay for exact values).
+	var charts: Control = load("res://src/ui/traffic_charts.gd").new()
+	var bucket_keys: Array = request_rows.keys()
+	bucket_keys.sort()
+	for bucket_key in bucket_keys:
+		charts.buckets.append([_traffic_bucket_label(int(bucket_key)), int(request_rows[bucket_key].requests), int(request_rows[bucket_key].transported)])
+	var floor_set := {}
+	for key in wait_values:
+		floor_set[int(str(key).split(":")[0])] = true
+	for key in current_waiting:
+		floor_set[int(key)] = true
+	var floor_rows: Array = []
+	for floor_number in floor_set:
+		var up: Array = wait_values.get("%d:1" % floor_number, [])
+		var down: Array = wait_values.get("%d:-1" % floor_number, [])
+		var now: Dictionary = current_waiting.get(floor_number, {"up": 0, "down": 0})
+		floor_rows.append([floor_number, Game.sim.transport.average_sec(up) if not up.is_empty() else -1.0, Game.sim.transport.average_sec(down) if not down.is_empty() else -1.0, int(now.up), int(now.down)])
+	floor_rows.sort_custom(func(a: Array, b: Array) -> bool: return maxf(float(a[1]), float(a[2])) + float(a[3] + a[4]) > maxf(float(b[1]), float(b[2])) + float(b[3] + b[4]))
+	charts.floors = floor_rows
+	_traffic_rows.add_child(charts)
 	_traffic_rows.add_child(make_label("時間別  要求 / 完了 / 未完了 / 失敗 / 再計画取消 / EV輸送", 14))
 	var bucket_times: Array = request_rows.keys()
 	bucket_times.sort()

@@ -637,6 +637,13 @@
     "商業フロア": "Shopping floors",
     "ロビー・公共": "Lobby / public",
     "設備フロア": "Plant floors",
-    "左クリック 決定　右クリック/Esc 戻る　ホイール ズーム　ドラッグ/WASD 移動　Home 全体表示　F 選択へ移動　V 分析表示": "Left click: confirm   Right click/Esc: back   Wheel: zoom   Drag/WASD: move   Home: whole tower   F: go to selection   V: analysis view"
+    "左クリック 決定　右クリック/Esc 戻る　ホイール ズーム　ドラッグ/WASD 移動　Home 全体表示　F 選択へ移動　V 分析表示": "Left click: confirm   Right click/Esc: back   Wheel: zoom   Drag/WASD: move   Home: whole tower   F: go to selection   V: analysis view",
+    "時間別の移動要求とEV輸送": "Trip requests vs EV transports by time",
+    "階別の待ち時間（上り｜下り）": "Wait by floor (up | down)",
+    "未計測": "Not measured",
+    "要求": "Requests",
+    "輸送": "Transported",
+    "  待ち%d": "  waiting %d",
+    "ほか %d階（待ちの多い順に表示）": "%d more floors (sorted by waiting)"
   }
 }

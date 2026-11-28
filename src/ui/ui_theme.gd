@@ -101,6 +101,10 @@ static func build() -> Theme:
 		theme.set_color("font_unselected_color", tab_type, MUTED)
 		theme.set_color("font_hovered_color", tab_type, ACCENT_DARK)
 	theme.set_stylebox("panel", "TabContainer", pill(PANEL, 12))
+	theme.set_stylebox("tabbar_background", "TabContainer", box(PANEL_RAISED, Color(0, 0, 0, 0), 12, 0, 4))
+	theme.set_color("title_color", "Window", TEXT)
+	theme.set_stylebox("embedded_border", "Window", pill(PANEL, 16, 8.0))
+	theme.set_stylebox("embedded_unfocused_border", "Window", pill(PANEL, 16, 8.0))
 	for range_type in ["ProgressBar"]:
 		theme.set_stylebox("background", range_type, box(Color("#E2EAF1"), Color(0, 0, 0, 0), 6, 0, 0))
 		theme.set_stylebox("fill", range_type, box(ACCENT, Color(0, 0, 0, 0), 6, 0, 0))
