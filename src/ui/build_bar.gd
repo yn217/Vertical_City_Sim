@@ -32,52 +32,106 @@ var _scroll: ScrollContainer
 ## Collapsed: only the tab row (icon + name) is shown so the world keeps the screen height. Clicking the
 ## active tab, or picking a card from code, opens the cards again.
 var collapsed := true
+## Primary actions row (main.gd adds 経営/交通/イベント) and the build toggle.
+var primary: HBoxContainer
+var _build_panel: VBoxContainer
+var _build_button: Button
 
 
 func _ready() -> void:
-	var style := UiTheme.box(UiTheme.PANEL_GLASS, Color(UiTheme.ACCENT, 0.35), 0, 1, 10)
+	var style := UiTheme.box(Color(1, 1, 1, 0.9), Color(UiTheme.BORDER, 0.9), 0, 1, 10)
 	style.border_width_left = 0
 	style.border_width_right = 0
 	style.border_width_bottom = 0
+	style.shadow_color = UiTheme.SHADOW
+	style.shadow_size = 8
 	add_theme_stylebox_override("panel", style)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
 	add_child(column)
-	# Flow container: at 1280x720 / UI scale 150 % the navigation wraps under the tabs (UI-02).
-	var top_row := HFlowContainer.new()
-	top_row.add_theme_constant_override("h_separation", 10)
-	top_row.add_theme_constant_override("v_separation", 4)
-	column.add_child(top_row)
+	# Build panel (category tabs + facility cards): only while building, opened by the 建設 button.
+	_build_panel = VBoxContainer.new()
+	_build_panel.add_theme_constant_override("separation", 8)
+	column.add_child(_build_panel)
+	var tab_row := HFlowContainer.new()
+	tab_row.add_theme_constant_override("h_separation", 10)
+	tab_row.add_theme_constant_override("v_separation", 4)
+	_build_panel.add_child(tab_row)
 	_tabs = HBoxContainer.new()
 	_tabs.add_theme_constant_override("separation", 6)
-	top_row.add_child(_tabs)
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top_row.add_child(spacer)
-	# Management/navigation is a different kind of control from building: flat secondary buttons behind a
-	# divider, so the build categories read as the primary action.
-	var divider := ColorRect.new()
-	divider.custom_minimum_size = Vector2(1, 44)
-	divider.color = Color(UiTheme.BORDER, 0.8)
-	top_row.add_child(divider)
-	nav = HBoxContainer.new()
-	nav.add_theme_constant_override("separation", 2)
-	top_row.add_child(nav)
+	tab_row.add_child(_tabs)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size.y = CARD_SIZE.y + 8
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	column.add_child(scroll)
+	_build_panel.add_child(scroll)
 	_scroll = scroll
 	_cards = HBoxContainer.new()
 	_cards.add_theme_constant_override("separation", 8)
 	scroll.add_child(_cards)
+	# Main row: big primary actions (建設 / 経営 / 交通 / イベント) | divider | flat secondary icons.
+	# Flow container: at 1280x720 / UI scale 150 % the secondary group wraps under the primaries (UI-02).
+	var main_row := HFlowContainer.new()
+	main_row.add_theme_constant_override("h_separation", 10)
+	main_row.add_theme_constant_override("v_separation", 4)
+	column.add_child(main_row)
+	primary = HBoxContainer.new()
+	primary.add_theme_constant_override("separation", 8)
+	main_row.add_child(primary)
+	_build_button = add_primary("建設", "hammer", func() -> void: set_collapsed(not collapsed), true)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	main_row.add_child(spacer)
+	var divider := ColorRect.new()
+	divider.custom_minimum_size = Vector2(1, 44)
+	divider.color = Color(UiTheme.BORDER, 0.9)
+	main_row.add_child(divider)
+	nav = HBoxContainer.new()
+	nav.add_theme_constant_override("separation", 2)
+	main_row.add_child(nav)
+	# Operation hints (console-style button guide, mouse/keyboard edition).
+	var hints := Label.new()
+	hints.text = Locale.translate_text("左クリック 決定　右クリック/Esc 戻る　ホイール ズーム　ドラッグ/WASD 移動　Home 全体表示　F 選択へ移動　V 分析表示")
+	hints.add_theme_font_size_override("font_size", 14)
+	hints.add_theme_color_override("font_color", UiTheme.MUTED)
+	hints.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	hints.clip_text = true
+	column.add_child(hints)
+	set_collapsed(collapsed)
+
+
+## A big primary action (icon + bold label). The build button turns yellow while the build panel is open.
+func add_primary(title: String, icon: String, callback: Callable, is_build: bool = false) -> Button:
+	var button := Button.new()
+	button.custom_minimum_size = Vector2(150 if is_build else 128, 50)
+	button.text = "      " + Locale.translate_text(title)
+	button.tooltip_text = Locale.translate_text(title)
+	button.add_theme_font_size_override("font_size", 19)
+	button.add_theme_color_override("font_color", UiTheme.TEXT)
+	button.add_theme_color_override("font_pressed_color", UiTheme.TEXT)
+	button.add_theme_color_override("font_hover_color", UiTheme.ACCENT_DARK)
+	var normal := UiTheme.pill(UiTheme.PANEL, 22, 12.0)
+	if is_build:
+		normal = UiTheme.pill(UiTheme.HIGHLIGHT.lightened(0.35), 22, 12.0)
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", UiTheme.pill(Color("#E3F3FC") if not is_build else UiTheme.HIGHLIGHT.lightened(0.2), 22, 12.0))
+	button.add_theme_stylebox_override("pressed", UiTheme.pill(UiTheme.HIGHLIGHT, 22, 12.0))
+	button.add_theme_stylebox_override("hover_pressed", UiTheme.pill(UiTheme.HIGHLIGHT, 22, 12.0))
+	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	if is_build:
+		button.toggle_mode = true
+	var glyph := Icons.new(icon, UiTheme.ACCENT_DARK if not is_build else Color("#8A5A00"), 24.0)
+	glyph.position = Vector2(14, 13)
+	button.add_child(glyph)
+	button.pressed.connect(callback)
+	primary.add_child(button)
+	return button
 
 
 ## A navigation button with an icon, used by main.gd for 経営/交通/分析/…
 func add_nav(title: String, icon: String, callback: Callable) -> Button:
 	# Icon above a short label keeps the navigation on the same row as the tabs at 1280 px.
 	var button := Button.new()
-	button.custom_minimum_size = Vector2(58, 52)
+	button.custom_minimum_size = Vector2(54, 50)
 	button.tooltip_text = Locale.translate_text(title)
 	button.add_theme_stylebox_override("normal", UiTheme.box(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 8, 0, 4))
 	button.add_theme_stylebox_override("hover", UiTheme.box(Color(1, 1, 1, 0.08), Color(0, 0, 0, 0), 8, 0, 4))
@@ -167,8 +221,10 @@ func bind(sim) -> void:
 
 func set_collapsed(value: bool) -> void:
 	collapsed = value
-	if _scroll != null:
-		_scroll.visible = not value
+	if _build_panel != null:
+		_build_panel.visible = not value
+	if _build_button != null:
+		_build_button.set_pressed_no_signal(not value)
 	for id in _tab_buttons:
 		(_tab_buttons[id] as Button).set_pressed_no_signal(not value and id == _current_tab)
 

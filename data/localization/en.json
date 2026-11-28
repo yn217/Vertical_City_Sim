@@ -636,6 +636,7 @@
     "飲食フロア": "Dining floors",
     "商業フロア": "Shopping floors",
     "ロビー・公共": "Lobby / public",
-    "設備フロア": "Plant floors"
+    "設備フロア": "Plant floors",
+    "左クリック 決定　右クリック/Esc 戻る　ホイール ズーム　ドラッグ/WASD 移動　Home 全体表示　F 選択へ移動　V 分析表示": "Left click: confirm   Right click/Esc: back   Wheel: zoom   Drag/WASD: move   Home: whole tower   F: go to selection   V: analysis view"
   }
 }

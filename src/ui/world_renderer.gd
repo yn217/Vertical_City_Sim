@@ -1425,6 +1425,7 @@ func _paint_zone_labels(sim, center_x: float) -> void:
 			groups[-1][2] = floor_number
 		else:
 			groups.append([category, floor_number, floor_number])
+	groups.sort_custom(func(a: Array, b: Array) -> bool: return (sim.floor_index(int(a[2])) - sim.floor_index(int(a[1]))) > (sim.floor_index(int(b[2])) - sim.floor_index(int(b[1]))))
 	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var tower_left := _offset.x + (center_x + (float(leftmost) - 32.0) * 24.0 - 10.0) * _zoom
 	var chip_w := 150.0
@@ -1433,6 +1434,7 @@ func _paint_zone_labels(sim, center_x: float) -> void:
 		_world()
 		return
 	var font := ThemeDB.fallback_font
+	var taken: Array = []  # screen y ranges already used by a label (labels never overlap)
 	for group in groups:
 		var info: Array = ZONE_NAMES.get(str(group[0]), [str(group[0]), "grid"])
 		var top_y: float = (_main._floor_base_line(int(group[2])) - WorldPainter.STOREY) * _zoom + _offset.y
@@ -1440,6 +1442,14 @@ func _paint_zone_labels(sim, center_x: float) -> void:
 		var mid := (top_y + bottom_y) * 0.5
 		var h := clampf(bottom_y - top_y - 4.0, 22.0, 40.0)
 		var chip := Rect2(Vector2(chip_x, mid - h * 0.5), Vector2(chip_w, h))
+		var clash := false
+		for used in taken:
+			if chip.position.y < float(used[1]) + 3.0 and chip.end.y > float(used[0]) - 3.0:
+				clash = true
+				break
+		if clash or chip.position.y < 4.0 or chip.end.y > _canvas.size.y - 4.0:
+			continue
+		taken.append([chip.position.y, chip.end.y])
 		var accent: Color = UiTheme.CATEGORY_COLORS.get(str(group[0]), Color("#8BA3B8"))
 		_canvas.draw_style_box(UiTheme.pill(Color(1, 1, 1, 0.93), 12, 0.0), chip)
 		_canvas.draw_rect(Rect2(chip.position + Vector2(0, 5), Vector2(4, chip.size.y - 10)), accent)
