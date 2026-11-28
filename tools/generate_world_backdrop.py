@@ -88,6 +88,21 @@ def day_img2img_graph(settings: dict, source_name: str, seed: int, denoise: floa
     return graph
 
 
+def night_img2img_graph(settings: dict, source_name: str, seed: int, denoise: float) -> dict:
+    """Repaint the colour-graded night panorama as a painted night city (lit windows, stars, reflections), keeping
+    its horizon, bridge and skyline layout so day/dusk/night still cross-fade cleanly (img2img)."""
+    scene = {**settings, "characterLoraStrength": 0.0, "denoise": denoise}
+    prompt = ", ".join([COMMON, VARIANTS["night"], "countless warm and cool lit office windows, glowing street lights along the bridge, faint stars, deep navy sky"])
+    graph = base.build_graph("vertical_city/ui/world_skyline_night_i2i", prompt, seed, 1920, 704, scene)
+    graph["6"]["inputs"]["text"] = NEGATIVE + ", daylight, blue sky, sunset, orange sky, white clouds"
+    for node in ("12", "13", "14", "15", "16"):
+        graph.pop(node, None)
+    graph["19"] = {"class_type": "LoadImage", "inputs": {"image": source_name}}
+    graph["20"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["19", 0], "vae": ["9", 0]}}
+    graph["8"]["inputs"]["latent_image"] = ["20", 0]
+    return graph
+
+
 def grade_from_dusk() -> None:
     """Colour-grade skyline_day/skyline_night from skyline_dusk so horizon, bridge and skyline line up exactly."""
     import numpy as np
@@ -138,8 +153,32 @@ def main() -> int:
     parser.add_argument("--seed-offset", type=int, default=0)
     parser.add_argument("--grade", action="store_true", help="only colour-grade day/night from the existing skyline_dusk.png")
     parser.add_argument("--day-img2img", type=float, metavar="DENOISE", help="repaint skyline_day.png with img2img (e.g. 0.6) from the colour-graded day image (run --grade first)")
+    parser.add_argument("--night-img2img", type=float, metavar="DENOISE", help="repaint skyline_night.png with img2img (e.g. 0.45) from the colour-graded night image")
     args = parser.parse_args()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
+    if args.night_img2img:
+        settings, _ = base.load_reference_settings(base.REFERENCE_WORKFLOW_PATH)
+        seed = SEEDS["night"] + args.seed_offset
+        name = upload_image(args.host, OUT_DIR / "skyline_night.png")
+        prompt_id = base.post(args.host, night_img2img_graph(settings, name, seed, args.night_img2img))
+        images = base.wait(args.host, prompt_id).get("outputs", {}).get("11", {}).get("images", [])
+        if not images:
+            print("night: no image", file=sys.stderr)
+            return 1
+        out = OUT_DIR / "skyline_night.png"
+        base.copy_alpha_output(args.host, images[0], out)
+        with Image.open(out) as image:
+            image.convert("RGB").save(out, optimize=True)
+        manifest_path = OUT_DIR / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        for entry in manifest.get("files", []):
+            if entry.get("file") == "skyline_night.png":
+                entry["derivedFrom"] = "skyline_dusk.png colour-graded (--grade), then img2img repaint (--night-img2img)"
+                entry["seed"] = seed
+                entry["denoise"] = args.night_img2img
+        manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + chr(10), encoding="utf-8")
+        print("ok")
+        return 0
     if args.day_img2img:
         settings, _ = base.load_reference_settings(base.REFERENCE_WORKFLOW_PATH)
         seed = SEEDS["day"] + args.seed_offset
