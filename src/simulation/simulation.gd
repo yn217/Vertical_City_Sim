@@ -86,6 +86,8 @@ var ledger: Array = []
 ## Runtime-only change counter (never saved): bumped whenever a facility is added/removed or its state,
 ## accessSec or completedAtMs changes, so per-second loops can reuse cached candidate lists.
 var facility_epoch := 0
+## Runtime-only counter for event_history changes (append/clear/load/state change).
+var event_epoch := 0
 var events = EventHeap.new()
 var rng_streams: Dictionary = {}
 var stats: Dictionary = {}
@@ -469,6 +471,7 @@ func setup(scenario_doc: Dictionary, defs_doc: Dictionary) -> String:
 	reports.clear()
 	notifications.clear()
 	event_history.clear()
+	touch_events()
 	var event_definitions_doc: Variant = load_json(EVENT_DEFINITIONS_PATH)
 	if not event_definitions_doc is Dictionary:
 		return "EVENT_DEFINITIONS_MISSING"
@@ -817,6 +820,7 @@ func _record_event(notification_code: String, summary: String, target: Dictionar
 			if str(active_instance.definitionId) != str(end_definition.id) or str(active_instance.get("targetKey", "")) != target_key or str(active_instance.get("state", "")) != "active":
 				continue
 			active_instance["state"] = "completed"
+			touch_events()
 			active_instance["endTimeMs"] = time_ms
 			active_instance["lastMs"] = time_ms
 			active_instance["endSummary"] = summary
@@ -842,6 +846,7 @@ func _record_event(notification_code: String, summary: String, target: Dictionar
 		previous["summary"] = summary
 		return
 	var instance_id := take_id("event")
+	touch_events()
 	event_history.append({
 		"id": instance_id,
 		"definitionId": definition_id,
@@ -1256,6 +1261,7 @@ func load_dict(doc_in: Dictionary, defs_doc: Dictionary) -> String:
 	utility = doc.get("utility", {})
 	notifications = doc.get("notifications", [])
 	event_history = doc.get("eventHistory", [])
+	touch_events()
 	var next_event_id := int(next_ids.get("event", 1))
 	var loaded_event_ids := {}
 	for event_instance in event_history:
@@ -1701,3 +1707,7 @@ static func _normalize(value: Variant) -> Variant:
 
 func touch_facilities() -> void:
 	facility_epoch += 1
+
+
+func touch_events() -> void:
+	event_epoch += 1

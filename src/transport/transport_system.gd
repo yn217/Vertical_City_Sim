@@ -11,6 +11,7 @@ const TRANSFER_SEC: float = 15.0
 const DEFAULT_WAIT_SEC: float = 30.0
 const FLOOR_METERS: float = 4.0
 const WINDOW_MS: int = 1_800_000
+const WINDOW_SCAN_MARGIN_MS: int = 600_000
 const SAMPLE_RETENTION_MS: int = 86_400_000
 const ROUTE_WALK: int = 0
 const ROUTE_STAIR: int = 1
@@ -1003,10 +1004,21 @@ func apply_stops(shaft: Dictionary, stops: Array) -> void:
 # ---------------------------------------------------------------- analysis
 
 func shaft_stats(shaft_id: int) -> Dictionary:
+	# waitSamples are appended in time order (record_wait also trims from the front on that basis), so read
+	# backwards only as far as the window plus a safety margin, then restore the original order so averages
+	# are summed exactly as before.
 	var waits: Array = []
-	for sample in sim.stats.get("waitSamples", []):
-		if int(sample[1]) == shaft_id and sim.time_ms - int(sample[0]) <= WINDOW_MS:
+	var samples: Array = sim.stats.get("waitSamples", [])
+	var index := samples.size() - 1
+	while index >= 0:
+		var sample: Array = samples[index]
+		var age: int = sim.time_ms - int(sample[0])
+		if age > WINDOW_MS + WINDOW_SCAN_MARGIN_MS:
+			break
+		if int(sample[1]) == shaft_id and age <= WINDOW_MS:
 			waits.append(int(sample[4]))
+		index -= 1
+	waits.reverse()
 	var current_max := 0
 	var waiting := 0
 	var per_floor := {}

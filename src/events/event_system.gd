@@ -40,8 +40,19 @@ func on_day_started(day: int) -> void:
 	_start(str(last.id), {}, str(last.get("message", last.get("title", "イベントが発生しました。"))), day)
 
 
+var _active_epoch := -1
+var _active: Array = []
+
+
 func advance() -> void:
-	for event in sim.event_history:
+	# Only active events can expire; the list (in history order) is rebuilt when sim.event_epoch changes.
+	if _active_epoch != sim.event_epoch:
+		_active.clear()
+		for candidate in sim.event_history:
+			if str(candidate.get("state", "")) == "active":
+				_active.append(candidate)
+		_active_epoch = sim.event_epoch
+	for event in _active.duplicate():
 		if str(event.get("state", "")) != "active":
 			continue
 		var definition: Dictionary = sim.event_definitions.get(str(event.get("definitionId", "")), {})
@@ -51,6 +62,7 @@ func advance() -> void:
 		if end_time <= 0 or sim.time_ms < end_time:
 			continue
 		event["state"] = "completed"
+		sim.touch_events()
 		event["lastMs"] = sim.time_ms
 		event["summary"] = str(event.get("summary", "")) + "（期間終了）"
 		sim.notify("info", "EVENT_ENDED", "%sが終了しました。" % str(sim.event_definitions.get(str(event.definitionId), {}).get("title", "期間イベント")), {"eventId": int(event.id)})
@@ -95,6 +107,7 @@ func resolve_choice(event_instance_id: int, choice_id: String) -> Dictionary:
 			event["appliedEffectIds"] = [str(choice.get("effectId", choice_id))] if effect is Dictionary else []
 			event["choice"] = choice_id
 			event["state"] = "active" if int(definition.get("durationMs", 0)) > 0 else "completed"
+			sim.touch_events()
 			event["endTimeMs"] = sim.time_ms + int(definition.get("durationMs", 0))
 			event["lastMs"] = sim.time_ms
 			event["summary"] = "%s（%s）" % [str(event.get("summary", "")), str(choice.get("label", choice_id))]
@@ -144,6 +157,7 @@ func _start(definition_id: String, target: Dictionary, summary: String, day: int
 	if choices.is_empty() and effect is Dictionary and not str(effect.get("type", "")).is_empty():
 		applied_effects.append(str(effect.type))
 	var event_state := "choice_pending" if not choices.is_empty() else ("active" if duration_ms > 0 else "completed")
+	sim.touch_events()
 	sim.event_history.append({
 		"id": event_id,
 		"definitionId": definition_id,
