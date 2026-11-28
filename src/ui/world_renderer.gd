@@ -128,10 +128,25 @@ func render_dynamic(main: Control, center_x: float, area: Vector2, night: float)
 		WorldPainter.paint_shaft(_canvas, shaft, shaft_x, line_of, car_line, night, shaft.get("passengers", []).size(), _waiting_by_floor(sim, int(shaft.id)))
 	if _detail and night > 0.2:
 		_paint_light_spill(sim, _rects, night)
-	_paint_people(sim, center_x, _rects, night)
+	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## People layer (main._people_overlay): between the elevator layer and the effects layer. Redrawn every frame
+## at close zoom, every third frame in the whole-tower view, and not at all while paused (see main).
+func render_people(main: Control, center_x: float, night: float) -> void:
+	_bind_dynamic(main, main._people_overlay)
+	_paint_people(Game.sim, center_x, _rects, night)
+	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Effects layer (main._fx_overlay, every frame): weather, completion glow, build preview, guide callout,
+## EV overlay and confetti.
+func render_fx(main: Control, center_x: float) -> void:
+	_bind_dynamic(main, main._fx_overlay)
+	var sim = Game.sim
 	_paint_weather(sim)
 	_paint_completion_effects(sim, _rects)
-	_world()  # people / weather passes may leave a screen-space transform; previews draw in world space
+	_world()  # weather pass may leave a screen-space transform; previews draw in world space
 	main._draw_build_preview(center_x)
 	main._draw_guide_callout()
 	main._draw_ev_overlay()
@@ -1764,3 +1779,16 @@ func _paint_roof_decor(x0: float, x1: float, roof_y: float, night: float, highes
 			var size := clampi(int(screen.size.y * 0.7), 8, 18)
 			_canvas.draw_string(ThemeDB.fallback_font, Vector2(screen.position.x, screen.position.y + screen.size.y * 0.5 + float(size) * 0.36), "VERTICAL CITY TOWER", HORIZONTAL_ALIGNMENT_CENTER, screen.size.x, size, Color("#f2f6fa").lerp(Color("#ffe7a8"), night))
 			_world()
+
+
+
+func _bind_dynamic(main: Control, canvas: Control) -> void:
+	_main = main
+	_canvas = canvas
+	_zoom = main._camera_zoom
+	_offset = main._camera_offset
+	WorldPainter.set_scale(main._world_floor_step(), main._world_floor_thickness())
+	_k = WorldPainter.K
+	_view = Rect2(-_offset / _zoom, _canvas.size / _zoom).grow(24.0)
+	_detail = WorldPainter.STOREY * _zoom >= 26.0
+	_world()

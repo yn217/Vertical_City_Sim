@@ -152,6 +152,10 @@ var _status_box: PanelContainer
 var _tool_rail: VBoxContainer
 var _minimap: Control
 var _world_overlay: Control
+var _people_overlay: Control
+var _fx_overlay: Control
+var _people_frame := 0
+var _people_signature := ""
 var _draw_target: CanvasItem
 var _static_signature := ""
 var _event_button: Button
@@ -986,6 +990,17 @@ func _build_ui() -> void:
 	_world_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_world_overlay.draw.connect(_draw_world_overlay)
 	_world_view.add_child(_world_overlay)
+	# People above the elevator layer, effects on top of everything.
+	_people_overlay = Control.new()
+	_people_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_people_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_people_overlay.draw.connect(_draw_people_overlay)
+	_world_view.add_child(_people_overlay)
+	_fx_overlay = Control.new()
+	_fx_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fx_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fx_overlay.draw.connect(_draw_fx_overlay)
+	_world_view.add_child(_fx_overlay)
 	_world_view.clip_contents = true  # background art must not paint under the side panels
 	_world_view.gui_input.connect(_on_world_input)
 	body.add_child(_world_view)
@@ -4632,6 +4647,8 @@ func _redraw_world() -> void:
 		return
 	if is_instance_valid(_world_overlay):
 		_world_overlay.queue_redraw()
+	if is_instance_valid(_fx_overlay):
+		_fx_overlay.queue_redraw()
 	var sim = Game.sim
 	var signature := ""
 	if sim != null:
@@ -4646,6 +4663,7 @@ func _redraw_world() -> void:
 	if not art_mode or signature != _static_signature or signature.is_empty():
 		_static_signature = signature
 		_world_view.queue_redraw()
+	_request_people_redraw(signature)
 
 
 func _draw_world_overlay() -> void:
@@ -4658,4 +4676,34 @@ func _draw_world_overlay() -> void:
 	_draw_target = _world_overlay
 	var area := _world_view.size
 	_world_renderer.render_dynamic(self, area.x / 2.0, area, 1.0 - _daylight_factor(int(sim.time_ms)))
+	_draw_target = _world_view
+
+
+
+## People redraw: every frame at close zoom; every third frame when figures are tiny (whole-tower view);
+## while paused only when the view or the world changed.
+func _request_people_redraw(signature: String) -> void:
+	if not is_instance_valid(_people_overlay):
+		return
+	_people_frame += 1
+	var tiny := _world_floor_step() * _camera_zoom * 30.0 / 64.0 < 0.45 * 30.0
+	var changed := signature != _people_signature
+	if changed or (Game.speed > 0 and (not tiny or _people_frame % 3 == 0)):
+		_people_signature = signature
+		_people_overlay.queue_redraw()
+
+
+func _draw_people_overlay() -> void:
+	var sim = Game.sim
+	if sim == null or not (not _color_vision_assist and not _vc12_candidate_components_preview and _vc12_candidate_textures.is_empty()):
+		return
+	_world_renderer.render_people(self, _world_view.size.x / 2.0, 1.0 - _daylight_factor(int(sim.time_ms)))
+
+
+func _draw_fx_overlay() -> void:
+	var sim = Game.sim
+	if sim == null or not (not _color_vision_assist and not _vc12_candidate_components_preview and _vc12_candidate_textures.is_empty()):
+		return
+	_draw_target = _fx_overlay
+	_world_renderer.render_fx(self, _world_view.size.x / 2.0)
 	_draw_target = _world_view
