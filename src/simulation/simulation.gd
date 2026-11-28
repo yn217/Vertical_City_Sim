@@ -1035,8 +1035,11 @@ func step_second() -> void:
 
 
 func _update_notification_resolution() -> void:
+	# shaft_stats scans every wait sample and queue; several CONGESTION notices usually point at the same shaft,
+	# so compute each shaft's stats once per step (same inputs, same result).
+	var stats_by_shaft := {}
 	for notification in notifications:
-		if str(notification.get("code", "")) != "CONGESTION":
+		if notification.get("code", "") != "CONGESTION":
 			continue
 		var resolved_since := int(notification.get("resolvedSinceMs", -1))
 		if resolved_since >= 0 and time_ms - resolved_since >= 300_000:
@@ -1045,7 +1048,9 @@ func _update_notification_resolution() -> void:
 		var shaft_id := int(target.get("shaftId", 0))
 		if not shafts.has(shaft_id):
 			continue
-		var stats: Dictionary = transport.shaft_stats(shaft_id)
+		if not stats_by_shaft.has(shaft_id):
+			stats_by_shaft[shaft_id] = transport.shaft_stats(shaft_id)
+		var stats: Dictionary = stats_by_shaft[shaft_id]
 		var recovered := float(stats.averageSec) >= 0.0 and float(stats.averageSec) < 45.0 and float(stats.currentMaxSec) < 60.0
 		if not recovered:
 			notification["resolvedSinceMs"] = -1

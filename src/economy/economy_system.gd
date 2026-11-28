@@ -53,12 +53,14 @@ func on_wait(waited_ms: int) -> void:
 
 
 func accrue_operable_time(step_ms: int) -> void:
+	# Hot path (runs every simulated second over every facility): cheapest test first, no needless conversions.
 	for facility in sim.facilities.values():
-		if int(facility.get("completedAtMs", -1)) < 0:
+		var state: Variant = facility.get("state", "")
+		if state != "Operating" and state != "Vacant":
 			continue
-		if str(facility.get("state", "")) not in ["Vacant", "Operating"]:
+		if facility.get("completedAtMs", -1) < 0:
 			continue
-		if float(facility.get("accessSec", -1.0)) < 0.0:
+		if facility.get("accessSec", -1.0) < 0.0:
 			continue
 		facility["fixedCostEligibleMsToday"] = int(facility.get("fixedCostEligibleMsToday", 0)) + step_ms
 

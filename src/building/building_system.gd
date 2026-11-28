@@ -450,7 +450,11 @@ func refresh_facility_access(facility: Dictionary) -> void:
 func advance() -> void:
 	var finished: Array = []
 	for facility in sim.facilities.values():
-		var state := str(facility.state)
+		# Hot path: most facilities are operating; skip them before any string conversion.
+		var raw_state: Variant = facility.state
+		if raw_state != "Constructing" and raw_state != "Closing":
+			continue
+		var state := str(raw_state)
 		if state == "Constructing":
 			facility["remainingMs"] = maxi(0, int(facility.remainingMs) - sim.STEP_MS)
 			if int(facility.remainingMs) == 0:
