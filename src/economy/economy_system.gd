@@ -78,6 +78,9 @@ func accrue_operable_time(step_ms: int) -> void:
 # ---------------------------------------------------------------- facilities
 
 func is_open(definition: Dictionary, minute: int) -> bool:
+	# Typhoon closes rooftop facilities (INFRASTRUCTURE_RESILIENCE_SPEC).
+	if bool(definition.get("roofOnly", false)) and sim.event_system.weather() == "typhoon":
+		return false
 	for interval in definition.openingIntervals:
 		var days := str(interval.get("days", "all"))
 		var weekdays: Array = interval.get("weekdays", [])
@@ -454,8 +457,28 @@ func _evaluate_rank(report: Dictionary) -> void:
 
 # ---------------------------------------------------------------- utilities
 
+## INFRASTRUCTURE_RESILIENCE_SPEC: solar = max 150 kW x sin(pi x (hour - 6) / 12) between 06:00 and 18:00,
+## times a weather factor (clear 1, cloudy 0.5, rain 0.2). Typhoon uses 0.2 (spec: solar 20 %); snow is not
+## in the spec and is treated as cloudy (0.5).
+const SOLAR_MAX_KW := 150.0
+
+
+func solar_output_kw() -> float:
+	var hour := float(sim.minute_of_day()) / 60.0
+	if hour < 6.0 or hour >= 18.0:
+		return 0.0
+	var factor := 1.0
+	match sim.event_system.weather():
+		"typhoon", "rain":
+			factor = 0.2
+		"snow":
+			factor = 0.5
+	return SOLAR_MAX_KW * sin(PI * (hour - 6.0) / 12.0) * factor
+
+
 func evaluate_utilities() -> void:
 	var power_plants := 0
+	var solar_plants := 0
 	var water_plants := 0
 	var power_demand := 0
 	var water_demand := 0
@@ -470,6 +493,8 @@ func evaluate_utilities() -> void:
 			continue
 		if str(definition.id) == "power":
 			power_plants += 1
+		elif str(definition.id) == "solar":
+			solar_plants += 1
 		elif str(definition.id) == "water":
 			water_plants += 1
 		var power_use := int(definition.powerKw)
@@ -487,7 +512,7 @@ func evaluate_utilities() -> void:
 	var initial_utilities: Dictionary = sim.scenario.get("initialUtilities", {})
 	var base_power := float(initial_utilities.get("powerSupplyKw", BASE_POWER_KW))
 	var base_water := float(initial_utilities.get("waterSupplyUnitsPerDay", BASE_WATER))
-	var power_supply := base_power + float(POWER_PER_PLANT_KW * power_plants)
+	var power_supply := base_power + float(POWER_PER_PLANT_KW * power_plants) + solar_output_kw() * float(solar_plants)
 	var power_rates := _allocate_utility(power_items, float(power_supply))
 	var power_ratio := 1.0
 	# Water production uses the allocated power rate of water plants, avoiding a circular solve (UTL-02).

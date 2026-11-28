@@ -171,6 +171,16 @@
       "promptId": "011c73c6-da8d-4ae0-86e2-2dfa8efcb3e4",
       "prompt": "luxury hotel suite living room and king bed, chandelier, gold accents, panoramic city night view",
       "approval": "owner_approved_2026_11_28"
+    },
+    "solar": {
+      "seed": 75530,
+      "promptId": "d2630f13-52d6-490c-aaca-dccfc1a59151",
+      "prompt": "rows of blue solar panels on a sunny building rooftop, clear blue sky, city skyline in the distance"
+    },
+    "roof_garden": {
+      "seed": 75531,
+      "promptId": "43dca4c2-5e1a-4e9c-8b89-1909be9713a5",
+      "prompt": "green rooftop garden on a skyscraper with lawn, flower beds, benches and a pergola, blue sky, city skyline"
     }
   }
 }

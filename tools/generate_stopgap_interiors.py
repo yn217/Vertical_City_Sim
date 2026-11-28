@@ -65,7 +65,24 @@ SUBJECTS = {
     "hotel_room": (3, "compact business hotel single room, single bed with white sheets, small desk with lamp, tv on the wall, window with curtains"),
     "hotel_twin": (4, "stylish city hotel twin room, two beds with white duvets, armchair and small table, warm bedside lamps, large window with night view"),
     "hotel_suite": (8, "luxury hotel suite, king size bed, living room with sofas and coffee table, dining table, chandelier, gold accents, panoramic window with city night view"),
+    # 2026-11-28 owner-requested rooftop facilities (roof only; outdoor deck, pending the owner's review).
+    "solar": (8, "rows of tilted blue solar panels on metal frames, grey inverter cabinets with small status lights, cable trays, maintenance walkway"),
+    "roof_garden": (12, "rooftop garden with lawn, flower beds, small trees in planters, wooden benches, pergola, stone paths"),
 }
+# Rooftop subjects are outdoor decks: open sky instead of a ceiling, daylight instead of indoor lighting.
+ROOFTOP = {"solar", "roof_garden"}
+COMMON_ROOF = (
+    "anima_style, masterpiece, best quality, no humans, scenery, rooftop cross-section, "
+    "straight-on front orthographic view of a building's open flat roof deck, flat 2D side view like a dollhouse, "
+    "deck floor running straight across the bottom edge, low glass parapet railing along the front, clear blue sky with soft clouds above, "
+    "distant city skyline low on the horizon, the deck fills the entire image edge to edge with no margin, objects standing on the floor line, "
+    "bright natural daylight, clean lineart, cel shading, detailed anime background art, no text, no letters, no logo, no signage"
+)
+NEGATIVE_ROOF = (
+    "worst quality, low quality, blurry, 1girl, person, people, character, crowd, text, letters, logo, watermark, signature, "
+    "white border, margin, framed picture, box frame, inset image, ceiling, indoor, perspective, vanishing point, isometric, fisheye, angled view, aerial view, "
+    "frame, border, user interface, photorealistic, 3d render"
+)
 OWNER_APPROVED = {"office", "cafe", "restaurant", "apartment", "convenience", "retail", "lobby", "restroom", "cleaning", "security", "power", "water"}
 # Approved by the owner on 2026-11-28 ("全部承認"): shops, office grades and hotel rooms.
 OWNER_APPROVED_1128 = {"ramen", "izakaya", "bakery", "sweets_shop", "bookstore", "apparel", "drugstore", "florist",
@@ -83,8 +100,9 @@ def graph_for(settings: dict, facility_id: str, seed: int) -> dict:
         height = int(round(width / ratio / 16.0)) * 16
     width = max(width, 512)
     scene = {**settings, "characterLoraStrength": 0.0}
-    graph = base.build_graph(f"vertical_city/world/stopgap_interior_{facility_id}", ", ".join([COMMON, subject]), seed, width, height, scene)
-    graph["6"]["inputs"]["text"] = NEGATIVE
+    roof = facility_id in ROOFTOP
+    graph = base.build_graph(f"vertical_city/world/stopgap_interior_{facility_id}", ", ".join([COMMON_ROOF if roof else COMMON, subject]), seed, width, height, scene)
+    graph["6"]["inputs"]["text"] = NEGATIVE_ROOF if roof else NEGATIVE
     for node in ("12", "13", "14", "15", "16"):
         graph.pop(node, None)
     return graph

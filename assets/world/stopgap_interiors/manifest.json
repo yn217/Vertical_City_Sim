@@ -212,12 +212,30 @@
       "subject": "fashion boutique, clothing racks, display shelves, product island table, checkout counter, bright spotlights"
     },
     {
+      "id": "roof_garden",
+      "file": "roof_garden.png",
+      "pixelWidth": 1536,
+      "pixelHeight": 160,
+      "seed": 82581,
+      "subject": "rooftop garden with lawn, flower beds, small trees in planters, wooden benches, pergola, stone paths",
+      "approval": "pending_owner_review"
+    },
+    {
       "id": "security",
       "file": "security.png",
       "pixelWidth": 384,
       "pixelHeight": 160,
       "seed": 82394,
       "subject": "building security office, wall of CCTV monitors, duty desk with chair, lockers"
+    },
+    {
+      "id": "solar",
+      "file": "solar.png",
+      "pixelWidth": 1024,
+      "pixelHeight": 160,
+      "seed": 82571,
+      "subject": "rows of tilted blue solar panels on metal frames, grey inverter cabinets with small status lights, cable trays, maintenance walkway",
+      "approval": "pending_owner_review"
     },
     {
       "id": "sweets_shop",

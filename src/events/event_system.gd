@@ -213,3 +213,18 @@ static func independent_roll(world_seed: int, day: int, event_id: String) -> flo
 	h = (h ^ (h >> 13)) * 1274126177
 	h = h ^ (h >> 16)
 	return float(posmod(h, 1_000_000)) / 1_000_000.0
+
+
+
+## Current weather from active weather/disaster events: "typhoon", "snow", "rain" or "" (clear).
+func weather() -> String:
+	var found := ""
+	for event in sim.event_history:
+		if str(event.get("state", "")) != "active":
+			continue
+		var id := str(event.get("definitionId", ""))
+		if id == "typhoon":
+			return "typhoon"
+		if id == "snow" or (id == "rain" and found.is_empty()):
+			found = id
+	return found

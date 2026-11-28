@@ -1006,7 +1006,8 @@ func _paint_stopgap(facility: Dictionary, definition: Dictionary, rect: Rect2, n
 		_world()
 	else:
 		_canvas.draw_texture_rect(texture, image_rect, false, modulate)
-	_paint_room_light(rect, lit, night, CATEGORY_LIGHT.get(str(definition.get("category", "")), Color(1.0, 0.92, 0.78)))
+	if not bool(definition.get("roofOnly", false)):  # rooftop decks are outdoors: no ceiling shadow / downlights
+		_paint_room_light(rect, lit, night, CATEGORY_LIGHT.get(str(definition.get("category", "")), Color(1.0, 0.92, 0.78)))
 	_paint_category_identity(definition, rect, state)
 	if night > 0.15:
 		# Lit rooms glow warm against the dark facade; rooms with the lights off fall to a cool blue-grey.
@@ -1155,12 +1156,12 @@ func _paint_envelope(sim, center_x: float, night: float, concrete: Color, concre
 		var line: float = _main._floor_base_line(int(floor_number))
 		var cell := 0
 		while cell < row.size():
-			# Runs of this storey with no storey above: they get a roof.
-			if int(row[cell]) == 0 or (not above.is_empty() and int(above[cell]) != 0):
+			# Runs of this storey with no storey above get a roof (not over open rooftop decks).
+			if int(row[cell]) == 0 or (not above.is_empty() and int(above[cell]) != 0) or _roof_deck_at(sim, int(floor_number), cell):
 				cell += 1
 				continue
 			var start := cell
-			while cell < row.size() and int(row[cell]) != 0 and (above.is_empty() or int(above[cell]) == 0):
+			while cell < row.size() and int(row[cell]) != 0 and (above.is_empty() or int(above[cell]) == 0) and not _roof_deck_at(sim, int(floor_number), cell):
 				cell += 1
 			var x0 := center_x + (float(start) - 32.0) * 24.0 - 7.0 * _k
 			var x1 := center_x + (float(cell) - 32.0) * 24.0 + 7.0 * _k
@@ -1539,3 +1540,13 @@ func _paint_weather(sim) -> void:
 		var length := (14.0 if heavy else 11.0) + float((h >> 5) % 10)
 		_canvas.draw_line(Vector2(x, y), Vector2(x - length * slant, y + length), drop, 1.2)
 	_world()
+
+
+func _roof_deck_at(sim, floor_number: int, cell: int) -> bool:
+	for facility in sim.facilities.values():
+		if int(facility.floor) != floor_number:
+			continue
+		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
+		if bool(definition.get("roofOnly", false)) and cell >= int(facility.x) and cell < int(facility.x) + int(definition.widthCells):
+			return true
+	return false

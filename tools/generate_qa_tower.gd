@@ -77,6 +77,13 @@ func _run() -> void:
 	for f in layout:
 		for room in layout[f]:
 			_ok(game.submit_command("PlaceFacility", {"definitionId": room[0], "x": room[1], "floor": f}), "%s@%dF" % [room[0], f], fails)
+	# Rooftop deck above the top storey: roof garden + solar (roof-only facilities, 2026-11-28).
+	var roof := top + 1
+	_ok(game.submit_command("BuildFloor", {"floor": roof, "xStart": 22, "xEnd": 44}), "roof floor", fails)
+	if not game.submit_command("BuildStairs", {"x": 44, "lowerFloor": top}).get("success", false):
+		_ok(game.submit_command("BuildStairs", {"x": 42, "lowerFloor": top}), "roof stairs", fails)
+	_ok(game.submit_command("PlaceFacility", {"definitionId": "roof_garden", "x": 22, "floor": roof}), "roof_garden", fails)
+	_ok(game.submit_command("PlaceFacility", {"definitionId": "solar", "x": 34, "floor": roof}), "solar", fails)
 	print("built facilities=", sim.facilities.size(), " fails=", fails.keys())
 	for day in 2:
 		var target: int = sim.day_number() * sim.DAY_MS + 7 * 3_600_000

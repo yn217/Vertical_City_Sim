@@ -18,7 +18,7 @@ const FACILITIES_DIR: String = "res://data/facilities"
 const TRANSPORT_DIR: String = "res://data/transport"
 const FACILITY_ASSETS_DIR: String = "res://assets/facilities"
 const SCHEMA_DIR: String = "res://data/schemas"
-const FACILITY_RUNTIME_IDS := ["apartment", "cafe", "cleaning", "convenience", "lobby", "office", "power", "restaurant", "restroom", "retail", "security", "water", "ramen", "izakaya", "bakery", "sweets_shop", "bookstore", "apparel", "drugstore", "florist", "office_b", "office_a", "office_s", "hotel_lobby", "hotel_room", "hotel_twin", "hotel_suite"]
+const FACILITY_RUNTIME_IDS := ["apartment", "cafe", "cleaning", "convenience", "lobby", "office", "power", "restaurant", "restroom", "retail", "security", "water", "ramen", "izakaya", "bakery", "sweets_shop", "bookstore", "apparel", "drugstore", "florist", "office_b", "office_a", "office_s", "hotel_lobby", "hotel_room", "hotel_twin", "hotel_suite", "solar", "roof_garden"]
 const TRANSPORT_RUNTIME_IDS := ["elevator_standard", "stairs"]
 const COMMAND_PAYLOAD_FIELDS := {
 	"BuildFloor": {"required": ["floor", "xStart", "xEnd"], "optional": []},
@@ -35,7 +35,7 @@ const COMMAND_PAYLOAD_FIELDS := {
 	"SetRent": {"required": ["facilityId", "rentYenPerDay"], "optional": []},
 	"ResolveEventChoice": {"required": ["eventInstanceId", "choiceId"], "optional": []},
 }
-const FACILITY_NAMES := {"apartment": "一般住宅", "cafe": "カフェ", "cleaning": "清掃室", "convenience": "コンビニ", "lobby": "ロビー", "office": "一般オフィス", "power": "電力設備", "restaurant": "レストラン", "restroom": "トイレ", "retail": "一般店舗", "security": "警備室", "water": "給水設備", "ramen": "ラーメン店", "izakaya": "居酒屋", "bakery": "ベーカリー", "sweets_shop": "スイーツ店", "bookstore": "書店", "apparel": "アパレル", "drugstore": "ドラッグストア", "florist": "花屋", "office_b": "上級オフィスB", "office_a": "高級オフィスA", "office_s": "本社フロアS", "hotel_lobby": "ホテルロビー", "hotel_room": "ビジネスホテル客室", "hotel_twin": "シティホテル ツイン", "hotel_suite": "高級スイート"}
+const FACILITY_NAMES := {"apartment": "一般住宅", "cafe": "カフェ", "cleaning": "清掃室", "convenience": "コンビニ", "lobby": "ロビー", "office": "一般オフィス", "power": "電力設備", "restaurant": "レストラン", "restroom": "トイレ", "retail": "一般店舗", "security": "警備室", "water": "給水設備", "ramen": "ラーメン店", "izakaya": "居酒屋", "bakery": "ベーカリー", "sweets_shop": "スイーツ店", "bookstore": "書店", "apparel": "アパレル", "drugstore": "ドラッグストア", "florist": "花屋", "office_b": "上級オフィスB", "office_a": "高級オフィスA", "office_s": "本社フロアS", "hotel_lobby": "ホテルロビー", "hotel_room": "ビジネスホテル客室", "hotel_twin": "シティホテル ツイン", "hotel_suite": "高級スイート", "solar": "太陽光設備", "roof_garden": "屋上庭園"}
 const DAY_MS: int = 86_400_000
 const STRANDED_RETRY_MS: int = 60_000
 const STEP_MS: int = 1_000
@@ -363,9 +363,13 @@ static func _validate_schema_value(value: Variant, schema: Dictionary, path: Str
 
 static func _validate_runtime_definition(doc: Dictionary, kind: String, path: String) -> String:
 	var fields: Array = ["schemaVersion", "id", "kind", "widthCells", "capacity", "speedMps", "accelerationMps2", "baseCostYen", "perFloorCostYen", "baseBuildDurationMs", "perFloorBuildDurationMs", "fixedCostYenPerDay", "maxStops", "powerKw", "unlockRank"] if kind == "transport" else ["schemaVersion", "id", "category", "lifecycleKind", "widthCells", "heightFloors", "entrances", "buildCostYen", "buildDurationMs", "fixedCostYenPerDay", "contractCapacity", "visitorCapacity", "openingIntervals", "baseRentYenPerDay", "ticketPriceYen", "serviceDurationMs", "variableCostRate", "powerKw", "waterUnitsPerDay", "noiseEmission", "noiseTolerance", "unlockRank", "assetId", "demandProfile"]
+	# Optional facility fields (absent = default): roofOnly (bool, default false).
+	var optional: Array = [] if kind == "transport" else ["roofOnly"]
 	for field in doc:
-		if not fields.has(str(field)):
+		if not fields.has(str(field)) and not optional.has(str(field)):
 			return "DEFINITION_FIELD_UNKNOWN:%s:%s" % [path, field]
+	if doc.has("roofOnly") and not doc.roofOnly is bool:
+		return "DEFINITION_FIELD_INVALID:%s:roofOnly" % path
 	for field in fields:
 		if not doc.has(field):
 			return "DEFINITION_FIELD_MISSING:%s:%s" % [path, field]

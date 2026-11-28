@@ -55,6 +55,8 @@ SUBJECTS = {
     "hotel_room": "compact business hotel single room, single bed, small desk with lamp, window with curtains",
     "hotel_twin": "stylish city hotel twin room, two beds with white duvets, armchair, warm lamps, night view window",
     "hotel_suite": "luxury hotel suite living room and king bed, chandelier, gold accents, panoramic city night view",
+    "solar": "rows of blue solar panels on a sunny building rooftop, clear blue sky, city skyline in the distance",
+    "roof_garden": "green rooftop garden on a skyscraper with lawn, flower beds, benches and a pergola, blue sky, city skyline",
 }
 
 

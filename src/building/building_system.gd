@@ -168,6 +168,9 @@ func _validate_build_floor(p: Dictionary) -> Dictionary:
 			return _fail("OCCUPIED")
 		if support != 0 and not sim.has_floor(support, cell):
 			return _fail("NO_SUPPORT")
+		# Rooftop-only facilities (solar, roof garden) must keep open sky above them.
+		if floor_number > 1 and _roof_facility_at(floor_number - 1, cell):
+			return _fail("ROOF_FACILITY_BELOW")
 	var unit := BASEMENT_FLOOR_COST_YEN if floor_number < 0 else FLOOR_COST_YEN
 	var cost: int = _scaled_cost(unit * cells.size())
 	if not _can_afford(cost):
@@ -255,6 +258,14 @@ func _validate_place_facility(p: Dictionary) -> Dictionary:
 			var occupant := structure_at(f, cell)
 			if occupant != 0:
 				return _fail("OCCUPIED", [occupant])
+	if bool(definition.get("roofOnly", false)):
+		# FACILITY_EXPANSION_SPEC: roof garden / solar only on the roof (above ground, no storey above the span).
+		var top_floor: int = sim.floor_from_index(base + int(definition.heightFloors) - 1)
+		if floor_number < 1:
+			return _fail("ROOF_ONLY")
+		for cell in range(x, x + w):
+			if sim.has_floor(top_floor + 1, cell):
+				return _fail("ROOF_ONLY")
 	var cost := _scaled_cost(int(definition.buildCostYen))
 	if not _can_afford(cost):
 		return _fail("INSUFFICIENT_FUNDS")
@@ -761,3 +772,14 @@ func _validate_set_rent(p: Dictionary) -> Dictionary:
 	if base == 0 or rent < base / 2 or rent > base * 3 / 2:
 		return _fail("RENT_OUT_OF_RANGE", [id])
 	return _ok(0)
+
+
+
+func _roof_facility_at(floor_number: int, cell: int) -> bool:
+	for facility in sim.facilities.values():
+		if int(facility.floor) != floor_number:
+			continue
+		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
+		if bool(definition.get("roofOnly", false)) and cell >= int(facility.x) and cell < int(facility.x) + int(definition.widthCells):
+			return true
+	return false
