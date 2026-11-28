@@ -146,6 +146,7 @@ func render_fx(main: Control, center_x: float) -> void:
 	var sim = Game.sim
 	_paint_weather(sim)
 	_paint_completion_effects(sim, _rects)
+	_paint_world_event_effects(sim, _rects, center_x)
 	_world()  # weather pass may leave a screen-space transform; previews draw in world space
 	main._draw_build_preview(center_x)
 	main._draw_guide_callout()
@@ -1455,6 +1456,10 @@ var _fx_states := {}
 var _fx_done_at := {}
 var _fx_rank := -1
 var _fx_confetti_from := -100000
+var _fx_built_at := {}       # facility id -> msec when it appeared (construction start: dust)
+var _fx_opened_at := {}      # facility id -> msec when it became Operating (sign lights up)
+var _fx_congestion := {}     # notification key -> resolvedSinceMs seen last frame
+var _fx_cleared := []        # [shaft id, msec] congestion-cleared bursts
 
 
 ## A facility that just finished construction glows gold for a moment. State changes are observed between
@@ -1466,11 +1471,19 @@ func _paint_completion_effects(sim, rects: Dictionary) -> void:
 		_fx_sim = sim
 		_fx_states.clear()
 		_fx_done_at.clear()
+		_fx_built_at.clear()
+		_fx_opened_at.clear()
+		_fx_congestion.clear()
+		_fx_cleared.clear()
 		_fx_rank = int(sim.rank)
 	for facility_id in sim.facilities:
 		var state := str(sim.facilities[facility_id].get("state", ""))
 		if not fresh and str(_fx_states.get(facility_id, state)) == "Constructing" and state != "Constructing":
 			_fx_done_at[facility_id] = now
+		if not fresh and not _fx_states.has(facility_id):
+			_fx_built_at[facility_id] = now
+		if not fresh and _fx_states.has(facility_id) and str(_fx_states[facility_id]) != "Operating" and state == "Operating":
+			_fx_opened_at[facility_id] = now
 		_fx_states[facility_id] = state
 	if not fresh and int(sim.rank) > _fx_rank:
 		_fx_confetti_from = now
@@ -1489,6 +1502,109 @@ func _paint_completion_effects(sim, rects: Dictionary) -> void:
 			var a := TAU * float(i) / 6.0 + age * 2.0
 			var p := rect.get_center() + Vector2(cos(a), sin(a) * 0.4) * (rect.size.x * 0.3 + age * 12.0)
 			_canvas.draw_circle(p, maxf(1.0 / _zoom, 1.4 * _k) * fade + 0.2, Color(1.0, 0.95, 0.7, fade))
+
+
+## Presentation of already-decided world changes (never feeds back into the simulation):
+## - construction start: dust puffs roll out from the base of the new room for 1.8 s;
+## - a room starts operating: its sign lights up with a short flash and a "営業開始" plate for 3 s;
+## - a congestion notice turns resolved: a green ring runs up the elevator with a "混雑解消" plate for 3 s.
+func _paint_world_event_effects(sim, rects: Dictionary, center_x: float) -> void:
+	var now := Time.get_ticks_msec()
+	for notification in sim.notifications:
+		if str(notification.get("code", "")) != "CONGESTION":
+			continue
+		var key := "%d|%s" % [int(notification.get("timeMs", 0)), str(notification.get("targetKey", ""))]
+		var resolved := int(notification.get("resolvedSinceMs", -1))
+		if _fx_congestion.has(key) and int(_fx_congestion[key]) < 0 and resolved >= 0:
+			_fx_cleared.append([int(notification.get("target", {}).get("shaftId", 0)), now])
+		_fx_congestion[key] = resolved
+	_world()
+	# Construction dust.
+	for facility_id in _fx_built_at.keys():
+		var age := float(now - int(_fx_built_at[facility_id])) / 1000.0
+		if age > 1.8 or not sim.facilities.has(facility_id):
+			_fx_built_at.erase(facility_id)
+			continue
+		if not rects.has(facility_id):
+			continue  # room rect appears with the next static redraw
+		var rect: Rect2 = rects[facility_id]
+		var fade := 1.0 - age / 1.8
+		var unit := rect.size.y
+		_canvas.draw_rect(Rect2(Vector2(rect.position.x, rect.end.y - unit * 0.35), Vector2(rect.size.x, unit * 0.35)), Color(0.82, 0.76, 0.66, 0.25 * fade))
+		for i in 18:
+			var h := WorldPainter._hash(int(facility_id) * 131 + i * 17)
+			var side := -1.0 if i % 2 == 0 else 1.0
+			var start := Vector2(rect.position.x + rect.size.x * float(h % 100) / 100.0, rect.end.y - unit * 0.06)
+			var drift := Vector2(side * (0.15 + float((h >> 7) % 10) * 0.04) * unit * age, -(0.10 + float((h >> 3) % 8) * 0.03) * unit * age)
+			var radius := unit * (0.10 + float((h >> 5) % 4) * 0.025 + age * 0.12)
+			_canvas.draw_circle(start + drift, radius, Color(0.74, 0.68, 0.58, 0.55 * fade))
+			_canvas.draw_circle(start + drift + Vector2(-radius * 0.3, -radius * 0.3), radius * 0.6, Color(0.95, 0.92, 0.86, 0.45 * fade))
+	# Opening: lit sign over the room.
+	var font := ThemeDB.fallback_font
+	for facility_id in _fx_opened_at.keys():
+		var age := float(now - int(_fx_opened_at[facility_id])) / 1000.0
+		if age > 3.0 or not sim.facilities.has(facility_id):
+			_fx_opened_at.erase(facility_id)
+			continue
+		if not rects.has(facility_id):
+			continue  # room rect appears with the next static redraw
+		var rect: Rect2 = rects[facility_id]
+		var fade := clampf((3.0 - age) / 0.8, 0.0, 1.0)
+		var flash := maxf(0.0, 1.0 - age / 0.35)
+		_canvas.draw_rect(rect, Color(1.0, 0.95, 0.75, 0.30 * flash))
+		var sign_rect := Rect2(Vector2(rect.get_center().x - 14.0 * _k, rect.position.y + 3.0 * _k), Vector2(28.0 * _k, 6.0 * _k))
+		var glow := 0.55 + 0.45 * sin(age * 9.0)
+		_canvas.draw_rect(sign_rect.grow(2.5 * _k), Color(1.0, 0.85, 0.4, 0.28 * fade * glow))
+		_canvas.draw_rect(sign_rect, Color(1.0, 0.93, 0.62, 0.95 * fade))
+		var screen_at: Vector2 = _offset + Vector2(rect.get_center().x, rect.position.y) * _zoom
+		var rise := minf(age, 0.5) * 16.0
+		_screen_plate(font, screen_at + Vector2(0, -6.0 - rise), "★ 営業開始", Color("#d9822b"), fade)
+		_world()
+	# Congestion cleared: ring running up the shaft.
+	var kept := []
+	for burst in _fx_cleared:
+		var shaft_id := int(burst[0])
+		var age := float(now - int(burst[1])) / 1000.0
+		if age > 3.0 or not sim.shafts.has(shaft_id):
+			continue
+		kept.append(burst)
+		var shaft: Dictionary = sim.shafts[shaft_id]
+		var x := center_x + (float(shaft.x) - 32.0) * 24.0
+		var top: float = _main._floor_base_line(int(shaft.top)) - WorldPainter.STOREY
+		var bottom: float = _main._floor_base_line(int(shaft.bottom))
+		var fade := clampf((3.0 - age) / 0.8, 0.0, 1.0)
+		var y := lerpf(bottom, top, clampf(age / 1.4, 0.0, 1.0))
+		_canvas.draw_rect(Rect2(Vector2(x - 4.0, top), Vector2(56.0, bottom - top)), Color(0.45, 0.95, 0.65, 0.16 * fade))
+		_canvas.draw_rect(Rect2(Vector2(x - 6.0, y - 3.0 * _k), Vector2(60.0, 6.0 * _k)), Color(0.55, 1.0, 0.72, 0.85 * fade))
+		for i in 5:
+			var a := age * 5.0 + float(i) * TAU / 5.0
+			_canvas.draw_circle(Vector2(x + 24.0 + cos(a) * 34.0, y + sin(a) * 6.0 * _k), maxf(1.0 / _zoom, 1.8 * _k), Color(0.85, 1.0, 0.9, fade))
+		_screen_plate(font, _offset + Vector2(x + 24.0, y) * _zoom + Vector2(0, -8.0), "✓ 混雑解消", Color("#2f9e62"), fade)
+		_world()
+	_fx_cleared = kept
+
+
+## True while any timed effect is still animating (main keeps redrawing the effects layer, even when paused).
+func has_active_effects() -> bool:
+	var now := Time.get_ticks_msec()
+	return not _fx_built_at.is_empty() or not _fx_opened_at.is_empty() or not _fx_cleared.is_empty() or not _fx_done_at.is_empty() or now - _fx_confetti_from < 4000
+
+
+## Small rounded label in screen pixels (stays crisp at any zoom).
+func _screen_plate(font: Font, bottom_center: Vector2, text: String, accent: Color, alpha: float) -> void:
+	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var size := 15
+	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 20.0
+	var box := Rect2(bottom_center + Vector2(-w * 0.5, -24.0), Vector2(w, 24.0))
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(1, 1, 1, 0.95 * alpha)
+	style.border_color = Color(accent, alpha)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(12)
+	style.shadow_color = Color(0, 0, 0, 0.25 * alpha)
+	style.shadow_size = 4
+	style.draw(_canvas.get_canvas_item(), box)
+	_canvas.draw_string(font, box.position + Vector2(10.0, 18.0), text, HORIZONTAL_ALIGNMENT_LEFT, w - 10.0, size, Color(accent.darkened(0.25), alpha))
 
 
 ## Rank-up: four seconds of confetti over the whole view (screen space).
@@ -1775,19 +1891,52 @@ func _paint_roof_decor(x0: float, x1: float, roof_y: float, night: float, highes
 		return
 	var leaf := Color("#5c9a55").lerp(Color("#1e3a2c"), night * 0.8)
 	var box := Color("#8a7a66").lerp(Color("#2a2622"), night * 0.8)
-	var x := x0 + 20.0
+	# Continuous low hedge along the parapet, then a denser rhythm of planters: tall trees, round shrubs and
+	# flower boxes (the mockup's rooftop terrace), deterministic per position.
+	var hedge := leaf.darkened(0.12)
+	_canvas.draw_rect(Rect2(Vector2(x0 + 6.0, coping_y - 3.0 * _k), Vector2(x1 - x0 - 12.0, 3.0 * _k)), box.darkened(0.1))
+	var hx := x0 + 8.0
+	while hx < x1 - 8.0:
+		var hh := WorldPainter._hash(int(hx) * 7 + 3)
+		_canvas.draw_circle(Vector2(hx, coping_y - 4.2 * _k), (3.2 + float(hh % 3) * 0.6) * _k, hedge.lightened(0.05 * float(hh % 2)))
+		hx += 5.0 * _k + 3.0
+	var g := 1.6 * _k
+	var flowers := [Color("#f28ab2"), Color("#ffd24a"), Color("#ffffff"), Color("#e8604c"), Color("#b98cf0")]
+	var trunk := Color("#6b4a32").lerp(Color("#2a2018"), night * 0.7)
+	var x := x0 + 18.0
 	var i := 0
-	while x < x1 - 16.0:
+	while x < x1 - 14.0:
 		var h := WorldPainter._hash(int(x) + i * 13)
-		_canvas.draw_rect(Rect2(Vector2(x - 6.0 * _k, coping_y - 4.0 * _k), Vector2(12.0 * _k, 4.0 * _k)), box)
-		if h % 2 == 0:
-			_canvas.draw_rect(Rect2(Vector2(x - 0.6 * _k, coping_y - 12.0 * _k), Vector2(1.2 * _k, 8.0 * _k)), Color("#6b4a32").lerp(Color("#2a2018"), night * 0.7))
-			_canvas.draw_circle(Vector2(x, coping_y - 14.0 * _k), 5.5 * _k, leaf)
-			_canvas.draw_circle(Vector2(x - 3.0 * _k, coping_y - 11.0 * _k), 3.5 * _k, leaf.darkened(0.1))
+		var kind := h % 4
+		_canvas.draw_rect(Rect2(Vector2(x - 6.0 * g, coping_y - 4.5 * g), Vector2(12.0 * g, 4.5 * g)), box)
+		_canvas.draw_rect(Rect2(Vector2(x - 6.0 * g, coping_y - 4.5 * g), Vector2(12.0 * g, 0.8 * g)), box.lightened(0.18))
+		if kind == 0:
+			var tall := 14.0 + float((h >> 4) % 6)
+			_canvas.draw_rect(Rect2(Vector2(x - 0.7 * g, coping_y - tall * g), Vector2(1.4 * g, (tall - 4.0) * g)), trunk)
+			_canvas.draw_circle(Vector2(x, coping_y - (tall + 2.0) * g), 6.0 * g, leaf)
+			_canvas.draw_circle(Vector2(x - 3.5 * g, coping_y - tall * g), 4.0 * g, leaf.darkened(0.1))
+			_canvas.draw_circle(Vector2(x + 3.2 * g, coping_y - (tall + 0.5) * g), 3.8 * g, leaf.lightened(0.08))
+		elif kind == 1:
+			_canvas.draw_circle(Vector2(x - 2.5 * g, coping_y - 6.5 * g), 3.6 * g, leaf)
+			_canvas.draw_circle(Vector2(x + 2.5 * g, coping_y - 7.0 * g), 3.9 * g, leaf.lightened(0.07))
+			_canvas.draw_circle(Vector2(x, coping_y - 9.5 * g), 3.2 * g, leaf.lightened(0.12))
+		elif kind == 2:
+			_canvas.draw_circle(Vector2(x - 3.0 * g, coping_y - 5.5 * g), 2.6 * g, leaf)
+			_canvas.draw_circle(Vector2(x + 3.0 * g, coping_y - 5.5 * g), 2.6 * g, leaf.darkened(0.06))
+			for j in 6:
+				var fh := WorldPainter._hash(int(x) * 31 + j)
+				var p := Vector2(x + (float(fh % 11) - 5.0) * g, coping_y - (5.0 + float((fh >> 4) % 4)) * g)
+				_canvas.draw_circle(p, 1.1 * g, (flowers[(fh >> 8) % flowers.size()] as Color).lerp(Color("#3a3a4a"), night * 0.6))
 		else:
-			_canvas.draw_circle(Vector2(x - 2.5 * _k, coping_y - 5.5 * _k), 3.2 * _k, leaf)
-			_canvas.draw_circle(Vector2(x + 2.5 * _k, coping_y - 5.8 * _k), 3.4 * _k, leaf.lightened(0.06))
-		x += 56.0
+			for j in 5:
+				var gx := x + (float(j) - 2.0) * 2.2 * g
+				_canvas.draw_line(Vector2(gx, coping_y - 4.5 * g), Vector2(gx + (float(j % 3) - 1.0) * 1.5 * g, coping_y - (10.0 + float(j % 2) * 3.0) * g), leaf.lightened(0.1), maxf(1.0 / _zoom, 1.0 * g))
+		if night > 0.3 and (h >> 3) % 3 == 0:
+			# Garden lantern: warm uplight in the planter at night.
+			var lamp := Vector2(x + 5.0 * g, coping_y - 5.0 * g)
+			_canvas.draw_circle(lamp, 6.0 * g, Color(1.0, 0.8, 0.45, 0.16 * night))
+			_canvas.draw_circle(lamp, 1.2 * g, Color(1.0, 0.92, 0.7, 0.9 * night))
+		x += 26.0 * g + float((h >> 6) % 3) * 4.0
 		i += 1
 	if highest and x1 - x0 >= 160.0:
 		_paint_roof_canopy(x0, x1, coping_y, night)
@@ -1903,7 +2052,7 @@ func _paint_roof_canopy(x0: float, x1: float, base_y: float, night: float) -> vo
 	fill.append(Vector2(right, base_y - 6.0 * _k))
 	fill.append(Vector2(left, base_y - 6.0 * _k))
 	var glass := Color("#bfe3f7").lerp(Color("#22345a"), night)
-	_canvas.draw_colored_polygon(fill, Color(glass, 0.42 + 0.2 * night))
+	_canvas.draw_colored_polygon(fill, Color(glass, 0.24 + 0.14 * night))
 	# Sky reflection band near the top of the arc by day.
 	if night < 0.5:
 		var band := PackedVector2Array()

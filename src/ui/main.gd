@@ -248,6 +248,8 @@ func _process(delta: float) -> void:
 		_redraw_world()
 	elif _vc12_candidate_components_preview and Game.speed > 0 and is_instance_valid(_world_view):
 		_redraw_world()
+	if is_instance_valid(_fx_overlay) and _world_renderer != null and _world_renderer.has_active_effects():
+		_fx_overlay.queue_redraw()
 	_refresh_simulation_delay_label()
 	_collect_notification_toasts()
 	if is_instance_valid(_toast_panel):
