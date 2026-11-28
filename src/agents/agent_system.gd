@@ -255,23 +255,46 @@ func spawn_visitor() -> bool:
 
 
 ## Weighted choice by attraction x access x vacancy. Returns 0 when nothing qualifies.
-func choose_facility(categories: Array, direct_only: bool) -> int:
-	var minute: int = sim.minute_of_day()
+var _choice_cache_epoch := -1
+var _choice_cache := {}
+
+
+## Facility ids (sorted) whose definition passes the static category / lifecycle filter of choose_facility;
+## rebuilt only when the facility set changes (runtime-only facility_epoch). Same order and members as before.
+func _choice_ids(categories: Array, direct_only: bool) -> Array:
+	if _choice_cache_epoch != int(sim.facility_epoch):
+		_choice_cache_epoch = int(sim.facility_epoch)
+		_choice_cache.clear()
+	var key := "%s|%s" % [",".join(PackedStringArray(categories)), str(direct_only)]
+	if _choice_cache.has(key):
+		return _choice_cache[key]
 	var ids: Array = sim.facilities.keys()
 	ids.sort()
-	var candidates: Array = []
-	var weights: Array = []
-	var total := 0.0
+	var kept: Array = []
 	for id in ids:
-		var facility: Dictionary = sim.facilities[id]
-		if str(facility.state) != "Operating":
-			continue
-		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
+		var definition: Dictionary = sim.definitions[str(sim.facilities[id].definitionId)]
 		if not categories.has(str(definition.category)):
 			continue
 		var kind := str(definition.lifecycleKind)
 		if kind != "directly_operated" and not (kind == "rental" and not direct_only and int(definition.visitorCapacity) > 0 and int(definition.contractCapacity) == 0):
 			continue
+		kept.append(id)
+	_choice_cache[key] = kept
+	return kept
+
+
+func choose_facility(categories: Array, direct_only: bool) -> int:
+	var minute: int = sim.minute_of_day()
+	var candidates: Array = []
+	var weights: Array = []
+	var total := 0.0
+	for id in _choice_ids(categories, direct_only):
+		if not sim.facilities.has(id):
+			continue
+		var facility: Dictionary = sim.facilities[id]
+		if str(facility.state) != "Operating":
+			continue
+		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
 		if not sim.economy.is_open(definition, minute):
 			continue
 		var access := float(facility.get("accessSec", -1.0))
