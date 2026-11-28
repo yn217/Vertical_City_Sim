@@ -88,6 +88,38 @@ func render(main: Control, center_x: float, area: Vector2, daylight: float, nigh
 	for stair in sim.stairs.values():
 		var stair_x := center_x + (float(stair.x) - 32.0) * 24.0 + 12.0
 		WorldPainter.paint_stairs(_canvas, stair_x, main._floor_base_line(int(stair.lower)), main._floor_base_line(int(stair.upper)), str(stair.get("lifecycle", "Operating")) == "Operating", night)
+	_rects = rects
+	_paint_selection(sim, center_x, rects)
+	for facility_id in facility_ids:
+		if (rects[int(facility_id)] as Rect2).intersects(_view):
+			_paint_name_plate(sim, int(facility_id), rects[int(facility_id)])
+	_paint_floor_chips(sim, night)
+	_paint_analysis_legend()
+	_paint_zone_labels(sim, center_x)
+	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Facility rects (world space) from the last static pass, reused by the dynamic pass.
+var _rects := {}
+
+
+## Dynamic layer (main._world_overlay, redrawn every frame): elevator cars and riders, people, light spill,
+## weather, effects, build preview, guide callout and EV overlay. The static layer (render) is only redrawn
+## when its signature changes (camera, time bucket, facility changes, selection, tool, weather).
+func render_dynamic(main: Control, center_x: float, area: Vector2, night: float) -> void:
+	_main = main
+	_canvas = main._world_overlay
+	_zoom = main._camera_zoom
+	_offset = main._camera_offset
+	var sim = Game.sim
+	var storey: float = main._world_floor_step()
+	var slab: float = main._world_floor_thickness()
+	WorldPainter.set_scale(storey, slab)
+	_k = WorldPainter.K
+	_view = Rect2(-_offset / _zoom, _canvas.size / _zoom).grow(24.0)
+	_detail = storey * _zoom >= 26.0
+	_world()
+	var line_of := func(floor_number: int) -> float: return main._floor_base_line(floor_number)
 	var render_ms := float(sim.time_ms) + Game.interpolation_ms()
 	for shaft in sim.shafts.values():
 		var shaft_x := center_x + (float(shaft.x) - 32.0) * 24.0
@@ -95,18 +127,12 @@ func render(main: Control, center_x: float, area: Vector2, daylight: float, nigh
 		var car_line: float = area.y - main._world_ground_height() - car_index * storey
 		WorldPainter.paint_shaft(_canvas, shaft, shaft_x, line_of, car_line, night, shaft.get("passengers", []).size(), _waiting_by_floor(sim, int(shaft.id)))
 	if _detail and night > 0.2:
-		_paint_light_spill(sim, rects, night)
-	_paint_people(sim, center_x, rects, night)
-	_paint_selection(sim, center_x, rects)
-	for facility_id in facility_ids:
-		if (rects[int(facility_id)] as Rect2).intersects(_view):
-			_paint_name_plate(sim, int(facility_id), rects[int(facility_id)])
+		_paint_light_spill(sim, _rects, night)
+	_paint_people(sim, center_x, _rects, night)
 	_paint_weather(sim)
-	_paint_completion_effects(sim, rects)
+	_paint_completion_effects(sim, _rects)
+	_world()  # people / weather passes may leave a screen-space transform; previews draw in world space
 	main._draw_build_preview(center_x)
-	_paint_floor_chips(sim, night)
-	_paint_analysis_legend()
-	_paint_zone_labels(sim, center_x)
 	main._draw_guide_callout()
 	main._draw_ev_overlay()
 	_paint_rank_confetti(sim)

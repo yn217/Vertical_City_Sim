@@ -151,6 +151,9 @@ var _stage: Control
 var _status_box: PanelContainer
 var _tool_rail: VBoxContainer
 var _minimap: Control
+var _world_overlay: Control
+var _draw_target: CanvasItem
+var _static_signature := ""
 var _event_button: Button
 ## Analysis view (presentation only): "" = normal view, "category" / "usage" / "utility" = coloured overlay.
 var analysis_mode := ""
@@ -230,11 +233,11 @@ func _process(delta: float) -> void:
 		return
 	_key_pan(delta)
 	if is_instance_valid(_guide_panel) and _guide_panel.visible and not _guide_panel.current_callout.is_empty() and is_instance_valid(_world_view):
-		_world_view.queue_redraw()
+		_redraw_world()
 	elif is_instance_valid(_ev_panel) and _ev_panel.visible and is_instance_valid(_world_view):
-		_world_view.queue_redraw()
+		_redraw_world()
 	elif _vc12_candidate_components_preview and Game.speed > 0 and is_instance_valid(_world_view):
-		_world_view.queue_redraw()
+		_redraw_world()
 	_refresh_simulation_delay_label()
 	_collect_notification_toasts()
 	if is_instance_valid(_toast_panel):
@@ -747,7 +750,7 @@ func _apply_settings() -> void:
 		_autosave_elapsed = 0.0
 		_refresh_notification_list()
 		if is_instance_valid(_world_view):
-			_world_view.queue_redraw()
+			_redraw_world()
 	_settings_window.hide()
 	if error != OK:
 		if is_instance_valid(_status_label):
@@ -977,6 +980,12 @@ func _build_ui() -> void:
 	_world_view = Control.new()
 	_world_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_world_view.draw.connect(_draw_world)
+	# Dynamic layer on top of the static world drawing (people, EV cars, weather, effects, previews).
+	_world_overlay = Control.new()
+	_world_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_world_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_world_overlay.draw.connect(_draw_world_overlay)
+	_world_view.add_child(_world_overlay)
 	_world_view.clip_contents = true  # background art must not paint under the side panels
 	_world_view.gui_input.connect(_on_world_input)
 	body.add_child(_world_view)
@@ -1006,7 +1015,7 @@ func _build_ui() -> void:
 	_ev_panel.focus_shaft.connect(func(shaft_id: int) -> void:
 		if Game.sim.shafts.has(shaft_id):
 			_focus_floor(int(Game.sim.shafts[shaft_id].floor)))
-	_ev_panel.closed.connect(func() -> void: _world_view.queue_redraw())
+	_ev_panel.closed.connect(func() -> void: _redraw_world())
 	right_panel.add_child(_ev_panel)
 	_facility_card = load("res://src/ui/facility_card.gd").new()
 	_facility_card.visible = false
@@ -2364,7 +2373,7 @@ func _jump_to_notification(target: Dictionary) -> void:
 			focus = Vector2(focus_x, _floor_base_line(floor_number))
 	_camera_offset = _world_view.size / 2.0 - focus * _camera_zoom
 	_clamp_camera()
-	_world_view.queue_redraw()
+	_redraw_world()
 	_refresh()
 	if target.has("shaftId") and Game.sim.shafts.has(int(target.shaftId)):
 		_elevator_window.popup_centered(Vector2i(480, 620))
@@ -2597,7 +2606,7 @@ func _set_tool(tool: String) -> void:
 	else:
 		_status_label.text = "ワールド上の配置候補を確認してください。"
 		_refresh_preview()
-	_world_view.queue_redraw()
+	_redraw_world()
 
 
 func _on_transport_option_selected(index: int) -> void:
@@ -2649,12 +2658,12 @@ func _refresh_preview() -> void:
 	if Game.sim == null or _active_tool == "select" or _preview_cell < 0:
 		_preview_result.clear()
 		if is_instance_valid(_world_view):
-			_world_view.queue_redraw()
+			_redraw_world()
 		return
 	if _active_tool == "facility" and (_facility_ids.is_empty() or _selected_definition_id.is_empty()):
 		_preview_result.clear()
 		_status_label.text = "配置可能な施設がありません。"
-		_world_view.queue_redraw()
+		_redraw_world()
 		return
 	var floor_number := int(_floor_selector.value)
 	if _active_tool == "floor":
@@ -2666,7 +2675,7 @@ func _refresh_preview() -> void:
 		if _transport_ids.is_empty() or not Game.sim.definitions.has(_selected_transport_id):
 			_preview_result.clear()
 			_status_label.text = "配置可能な交通設備がありません。"
-			_world_view.queue_redraw()
+			_redraw_world()
 			return
 		var spec := _transport_preview_spec(_preview_cell)
 		_preview_result = Game.sim.preview(str(spec.kind), spec.payload)
@@ -2691,7 +2700,7 @@ func _refresh_preview() -> void:
 			int(int(facility_definition.get("buildDurationMs", 0)) / 3_600_000),
 			facility_reason_text, warning,
 		])
-	_world_view.queue_redraw()
+	_redraw_world()
 
 
 func _build_sample_floor() -> void:
@@ -2796,14 +2805,14 @@ func _on_world_input(event: InputEvent) -> void:
 		if _is_panning:
 			_camera_offset += motion.relative
 			_clamp_camera()
-			_world_view.queue_redraw()
+			_redraw_world()
 			_world_view.accept_event()
 		elif _active_tool != "select":
 			if not _dragging_floor:
 				_follow_cursor_floor(motion.position)
 			_preview_cell = _cell_at(motion.position)
 			_refresh_preview()
-			_world_view.queue_redraw()
+			_redraw_world()
 		return
 	if not event is InputEventMouseButton:
 		return
@@ -3177,6 +3186,7 @@ func _draw_world() -> void:
 	var sim = Game.sim
 	if sim == null:
 		return
+	_draw_target = _world_view
 	if is_instance_valid(_minimap) and _minimap.visible:
 		_minimap.queue_redraw()
 	var area := _world_view.size
@@ -3371,12 +3381,12 @@ func _draw_build_preview(center_x: float) -> void:
 		for cell in range(low, high + 1):
 			var x := center_x + float(cell - 32) * 24.0
 			var rect := Rect2(Vector2(x, floor_line - _world_floor_thickness()), Vector2(24.0, _world_floor_thickness()))
-			_world_view.draw_rect(rect, color)
-			_world_view.draw_rect(rect, outline, false, 2.0)
+			_draw_target.draw_rect(rect, color)
+			_draw_target.draw_rect(rect, outline, false, 2.0)
 		var label := "¥%s" % _format_yen(int(_preview_result.get("cost", 0)))
 		if _color_vision_assist:
 			label = "%s  %s" % ["OK" if valid else "!", label]
-		_world_view.draw_string(ThemeDB.fallback_font, Vector2(center_x + float(low - 32) * 24.0, floor_line - 20.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, outline)
+		_draw_target.draw_string(ThemeDB.fallback_font, Vector2(center_x + float(low - 32) * 24.0, floor_line - 20.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, outline)
 		return
 	if _active_tool == "transport":
 		if not Game.sim.definitions.has(_selected_transport_id):
@@ -3387,14 +3397,14 @@ func _draw_build_preview(center_x: float) -> void:
 		var lower_line := _floor_base_line(int(spec.lowerFloor))
 		var upper_line := _floor_base_line(int(spec.upperFloor))
 		if _selected_transport_id == "stairs":
-			_world_view.draw_line(Vector2(x + 12.0, lower_line - _world_floor_thickness()), Vector2(x + 12.0, upper_line - _world_floor_thickness()), outline, maxf(2.0, _world_floor_step() * 0.125))
+			_draw_target.draw_line(Vector2(x + 12.0, lower_line - _world_floor_thickness()), Vector2(x + 12.0, upper_line - _world_floor_thickness()), outline, maxf(2.0, _world_floor_step() * 0.125))
 		else:
 			var shaft_rect := Rect2(Vector2(x, upper_line - (_world_floor_step() - _world_floor_thickness())), Vector2(float(transport_definition.widthCells) * 24.0, lower_line - upper_line + _world_floor_step() - 2.0 * _world_floor_thickness()))
-			_world_view.draw_rect(shaft_rect, color)
-			_world_view.draw_rect(shaft_rect, outline, false, 3.0)
+			_draw_target.draw_rect(shaft_rect, color)
+			_draw_target.draw_rect(shaft_rect, outline, false, 3.0)
 		var mark := "OK" if valid else "!"
 		var transport_text := "%s %s / ¥%s" % [mark if _color_vision_assist else "", transport_definition.get("name", _selected_transport_id), _format_yen(int(_preview_result.get("cost", 0)))]
-		_world_view.draw_string(ThemeDB.fallback_font, Vector2(x, upper_line - _world_floor_step()), transport_text, HORIZONTAL_ALIGNMENT_LEFT, 200.0, 13, outline)
+		_draw_target.draw_string(ThemeDB.fallback_font, Vector2(x, upper_line - _world_floor_step()), transport_text, HORIZONTAL_ALIGNMENT_LEFT, 200.0, 13, outline)
 		return
 	var definition_id := _selected_definition_id
 	var definition: Dictionary = Game.sim.definitions.get(definition_id, {})
@@ -3404,11 +3414,11 @@ func _draw_build_preview(center_x: float) -> void:
 	var width := float(definition.widthCells) * 24.0
 	var height := float(definition.heightFloors) * _world_floor_step() - _world_floor_thickness()
 	var facility_rect := Rect2(Vector2(x, floor_line - height), Vector2(width, height))
-	_world_view.draw_rect(facility_rect, color)
-	_world_view.draw_rect(facility_rect, outline, false, 3.0)
+	_draw_target.draw_rect(facility_rect, color)
+	_draw_target.draw_rect(facility_rect, outline, false, 3.0)
 	var state_mark := ("OK " if valid else "! ") if _color_vision_assist else ""
 	var label_text := "%s%s / ¥%s" % [state_mark, definition.get("name", definition_id), _format_yen(int(_preview_result.get("cost", 0)))]
-	_world_view.draw_string(ThemeDB.fallback_font, Vector2(x, floor_line - height - 5.0), label_text, HORIZONTAL_ALIGNMENT_LEFT, maxf(width, 180.0), 13, outline)
+	_draw_target.draw_string(ThemeDB.fallback_font, Vector2(x, floor_line - height - 5.0), label_text, HORIZONTAL_ALIGNMENT_LEFT, maxf(width, 180.0), 13, outline)
 
 
 func _load_vc12_candidate_textures() -> void:
@@ -3513,7 +3523,7 @@ func _refresh() -> void:
 		_speed_buttons[value].button_pressed = Game.speed == int(value)
 	_refresh_tutorial()
 	if is_instance_valid(_world_view):
-		_world_view.queue_redraw()
+		_redraw_world()
 	if _active_tool != "select" and _preview_cell >= 0:
 		_refresh_preview()
 	if not is_instance_valid(_details_label):
@@ -3658,7 +3668,7 @@ func _world_ground_height() -> float:
 func _pan_camera(delta: Vector2) -> void:
 	_camera_offset += delta
 	_clamp_camera()
-	_world_view.queue_redraw()
+	_redraw_world()
 
 
 func _cancel_build_preview() -> void:
@@ -3667,7 +3677,7 @@ func _cancel_build_preview() -> void:
 	_preview_cell = -1
 	_preview_result.clear()
 	_status_label.text = "未確定の建設プレビューを解除しました。"
-	_world_view.queue_redraw()
+	_redraw_world()
 	_world_view.accept_event()
 
 
@@ -3703,7 +3713,7 @@ func _zoom_at(screen_position: Vector2, factor: float) -> void:
 	var world_position := (screen_position - _camera_offset) / old_zoom
 	_camera_offset = screen_position - world_position * _camera_zoom
 	_clamp_camera()
-	_world_view.queue_redraw()
+	_redraw_world()
 
 
 func _fit_building() -> void:
@@ -3791,7 +3801,7 @@ func _fit_camera_to_rect(bounds: Rect2) -> void:
 	_camera_zoom = minf(minf(available.x / bounds.size.x, available.y / bounds.size.y), 4.0)
 	_camera_offset = _world_view.size / 2.0 - bounds.get_center() * _camera_zoom
 	_clamp_camera()
-	_world_view.queue_redraw()
+	_redraw_world()
 
 
 func _clamp_camera() -> void:
@@ -4176,7 +4186,7 @@ func _draw_guide_callout() -> void:
 	var callout: Dictionary = _guide_panel.current_callout
 	if callout.is_empty() or Game.sim == null:
 		return
-	_world_view.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_target.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var center_x := _world_view.size.x / 2.0
 	var floor_number := int(callout.floor)
 	var line := _floor_base_line(floor_number)
@@ -4187,11 +4197,11 @@ func _draw_guide_callout() -> void:
 	var bottom_right: Vector2 = to_screen.call(Vector2(right_world, line))
 	var band := Rect2(top_left, bottom_right - top_left)
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 260.0)
-	_world_view.draw_rect(band, Color(0.26, 0.73, 0.91, 0.16 + 0.1 * pulse))
+	_draw_target.draw_rect(band, Color(0.26, 0.73, 0.91, 0.16 + 0.1 * pulse))
 	var cell_w := 24.0 * _camera_zoom
 	var x := band.position.x + cell_w
 	while x < band.end.x - 1.0:
-		_world_view.draw_line(Vector2(x, band.position.y + 4.0), Vector2(x, band.end.y - 4.0), Color(0.6, 0.9, 1.0, 0.25), 1.0)
+		_draw_target.draw_line(Vector2(x, band.position.y + 4.0), Vector2(x, band.end.y - 4.0), Color(0.6, 0.9, 1.0, 0.25), 1.0)
 		x += cell_w
 	_draw_dashed_rect(band, Color(0.62, 0.92, 1.0, 0.9), 2.0)
 	var bubble_text := Locale.translate_text(str(callout.text))
@@ -4210,28 +4220,28 @@ func _draw_guide_callout() -> void:
 		for i in 25:
 			var tt := i / 24.0
 			points.append(start.lerp(control, tt).lerp(control.lerp(finish, tt), tt))
-		_world_view.draw_polyline(points, Color("#F2C96B"), 3.0, true)
+		_draw_target.draw_polyline(points, Color("#F2C96B"), 3.0, true)
 		var tail := points[points.size() - 2]
 		var direction := (finish - tail).normalized()
 		var normal := Vector2(-direction.y, direction.x)
-		_world_view.draw_colored_polygon(PackedVector2Array([finish + direction * 4.0, finish - direction * 12.0 + normal * 7.0, finish - direction * 12.0 - normal * 7.0]), Color("#F2C96B"))
-		_world_view.draw_circle(start, 7.0, Color("#F2C96B"))
-		_world_view.draw_circle(start, 4.0, Color("#fff6dc"))
+		_draw_target.draw_colored_polygon(PackedVector2Array([finish + direction * 4.0, finish - direction * 12.0 + normal * 7.0, finish - direction * 12.0 - normal * 7.0]), Color("#F2C96B"))
+		_draw_target.draw_circle(start, 7.0, Color("#F2C96B"))
+		_draw_target.draw_circle(start, 4.0, Color("#fff6dc"))
 		var phase := fmod(Time.get_ticks_msec() / 1400.0, 1.0)
 		var moving: Vector2 = start.lerp(control, phase).lerp(control.lerp(finish, phase), phase)
-		_world_view.draw_circle(moving, 6.0, Color(1, 1, 1, 0.9))
+		_draw_target.draw_circle(moving, 6.0, Color(1, 1, 1, 0.9))
 	else:
 		var target := Vector2(band.get_center().x, band.position.y - 4.0)
-		_world_view.draw_colored_polygon(PackedVector2Array([target, target + Vector2(-9, -14 - 6 * pulse), target + Vector2(9, -14 - 6 * pulse)]), Color("#F2C96B"))
+		_draw_target.draw_colored_polygon(PackedVector2Array([target, target + Vector2(-9, -14 - 6 * pulse), target + Vector2(9, -14 - 6 * pulse)]), Color("#F2C96B"))
 	var bubble := Rect2(bubble_pos, bubble_size)
 	var bubble_style := UiTheme.box(UiTheme.PANEL_GLASS, Color("#F2C96B"), 12, 2, 0)
 	bubble_style.shadow_color = Color(1.0, 0.8, 0.35, 0.3)
 	bubble_style.shadow_size = 6
-	_world_view.draw_style_box(bubble_style, bubble)
+	_draw_target.draw_style_box(bubble_style, bubble)
 	var tip := Vector2(clampf(band.get_center().x, bubble.position.x + 16.0, bubble.end.x - 16.0), bubble.end.y)
-	_world_view.draw_colored_polygon(PackedVector2Array([tip + Vector2(-9, -1), tip + Vector2(9, -1), tip + Vector2(0, 11)]), Color("#F2C96B"))
+	_draw_target.draw_colored_polygon(PackedVector2Array([tip + Vector2(-9, -1), tip + Vector2(9, -1), tip + Vector2(0, 11)]), Color("#F2C96B"))
 	Icons.paint(_world_view, "mouse", Rect2(bubble.position + Vector2(12, 9), Vector2(28, 28)), Color.WHITE, 2.0)
-	_world_view.draw_string(font, bubble.position + Vector2(48, 30), bubble_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE)
+	_draw_target.draw_string(font, bubble.position + Vector2(48, 30), bubble_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE)
 
 
 func _draw_dashed_rect(rect: Rect2, color: Color, width: float) -> void:
@@ -4346,7 +4356,7 @@ func _open_dashboard(tab_index: int = 0) -> void:
 func _toggle_ev_panel() -> void:
 	if is_instance_valid(_ev_panel) and _ev_panel.visible:
 		_ev_panel.hide()
-		_world_view.queue_redraw()
+		_redraw_world()
 		return
 	_show_ev_panel()
 
@@ -4358,7 +4368,7 @@ func _show_ev_panel() -> void:
 	_ev_panel.select_shaft(_ev_panel.selected_shaft_id)
 	if Game.sim.shafts.is_empty():
 		_status_label.text = "管理できるEVがありません。「増設を検討」からEVを建設してください。"
-	_world_view.queue_redraw()
+	_redraw_world()
 
 
 func _open_elevator_details(shaft_id: int) -> void:
@@ -4421,7 +4431,7 @@ func _draw_ev_overlay() -> void:
 	if not Game.sim.shafts.has(shaft_id):
 		return
 	var shaft: Dictionary = Game.sim.shafts[shaft_id]
-	_world_view.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_target.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var center_x := _world_view.size.x / 2.0
 	var to_screen := func(world: Vector2) -> Vector2: return world * _camera_zoom + _camera_offset
 	var left := center_x + (float(shaft.x) - 32.0) * 24.0
@@ -4429,15 +4439,15 @@ func _draw_ev_overlay() -> void:
 	var bottom_right: Vector2 = to_screen.call(Vector2(left + 52.0, _floor_base_line(int(shaft.bottom)) - 1.0))
 	var column := Rect2(top_left, bottom_right - top_left)
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 300.0)
-	_world_view.draw_rect(column, Color(0.26, 0.73, 0.91, 0.1 + 0.06 * pulse))
-	_world_view.draw_rect(column.grow(2.0), Color(0.5, 0.9, 1.0, 0.35 + 0.3 * pulse), false, 3.0)
+	_draw_target.draw_rect(column, Color(0.26, 0.73, 0.91, 0.1 + 0.06 * pulse))
+	_draw_target.draw_rect(column.grow(2.0), Color(0.5, 0.9, 1.0, 0.35 + 0.3 * pulse), false, 3.0)
 	var font := ThemeDB.fallback_font
 	var ids: Array = Game.sim.shafts.keys()
 	ids.sort()
 	var tag := "EV-%d" % (ids.find(shaft_id) + 1)
 	var tag_rect := Rect2(Vector2(column.get_center().x - 34.0, column.position.y - 30.0), Vector2(68, 26))
-	_world_view.draw_style_box(UiTheme.box(Color("#0f3a52"), Color("#80D9FF"), 6, 2, 0), tag_rect)
-	_world_view.draw_string(font, tag_rect.position + Vector2(0, 19), tag, HORIZONTAL_ALIGNMENT_CENTER, tag_rect.size.x, 15, Color.WHITE)
+	_draw_target.draw_style_box(UiTheme.box(Color("#0f3a52"), Color("#80D9FF"), 6, 2, 0), tag_rect)
+	_draw_target.draw_string(font, tag_rect.position + Vector2(0, 19), tag, HORIZONTAL_ALIGNMENT_CENTER, tag_rect.size.x, 15, Color.WHITE)
 	var stats: Dictionary = Game.sim.transport.shaft_stats(shaft_id)
 	var per_floor: Dictionary = stats.get("perFloor", {})
 	var stops: Array = _ev_panel.draft_stops
@@ -4446,10 +4456,10 @@ func _draw_ev_overlay() -> void:
 			continue
 		var mid: Vector2 = to_screen.call(Vector2(left + 24.0, _floor_base_line(floor_number) - _world_floor_step() * 0.5))
 		if stops.has(floor_number):
-			_world_view.draw_circle(Vector2(column.end.x + 10.0, mid.y), 6.0, Color("#80D9FF"))
-			_world_view.draw_circle(Vector2(column.end.x + 10.0, mid.y), 3.0, Color.WHITE)
+			_draw_target.draw_circle(Vector2(column.end.x + 10.0, mid.y), 6.0, Color("#80D9FF"))
+			_draw_target.draw_circle(Vector2(column.end.x + 10.0, mid.y), 3.0, Color.WHITE)
 		else:
-			_world_view.draw_line(Vector2(column.end.x + 5.0, mid.y), Vector2(column.end.x + 15.0, mid.y), Color(1, 1, 1, 0.35), 2.0)
+			_draw_target.draw_line(Vector2(column.end.x + 5.0, mid.y), Vector2(column.end.x + 15.0, mid.y), Color(1, 1, 1, 0.35), 2.0)
 		var queue: Dictionary = per_floor.get(floor_number, {})
 		var waiting := int(queue.get("up", 0)) + int(queue.get("down", 0))
 		if waiting <= 0:
@@ -4459,10 +4469,10 @@ func _draw_ev_overlay() -> void:
 		var bubble := Rect2(Vector2(column.position.x - width - 10.0, mid.y - 14.0), Vector2(width, 28))
 		var heavy := waiting >= int(shaft.capacity)
 		var border := UiTheme.DANGER if heavy else Color("#F2C96B")
-		_world_view.draw_style_box(UiTheme.box(UiTheme.PANEL_GLASS, border, 8, 2, 0), bubble)
-		_world_view.draw_colored_polygon(PackedVector2Array([Vector2(bubble.end.x, mid.y - 6.0), Vector2(bubble.end.x + 8.0, mid.y), Vector2(bubble.end.x, mid.y + 6.0)]), border)
+		_draw_target.draw_style_box(UiTheme.box(UiTheme.PANEL_GLASS, border, 8, 2, 0), bubble)
+		_draw_target.draw_colored_polygon(PackedVector2Array([Vector2(bubble.end.x, mid.y - 6.0), Vector2(bubble.end.x + 8.0, mid.y), Vector2(bubble.end.x, mid.y + 6.0)]), border)
 		Icons.paint(_world_view, "people", Rect2(bubble.position + Vector2(6, 5), Vector2(18, 18)), border, 1.5)
-		_world_view.draw_string(font, bubble.position + Vector2(28, 20), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
+		_draw_target.draw_string(font, bubble.position + Vector2(28, 20), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
 
 
 # ---------------------------------------------------------------- full-width stage (GAMEPLAY_UI_REDESIGN_V09)
@@ -4599,7 +4609,7 @@ func _cycle_analysis_mode() -> void:
 	var index := ANALYSIS_MODES.find(analysis_mode)
 	analysis_mode = ANALYSIS_MODES[(index + 1) % ANALYSIS_MODES.size()]
 	_status_label.text = Locale.translate_text(str(ANALYSIS_LABELS[analysis_mode]))
-	_world_view.queue_redraw()
+	_redraw_world()
 
 
 
@@ -4611,3 +4621,41 @@ func _add_window_backdrop(window: Window) -> void:
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	backdrop.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL, Color(0, 0, 0, 0), 0, 0, 0))
 	window.add_child(backdrop)
+
+
+
+## Redraw policy: the dynamic overlay every time; the static layer (building, interiors, background, labels)
+## only when something it shows changed: camera, view size, a 10-game-minute time bucket (sky and lights),
+## facility set/state, floors (command revision), selection, tool, analysis view, weather or colour assist.
+func _redraw_world() -> void:
+	if not is_instance_valid(_world_view):
+		return
+	if is_instance_valid(_world_overlay):
+		_world_overlay.queue_redraw()
+	var sim = Game.sim
+	var signature := ""
+	if sim != null:
+		signature = "%s|%s|%.4f|%s|%d|%d|%d|%d|%d|%d|%s|%s|%d|%s|%s" % [
+			str(_camera_offset.round()), str(_world_view.size), _camera_zoom, str(_color_vision_assist),
+			int(sim.time_ms / 600_000), int(sim.facility_epoch), int(sim.revision), _selected_facility_id,
+			_selected_floor_cell, _selected_transport_instance_id, _active_tool, analysis_mode,
+			int(_floor_selector.value) if is_instance_valid(_floor_selector) else 0,
+			sim.event_system.weather(), str(_vc12_candidate_components_preview)]
+	var art_mode := not _color_vision_assist and not _vc12_candidate_components_preview and _vc12_candidate_textures.is_empty()
+	# Colour-assist / candidate previews draw everything in one pass, so they always redraw.
+	if not art_mode or signature != _static_signature or signature.is_empty():
+		_static_signature = signature
+		_world_view.queue_redraw()
+
+
+func _draw_world_overlay() -> void:
+	var sim = Game.sim
+	if sim == null or not is_instance_valid(_world_overlay):
+		return
+	var art_mode := not _color_vision_assist and not _vc12_candidate_components_preview and _vc12_candidate_textures.is_empty()
+	if not art_mode:
+		return
+	_draw_target = _world_overlay
+	var area := _world_view.size
+	_world_renderer.render_dynamic(self, area.x / 2.0, area, 1.0 - _daylight_factor(int(sim.time_ms)))
+	_draw_target = _world_view
