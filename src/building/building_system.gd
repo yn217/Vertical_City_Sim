@@ -266,6 +266,16 @@ func _validate_place_facility(p: Dictionary) -> Dictionary:
 		for cell in range(x, x + w):
 			if sim.has_floor(top_floor + 1, cell):
 				return _fail("ROOF_ONLY")
+	if bool(definition.get("undergroundOnly", false)):
+		# FACILITY_EXPANSION_SPEC: parking and subway connection are underground (B1..B5).
+		var lowest: int = sim.floor_from_index(base)
+		var highest: int = sim.floor_from_index(base + int(definition.heightFloors) - 1)
+		if highest >= 1 or lowest < -5:
+			return _fail("UNDERGROUND_ONLY")
+	if bool(definition.get("lotEdge", false)):
+		# Subway connection sits on the lot's external boundary (left or right edge cell).
+		if x != 0 and x + w != int(sim.width):
+			return _fail("LOT_EDGE_ONLY")
 	var cost := _scaled_cost(int(definition.buildCostYen))
 	if not _can_afford(cost):
 		return _fail("INSUFFICIENT_FUNDS")

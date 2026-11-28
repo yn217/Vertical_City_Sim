@@ -18,7 +18,7 @@ const FACILITIES_DIR: String = "res://data/facilities"
 const TRANSPORT_DIR: String = "res://data/transport"
 const FACILITY_ASSETS_DIR: String = "res://assets/facilities"
 const SCHEMA_DIR: String = "res://data/schemas"
-const FACILITY_RUNTIME_IDS := ["apartment", "cafe", "cleaning", "convenience", "lobby", "office", "power", "restaurant", "restroom", "retail", "security", "water", "ramen", "izakaya", "bakery", "sweets_shop", "bookstore", "apparel", "drugstore", "florist", "office_b", "office_a", "office_s", "hotel_lobby", "hotel_room", "hotel_twin", "hotel_suite", "solar", "roof_garden"]
+const FACILITY_RUNTIME_IDS := ["apartment", "cafe", "cleaning", "convenience", "lobby", "office", "power", "restaurant", "restroom", "retail", "security", "water", "ramen", "izakaya", "bakery", "sweets_shop", "bookstore", "apparel", "drugstore", "florist", "office_b", "office_a", "office_s", "hotel_lobby", "hotel_room", "hotel_twin", "hotel_suite", "solar", "roof_garden", "parking", "subway_gate"]
 const TRANSPORT_RUNTIME_IDS := ["elevator_standard", "stairs"]
 const COMMAND_PAYLOAD_FIELDS := {
 	"BuildFloor": {"required": ["floor", "xStart", "xEnd"], "optional": []},
@@ -35,7 +35,7 @@ const COMMAND_PAYLOAD_FIELDS := {
 	"SetRent": {"required": ["facilityId", "rentYenPerDay"], "optional": []},
 	"ResolveEventChoice": {"required": ["eventInstanceId", "choiceId"], "optional": []},
 }
-const FACILITY_NAMES := {"apartment": "一般住宅", "cafe": "カフェ", "cleaning": "清掃室", "convenience": "コンビニ", "lobby": "ロビー", "office": "一般オフィス", "power": "電力設備", "restaurant": "レストラン", "restroom": "トイレ", "retail": "一般店舗", "security": "警備室", "water": "給水設備", "ramen": "ラーメン店", "izakaya": "居酒屋", "bakery": "ベーカリー", "sweets_shop": "スイーツ店", "bookstore": "書店", "apparel": "アパレル", "drugstore": "ドラッグストア", "florist": "花屋", "office_b": "上級オフィスB", "office_a": "高級オフィスA", "office_s": "本社フロアS", "hotel_lobby": "ホテルロビー", "hotel_room": "ビジネスホテル客室", "hotel_twin": "シティホテル ツイン", "hotel_suite": "高級スイート", "solar": "太陽光設備", "roof_garden": "屋上庭園"}
+const FACILITY_NAMES := {"apartment": "一般住宅", "cafe": "カフェ", "cleaning": "清掃室", "convenience": "コンビニ", "lobby": "ロビー", "office": "一般オフィス", "power": "電力設備", "restaurant": "レストラン", "restroom": "トイレ", "retail": "一般店舗", "security": "警備室", "water": "給水設備", "ramen": "ラーメン店", "izakaya": "居酒屋", "bakery": "ベーカリー", "sweets_shop": "スイーツ店", "bookstore": "書店", "apparel": "アパレル", "drugstore": "ドラッグストア", "florist": "花屋", "office_b": "上級オフィスB", "office_a": "高級オフィスA", "office_s": "本社フロアS", "hotel_lobby": "ホテルロビー", "hotel_room": "ビジネスホテル客室", "hotel_twin": "シティホテル ツイン", "hotel_suite": "高級スイート", "solar": "太陽光設備", "roof_garden": "屋上庭園", "parking": "駐車場", "subway_gate": "地下鉄接続"}
 const DAY_MS: int = 86_400_000
 const STRANDED_RETRY_MS: int = 60_000
 const STEP_MS: int = 1_000
@@ -363,13 +363,17 @@ static func _validate_schema_value(value: Variant, schema: Dictionary, path: Str
 
 static func _validate_runtime_definition(doc: Dictionary, kind: String, path: String) -> String:
 	var fields: Array = ["schemaVersion", "id", "kind", "widthCells", "capacity", "speedMps", "accelerationMps2", "baseCostYen", "perFloorCostYen", "baseBuildDurationMs", "perFloorBuildDurationMs", "fixedCostYenPerDay", "maxStops", "powerKw", "unlockRank"] if kind == "transport" else ["schemaVersion", "id", "category", "lifecycleKind", "widthCells", "heightFloors", "entrances", "buildCostYen", "buildDurationMs", "fixedCostYenPerDay", "contractCapacity", "visitorCapacity", "openingIntervals", "baseRentYenPerDay", "ticketPriceYen", "serviceDurationMs", "variableCostRate", "powerKw", "waterUnitsPerDay", "noiseEmission", "noiseTolerance", "unlockRank", "assetId", "demandProfile"]
-	# Optional facility fields (absent = default): roofOnly (bool, default false).
-	var optional: Array = [] if kind == "transport" else ["roofOnly"]
+	# Optional facility fields (absent = default): roofOnly / undergroundOnly / lotEdge (bool, default false),
+	# arrivalPoint ("parking" | "subway": the facility is an alternative arrival/exit point, 2026-11-28 draft).
+	var optional: Array = [] if kind == "transport" else ["roofOnly", "undergroundOnly", "lotEdge", "arrivalPoint"]
 	for field in doc:
 		if not fields.has(str(field)) and not optional.has(str(field)):
 			return "DEFINITION_FIELD_UNKNOWN:%s:%s" % [path, field]
-	if doc.has("roofOnly") and not doc.roofOnly is bool:
-		return "DEFINITION_FIELD_INVALID:%s:roofOnly" % path
+	for flag in ["roofOnly", "undergroundOnly", "lotEdge"]:
+		if doc.has(flag) and not doc[flag] is bool:
+			return "DEFINITION_FIELD_INVALID:%s:%s" % [path, flag]
+	if doc.has("arrivalPoint") and str(doc.arrivalPoint) not in ["parking", "subway"]:
+		return "DEFINITION_FIELD_INVALID:%s:arrivalPoint" % path
 	for field in fields:
 		if not doc.has(field):
 			return "DEFINITION_FIELD_MISSING:%s:%s" % [path, field]
@@ -1415,7 +1419,7 @@ func _validate_save_shape(doc: Dictionary) -> String:
 		for key in ["definitionId", "state"]:
 			if not facility[key] is String:
 				return "SAVE_FACILITY_FIELD_INVALID:%s" % key
-		for key in ["rentSetting", "accessSec", "lowDays"]:
+		for key in ["rentSetting", "accessSec", "lowDays", "parked"]:
 			if facility.has(key) and not _is_save_number(facility[key]):
 				return "SAVE_FACILITY_FIELD_INVALID:%s" % key
 	if not _validate_save_record_array(doc.stairs, ["id", "x", "lower", "upper"], true):
@@ -1445,9 +1449,11 @@ func _validate_save_shape(doc: Dictionary) -> String:
 		for key in ["kind", "state"]:
 			if not person[key] is String:
 				return "SAVE_PERSON_FIELD_INVALID:%s" % key
-		for key in ["contractId", "legRef", "legTimerMs", "targetFacility", "destFloor", "destX", "stress", "restSinceMs", "tripWaitMs", "tripStairs", "tripCrowdMs", "tripNoiseMs", "tripExposureMs", "queueWaitCarryMs", "queueEnterMs", "lastAlternativeCheckMs", "legStartMs", "gen", "lunchMs", "leaveMs", "returnMs", "price"]:
+		for key in ["contractId", "legRef", "legTimerMs", "targetFacility", "destFloor", "destX", "stress", "restSinceMs", "tripWaitMs", "tripStairs", "tripCrowdMs", "tripNoiseMs", "tripExposureMs", "queueWaitCarryMs", "queueEnterMs", "lastAlternativeCheckMs", "legStartMs", "gen", "lunchMs", "leaveMs", "returnMs", "price", "parkingId", "arrivalFacilityId"]:
 			if person.has(key) and not _is_save_number(person[key]):
 				return "SAVE_PERSON_FIELD_INVALID:%s" % key
+		if person.has("arrivalVia") and not person.arrivalVia is String:
+			return "SAVE_PERSON_FIELD_INVALID:arrivalVia"
 	if not _validate_save_record_array(doc.contracts, ["id", "facilityId", "rent", "startMs", "daysLeft", "lowDays", "leaving", "people"], true):
 		return "SAVE_CONTRACTS_INVALID"
 	for contract in doc.contracts:

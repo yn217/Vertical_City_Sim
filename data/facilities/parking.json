@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "parking",
+  "category": "public",
+  "lifecycleKind": "public",
+  "widthCells": 12,
+  "heightFloors": 1,
+  "entrances": [
+    {
+      "xOffsetCells": 1.0,
+      "floorOffset": 0
+    }
+  ],
+  "buildCostYen": 12000000,
+  "buildDurationMs": 14400000,
+  "fixedCostYenPerDay": 50000,
+  "contractCapacity": 0,
+  "visitorCapacity": 20,
+  "openingIntervals": [
+    {
+      "startMinute": 0,
+      "endMinute": 1440,
+      "weekdays": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    }
+  ],
+  "baseRentYenPerDay": 0,
+  "ticketPriceYen": 1200,
+  "serviceDurationMs": 0,
+  "variableCostRate": 0.05,
+  "powerKw": 10,
+  "waterUnitsPerDay": 2,
+  "noiseEmission": 55,
+  "noiseTolerance": 90,
+  "unlockRank": 2,
+  "assetId": "parking",
+  "demandProfile": "service",
+  "arrivalPoint": "parking",
+  "undergroundOnly": true
+}

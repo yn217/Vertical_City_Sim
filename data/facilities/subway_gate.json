@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "subway_gate",
+  "category": "public",
+  "lifecycleKind": "public",
+  "widthCells": 12,
+  "heightFloors": 1,
+  "entrances": [
+    {
+      "xOffsetCells": 0.5,
+      "floorOffset": 0
+    }
+  ],
+  "buildCostYen": 50000000,
+  "buildDurationMs": 43200000,
+  "fixedCostYenPerDay": 200000,
+  "contractCapacity": 0,
+  "visitorCapacity": 0,
+  "openingIntervals": [
+    {
+      "startMinute": 300,
+      "endMinute": 1440,
+      "weekdays": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    }
+  ],
+  "baseRentYenPerDay": 0,
+  "ticketPriceYen": 0,
+  "serviceDurationMs": 0,
+  "variableCostRate": 0,
+  "powerKw": 40,
+  "waterUnitsPerDay": 5,
+  "noiseEmission": 60,
+  "noiseTolerance": 90,
+  "unlockRank": 4,
+  "assetId": "subway_gate",
+  "demandProfile": "service",
+  "arrivalPoint": "subway",
+  "undergroundOnly": true,
+  "lotEdge": true
+}

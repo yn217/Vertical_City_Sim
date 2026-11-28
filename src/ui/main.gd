@@ -3932,6 +3932,8 @@ func _state_label(state: String) -> String:
 func _reason_label(reason_code: String) -> String:
 	var labels := {
 		"OUT_OF_BOUNDS": "建設可能な範囲外です", "NO_SUPPORT": "支持床がありません",
+		"ROOF_ONLY": "屋上（上に床の無い地上階）にだけ置けます", "ROOF_FACILITY_BELOW": "下に屋上施設があるため床を建てられません",
+		"UNDERGROUND_ONLY": "地下（B1〜B5）にだけ置けます", "LOT_EDGE_ONLY": "区画の左端か右端に接するように置いてください",
 		"OCCUPIED": "別の構造物があります", "DEPENDENT_STRUCTURE": "他の構造物が参照しています",
 		"WOULD_ISOLATE": "接続中の施設や人物が孤立します", "INSUFFICIENT_FUNDS": "資金が足りません",
 		"RANK_LOCKED": "ランク条件を満たしていません", "WARN_ACCESS_MISSING": "交通接続がありません",
