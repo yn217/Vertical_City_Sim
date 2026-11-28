@@ -1106,6 +1106,9 @@ func _paint_stopgap(facility: Dictionary, definition: Dictionary, rect: Rect2, n
 	if not bool(definition.get("roofOnly", false)):  # rooftop decks are outdoors: no ceiling shadow / downlights
 		_paint_room_light(rect, lit, night, CATEGORY_LIGHT.get(str(definition.get("category", "")), Color(1.0, 0.92, 0.78)))
 	_paint_category_identity(definition, rect, state)
+	if bool(definition.get("roofOnly", false)) and night > 0.05:
+		# Rooftop decks are outdoors and their pictures include daylight sky: darken to the night sky.
+		_canvas.draw_rect(rect, Color(0.04, 0.07, 0.18, 0.68 * night))
 	if night > 0.15:
 		# Lit rooms glow warm against the dark facade; rooms with the lights off fall to a cool blue-grey.
 		var light: Color = CATEGORY_LIGHT.get(str(definition.get("category", "")), Color(1.0, 0.76, 0.4))
@@ -1277,6 +1280,7 @@ func _paint_envelope(sim, center_x: float, night: float, concrete: Color, concre
 				while post <= x1:
 					_canvas.draw_rect(Rect2(Vector2(post, rail_y), Vector2(maxf(1.0 / _zoom, 0.8 * _k), 9.0 * _k)), rail)
 					post += 12.0
+				_paint_roof_decor(x0, x1, roof_y, night, int(floor_number) == _top_floor(sim))
 	# Foundation under the lowest storey.
 	var low_row: Array = sim.floors.get(lowest, [])
 	var first := -1
@@ -1710,3 +1714,53 @@ func _figure_lod(person_id: int, kind: String, foot: Vector2, pose: String, nigh
 	_canvas.draw_rect(Rect2(foot + Vector2(-2.4 * _k, -body_h * 0.45), Vector2(4.8 * _k, body_h * 0.45)), WorldPainter.PANTS[(h >> 9) % WorldPainter.PANTS.size()].lerp(shade, dim))
 	_canvas.draw_circle(foot + Vector2(0, -body_h - 2.6 * _k), 2.6 * _k, WorldPainter.SKIN[h % WorldPainter.SKIN.size()].lerp(shade, dim))
 	_canvas.draw_rect(Rect2(foot + Vector2(-2.6 * _k, -body_h - 5.2 * _k), Vector2(5.2 * _k, 2.0 * _k)), WorldPainter.HAIR[(h >> 3) % WorldPainter.HAIR.size()].lerp(shade, dim))
+
+
+
+func _top_floor(sim) -> int:
+	var top := -999
+	for floor_number in sim.floors:
+		top = maxi(top, int(floor_number))
+	return top
+
+
+## Roof decoration (presentation only): a light strip along the coping (accent at night), planter boxes with
+## small trees along the roof, and the tower name sign centred on the highest roof.
+func _paint_roof_decor(x0: float, x1: float, roof_y: float, night: float, highest: bool) -> void:
+	var coping_y := roof_y - 7.0 * _k
+	var strip := Color("#9fe3ff").lerp(Color("#7fd3ff"), night)
+	_canvas.draw_rect(Rect2(Vector2(x0, coping_y + 0.3 * _k), Vector2(x1 - x0, maxf(1.0 / _zoom, 0.8 * _k))), Color(strip, 0.25 + 0.65 * night))
+	if night > 0.3:
+		_canvas.draw_rect(Rect2(Vector2(x0, coping_y - 2.0 * _k), Vector2(x1 - x0, 4.0 * _k)), Color(strip, 0.08 * night))
+	if WorldPainter.STOREY * _zoom < 18.0:
+		return
+	var leaf := Color("#5c9a55").lerp(Color("#1e3a2c"), night * 0.8)
+	var box := Color("#8a7a66").lerp(Color("#2a2622"), night * 0.8)
+	var x := x0 + 20.0
+	var i := 0
+	while x < x1 - 16.0:
+		var h := WorldPainter._hash(int(x) + i * 13)
+		_canvas.draw_rect(Rect2(Vector2(x - 6.0 * _k, coping_y - 4.0 * _k), Vector2(12.0 * _k, 4.0 * _k)), box)
+		if h % 2 == 0:
+			_canvas.draw_rect(Rect2(Vector2(x - 0.6 * _k, coping_y - 12.0 * _k), Vector2(1.2 * _k, 8.0 * _k)), Color("#6b4a32").lerp(Color("#2a2018"), night * 0.7))
+			_canvas.draw_circle(Vector2(x, coping_y - 14.0 * _k), 5.5 * _k, leaf)
+			_canvas.draw_circle(Vector2(x - 3.0 * _k, coping_y - 11.0 * _k), 3.5 * _k, leaf.darkened(0.1))
+		else:
+			_canvas.draw_circle(Vector2(x - 2.5 * _k, coping_y - 5.5 * _k), 3.2 * _k, leaf)
+			_canvas.draw_circle(Vector2(x + 2.5 * _k, coping_y - 5.8 * _k), 3.4 * _k, leaf.lightened(0.06))
+		x += 56.0
+		i += 1
+	if highest and x1 - x0 >= 160.0:
+		# Tower name sign on the highest roof.
+		var w := 120.0
+		var sign := Rect2(Vector2((x0 + x1) * 0.5 - w * 0.5, coping_y - 26.0 * _k), Vector2(w, 12.0 * _k))
+		_canvas.draw_rect(Rect2(Vector2(sign.position.x + 10.0, sign.end.y), Vector2(2.0, 14.0 * _k)), Color("#55606c"))
+		_canvas.draw_rect(Rect2(Vector2(sign.end.x - 12.0, sign.end.y), Vector2(2.0, 14.0 * _k)), Color("#55606c"))
+		_canvas.draw_rect(sign, Color("#1f2a3a").lerp(Color("#0d1420"), night))
+		_canvas.draw_rect(sign, Color(strip, 0.5 + 0.4 * night), false, maxf(1.0 / _zoom, 0.8 * _k))
+		if sign.size.y * _zoom >= 7.0:
+			_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			var screen: Rect2 = Rect2(_offset + sign.position * _zoom, sign.size * _zoom)
+			var size := clampi(int(screen.size.y * 0.7), 8, 18)
+			_canvas.draw_string(ThemeDB.fallback_font, Vector2(screen.position.x, screen.position.y + screen.size.y * 0.5 + float(size) * 0.36), "VERTICAL CITY TOWER", HORIZONTAL_ALIGNMENT_CENTER, screen.size.x, size, Color("#f2f6fa").lerp(Color("#ffe7a8"), night))
+			_world()
