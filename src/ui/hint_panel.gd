@@ -9,7 +9,7 @@ var _shown := ""
 
 
 func _ready() -> void:
-	var style := UiTheme.box(Color(0.06, 0.11, 0.21, 0.88), Color(UiTheme.ACCENT, 0.75), 14, 1, 12)
+	var style := UiTheme.box(UiTheme.PANEL_GLASS, Color(UiTheme.ACCENT, 0.75), 14, 1, 12)
 	style.shadow_color = Color(UiTheme.ACCENT, 0.18)
 	style.shadow_size = 8
 	add_theme_stylebox_override("panel", style)
@@ -18,11 +18,11 @@ func _ready() -> void:
 	add_child(column)
 	var title := HBoxContainer.new()
 	title.add_theme_constant_override("separation", 8)
-	title.add_child(Icons.new("question", Color("#F2C96B"), 26.0))
+	title.add_child(Icons.new("question", UiTheme.GOLD, 26.0))
 	var label := Label.new()
 	label.text = Locale.translate_text("いま何をすればいい？")
 	label.add_theme_font_size_override("font_size", 18)
-	label.add_theme_color_override("font_color", Color.WHITE)
+	label.add_theme_color_override("font_color", UiTheme.TEXT)
 	title.add_child(label)
 	column.add_child(title)
 	var rule := ColorRect.new()
@@ -44,10 +44,10 @@ func show_hints(hints: Array) -> void:
 		child.queue_free()
 	for hint in hints:
 		var card := PanelContainer.new()
-		card.add_theme_stylebox_override("panel", UiTheme.box(Color(0.09, 0.16, 0.28, 0.9), Color(UiTheme.BORDER, 0.9), 10, 1, 8))
+		card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL_RAISED, Color(UiTheme.BORDER, 0.9), 10, 1, 8))
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
-		var icon := Icons.new(str(hint[0]), Color("#BFE6FA"), 34.0)
+		var icon := Icons.new(str(hint[0]), UiTheme.ACCENT_DARK, 34.0)
 		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(icon)
 		var text := VBoxContainer.new()
@@ -56,13 +56,13 @@ func show_hints(hints: Array) -> void:
 		var heading := Label.new()
 		heading.text = Locale.translate_text(str(hint[1]))
 		heading.add_theme_font_size_override("font_size", 16)
-		heading.add_theme_color_override("font_color", Color("#F6DFA0"))
+		heading.add_theme_color_override("font_color", UiTheme.GOLD)
 		text.add_child(heading)
 		var detail := Label.new()
 		detail.text = Locale.translate_text(str(hint[2]))
 		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		detail.add_theme_font_size_override("font_size", 14)
-		detail.add_theme_color_override("font_color", Color("#C9D8E6"))
+		detail.add_theme_color_override("font_color", UiTheme.MUTED)
 		text.add_child(detail)
 		row.add_child(text)
 		card.add_child(row)

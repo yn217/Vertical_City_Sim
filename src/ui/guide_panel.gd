@@ -102,24 +102,24 @@ func _ready() -> void:
 	_tag.add_theme_font_size_override("font_size", 14)
 	_tag.add_theme_color_override("font_color", Color("#2a1a00"))
 	var tag_box := PanelContainer.new()
-	tag_box.add_theme_stylebox_override("panel", UiTheme.box(Color("#F2C96B"), Color("#FFE7A8"), 12, 1, 6))
+	tag_box.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.GOLD, UiTheme.GOLD, 12, 1, 6))
 	tag_box.add_child(_tag)
 	side.add_child(tag_box)
 	side.add_child(_label("六花（管理アシスタント）", 14, UiTheme.MUTED, true))
-	_speech = _label("", 14, Color("#EAF3FC"))
+	_speech = _label("", 14, UiTheme.MUTED)
 	_speech.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var bubble := PanelContainer.new()
-	bubble.add_theme_stylebox_override("panel", UiTheme.box(Color(0.07, 0.14, 0.26, 0.92), Color(UiTheme.ACCENT, 0.6), 12, 1, 8))
+	bubble.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL_RAISED, Color(UiTheme.ACCENT, 0.6), 12, 1, 8))
 	bubble.add_child(_speech)
 	side.add_child(bubble)
 
 	var goal_box := PanelContainer.new()
-	goal_box.add_theme_stylebox_override("panel", UiTheme.box(Color(0.12, 0.10, 0.04, 0.55), Color("#F2C96B"), 10, 2, 8))
+	goal_box.add_theme_stylebox_override("panel", UiTheme.box(Color("#FFF6DA"), UiTheme.GOLD, 12, 1, 8))
 	var goal_row := HBoxContainer.new()
 	goal_row.add_theme_constant_override("separation", 8)
-	goal_row.add_child(Icons.new("target", Color("#F2C96B"), 22.0))
-	goal_row.add_child(_label("目標", 14, Color("#F2C96B")))
-	_goal = _label("", 16, Color.WHITE)
+	goal_row.add_child(Icons.new("target", UiTheme.GOLD, 22.0))
+	goal_row.add_child(_label("目標", 14, UiTheme.GOLD))
+	_goal = _label("", 16, UiTheme.TEXT)
 	_goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_goal.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	goal_row.add_child(_goal)
@@ -137,7 +137,7 @@ func _ready() -> void:
 	_try_button.custom_minimum_size = Vector2(0, 44)
 	_try_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_try_button.add_theme_font_size_override("font_size", 18)
-	var green := UiTheme.box(Color("#1E8A55"), Color("#8EF0B8"), 22, 2, 10)
+	var green := UiTheme.box(Color("#1E8A55"), UiTheme.SUCCESS, 22, 2, 10)
 	green.shadow_color = Color(0.3, 0.9, 0.55, 0.35)
 	green.shadow_size = 6
 	_try_button.add_theme_stylebox_override("normal", green)
@@ -148,8 +148,8 @@ func _ready() -> void:
 	_skip_button = Button.new()
 	_skip_button.text = Locale.translate_text("スキップ")
 	_skip_button.custom_minimum_size = Vector2(92, 44)
-	_skip_button.add_theme_stylebox_override("normal", UiTheme.box(Color(0.1, 0.16, 0.26, 0.9), UiTheme.BORDER, 22, 1, 10))
-	_skip_button.add_theme_stylebox_override("hover", UiTheme.box(Color(0.16, 0.24, 0.36, 0.95), UiTheme.ACCENT, 22, 1, 10))
+	_skip_button.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PANEL_RAISED, UiTheme.BORDER, 22, 1, 10))
+	_skip_button.add_theme_stylebox_override("hover", UiTheme.box(Color("#E3F3FC"), UiTheme.ACCENT, 22, 1, 10))
 	_skip_button.tooltip_text = Locale.translate_text("この手順を飛ばす")
 	_skip_button.pressed.connect(func() -> void: skip_requested.emit(_current_step))
 	actions.add_child(_skip_button)
@@ -165,7 +165,7 @@ func _ready() -> void:
 
 
 static func _glass(edge: Color) -> StyleBoxFlat:
-	var style := UiTheme.box(Color(0.06, 0.11, 0.21, 0.88), Color(edge, 0.75), 14, 1, 12)
+	var style := UiTheme.box(UiTheme.PANEL_GLASS, Color(edge, 0.75), 14, 1, 12)
 	style.shadow_color = Color(edge, 0.18)
 	style.shadow_size = 8
 	return style
@@ -200,19 +200,19 @@ func _howto_row(index: int, icon: String, title: String, detail: String) -> Cont
 	badge.custom_minimum_size = Vector2(26, 26)
 	badge.add_theme_font_size_override("font_size", 15)
 	badge.add_theme_color_override("font_color", Color("#2a1a00"))
-	var badge_style := UiTheme.box(Color("#F2C96B"), Color("#FFE7A8"), 13, 1, 0)
+	var badge_style := UiTheme.box(UiTheme.GOLD, UiTheme.GOLD, 13, 1, 0)
 	var badge_box := PanelContainer.new()
 	badge_box.add_theme_stylebox_override("panel", badge_style)
 	badge_box.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	badge_box.add_child(badge)
 	row.add_child(badge_box)
-	var icon_control := Icons.new(icon, Color("#BFE6FA"), 28.0)
+	var icon_control := Icons.new(icon, UiTheme.ACCENT_DARK, 28.0)
 	icon_control.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(icon_control)
 	var text := VBoxContainer.new()
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text.add_theme_constant_override("separation", 0)
-	text.add_child(_label(title, 15, Color.WHITE))
+	text.add_child(_label(title, 15, UiTheme.TEXT))
 	var detail_label := _label(detail, 14, UiTheme.MUTED)
 	detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.add_child(detail_label)

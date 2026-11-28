@@ -1,19 +1,25 @@
 extends RefCounted
-## Shared visual theme built from the UI_DESIGN_SYSTEM tokens (provisional values, v0.4).
-## Applied to the root window so every Control and sub-Window picks it up.
+## Shared visual theme (v1.0 "console light"): white panels with soft shadows, sky-blue primary, warm yellow
+## for the selected/primary action, dark ink text. Japanese home-console style: big rounded pills, clear
+## primary/secondary hierarchy, few outlines. Applied to the root window so every Control picks it up.
+## (Provisional design tokens pending SPEC review; the dark v0.4 tokens are retired.)
 
-const BACKGROUND := Color("#101C2B")
-const PANEL := Color("#1C2C40")
-const PANEL_RAISED := Color("#263C52")
-const BORDER := Color("#435C73")
-const TEXT := Color("#F3F6FA")
-const MUTED := Color("#A8BBCB")
-const ACCENT := Color("#42B9E8")
-const SUCCESS := Color("#7BDD9D")
-const WARNING := Color("#F5C66C")
-const DANGER := Color("#FF8582")
-const SELECTION := Color("#80D9FF")
-const GOLD := Color("#E9C77B")
+const BACKGROUND := Color("#EAF2F8")
+const PANEL := Color("#FFFFFF")
+const PANEL_RAISED := Color("#F2F7FB")
+const PANEL_GLASS := Color(1, 1, 1, 0.94)
+const BORDER := Color("#D3DEE8")
+const TEXT := Color("#22344A")
+const MUTED := Color("#6B7F92")
+const ACCENT := Color("#2B9FD9")
+const ACCENT_DARK := Color("#1C6FA3")
+const HIGHLIGHT := Color("#FFD24A")
+const SUCCESS := Color("#2FA36B")
+const WARNING := Color("#D98A1C")
+const DANGER := Color("#D9534F")
+const SELECTION := Color("#2B9FD9")
+const GOLD := Color("#C98A12")
+const SHADOW := Color(0.12, 0.25, 0.4, 0.18)
 
 ## Category colours used for build cards and facility blocks (colour is never the only cue: cards
 ## always show the name).
@@ -29,6 +35,16 @@ const CATEGORY_COLORS := {
 	"utility": Color("#8BA3B8"),
 	"transport": Color("#4FC3C9"),
 }
+
+
+## Rounded pill/panel with a soft drop shadow (no outline by default).
+static func pill(bg: Color, radius: int = 18, margin: float = 10.0, shadow: bool = true) -> StyleBoxFlat:
+	var style := box(bg, Color(0, 0, 0, 0), radius, 0, margin)
+	if shadow:
+		style.shadow_color = SHADOW
+		style.shadow_size = 6
+		style.shadow_offset = Vector2(0, 2)
+	return style
 
 
 static func box(bg: Color, border: Color = BORDER, radius: int = 6, border_width: int = 1, margin: float = 10.0) -> StyleBoxFlat:
@@ -49,48 +65,52 @@ static func build() -> Theme:
 	theme.default_font_size = 16
 	for type in ["Button", "OptionButton", "CheckBox", "CheckButton", "MenuButton"]:
 		theme.set_color("font_color", type, TEXT)
-		theme.set_color("font_hover_color", type, Color.WHITE)
-		theme.set_color("font_pressed_color", type, Color.WHITE)
+		theme.set_color("font_hover_color", type, ACCENT_DARK)
+		theme.set_color("font_pressed_color", type, TEXT)
 		theme.set_color("font_focus_color", type, TEXT)
 		theme.set_color("font_disabled_color", type, Color(MUTED, 0.55))
 	for type in ["Button", "OptionButton", "MenuButton"]:
-		theme.set_stylebox("normal", type, box(PANEL_RAISED))
-		theme.set_stylebox("hover", type, box(PANEL_RAISED.lightened(0.12), ACCENT))
-		theme.set_stylebox("pressed", type, box(ACCENT.darkened(0.45), SELECTION))
-		theme.set_stylebox("hover_pressed", type, box(ACCENT.darkened(0.35), SELECTION))
-		theme.set_stylebox("disabled", type, box(Color(PANEL_RAISED, 0.5), Color(BORDER, 0.5)))
-		theme.set_stylebox("focus", type, box(Color(0, 0, 0, 0), SELECTION, 6, 2))
+		theme.set_stylebox("normal", type, pill(PANEL, 14))
+		theme.set_stylebox("hover", type, pill(Color("#E3F3FC"), 14))
+		theme.set_stylebox("pressed", type, pill(HIGHLIGHT, 14))
+		theme.set_stylebox("hover_pressed", type, pill(HIGHLIGHT.lightened(0.15), 14))
+		theme.set_stylebox("disabled", type, pill(Color("#EEF2F5"), 14, 10.0, false))
+		theme.set_stylebox("focus", type, box(Color(0, 0, 0, 0), ACCENT, 14, 2))
 	theme.set_color("font_color", "Label", TEXT)
-	theme.set_stylebox("panel", "PanelContainer", box(PANEL, BORDER, 10))
-	theme.set_stylebox("panel", "Panel", box(PANEL, BORDER, 10))
-	theme.set_stylebox("normal", "LineEdit", box(BACKGROUND, BORDER))
-	theme.set_stylebox("focus", "LineEdit", box(BACKGROUND, ACCENT))
+	theme.set_stylebox("panel", "PanelContainer", pill(PANEL_GLASS, 16))
+	theme.set_stylebox("panel", "Panel", pill(PANEL_GLASS, 16))
+	theme.set_stylebox("normal", "LineEdit", box(PANEL_RAISED, BORDER, 10))
+	theme.set_stylebox("focus", "LineEdit", box(PANEL, ACCENT, 10))
 	theme.set_color("font_color", "LineEdit", TEXT)
 	theme.set_color("font_placeholder_color", "LineEdit", Color(MUTED, 0.75))
 	theme.set_stylebox("panel", "PopupMenu", box(PANEL, BORDER))
-	theme.set_stylebox("hover", "PopupMenu", box(ACCENT.darkened(0.4), ACCENT))
+	theme.set_stylebox("hover", "PopupMenu", box(Color("#E3F3FC"), ACCENT))
 	theme.set_color("font_color", "PopupMenu", TEXT)
-	theme.set_color("font_hover_color", "PopupMenu", Color.WHITE)
-	theme.set_stylebox("panel", "TooltipPanel", box(PANEL_RAISED, ACCENT))
+	theme.set_color("font_hover_color", "PopupMenu", ACCENT_DARK)
+	theme.set_stylebox("panel", "TooltipPanel", pill(PANEL, 10, 8.0))
 	theme.set_color("font_color", "TooltipLabel", TEXT)
 	theme.set_stylebox("embedded_border", "Window", box(PANEL, BORDER, 10, 1, 8))
 	theme.set_stylebox("embedded_unfocused_border", "Window", box(PANEL, BORDER, 10, 1, 8))
 	theme.set_color("title_color", "Window", TEXT)
 	theme.set_stylebox("panel", "AcceptDialog", box(PANEL, BORDER, 10))
-	theme.set_stylebox("tab_selected", "TabContainer", box(PANEL_RAISED, ACCENT))
-	theme.set_stylebox("tab_unselected", "TabContainer", box(PANEL, BORDER))
-	theme.set_stylebox("tab_hovered", "TabContainer", box(PANEL_RAISED.lightened(0.08), ACCENT))
-	theme.set_stylebox("panel", "TabContainer", box(PANEL, BORDER, 6))
-	theme.set_stylebox("tab_selected", "TabBar", box(PANEL_RAISED, ACCENT))
-	theme.set_stylebox("tab_unselected", "TabBar", box(PANEL, BORDER))
-	theme.set_stylebox("tab_hovered", "TabBar", box(PANEL_RAISED.lightened(0.08), ACCENT))
+	for tab_type in ["TabContainer", "TabBar"]:
+		theme.set_stylebox("tab_selected", tab_type, pill(HIGHLIGHT, 12, 10.0, false))
+		theme.set_stylebox("tab_unselected", tab_type, pill(PANEL_RAISED, 12, 10.0, false))
+		theme.set_stylebox("tab_hovered", tab_type, pill(Color("#E3F3FC"), 12, 10.0, false))
+		theme.set_color("font_selected_color", tab_type, TEXT)
+		theme.set_color("font_unselected_color", tab_type, MUTED)
+		theme.set_color("font_hovered_color", tab_type, ACCENT_DARK)
+	theme.set_stylebox("panel", "TabContainer", pill(PANEL, 12))
+	for range_type in ["ProgressBar"]:
+		theme.set_stylebox("background", range_type, box(Color("#E2EAF1"), Color(0, 0, 0, 0), 6, 0, 0))
+		theme.set_stylebox("fill", range_type, box(ACCENT, Color(0, 0, 0, 0), 6, 0, 0))
 	return theme
 
 
 ## A chip with an optional line icon and a small muted caption above a value ("資金 / ¥100,000,000").
 static func hud_chip(caption: String, value_label: Label, icon: String = "") -> PanelContainer:
 	var chip := PanelContainer.new()
-	chip.add_theme_stylebox_override("panel", box(Color(0.06, 0.11, 0.21, 0.92), Color(BORDER, 0.9), 8, 1, 7))
+	chip.add_theme_stylebox_override("panel", box(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 8, 0, 6))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	if not icon.is_empty():
@@ -104,7 +124,8 @@ static func hud_chip(caption: String, value_label: Label, icon: String = "") -> 
 	caption_label.add_theme_font_size_override("font_size", 14)
 	caption_label.add_theme_color_override("font_color", MUTED)
 	stack.add_child(caption_label)
-	value_label.add_theme_font_size_override("font_size", 16)
+	value_label.add_theme_font_size_override("font_size", 18)
+	value_label.add_theme_color_override("font_color", TEXT)
 	stack.add_child(value_label)
 	row.add_child(stack)
 	chip.add_child(row)

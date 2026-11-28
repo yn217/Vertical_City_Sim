@@ -24,7 +24,7 @@ var _goals_open := false
 func _ready() -> void:
 	add_theme_constant_override("separation", 8)
 	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", UiTheme.box(Color(0.06, 0.11, 0.21, 0.82), Color(UiTheme.BORDER, 0.9), 14, 1, 8))
+	card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL_GLASS, Color(UiTheme.BORDER, 0.9), 14, 1, 8))
 	add_child(card)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
@@ -49,13 +49,13 @@ func _ready() -> void:
 	caption.add_theme_color_override("font_color", UiTheme.GOLD)
 	column.add_child(caption)
 	var bubble_box := PanelContainer.new()
-	bubble_box.add_theme_stylebox_override("panel", UiTheme.box(Color("#f4f7fb"), Color("#cfe0ef"), 12, 1, 8))
+	bubble_box.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL_RAISED, Color("#cfe0ef"), 12, 1, 8))
 	bubble_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(bubble_box)
 	_bubble = Label.new()
 	_bubble.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_bubble.add_theme_font_size_override("font_size", 14)
-	_bubble.add_theme_color_override("font_color", Color("#1c2c40"))
+	_bubble.add_theme_color_override("font_color", UiTheme.TEXT)
 	_bubble.custom_minimum_size.x = 150
 	if compact:
 		custom_minimum_size.x = 360
@@ -71,7 +71,7 @@ func _ready() -> void:
 				refresh())
 	bubble_box.add_child(_bubble)
 	_goals_box = PanelContainer.new()
-	_goals_box.add_theme_stylebox_override("panel", UiTheme.box(Color(0.06, 0.11, 0.21, 0.82), Color(UiTheme.BORDER, 0.9), 14, 1, 10))
+	_goals_box.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL_GLASS, Color(UiTheme.BORDER, 0.9), 14, 1, 10))
 	add_child(_goals_box)
 	var goals_column := VBoxContainer.new()
 	goals_column.add_theme_constant_override("separation", 4)

@@ -803,7 +803,7 @@ func _build_ui() -> void:
 	# city, so the title illustration is no longer shown behind the game (GAMEPLAY_UI_REDESIGN_V09).
 	var backdrop := ColorRect.new()
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	backdrop.color = Color("#08111f")
+	backdrop.color = UiTheme.BACKGROUND
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(backdrop)
 	var root := VBoxContainer.new()
@@ -814,55 +814,70 @@ func _build_ui() -> void:
 	# UI-02: a flow container wraps the header onto a second line at 1280x720 / UI scale 125-150 %
 	# instead of pushing the speed buttons off-screen.
 	var header := HFlowContainer.new()
-	header.custom_minimum_size.y = 48
-	header.add_theme_constant_override("h_separation", 6)
+	header.custom_minimum_size.y = 52
+	header.add_theme_constant_override("h_separation", 10)
 	header.add_theme_constant_override("v_separation", 4)
-	var header_style := UiTheme.box(Color(0.03, 0.06, 0.13, 0.9), Color(UiTheme.GOLD, 0.35), 0, 1, 8)
-	header_style.border_width_top = 0
-	header_style.border_width_left = 0
-	header_style.border_width_right = 0
-	header.add_theme_stylebox_override("panel", header_style)
 	var header_panel := PanelContainer.new()
+	var header_style := UiTheme.box(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 0, 8)
+	header_style.content_margin_top = 6
+	header_style.content_margin_bottom = 4
 	header_panel.add_theme_stylebox_override("panel", header_style)
 	header_panel.add_child(header)
 	root.add_child(header_panel)
-	header.add_child(_logo_block())
-	_clock_label = make_label("Day 1 平日 06:00", 20)
+	_clock_label = make_label("Day 1 平日 06:00", 18)
 	_cash_label = make_label("¥100,000,000", 18)
-	_profit_label = make_label("日次利益 —", 15)
-	_population_label = make_label("人口 0 / 館内 0", 15)
-	_rank_label = make_label("RANK 1", 15)
-	header.add_child(UiTheme.hud_chip("日時", _clock_label, "calendar"))
-	header.add_child(UiTheme.hud_chip("資金", _cash_label, "coins"))
-	header.add_child(UiTheme.hud_chip("前日利益", _profit_label, "chart"))
-	header.add_child(UiTheme.hud_chip("人口", _population_label, "people"))
-	header.add_child(UiTheme.hud_chip("ランク", _rank_label, "star"))
+	_profit_label = make_label("日次利益 —", 18)
+	_population_label = make_label("人口 0 / 館内 0", 18)
+	_rank_label = make_label("RANK 1", 18)
+	# Console-style HUD: one white pill holding the key numbers (big bold values, small captions), and
+	# the speed controls in their own pill. No title logo in play: the screen goes to the tower.
+	var stats_pill := PanelContainer.new()
+	stats_pill.add_theme_stylebox_override("panel", UiTheme.pill(UiTheme.PANEL_GLASS, 22, 12.0))
+	var stats_row := HBoxContainer.new()
+	stats_row.add_theme_constant_override("separation", 6)
+	stats_pill.add_child(stats_row)
+	var chips := [["日時", _clock_label, "calendar"], ["資金", _cash_label, "coins"], ["前日利益", _profit_label, "chart"], ["人口", _population_label, "people"], ["ランク", _rank_label, "star"]]
+	for index in chips.size():
+		if index > 0:
+			var separator := ColorRect.new()
+			separator.custom_minimum_size = Vector2(1, 30)
+			separator.color = UiTheme.BORDER
+			separator.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			stats_row.add_child(separator)
+		stats_row.add_child(UiTheme.hud_chip(chips[index][0], chips[index][1], chips[index][2]))
+	header.add_child(stats_pill)
 	_left_panel_toggle = Button.new()
 	_left_panel_toggle.tooltip_text = "建設パネルを折りたたむ"
 	_left_panel_toggle.custom_minimum_size = Vector2(40, 40)
 	_left_panel_toggle.add_child(_panel_toggle_icon("left"))
 	_left_panel_toggle.pressed.connect(_toggle_left_panel)
-
 	_right_panel_toggle = Button.new()
 	_right_panel_toggle.tooltip_text = "状況パネルを折りたたむ"
 	_right_panel_toggle.custom_minimum_size = Vector2(40, 40)
 	_right_panel_toggle.add_child(_panel_toggle_icon("right"))
 	_right_panel_toggle.pressed.connect(_toggle_right_panel)
-
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(spacer)
+	var speed_pill := PanelContainer.new()
+	speed_pill.add_theme_stylebox_override("panel", UiTheme.pill(UiTheme.PANEL_GLASS, 22, 6.0))
+	var speed_row := HBoxContainer.new()
+	speed_row.add_theme_constant_override("separation", 2)
+	speed_pill.add_child(speed_row)
+	header.add_child(speed_pill)
 	for value in Game.SPEEDS:
 		var button := Button.new()
 		button.text = "停止" if value == 0 else "%d×" % value
-		button.custom_minimum_size = Vector2(40, 40)  # main controls >= 40 px (SCREEN_FLOW_SPEC 5)
+		button.custom_minimum_size = Vector2(44, 40)  # main controls >= 40 px (SCREEN_FLOW_SPEC 5)
 		button.toggle_mode = true
-		button.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PANEL_RAISED, UiTheme.BORDER, 8, 1, 4))
-		button.add_theme_stylebox_override("hover", UiTheme.box(Color("#2f4a63"), UiTheme.ACCENT, 8, 1, 4))
-		button.add_theme_stylebox_override("pressed", UiTheme.box(Color("#155f80"), Color("#80D9FF"), 8, 2, 4))
-		button.add_theme_stylebox_override("hover_pressed", UiTheme.box(Color("#1a6f94"), Color("#80D9FF"), 8, 2, 4))
+		button.add_theme_font_size_override("font_size", 17)
+		button.add_theme_stylebox_override("normal", UiTheme.box(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 16, 0, 6))
+		button.add_theme_stylebox_override("hover", UiTheme.box(Color("#E3F3FC"), Color(0, 0, 0, 0), 16, 0, 6))
+		button.add_theme_stylebox_override("pressed", UiTheme.box(UiTheme.HIGHLIGHT, Color(0, 0, 0, 0), 16, 0, 6))
+		button.add_theme_stylebox_override("hover_pressed", UiTheme.box(UiTheme.HIGHLIGHT.lightened(0.15), Color(0, 0, 0, 0), 16, 0, 6))
+		button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 		button.pressed.connect(func() -> void: Game.submit_command("SetSpeed", {"speed": value}))
-		header.add_child(button)
+		speed_row.add_child(button)
 		_speed_buttons[value] = button
 	var body := Control.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -987,7 +1002,7 @@ func _build_ui() -> void:
 	_facility_card.open_tenants.connect(func() -> void: _open_dashboard(2))
 	right_panel.add_child(_facility_card)
 	var status_box := PanelContainer.new()
-	status_box.add_theme_stylebox_override("panel", UiTheme.box(Color(0.06, 0.11, 0.21, 0.85), Color(UiTheme.BORDER, 0.9), 14, 1, 12))
+	status_box.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL_GLASS, Color(UiTheme.BORDER, 0.9), 14, 1, 12))
 	right_panel.add_child(status_box)
 	var status_column := VBoxContainer.new()
 	status_column.add_theme_constant_override("separation", 6)
@@ -999,6 +1014,7 @@ func _build_ui() -> void:
 	_simulation_delay_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_simulation_delay_label.visible = false
 	_status_label = make_label("床・施設を建設して都市を作りましょう。", 14)
+	_status_label.add_theme_color_override("font_color", UiTheme.TEXT)
 	_status_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_details_label = make_label("施設または床を選択すると詳細を表示します。", 13)
@@ -1068,12 +1084,14 @@ func _build_notification_toast() -> void:
 	_toast_panel.z_index = 100
 	_toast_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	var toast_style := StyleBoxFlat.new()
-	toast_style.bg_color = Color("#253a53")
+	toast_style.bg_color = UiTheme.PANEL
 	toast_style.content_margin_left = 12.0
 	toast_style.content_margin_right = 12.0
 	toast_style.content_margin_top = 8.0
 	toast_style.content_margin_bottom = 8.0
-	toast_style.border_color = Color("#8aa8c8")
+	toast_style.border_color = UiTheme.BORDER
+	toast_style.shadow_color = UiTheme.SHADOW
+	toast_style.shadow_size = 8
 	toast_style.set_border_width_all(1)
 	toast_style.set_corner_radius_all(8)
 	_toast_panel.add_theme_stylebox_override("panel", toast_style)
@@ -3448,7 +3466,8 @@ func _refresh() -> void:
 		var latest_report: Dictionary = sim.reports[-1]
 		var latest_profit := int(latest_report.get("operatingProfit", 0))
 		var profit_sign := "−" if latest_profit < 0 else "+"
-		_profit_label.text = "%s¥%s" % [profit_sign, _format_yen(absi(latest_profit))]
+		_profit_label.text = "%s %s¥%s" % ["▲" if latest_profit >= 0 else "▼", profit_sign, _format_yen(absi(latest_profit))]
+		_profit_label.add_theme_color_override("font_color", UiTheme.SUCCESS if latest_profit >= 0 else UiTheme.DANGER)
 		_profit_label.tooltip_text = _format_localized("Day %d の営業利益", [int(latest_report.get("day", 0))])
 	_population_label.text = _format_localized("%d人／館内%d", [sim.population(), sim.people_in_building()])
 	_rank_label.text = "★ %d" % int(sim.rank)
@@ -3548,7 +3567,7 @@ func make_label(text: String, font_size: int) -> Label:
 	var label := Label.new()
 	label.text = Locale.translate_text(text)
 	label.add_theme_font_size_override("font_size", maxi(font_size, MIN_LABEL_FONT_PX))
-	label.add_theme_color_override("font_color", Color("#edf4fb"))
+	label.add_theme_color_override("font_color", UiTheme.TEXT)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	return label
 
@@ -3983,7 +4002,7 @@ func _fit_initial_site() -> void:
 ## Background: sky gradient and a distant skyline in screen space (decoration only, no game data).
 func _draw_sky_and_city(area: Vector2, daylight: float, horizon_y: float) -> void:
 	var top := Color("#0b1426").lerp(Color("#5d8fc9"), daylight)
-	var bottom := Color("#26304d").lerp(Color("#cfe3f3"), daylight)
+	var bottom := Color("#26304d").lerp(UiTheme.ACCENT_DARK, daylight)
 	_world_view.draw_polygon(
 		PackedVector2Array([Vector2.ZERO, Vector2(area.x, 0), Vector2(area.x, area.y), Vector2(0, area.y)]),
 		PackedColorArray([top, top, bottom, bottom]))
@@ -4088,7 +4107,7 @@ func _draw_floor_labels() -> void:
 		var label := "%dF" % floor_number if floor_number > 0 else "B%d" % -floor_number
 		var chip := Rect2(Vector2(6.0, y - 13.0), Vector2(44.0, 26.0))
 		var active := floor_number == target
-		_world_view.draw_rect(chip, Color("#42b9e8") if active else Color(0.06, 0.1, 0.17, 0.78))
+		_world_view.draw_rect(chip, Color("#42b9e8") if active else UiTheme.PANEL_GLASS)
 		_world_view.draw_string(ThemeDB.fallback_font, Vector2(6.0, y + 6.0), label, HORIZONTAL_ALIGNMENT_CENTER, 44.0, 16, Color.WHITE)
 
 
@@ -4170,7 +4189,7 @@ func _draw_guide_callout() -> void:
 		var target := Vector2(band.get_center().x, band.position.y - 4.0)
 		_world_view.draw_colored_polygon(PackedVector2Array([target, target + Vector2(-9, -14 - 6 * pulse), target + Vector2(9, -14 - 6 * pulse)]), Color("#F2C96B"))
 	var bubble := Rect2(bubble_pos, bubble_size)
-	var bubble_style := UiTheme.box(Color(0.05, 0.1, 0.2, 0.95), Color("#F2C96B"), 12, 2, 0)
+	var bubble_style := UiTheme.box(UiTheme.PANEL_GLASS, Color("#F2C96B"), 12, 2, 0)
 	bubble_style.shadow_color = Color(1.0, 0.8, 0.35, 0.3)
 	bubble_style.shadow_size = 6
 	_world_view.draw_style_box(bubble_style, bubble)
@@ -4200,9 +4219,9 @@ func _panel_toggle_icon(side: String) -> Control:
 	glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	glyph.draw.connect(func() -> void:
 		var frame := Rect2(Vector2(10, 11), Vector2(20, 18))
-		glyph.draw_rect(frame, Color("#CFEAF8"), false, 2.0)
+		glyph.draw_rect(frame, UiTheme.ACCENT_DARK, false, 2.0)
 		var column := Rect2(frame.position, Vector2(7, 18)) if side == "left" else Rect2(Vector2(frame.end.x - 7, frame.position.y), Vector2(7, 18))
-		glyph.draw_rect(column, Color("#CFEAF8")))
+		glyph.draw_rect(column, UiTheme.ACCENT_DARK))
 	return glyph
 
 
@@ -4405,7 +4424,7 @@ func _draw_ev_overlay() -> void:
 		var bubble := Rect2(Vector2(column.position.x - width - 10.0, mid.y - 14.0), Vector2(width, 28))
 		var heavy := waiting >= int(shaft.capacity)
 		var border := UiTheme.DANGER if heavy else Color("#F2C96B")
-		_world_view.draw_style_box(UiTheme.box(Color(0.05, 0.1, 0.2, 0.92), border, 8, 2, 0), bubble)
+		_world_view.draw_style_box(UiTheme.box(UiTheme.PANEL_GLASS, border, 8, 2, 0), bubble)
 		_world_view.draw_colored_polygon(PackedVector2Array([Vector2(bubble.end.x, mid.y - 6.0), Vector2(bubble.end.x + 8.0, mid.y), Vector2(bubble.end.x, mid.y + 6.0)]), border)
 		Icons.paint(_world_view, "people", Rect2(bubble.position + Vector2(6, 5), Vector2(18, 18)), border, 1.5)
 		_world_view.draw_string(font, bubble.position + Vector2(28, 20), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
@@ -4436,7 +4455,7 @@ func _float_panel(panel: ScrollContainer, left_side: bool, width: float) -> void
 ## status message. It is always visible, so the player can tell what a click will do.
 func _build_status_strip() -> Control:
 	var strip := PanelContainer.new()
-	var style := UiTheme.box(Color(0.03, 0.06, 0.12, 0.92), Color(UiTheme.ACCENT, 0.25), 0, 1, 4)
+	var style := UiTheme.box(Color(1, 1, 1, 0.82), Color(UiTheme.BORDER, 0.9), 0, 1, 4)
 	style.border_width_left = 0
 	style.border_width_right = 0
 	style.border_width_bottom = 0
@@ -4457,14 +4476,14 @@ func _rail_button(icon: String, title: String, help: String, callback: Callable)
 	var button := Button.new()
 	button.custom_minimum_size = Vector2(44, 44)
 	button.tooltip_text = Locale.translate_text(title) + "\n" + Locale.translate_text(help)
-	button.add_theme_stylebox_override("normal", UiTheme.box(Color(0.05, 0.1, 0.19, 0.88), Color(UiTheme.BORDER, 0.8), 10, 1, 4))
-	button.add_theme_stylebox_override("hover", UiTheme.box(Color(0.1, 0.18, 0.3, 0.95), UiTheme.ACCENT, 10, 1, 4))
-	button.add_theme_stylebox_override("pressed", UiTheme.box(Color(0.1, 0.36, 0.5, 0.95), Color("#80D9FF"), 10, 2, 4))
+	button.add_theme_stylebox_override("normal", UiTheme.pill(UiTheme.PANEL_GLASS, 14, 4.0))
+	button.add_theme_stylebox_override("hover", UiTheme.pill(Color("#E3F3FC"), 14, 4.0))
+	button.add_theme_stylebox_override("pressed", UiTheme.pill(UiTheme.HIGHLIGHT, 14, 4.0))
 	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	var holder := CenterContainer.new()
 	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_child(Icons.new(icon, Color("#CFEAF8"), 22.0))
+	holder.add_child(Icons.new(icon, UiTheme.ACCENT_DARK, 22.0))
 	button.add_child(holder)
 	button.pressed.connect(callback)
 	_tool_rail.add_child(button)
@@ -4525,7 +4544,7 @@ func _update_stage_panels() -> void:
 	var selection := _selected_facility_id > 0 or _selected_transport_instance_id > 0 or _selected_floor_cell >= 0
 	_status_box.visible = selection
 	# With the facility card open, the debug text is redundant; only the action buttons stay.
-	_details_label.visible = not (is_instance_valid(_facility_card) and _facility_card.visible)
+	_details_label.visible = not (Game.sim != null and Game.sim.facilities.has(_selected_facility_id))
 	var wants_right := selection or _ev_panel.visible or _hint_panel.visible or _facility_card.visible
 	_right_panel_scroll.visible = wants_right
 	if is_instance_valid(_minimap):

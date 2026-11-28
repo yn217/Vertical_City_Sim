@@ -25,7 +25,7 @@ var _last_key := ""
 
 
 func _ready() -> void:
-	add_theme_stylebox_override("panel", UiTheme.box(Color(0.06, 0.11, 0.21, 0.88), Color(UiTheme.GOLD, 0.55), 14, 1, 10))
+	add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL_GLASS, Color(UiTheme.GOLD, 0.55), 14, 1, 10))
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 6)
 	add_child(column)
@@ -205,7 +205,7 @@ func _named_rows(sim, id: int) -> void:
 func _row(icon: String, caption: String, value: String) -> void:
 	var left := HBoxContainer.new()
 	left.add_theme_constant_override("separation", 6)
-	left.add_child(Icons.new(icon, Color("#cfe3f3"), 16.0))
+	left.add_child(Icons.new(icon, UiTheme.ACCENT_DARK, 16.0))
 	var name_label := Label.new()
 	name_label.text = Locale.translate_text(caption)
 	name_label.add_theme_font_size_override("font_size", 14)

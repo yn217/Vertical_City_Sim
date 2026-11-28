@@ -49,7 +49,7 @@ func _ready() -> void:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", UiTheme.box(Color(0.05, 0.09, 0.16, 0.97), Color("#F2C96B"), 14, 2, 10))
+	card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL, Color("#F2C96B"), 14, 2, 10))
 	center.add_child(card)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)

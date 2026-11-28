@@ -35,7 +35,7 @@ var collapsed := true
 
 
 func _ready() -> void:
-	var style := UiTheme.box(Color(0.04, 0.08, 0.16, 0.9), Color(UiTheme.ACCENT, 0.35), 0, 1, 10)
+	var style := UiTheme.box(UiTheme.PANEL_GLASS, Color(UiTheme.ACCENT, 0.35), 0, 1, 10)
 	style.border_width_left = 0
 	style.border_width_right = 0
 	style.border_width_bottom = 0
@@ -90,13 +90,13 @@ func add_nav(title: String, icon: String, callback: Callable) -> Button:
 	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var glyph_holder := CenterContainer.new()
 	glyph_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	glyph_holder.add_child(Icons.new(icon, Color("#9FB4C8"), 20.0))
+	glyph_holder.add_child(Icons.new(icon, UiTheme.MUTED, 20.0))
 	stack.add_child(glyph_holder)
 	var label := Label.new()
 	label.text = Locale.translate_text(title)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", 14)
-	label.add_theme_color_override("font_color", Color("#B8C8D8"))
+	label.add_theme_color_override("font_color", UiTheme.MUTED)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stack.add_child(label)
 	button.add_child(stack)
@@ -113,11 +113,11 @@ func _icon_button(title: String, icon: String, minimum: Vector2) -> Button:
 	button.tooltip_text = Locale.translate_text(title)
 	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.add_theme_font_size_override("font_size", 16)
-	button.add_theme_stylebox_override("normal", UiTheme.box(Color(0.08, 0.14, 0.25, 0.92), Color(UiTheme.BORDER, 0.9), 8, 1, 7))
+	button.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PANEL_RAISED, Color(UiTheme.BORDER, 0.9), 8, 1, 7))
 	button.add_theme_stylebox_override("hover", UiTheme.box(Color(0.12, 0.2, 0.34, 0.95), UiTheme.ACCENT, 8, 1, 7))
 	button.add_theme_stylebox_override("pressed", UiTheme.box(Color(0.1, 0.36, 0.5, 0.95), Color("#80D9FF"), 8, 2, 7))
 	button.add_theme_stylebox_override("hover_pressed", UiTheme.box(Color(0.12, 0.42, 0.56, 0.95), Color("#80D9FF"), 8, 2, 7))
-	var glyph := Icons.new(icon, Color("#CFEAF8"), 20.0)
+	var glyph := Icons.new(icon, UiTheme.ACCENT_DARK, 20.0)
 	glyph.position = Vector2(8, 9)
 	button.add_child(glyph)
 	return button
@@ -141,12 +141,13 @@ func bind(sim) -> void:
 		var button := _icon_button(str(TAB_LABELS.get(tab_id, tab_id)), str(TAB_ICONS.get(tab_id, "grid")), Vector2(0, 38))
 		# Each category has its accent: a coloured underline always, and a coloured frame when selected.
 		var accent: Color = UiTheme.CATEGORY_COLORS.get(tab_id, UiTheme.ACCENT)
-		var normal := UiTheme.box(Color(0.08, 0.14, 0.25, 0.92), Color(UiTheme.BORDER, 0.6), 8, 1, 7)
+		var normal := UiTheme.pill(UiTheme.PANEL, 14, 7.0)
 		normal.border_width_bottom = 3
 		normal.border_color = Color(accent, 0.55)
 		button.add_theme_stylebox_override("normal", normal)
-		var selected := UiTheme.box(Color(accent.darkened(0.55), 0.95), accent, 8, 2, 7)
-		selected.border_width_bottom = 3
+		var selected := UiTheme.pill(UiTheme.HIGHLIGHT, 14, 7.0)
+		selected.border_color = accent
+		selected.border_width_bottom = 4
 		button.add_theme_stylebox_override("pressed", selected)
 		button.add_theme_stylebox_override("hover_pressed", selected)
 		button.toggle_mode = true
@@ -286,7 +287,7 @@ func _add_card(kind: String, id: String, title: String, detail: String, color_ke
 	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(stack)
 	stack.add_child(_card_label(Locale.translate_text(title), 16, Color.WHITE))
-	stack.add_child(_card_label(lock_text if locked else Locale.translate_text(detail), 14, UiTheme.WARNING if locked else Color("#E6EEF6")))
+	stack.add_child(_card_label(lock_text if locked else Locale.translate_text(detail), 14, UiTheme.WARNING if locked else UiTheme.MUTED))
 	card.pressed.connect(func() -> void:
 		_selected_key = key
 		_rebuild_keep_state.call_deferred()  # rebuild after this button's signal finishes

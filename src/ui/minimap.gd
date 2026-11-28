@@ -33,7 +33,7 @@ func _draw() -> void:
 	if sim == null or main == null:
 		return
 	var box := Rect2(Vector2.ZERO, size)
-	draw_style_box(UiTheme.box(Color(0.03, 0.06, 0.12, 0.86), Color(UiTheme.BORDER, 0.9), 8, 1, 0), box)
+	draw_style_box(UiTheme.box(UiTheme.PANEL_GLASS, Color(UiTheme.BORDER, 0.9), 8, 1, 0), box)
 	var inner := box.grow(-8.0)
 	var world := _world_bounds()
 	_scale = minf(inner.size.x / world.size.x, inner.size.y / world.size.y)

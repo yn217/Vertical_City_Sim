@@ -28,7 +28,7 @@ var _shown_key := ""
 
 
 func _ready() -> void:
-	var style := UiTheme.box(Color(0.04, 0.08, 0.16, 0.96), Color(UiTheme.GOLD, 0.85), 16, 2, 14)
+	var style := UiTheme.box(UiTheme.PANEL_GLASS, Color(UiTheme.GOLD, 0.85), 16, 2, 14)
 	style.shadow_color = Color(UiTheme.GOLD, 0.22)
 	style.shadow_size = 10
 	add_theme_stylebox_override("panel", style)
@@ -41,7 +41,7 @@ func _ready() -> void:
 	var titles := VBoxContainer.new()
 	titles.add_theme_constant_override("separation", 0)
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	titles.add_child(_label("経営ダッシュボード", 22, Color.WHITE))
+	titles.add_child(_label("経営ダッシュボード", 22, UiTheme.TEXT))
 	titles.add_child(_label("タワーの経営状況を確認し、成長の方針を決めましょう。", 14, UiTheme.MUTED))
 	header.add_child(titles)
 	var details := Button.new()
@@ -143,7 +143,7 @@ func _build_overview() -> Control:
 	var chart_column := VBoxContainer.new()
 	var chart_header := HBoxContainer.new()
 	chart_header.add_child(Icons.new("chart", UiTheme.ACCENT, 24.0))
-	var chart_title := _label("日次営業利益の推移", 17, Color.WHITE)
+	var chart_title := _label("日次営業利益の推移", 17, UiTheme.TEXT)
 	chart_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	chart_header.add_child(chart_title)
 	for days in [7, 30]:
@@ -151,7 +151,7 @@ func _build_overview() -> Control:
 		button.toggle_mode = true
 		button.text = Locale.translate_text("%d日") % days
 		button.custom_minimum_size = Vector2(52, 30)
-		button.add_theme_stylebox_override("pressed", UiTheme.box(Color("#155f80"), UiTheme.SELECTION, 8, 1, 4))
+		button.add_theme_stylebox_override("pressed", UiTheme.box(UiTheme.HIGHLIGHT, UiTheme.SELECTION, 8, 1, 4))
 		var value: int = days
 		button.pressed.connect(func() -> void: _set_range(value))
 		chart_header.add_child(button)
@@ -170,7 +170,7 @@ func _build_overview() -> Control:
 	ranking_column.add_theme_constant_override("separation", 6)
 	var ranking_header := HBoxContainer.new()
 	ranking_header.add_child(Icons.new("star", UiTheme.GOLD, 24.0))
-	ranking_header.add_child(_label("施設評価ランキング", 17, Color.WHITE))
+	ranking_header.add_child(_label("施設評価ランキング", 17, UiTheme.TEXT))
 	ranking_column.add_child(ranking_header)
 	_ranking = VBoxContainer.new()
 	_ranking.add_theme_constant_override("separation", 4)
@@ -185,7 +185,7 @@ func _build_overview() -> Control:
 	hint_intro.custom_minimum_size.x = 170
 	var hint_title := HBoxContainer.new()
 	hint_title.add_child(Icons.new("target", UiTheme.GOLD, 26.0))
-	hint_title.add_child(_label("改善のヒント", 18, Color("#F6DFA0")))
+	hint_title.add_child(_label("改善のヒント", 18, UiTheme.GOLD))
 	hint_intro.add_child(hint_title)
 	var hint_lead := _label("今の状況から、次の一手を提案します。", 14, UiTheme.MUTED)
 	hint_lead.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -217,10 +217,10 @@ func _kpi_card(caption: String, icon: String) -> PanelContainer:
 	column.add_theme_constant_override("separation", 2)
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 6)
-	head.add_child(Icons.new(icon, Color("#BFE6FA"), 20.0))
+	head.add_child(Icons.new(icon, UiTheme.ACCENT_DARK, 20.0))
 	head.add_child(_label(caption, 14, UiTheme.MUTED))
 	column.add_child(head)
-	var value := _label("—", 20, Color.WHITE)
+	var value := _label("—", 20, UiTheme.TEXT)
 	column.add_child(value)
 	var sub := _label("", 14, UiTheme.MUTED)
 	column.add_child(sub)
@@ -247,7 +247,7 @@ func _refresh_kpis(sim) -> void:
 	_set_kpi("ランク", "★ %d" % int(sim.rank), Locale.translate_text("昇格条件 連続 %d/3日") % int(sim.rank_streak) if int(sim.rank) < 2 else "")
 
 
-func _set_kpi(caption: String, value: String, sub: String, color: Color = Color.WHITE) -> void:
+func _set_kpi(caption: String, value: String, sub: String, color: Color = UiTheme.TEXT) -> void:
 	var pair: Array = _kpi[caption]
 	pair[0].text = value
 	pair[0].add_theme_color_override("font_color", color)
@@ -276,8 +276,8 @@ func _refresh_ranking(sim, container: VBoxContainer, limit: int) -> void:
 		place.custom_minimum_size.x = 22
 		place.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		row.add_child(place)
-		row.add_child(Icons.new(_category_icon(str(entry.category)), Color("#CFEAF8"), 20.0))
-		var name := _label("%s（%dF）" % [Locale.translate_text(str(entry.name)), int(entry.floor)], 14, Color.WHITE)
+		row.add_child(Icons.new(_category_icon(str(entry.category)), UiTheme.ACCENT_DARK, 20.0))
+		var name := _label("%s（%dF）" % [Locale.translate_text(str(entry.name)), int(entry.floor)], 14, UiTheme.TEXT)
 		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name.clip_text = true
 		row.add_child(name)
@@ -289,7 +289,7 @@ func _refresh_ranking(sim, container: VBoxContainer, limit: int) -> void:
 		bar.add_theme_stylebox_override("fill", UiTheme.box(UiTheme.GOLD if index < 3 else UiTheme.ACCENT, Color(0, 0, 0, 0), 4, 0, 0))
 		bar.add_theme_stylebox_override("background", UiTheme.box(Color(1, 1, 1, 0.1), Color(0, 0, 0, 0), 4, 0, 0))
 		row.add_child(bar)
-		var score := _label("%d" % roundi(float(entry.rating)), 15, Color.WHITE)
+		var score := _label("%d" % roundi(float(entry.rating)), 15, UiTheme.TEXT)
 		score.custom_minimum_size.x = 30
 		score.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		row.add_child(score)
@@ -334,14 +334,14 @@ func _refresh_hints(sim) -> void:
 		row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_theme_constant_override("separation", 10)
-		var number := _label(str(index + 1), 16, Color.WHITE)
+		var number := _label(str(index + 1), 16, UiTheme.TEXT)
 		number.custom_minimum_size = Vector2(28, 28)
 		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		number.add_theme_stylebox_override("normal", UiTheme.box(Color("#0f6d78"), Color("#6fe0e8"), 14, 1, 0))
+		number.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.HIGHLIGHT, UiTheme.ACCENT_DARK, 14, 1, 0))
 		number.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(number)
-		var glyph := Icons.new(str(hint[0]), Color("#CFEAF8"), 26.0)
+		var glyph := Icons.new(str(hint[0]), UiTheme.ACCENT_DARK, 26.0)
 		glyph.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(glyph)
@@ -349,7 +349,7 @@ func _refresh_hints(sim) -> void:
 		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		text.add_theme_constant_override("separation", 0)
 		text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		text.add_child(_label(str(hint[1]), 15, Color.WHITE))
+		text.add_child(_label(str(hint[1]), 15, UiTheme.TEXT))
 		var detail := _label(str(hint[2]), 14, UiTheme.MUTED)
 		detail.clip_text = true
 		text.add_child(detail)
@@ -378,7 +378,7 @@ func _run_hint(action: String, target: String) -> void:
 func _build_list_page(caption: String, property: String) -> Control:
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation", 8)
-	page.add_child(_label(caption, 16, Color("#F6DFA0")))
+	page.add_child(_label(caption, 16, UiTheme.GOLD))
 	var rows := VBoxContainer.new()
 	rows.add_theme_constant_override("separation", 4)
 	page.add_child(rows)
@@ -392,7 +392,7 @@ func _refresh_income(sim) -> void:
 		_income_rows.add_child(_label("まだ締め済みの日がありません。0:00に1日分が締められます。", 14, UiTheme.MUTED))
 		return
 	var last: Dictionary = sim.reports[-1]
-	_income_rows.add_child(_label("Day %d" % int(last.day), 15, Color.WHITE))
+	_income_rows.add_child(_label("Day %d" % int(last.day), 15, UiTheme.TEXT))
 	var items := [["売上", int(last.sales)], ["賃料", int(last.rent)], ["変動費", int(last.variableCost)], ["固定費", int(last.fixedCost)], ["建設費（営業利益に含めない）", int(last.construction)], ["解約", int(last.termination)]]
 	var scale := 1
 	for item in items:
@@ -420,7 +420,7 @@ func _bar_row(caption: String, amount: int, scale: int) -> Control:
 	bar.add_theme_stylebox_override("fill", UiTheme.box(UiTheme.SUCCESS if amount >= 0 else UiTheme.DANGER, Color(0, 0, 0, 0), 4, 0, 0))
 	bar.add_theme_stylebox_override("background", UiTheme.box(Color(1, 1, 1, 0.08), Color(0, 0, 0, 0), 4, 0, 0))
 	row.add_child(bar)
-	var value := _label(_signed_yen(amount), 14, Color.WHITE)
+	var value := _label(_signed_yen(amount), 14, UiTheme.TEXT)
 	value.custom_minimum_size.x = 150
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(value)
@@ -443,8 +443,8 @@ func _refresh_tenants(sim) -> void:
 		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
-		row.add_child(Icons.new(_category_icon(str(definition.category)), Color("#CFEAF8"), 20.0))
-		var name := _label("%dF  %s" % [int(facility.floor), Locale.translate_text(str(definition.get("name", definition.id)))], 14, Color.WHITE)
+		row.add_child(Icons.new(_category_icon(str(definition.category)), UiTheme.ACCENT_DARK, 20.0))
+		var name := _label("%dF  %s" % [int(facility.floor), Locale.translate_text(str(definition.get("name", definition.id)))], 14, UiTheme.TEXT)
 		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(name)
 		var state := str(facility.state)
@@ -455,7 +455,7 @@ func _refresh_tenants(sim) -> void:
 		contract_label.custom_minimum_size.x = 64
 		row.add_child(contract_label)
 		var rating := "—" if facility.samples.is_empty() else "%d" % roundi(sim.economy.rating(facility))
-		var rating_label := _label(Locale.translate_text("評価 %s") % rating, 14, Color.WHITE)
+		var rating_label := _label(Locale.translate_text("評価 %s") % rating, 14, UiTheme.TEXT)
 		rating_label.custom_minimum_size.x = 72
 		row.add_child(rating_label)
 		_tenant_rows.add_child(row)
@@ -477,7 +477,7 @@ func _refresh_reports(sim) -> void:
 			int(report.day), _signed_yen(profit), int(report.get("customers", 0)), int(report.get("population", 0)),
 			"—" if wait < 0.0 else Locale.translate_text("%d秒") % roundi(wait),
 		]
-		button.add_theme_color_override("font_color", Color.WHITE)
+		button.add_theme_color_override("font_color", UiTheme.TEXT)
 		var day := int(report.day)
 		button.pressed.connect(func() -> void: open_report.emit(day))
 		_report_rows.add_child(button)
@@ -491,7 +491,7 @@ func _category_icon(category: String) -> String:
 
 func _card() -> PanelContainer:
 	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", UiTheme.box(Color(0.07, 0.13, 0.24, 0.92), Color(UiTheme.BORDER, 0.85), 12, 1, 10))
+	card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL_RAISED, Color(UiTheme.BORDER, 0.85), 12, 1, 10))
 	return card
 
 
@@ -502,11 +502,11 @@ func _tab_button(text: String, icon: String) -> Button:
 	button.custom_minimum_size = Vector2(0, 42)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.add_theme_font_size_override("font_size", 16)
-	button.add_theme_stylebox_override("normal", UiTheme.box(Color(0.08, 0.14, 0.25, 0.9), Color(UiTheme.BORDER, 0.7), 10, 1, 6))
-	button.add_theme_stylebox_override("hover", UiTheme.box(Color(0.1, 0.2, 0.32, 0.95), Color(UiTheme.ACCENT, 0.8), 10, 1, 6))
-	button.add_theme_stylebox_override("pressed", UiTheme.box(Color("#0f5f73"), Color("#7FE7F0"), 10, 2, 6))
-	button.add_theme_stylebox_override("hover_pressed", UiTheme.box(Color("#0f5f73"), Color("#7FE7F0"), 10, 2, 6))
-	var glyph := Icons.new(icon, Color("#CFEAF8"), 20.0)
+	button.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PANEL_RAISED, Color(UiTheme.BORDER, 0.7), 10, 1, 6))
+	button.add_theme_stylebox_override("hover", UiTheme.box(Color("#E3F3FC"), Color(UiTheme.ACCENT, 0.8), 10, 1, 6))
+	button.add_theme_stylebox_override("pressed", UiTheme.box(UiTheme.HIGHLIGHT, UiTheme.ACCENT_DARK, 10, 2, 6))
+	button.add_theme_stylebox_override("hover_pressed", UiTheme.box(UiTheme.HIGHLIGHT, UiTheme.ACCENT_DARK, 10, 2, 6))
+	var glyph := Icons.new(icon, UiTheme.ACCENT_DARK, 20.0)
 	glyph.position = Vector2(14, 11)
 	glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(glyph)
@@ -556,7 +556,7 @@ class ProfitChart extends Control:
 			by_day[int(report.day)] = int(report.get("operatingProfit", 0))
 			last_day = maxi(last_day, int(report.day))
 		if by_day.is_empty():
-			draw_string(font, Vector2(left, plot.get_center().y), Locale.translate_text("締め済みの日がまだありません（0:00に1日分を記録）"), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#A8BBCB"))
+			draw_string(font, Vector2(left, plot.get_center().y), Locale.translate_text("締め済みの日がまだありません（0:00に1日分を記録）"), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiTheme.MUTED)
 			return
 		var first_day := maxi(1, last_day - days + 1)
 		var high := 0
@@ -573,7 +573,7 @@ class ProfitChart extends Control:
 			var value := low + span * step / 4.0
 			var y := plot.end.y - plot.size.y * step / 4.0
 			draw_line(Vector2(left, y), Vector2(plot.end.x, y), Color(1, 1, 1, 0.08), 1.0)
-			draw_string(font, Vector2(0, y + 5), _short_yen(value), HORIZONTAL_ALIGNMENT_RIGHT, left - 8.0, 12, Color("#A8BBCB"))
+			draw_string(font, Vector2(0, y + 5), _short_yen(value), HORIZONTAL_ALIGNMENT_RIGHT, left - 8.0, 12, UiTheme.MUTED)
 		draw_line(Vector2(left, zero_y), Vector2(plot.end.x, zero_y), Color(1, 1, 1, 0.35), 1.0)
 		var count := last_day - first_day + 1
 		var slot := plot.size.x / count
@@ -583,20 +583,20 @@ class ProfitChart extends Control:
 			var day := first_day + index
 			var cx := plot.position.x + slot * (index + 0.5)
 			if index % label_every == 0 or day == last_day:
-				draw_string(font, Vector2(cx - 30, size.y - 4), "Day %d" % day, HORIZONTAL_ALIGNMENT_CENTER, 60, 12, Color("#A8BBCB"))
+				draw_string(font, Vector2(cx - 30, size.y - 4), "Day %d" % day, HORIZONTAL_ALIGNMENT_CENTER, 60, 12, UiTheme.MUTED)
 			if not by_day.has(day):
 				draw_string(font, Vector2(cx - 10, zero_y - 4), "—", HORIZONTAL_ALIGNMENT_CENTER, 20, 12, Color(1, 1, 1, 0.35))
 				continue
 			var value: int = by_day[day]
 			var y := plot.end.y - (value - low) / span * plot.size.y
 			var bar_w := minf(36.0, slot * 0.6)
-			var color := Color("#3FC6D6") if value >= 0 else Color("#FF8582")
+			var color := UiTheme.ACCENT if value >= 0 else UiTheme.DANGER
 			var rect := Rect2(Vector2(cx - bar_w / 2.0, minf(y, zero_y)), Vector2(bar_w, absf(zero_y - y)))
 			draw_rect(rect, Color(color, 0.55 if day != last_day else 0.9))
 			draw_rect(Rect2(rect.position, Vector2(bar_w, 2)), color)
 			points.append(Vector2(cx, y))
 		if points.size() >= 2:
-			draw_polyline(points, Color("#E8F6FF"), 2.0, true)
+			draw_polyline(points, UiTheme.ACCENT_DARK, 2.0, true)
 		for point in points:
 			draw_circle(point, 3.5, Color.WHITE)
 		if by_day.has(last_day):
@@ -604,8 +604,8 @@ class ProfitChart extends Control:
 			var text := ("+" if int(by_day[last_day]) > 0 else "") + "¥" + _comma(int(by_day[last_day]))
 			var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 16.0
 			var box := Rect2(Vector2(clampf(tip.x - width / 2.0, left, size.x - width), maxf(0.0, tip.y - 32.0)), Vector2(width, 22))
-			draw_rect(box, Color("#0b2a3c"))
-			draw_rect(box, Color("#7FE7F0"), false, 1.0)
+			draw_rect(box, UiTheme.PANEL_RAISED)
+			draw_rect(box, UiTheme.ACCENT_DARK, false, 1.0)
 			draw_string(font, box.position + Vector2(8, 16), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
 
 	static func _comma(value: int) -> String:

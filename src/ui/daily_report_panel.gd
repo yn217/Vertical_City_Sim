@@ -21,7 +21,7 @@ var _cards: VBoxContainer
 
 
 func _ready() -> void:
-	var style := UiTheme.box(Color(0.04, 0.08, 0.16, 0.95), Color(UiTheme.GOLD, 0.85), 16, 2, 12)
+	var style := UiTheme.box(UiTheme.PANEL_GLASS, Color(UiTheme.GOLD, 0.85), 16, 2, 12)
 	style.shadow_color = Color(UiTheme.GOLD, 0.25)
 	style.shadow_size = 10
 	add_theme_stylebox_override("panel", style)
@@ -51,7 +51,7 @@ func _ready() -> void:
 	var titles := VBoxContainer.new()
 	titles.add_theme_constant_override("separation", -2)
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var title := _label("本日のビル便り", 22, Color("#F6DFA0"))
+	var title := _label("本日のビル便り", 22, UiTheme.GOLD)
 	titles.add_child(title)
 	_day_label = _label("DAILY REPORT", 14, UiTheme.MUTED)
 	titles.add_child(_day_label)
@@ -65,8 +65,8 @@ func _ready() -> void:
 	heading.add_child(close)
 	right.add_child(heading)
 	var bubble := PanelContainer.new()
-	bubble.add_theme_stylebox_override("panel", UiTheme.box(Color(0.08, 0.15, 0.27, 0.95), Color(UiTheme.ACCENT, 0.6), 14, 1, 10))
-	_speech = _label("", 14, Color.WHITE)
+	bubble.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL_RAISED, Color(UiTheme.ACCENT, 0.6), 14, 1, 10))
+	_speech = _label("", 14, UiTheme.TEXT)
 	_speech.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bubble.add_child(_speech)
 	right.add_child(bubble)
@@ -189,7 +189,7 @@ func _news_card(sim, report: Dictionary, previous: Dictionary) -> Control:
 
 func _card(thumb: String, icon: String, title: String, detail: String, badge_caption: String, badge: String, badge_color: Color) -> Control:
 	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", UiTheme.box(Color(0.07, 0.13, 0.24, 0.92), Color(UiTheme.BORDER, 0.85), 12, 1, 8))
+	card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL_RAISED, Color(UiTheme.BORDER, 0.85), 12, 1, 8))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	var picture := TextureRect.new()
@@ -206,8 +206,8 @@ func _card(thumb: String, icon: String, title: String, detail: String, badge_cap
 	var text := VBoxContainer.new()
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text.add_theme_constant_override("separation", 2)
-	text.add_child(_label(title, 16, Color("#F6DFA0")))
-	var body := _label(detail, 14, Color("#D5E2EE"))
+	text.add_child(_label(title, 16, UiTheme.GOLD))
+	var body := _label(detail, 14, UiTheme.MUTED)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.add_child(body)
 	row.add_child(text)

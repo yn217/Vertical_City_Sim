@@ -33,7 +33,7 @@ var _apply_button: Button
 
 
 func _ready() -> void:
-	var style := UiTheme.box(Color(0.05, 0.1, 0.19, 0.94), Color(UiTheme.ACCENT, 0.8), 14, 1, 12)
+	var style := UiTheme.box(UiTheme.PANEL_GLASS, Color(UiTheme.ACCENT, 0.8), 14, 1, 12)
 	style.shadow_color = Color(UiTheme.ACCENT, 0.2)
 	style.shadow_size = 8
 	add_theme_stylebox_override("panel", style)
@@ -42,8 +42,8 @@ func _ready() -> void:
 	add_child(column)
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 8)
-	header.add_child(Icons.new("elevator", Color("#F2C96B"), 30.0))
-	var title := _label("EV管理", 20, Color.WHITE)
+	header.add_child(Icons.new("elevator", UiTheme.GOLD, 30.0))
+	var title := _label("EV管理", 20, UiTheme.TEXT)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
 	var close := Button.new()
@@ -63,8 +63,8 @@ func _ready() -> void:
 	selector.add_child(prev)
 	var name_box := PanelContainer.new()
 	name_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_box.add_theme_stylebox_override("panel", UiTheme.box(Color("#0f3a52"), Color(UiTheme.ACCENT, 0.9), 16, 1, 6))
-	_shaft_name = _label("", 16, Color.WHITE)
+	name_box.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL_RAISED, Color(UiTheme.ACCENT, 0.9), 16, 1, 6))
+	_shaft_name = _label("", 16, UiTheme.TEXT)
 	_shaft_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_box.add_child(_shaft_name)
 	selector.add_child(name_box)
@@ -91,7 +91,7 @@ func _ready() -> void:
 		var caption := _label(key, 14, UiTheme.MUTED)
 		caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(caption)
-		var value := _label("—", 14, Color.WHITE)
+		var value := _label("—", 14, UiTheme.TEXT)
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		grid.add_child(value)
 		_rows[key] = value
@@ -104,13 +104,13 @@ func _ready() -> void:
 	_load_bar.custom_minimum_size.y = 8
 	column.add_child(_load_bar)
 	_problem_box = PanelContainer.new()
-	_problem_box.add_theme_stylebox_override("panel", UiTheme.box(Color(0.35, 0.12, 0.1, 0.55), Color(UiTheme.WARNING, 0.9), 10, 1, 8))
+	_problem_box.add_theme_stylebox_override("panel", UiTheme.box(Color("#FFF1DD"), Color(UiTheme.WARNING, 0.9), 12, 1, 8))
 	var problem_row := HBoxContainer.new()
 	problem_row.add_theme_constant_override("separation", 8)
 	var warn := _label("⚠", 22, UiTheme.WARNING)
 	warn.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	problem_row.add_child(warn)
-	_problem_text = _label("", 14, Color("#FFE7C2"))
+	_problem_text = _label("", 14, UiTheme.GOLD)
 	_problem_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_problem_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	problem_row.add_child(_problem_text)
@@ -118,10 +118,10 @@ func _ready() -> void:
 	_problem_box.visible = false
 	column.add_child(_problem_box)
 	var stops_box := PanelContainer.new()
-	stops_box.add_theme_stylebox_override("panel", UiTheme.box(Color(0.07, 0.13, 0.24, 0.9), Color(UiTheme.BORDER, 0.8), 10, 1, 8))
+	stops_box.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL_RAISED, Color(UiTheme.BORDER, 0.8), 10, 1, 8))
 	var stops_column := VBoxContainer.new()
 	stops_column.add_theme_constant_override("separation", 6)
-	_stops_title = _label("停止階", 15, Color("#F6DFA0"))
+	_stops_title = _label("停止階", 15, UiTheme.GOLD)
 	stops_column.add_child(_stops_title)
 	_chips = GridContainer.new()
 	_chips.columns = 5
@@ -273,8 +273,8 @@ func _rebuild_chips(shaft: Dictionary, per_floor: Dictionary) -> void:
 		chip.text = ("%dF ✓" if on else "%dF") % floor_number
 		chip.add_theme_font_size_override("font_size", 14)
 		chip.tooltip_text = Locale.translate_text("%dF  上り待ち%d / 下り待ち%d") % [floor_number, int(queue.get("up", 0)), int(queue.get("down", 0))]
-		var normal := UiTheme.box(Color(0.12, 0.18, 0.27, 0.9), Color(UiTheme.BORDER, 0.7), 8, 1, 4)
-		var pressed := UiTheme.box(Color("#0f4560"), Color(UiTheme.SELECTION, 1.0), 8, 2, 4)
+		var normal := UiTheme.box(UiTheme.PANEL_RAISED, Color(UiTheme.BORDER, 0.9), 12, 1, 4)
+		var pressed := UiTheme.box(UiTheme.HIGHLIGHT, UiTheme.HIGHLIGHT.darkened(0.15), 12, 1, 4)
 		if waiting > 0 and not on:
 			normal.border_color = UiTheme.WARNING
 		chip.add_theme_stylebox_override("normal", normal)
@@ -282,7 +282,7 @@ func _rebuild_chips(shaft: Dictionary, per_floor: Dictionary) -> void:
 		chip.add_theme_stylebox_override("pressed", pressed)
 		chip.add_theme_stylebox_override("hover_pressed", pressed)
 		chip.add_theme_color_override("font_color", UiTheme.MUTED)
-		chip.add_theme_color_override("font_pressed_color", Color.WHITE)
+		chip.add_theme_color_override("font_pressed_color", UiTheme.TEXT)
 		var value: int = floor_number
 		chip.toggled.connect(func(state: bool) -> void: _toggle_stop(value, state))
 		_chips.add_child(chip)
@@ -375,7 +375,7 @@ func _wait_color(seconds: float) -> Color:
 		return UiTheme.DANGER
 	if seconds >= WARN_WAIT_SEC:
 		return UiTheme.WARNING
-	return Color.WHITE
+	return UiTheme.TEXT
 
 
 func _floor_list(floors: Array) -> String:
@@ -418,7 +418,7 @@ func _pill_button(text: String, icon: String, color: Color, callback: Callable) 
 	button.add_theme_font_size_override("font_size", 16)
 	var normal := UiTheme.box(Color(color.r * 0.25, color.g * 0.25, color.b * 0.3, 0.95), color, 21, 2, 8)
 	var hover := UiTheme.box(Color(color.r * 0.35, color.g * 0.35, color.b * 0.4, 0.95), color.lightened(0.2), 21, 2, 8)
-	var disabled := UiTheme.box(Color(0.1, 0.13, 0.18, 0.9), Color(UiTheme.BORDER, 0.6), 21, 1, 8)
+	var disabled := UiTheme.box(Color("#EEF2F5"), Color(UiTheme.BORDER, 0.6), 21, 1, 8)
 	button.add_theme_stylebox_override("normal", normal)
 	button.add_theme_stylebox_override("hover", hover)
 	button.add_theme_stylebox_override("pressed", hover)

@@ -716,20 +716,21 @@ func _paint_floor_chips(sim, night: float) -> void:
 		var chip := Rect2(Vector2(RULER_X, y - chip_h / 2.0), Vector2(chip_w, chip_h))
 		var active := floor_number == target
 		var selected := floor_number == selected_floor
-		var fill := Color("#42b9e8") if active else Color(0.06, 0.1, 0.17, 0.82)
-		_canvas.draw_rect(chip, fill)
+		var fill := UiTheme.ACCENT if active else Color(1, 1, 1, 0.93)
+		var accent: Color = UiTheme.CATEGORY_COLORS.get(str(info.get("category", "")), UiTheme.BORDER)
+		_canvas.draw_style_box(UiTheme.pill(fill, 10, 0.0), chip)
+		_canvas.draw_rect(Rect2(chip.position + Vector2(0, 4), Vector2(4, chip.size.y - 8)), accent)
 		if selected:
-			_canvas.draw_rect(chip.grow(1.0), Color("#f2c96b"), false, 2.0)
+			_canvas.draw_style_box(UiTheme.box(Color(0, 0, 0, 0), UiTheme.HIGHLIGHT.darkened(0.1), 10, 2, 0), chip.grow(1.0))
 			_canvas.draw_colored_polygon(PackedVector2Array([Vector2(chip.end.x + 2.0, y - 6.0), Vector2(chip.end.x + 9.0, y), Vector2(chip.end.x + 2.0, y + 6.0)]), Color("#f2c96b"))
-		else:
-			_canvas.draw_rect(chip, Color(1, 1, 1, 0.12), false, 1.0)
 		if chip_w > 46.0:
-			_canvas.draw_string(font, Vector2(chip.position.x + 6.0, y - 2.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#f4d58d") if not active else Color.WHITE)
+			var ink := Color.WHITE if active else UiTheme.TEXT
+			_canvas.draw_string(font, Vector2(chip.position.x + 10.0, y - 2.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, ink)
 			var icon_name: String = CATEGORY_ICON.get(str(info.category), "grid")
-			Icons.paint(_canvas, icon_name, Rect2(Vector2(chip.position.x + 6.0, y + 3.0), Vector2(14, 14)), Color("#cfe3f3"), 1.5)
-			_canvas.draw_string(font, Vector2(chip.position.x + 24.0, y + 15.0), Locale.translate_text(str(info.name)), HORIZONTAL_ALIGNMENT_LEFT, chip_w - 28.0, 14, Color("#e6eef6"))
+			Icons.paint(_canvas, icon_name, Rect2(Vector2(chip.position.x + 10.0, y + 3.0), Vector2(14, 14)), accent.darkened(0.2), 1.5)
+			_canvas.draw_string(font, Vector2(chip.position.x + 28.0, y + 15.0), Locale.translate_text(str(info.name)), HORIZONTAL_ALIGNMENT_LEFT, chip_w - 32.0, 14, ink if active else UiTheme.MUTED)
 		else:
-			_canvas.draw_string(font, Vector2(chip.position.x, y + 6.0), label, HORIZONTAL_ALIGNMENT_CENTER, chip_w, 16, Color.WHITE)
+			_canvas.draw_string(font, Vector2(chip.position.x + 2.0, y + 6.0), label, HORIZONTAL_ALIGNMENT_CENTER, chip_w, 16, Color.WHITE if active else UiTheme.TEXT)
 	_world()
 
 
@@ -1440,16 +1441,17 @@ func _paint_zone_labels(sim, center_x: float) -> void:
 		var h := clampf(bottom_y - top_y - 4.0, 22.0, 40.0)
 		var chip := Rect2(Vector2(chip_x, mid - h * 0.5), Vector2(chip_w, h))
 		var accent: Color = UiTheme.CATEGORY_COLORS.get(str(group[0]), Color("#8BA3B8"))
-		_canvas.draw_style_box(UiTheme.box(Color(0.04, 0.08, 0.15, 0.82), Color(accent, 0.75), 10, 1, 0), chip)
+		_canvas.draw_style_box(UiTheme.pill(Color(1, 1, 1, 0.93), 12, 0.0), chip)
+		_canvas.draw_rect(Rect2(chip.position + Vector2(0, 5), Vector2(4, chip.size.y - 10)), accent)
 		_canvas.draw_line(Vector2(chip.end.x, mid), Vector2(tower_left - 2.0, mid), Color(accent, 0.7), 1.5)
 		_canvas.draw_circle(Vector2(tower_left - 2.0, mid), 3.0, accent)
-		Icons.paint(_canvas, str(info[1]), Rect2(Vector2(chip.position.x + 8.0, mid - 8.0), Vector2(16, 16)), accent, 1.6)
+		Icons.paint(_canvas, str(info[1]), Rect2(Vector2(chip.position.x + 10.0, mid - 8.0), Vector2(16, 16)), accent.darkened(0.2), 1.6)
 		var range_text := _floor_label(int(group[1])) if group[1] == group[2] else "%s–%s" % [_floor_label(int(group[1])), _floor_label(int(group[2]))]
 		if h >= 34.0:
-			_canvas.draw_string(font, Vector2(chip.position.x + 30.0, mid - 2.0), Locale.translate_text(str(info[0])), HORIZONTAL_ALIGNMENT_LEFT, chip_w - 34.0, 14, Color.WHITE)
-			_canvas.draw_string(font, Vector2(chip.position.x + 30.0, mid + 14.0), range_text, HORIZONTAL_ALIGNMENT_LEFT, chip_w - 34.0, 13, Color("#cfe3f3"))
+			_canvas.draw_string(font, Vector2(chip.position.x + 30.0, mid - 2.0), Locale.translate_text(str(info[0])), HORIZONTAL_ALIGNMENT_LEFT, chip_w - 34.0, 14, UiTheme.TEXT)
+			_canvas.draw_string(font, Vector2(chip.position.x + 30.0, mid + 14.0), range_text, HORIZONTAL_ALIGNMENT_LEFT, chip_w - 34.0, 13, UiTheme.MUTED)
 		else:
-			_canvas.draw_string(font, Vector2(chip.position.x + 30.0, mid + 5.0), Locale.translate_text(str(info[0])) + "  " + range_text, HORIZONTAL_ALIGNMENT_LEFT, chip_w - 34.0, 13, Color.WHITE)
+			_canvas.draw_string(font, Vector2(chip.position.x + 30.0, mid + 5.0), Locale.translate_text(str(info[0])) + "  " + range_text, HORIZONTAL_ALIGNMENT_LEFT, chip_w - 34.0, 13, UiTheme.TEXT)
 	_world()
 
 
