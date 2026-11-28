@@ -212,6 +212,7 @@ var _vc12_candidate_character_frames: Array[Texture2D] = []
 
 func _ready() -> void:
 	get_window().theme = UiTheme.build()
+	Game.frame_step_budget_usec = 8000
 	Game.world_replaced.connect(_on_world_replaced)
 	Game.ticked.connect(_refresh)
 	Game.speed_changed.connect(_refresh)
@@ -3530,7 +3531,16 @@ func _refresh_simulation_delay_label() -> void:
 		)
 
 
+var _bench_refresh_usec: int = 0
+
+
 func _refresh() -> void:
+	var refresh_started := Time.get_ticks_usec()
+	_refresh_body()
+	_bench_refresh_usec += Time.get_ticks_usec() - refresh_started
+
+
+func _refresh_body() -> void:
 	if Game.sim == null or not is_instance_valid(_clock_label):
 		return
 	_refresh_simulation_delay_label()
@@ -4772,17 +4782,25 @@ func _run_frame_benchmark() -> void:
 				_camera_zoom = 2.6
 				_redraw_world()
 			var samples: Array = []
+			var sim_total := 0
+			_bench_refresh_usec = 0
+			var game_ms_start := int(Game.sim.time_ms)
+			var bench_start := Time.get_ticks_usec()
 			var last := Time.get_ticks_usec()
 			for i in 240:
 				await get_tree().process_frame
 				var now := Time.get_ticks_usec()
 				samples.append(now - last)
+				sim_total += Game.last_frame_sim_usec
 				last = now
+			var refresh_total := _bench_refresh_usec
+			# Effective speed: game seconds advanced per real second / 60 (1x = 60 game s per real s).
+			var rate := float(int(Game.sim.time_ms) - game_ms_start) / 1000.0 / (float(Time.get_ticks_usec() - bench_start) / 1_000_000.0) / 60.0
 			samples.sort()
 			var total := 0
 			for value in samples:
 				total += int(value)
-			lines.append("%s %s avg=%.2fms p95=%.2fms" % [label, str(case[0]), float(total) / samples.size() / 1000.0, float(samples[int(samples.size() * 0.95)]) / 1000.0])
+			lines.append("%s %s avg=%.2fms p95=%.2fms sim=%.2fms ui=%.2fms speed=%.1fx" % [label, str(case[0]), float(total) / samples.size() / 1000.0, float(samples[int(samples.size() * 0.95)]) / 1000.0, float(sim_total) / samples.size() / 1000.0, float(refresh_total) / samples.size() / 1000.0, rate])
 		Game.set_speed(0)
 	var report := "
 ".join(lines)

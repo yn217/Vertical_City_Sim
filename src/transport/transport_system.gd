@@ -1037,6 +1037,32 @@ func shaft_stats(shaft_id: int) -> Dictionary:
 	return {"samples": waits.size(), "averageSec": average_sec(waits), "p95Sec": p95_sec(waits), "waiting": waiting, "currentMaxSec": current_max / 1000.0, "perFloor": per_floor}
 
 
+## Cheap subset of shaft_stats for the per-step congestion-recovery check: the same averageSec and
+## currentMaxSec values (integer sums, so identical results) without the p95 sort, per-floor table or key splits.
+func shaft_recovery_stats(shaft_id: int) -> Dictionary:
+	var total := 0
+	var count := 0
+	var samples: Array = sim.stats.get("waitSamples", [])
+	var index := samples.size() - 1
+	while index >= 0:
+		var sample: Array = samples[index]
+		var age: int = sim.time_ms - int(sample[0])
+		if age > WINDOW_MS + WINDOW_SCAN_MARGIN_MS:
+			break
+		if int(sample[1]) == shaft_id and age <= WINDOW_MS:
+			total += int(sample[4])
+			count += 1
+		index -= 1
+	var current_max := 0
+	var prefix := "%d:" % shaft_id
+	for key in sim.queues:
+		if not str(key).begins_with(prefix):
+			continue
+		for person_id in sim.queues[key]:
+			current_max = maxi(current_max, sim.time_ms - int(sim.persons[int(person_id)].get("queueEnterMs", sim.time_ms)))
+	return {"averageSec": -1.0 if count == 0 else float(total) / count / 1000.0, "currentMaxSec": current_max / 1000.0}
+
+
 static func average_sec(waits: Array) -> float:
 	if waits.is_empty():
 		return -1.0

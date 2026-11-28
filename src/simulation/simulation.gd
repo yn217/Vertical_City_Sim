@@ -1085,7 +1085,7 @@ func _update_notification_resolution() -> void:
 		if not shafts.has(shaft_id):
 			continue
 		if not stats_by_shaft.has(shaft_id):
-			stats_by_shaft[shaft_id] = transport.shaft_stats(shaft_id)
+			stats_by_shaft[shaft_id] = transport.shaft_recovery_stats(shaft_id)
 		var stats: Dictionary = stats_by_shaft[shaft_id]
 		var recovered := float(stats.averageSec) >= 0.0 and float(stats.averageSec) < 45.0 and float(stats.currentMaxSec) < 60.0
 		if not recovered:

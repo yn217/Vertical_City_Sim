@@ -23,6 +23,12 @@ var resume_speed: int = 1
 var accumulator: float = 0.0
 var last_step_usec: int = 0
 var slowed: bool = false
+## Real-time budget (µs) for simulation steps in one frame; 0 = off (deterministic tests). The running game
+## sets this so a heavy tower slows the effective speed instead of the frame rate. Elapsed game time is
+## never discarded: the remainder stays in the accumulator and is caught up later.
+var frame_step_budget_usec: int = 0
+## Total simulation time (µs) spent in the last frame (benchmark/diagnostics only).
+var last_frame_sim_usec: int = 0
 var last_saved_hash: String = ""
 var command_history: Array = []
 var next_command_id: int = 1
@@ -535,6 +541,7 @@ func return_from_employment_tutorial() -> Dictionary:
 
 func _process(delta: float) -> void:
 	if speed == 0 or sim == null:
+		last_frame_sim_usec = 0
 		return
 	accumulator += delta * GAME_SECONDS_PER_REAL_SECOND * float(speed)
 	var steps := 0
@@ -543,7 +550,10 @@ func _process(delta: float) -> void:
 		accumulator -= 1.0
 		sim.step_second()
 		steps += 1
+		if frame_step_budget_usec > 0 and Time.get_ticks_usec() - started >= frame_step_budget_usec:
+			break
 	slowed = accumulator >= 1.0
+	last_frame_sim_usec = Time.get_ticks_usec() - started
 	if steps > 0:
 		last_step_usec = int((Time.get_ticks_usec() - started) / steps)
 		emit_signal("ticked")
