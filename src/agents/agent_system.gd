@@ -352,10 +352,9 @@ func go(person: Dictionary, floor_number: int, x: float, purpose: String, exclud
 	for leg in route.legs:
 		if str(leg.type) == "ev" and not shaft_ids.has(int(leg.ref)):
 			shaft_ids.append(int(leg.ref))
-	for existing_trip in trips:
-		if int(existing_trip.id) == trip_id:
-			existing_trip["shafts"] = shaft_ids
-			break
+	var trip_index := _trip_index(trips, trip_id)
+	if trip_index >= 0:
+		trips[trip_index]["shafts"] = shaft_ids
 	person["legs"] = route.legs
 	person["legIndex"] = -1
 	person["state"] = "Walking"
@@ -368,22 +367,41 @@ func _finish_trip_record(person: Dictionary, status: String) -> void:
 	if trip_id <= 0:
 		return
 	var trips: Array = sim.stats.get("tripSamples", [])
-	for index in range(trips.size() - 1, -1, -1):
-		var trip: Dictionary = trips[index]
-		if int(trip.id) != trip_id:
-			continue
-		if str(trip.status) == "pending":
-			trip["status"] = status
-			trip["endMs"] = sim.time_ms
-		break
+	var index := _trip_index(trips, trip_id)
+	if index < 0:
+		return
+	var trip: Dictionary = trips[index]
+	if str(trip.status) == "pending":
+		trip["status"] = status
+		trip["endMs"] = sim.time_ms
 
 
+## tripSamples is only appended in go() with startMs = the current time and ids from take_id, so the list is
+## ordered by both startMs and id. Entries older than the cutoff are therefore a prefix: scan just that prefix
+## (same removals as a full scan) and find trips by binary search on id instead of a linear scan.
 func _prune_trip_samples(trips: Array) -> void:
 	var cutoff: int = sim.time_ms - sim.DAY_MS
-	for index in range(trips.size() - 1, -1, -1):
-		var trip: Dictionary = trips[index]
-		if int(trip.startMs) < cutoff and str(trip.status) != "pending":
+	var end := 0
+	while end < trips.size() and int(trips[end].startMs) < cutoff:
+		end += 1
+	for index in range(end - 1, -1, -1):
+		if str(trips[index].status) != "pending":
 			trips.remove_at(index)
+
+
+func _trip_index(trips: Array, trip_id: int) -> int:
+	var lo := 0
+	var hi := trips.size() - 1
+	while lo <= hi:
+		var mid := (lo + hi) >> 1
+		var mid_id := int(trips[mid].id)
+		if mid_id == trip_id:
+			return mid
+		if mid_id < trip_id:
+			lo = mid + 1
+		else:
+			hi = mid - 1
+	return -1
 
 
 func replan(person: Dictionary, excluded_shaft_id: int = 0, censored_reason: String = "replan") -> void:

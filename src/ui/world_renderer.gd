@@ -1584,6 +1584,50 @@ func _paint_world_event_effects(sim, rects: Dictionary, center_x: float) -> void
 	_fx_cleared = kept
 
 
+## Rooftop terrace furniture (presentation only, no people: roof users are drawn from the simulation inside
+## roof facilities): wooden deck strips, parasol tables with chairs, benches and a few lamp posts, placed
+## deterministically along the roof between the planters.
+func _paint_roof_terrace(x0: float, x1: float, coping_y: float, night: float) -> void:
+	if WorldPainter.STOREY * _zoom < 26.0 or x1 - x0 < 120.0:
+		return
+	var g := 1.6 * _k
+	var wood := Color("#b58a5e").lerp(Color("#3a2c22"), night * 0.75)
+	var metal := Color("#e4e8ec").lerp(Color("#59616c"), night * 0.7)
+	var deck_y := coping_y - 0.8 * g
+	var slot := 92.0 * g
+	var n := int((x1 - x0 - 40.0) / slot)
+	for i in n:
+		var cx := x0 + 30.0 + slot * (float(i) + 0.5)
+		var h := WorldPainter._hash(int(cx) * 3 + 11)
+		# Deck boards under each set.
+		_canvas.draw_rect(Rect2(Vector2(cx - 26.0 * g, deck_y - 0.8 * g), Vector2(52.0 * g, 1.6 * g)), wood)
+		var kind := h % 3
+		if kind == 0:
+			var canopy := [Color("#f2f2ee"), Color("#e9875a"), Color("#4fa3c7"), Color("#7cc48a")][(h >> 4) % 4] as Color
+			canopy = canopy.lerp(Color("#2b3346"), night * 0.6)
+			_canvas.draw_rect(Rect2(Vector2(cx - 0.5 * g, deck_y - 20.0 * g), Vector2(1.0 * g, 20.0 * g)), metal)
+			_canvas.draw_colored_polygon(PackedVector2Array([Vector2(cx - 12.0 * g, deck_y - 17.0 * g), Vector2(cx, deck_y - 23.0 * g), Vector2(cx + 12.0 * g, deck_y - 17.0 * g)]), canopy)
+			_canvas.draw_rect(Rect2(Vector2(cx - 12.0 * g, deck_y - 17.6 * g), Vector2(24.0 * g, 1.2 * g)), canopy.darkened(0.15))
+			_canvas.draw_rect(Rect2(Vector2(cx - 6.0 * g, deck_y - 7.0 * g), Vector2(12.0 * g, 1.2 * g)), wood.lightened(0.1))
+			_canvas.draw_rect(Rect2(Vector2(cx - 0.6 * g, deck_y - 7.0 * g), Vector2(1.2 * g, 7.0 * g)), metal)
+			for side in [-1.0, 1.0]:
+				var chair_x: float = cx + side * 10.0 * g
+				_canvas.draw_rect(Rect2(Vector2(chair_x - 2.5 * g, deck_y - 4.5 * g), Vector2(5.0 * g, 1.0 * g)), wood)
+				_canvas.draw_rect(Rect2(Vector2(chair_x + side * 2.0 * g - 0.5 * g, deck_y - 9.0 * g), Vector2(1.0 * g, 9.0 * g)), wood.darkened(0.15))
+				_canvas.draw_rect(Rect2(Vector2(chair_x - side * 2.0 * g - 0.4 * g, deck_y - 4.5 * g), Vector2(0.8 * g, 4.5 * g)), wood.darkened(0.15))
+		elif kind == 1:
+			_canvas.draw_rect(Rect2(Vector2(cx - 11.0 * g, deck_y - 4.5 * g), Vector2(22.0 * g, 1.4 * g)), wood)
+			_canvas.draw_rect(Rect2(Vector2(cx - 11.0 * g, deck_y - 9.0 * g), Vector2(22.0 * g, 1.2 * g)), wood.darkened(0.1))
+			for leg in [-9.0, 9.0]:
+				_canvas.draw_rect(Rect2(Vector2(cx + leg * g - 0.5 * g, deck_y - 9.0 * g), Vector2(1.0 * g, 9.0 * g)), metal.darkened(0.2))
+		else:
+			_canvas.draw_rect(Rect2(Vector2(cx - 0.5 * g, deck_y - 18.0 * g), Vector2(1.0 * g, 18.0 * g)), metal.darkened(0.25))
+			_canvas.draw_rect(Rect2(Vector2(cx - 2.0 * g, deck_y - 20.0 * g), Vector2(4.0 * g, 2.4 * g)), metal)
+			if night > 0.3:
+				_canvas.draw_circle(Vector2(cx, deck_y - 18.5 * g), 9.0 * g, Color(1.0, 0.85, 0.55, 0.14 * night))
+				_canvas.draw_circle(Vector2(cx, deck_y - 18.8 * g), 1.4 * g, Color(1.0, 0.94, 0.75, night))
+
+
 ## True while any timed effect is still animating (main keeps redrawing the effects layer, even when paused).
 func has_active_effects() -> bool:
 	var now := Time.get_ticks_msec()
@@ -1900,6 +1944,7 @@ func _paint_roof_decor(x0: float, x1: float, roof_y: float, night: float, highes
 		var hh := WorldPainter._hash(int(hx) * 7 + 3)
 		_canvas.draw_circle(Vector2(hx, coping_y - 4.2 * _k), (3.2 + float(hh % 3) * 0.6) * _k, hedge.lightened(0.05 * float(hh % 2)))
 		hx += 5.0 * _k + 3.0
+	_paint_roof_terrace(x0, x1, coping_y, night)
 	var g := 1.6 * _k
 	var flowers := [Color("#f28ab2"), Color("#ffd24a"), Color("#ffffff"), Color("#e8604c"), Color("#b98cf0")]
 	var trunk := Color("#6b4a32").lerp(Color("#2a2018"), night * 0.7)
