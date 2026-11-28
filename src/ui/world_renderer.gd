@@ -542,76 +542,117 @@ func _person(person_id: int, kind: String, foot: Vector2, pose: String, facing: 
 			_desk_prop(foot, facing, night)
 		"meal":
 			_meal_prop(foot, facing, night)
-	if simple:
-		# Far zoom: a handful of primitives in world space, no per-person transform.
-		# Outfit, height and hair come from a stable hash of the person id, so a crowd reads as individuals.
-		var h := WorldPainter._hash(person_id)
-		var dim := 0.35 * night
-		var shade := Color("#2a3346")
-		var style := (h >> 12) % 10
-		var top: Color
-		var front := Color(0, 0, 0, 0)
-		if kind == "worker":
-			if style < 5:
-				top = WorldPainter.SUIT[(h >> 6) % WorldPainter.SUIT.size()]
-				front = Color("#eef2f5")
-			elif style < 8:
-				top = [Color("#f2f4f6"), Color("#cfe0f2"), Color("#e8e1d4")][(h >> 6) % 3]
-			else:
-				top = [Color("#b9a68a"), Color("#8a96a6"), Color("#6f6a7e")][(h >> 6) % 3]
-				front = Color("#f3f1ec")
-		else:
-			top = WorldPainter.CASUAL[(h >> 6) % WorldPainter.CASUAL.size()]
-		var named := NamedPeople.is_named(person_id)
-		var look: Array = NamedPeople.look_of(person_id) if named else []
-		if named:
-			top = look[0]
-			front = Color(0, 0, 0, 0)
-		top = top.lerp(shade, dim)
-		var scale_h := 0.9 + float((h >> 15) % 5) * 0.05
-		var body_h := (14.0 if pose == "sit" else 21.0) * _k * scale_h
-		var skirt := ((h >> 18) % 3) == 0
-		var long_hair := ((h >> 20) % 3) == 0
-		var legs_h := body_h * (0.3 if pose == "sit" else 0.45)
-		if pose == "sit":
-			# Chair: seat, backrest on the side the person faces away from, and a stem.
-			var chair := Color("#3b3f48").lerp(shade, dim)
-			_canvas.draw_rect(Rect2(foot + Vector2(-4.0 * _k, -legs_h - 1.2 * _k), Vector2(8.0 * _k, 1.8 * _k)), chair)
-			_canvas.draw_rect(Rect2(foot + Vector2((-4.6 if facing > 0.0 else 3.2) * _k, -body_h * 0.95), Vector2(1.4 * _k, body_h * 0.95 - legs_h)), chair)
-			_canvas.draw_rect(Rect2(foot + Vector2(-0.6 * _k, -legs_h), Vector2(1.2 * _k, legs_h)), chair.darkened(0.2))
-		var pants: Color = (look[1] if named else WorldPainter.PANTS[(h >> 9) % WorldPainter.PANTS.size()]).lerp(shade, dim)
-		if skirt and pose != "sit":
-			# Skirt: a slightly flared block, then thin legs.
-			_canvas.draw_rect(Rect2(foot + Vector2(-3.4 * _k, -legs_h), Vector2(6.8 * _k, legs_h * 0.55)), pants)
-			_canvas.draw_rect(Rect2(foot + Vector2(-2.2 * _k, -legs_h * 0.45), Vector2(1.6 * _k, legs_h * 0.45)), WorldPainter.SKIN[h % WorldPainter.SKIN.size()].lerp(shade, dim + 0.15))
-			_canvas.draw_rect(Rect2(foot + Vector2(0.6 * _k, -legs_h * 0.45), Vector2(1.6 * _k, legs_h * 0.45)), WorldPainter.SKIN[h % WorldPainter.SKIN.size()].lerp(shade, dim + 0.15))
-		else:
-			_canvas.draw_rect(Rect2(foot + Vector2(-2.6 * _k, -legs_h), Vector2(5.2 * _k, legs_h)), pants)
-			if pose == "walk":
-				var stride := sin(phase) * 1.4 * _k
-				_canvas.draw_rect(Rect2(foot + Vector2(-0.4 * _k + stride, -legs_h * 0.5), Vector2(0.8 * _k, legs_h * 0.5)), pants.darkened(0.35))
-		_canvas.draw_rect(Rect2(foot + Vector2(-3.0 * _k, -body_h), Vector2(6.0 * _k, body_h - legs_h)), top)
-		if front.a > 0.0:
-			_canvas.draw_rect(Rect2(foot + Vector2(-1.1 * _k, -body_h), Vector2(2.2 * _k, (body_h - legs_h) * 0.55)), front.lerp(shade, dim))
-		elif kind == "worker":
-			# Shirt sleeves: a dark tie line.
-			_canvas.draw_rect(Rect2(foot + Vector2(-0.4 * _k, -body_h), Vector2(0.8 * _k, (body_h - legs_h) * 0.6)), Color("#34405a").lerp(shade, dim))
-		var head := foot + Vector2(0, -body_h - 2.9 * _k)
-		var hair: Color = (look[2] if named else WorldPainter.HAIR[(h >> 3) % WorldPainter.HAIR.size()]).lerp(shade, dim)
-		if long_hair:
-			_canvas.draw_rect(Rect2(head + Vector2(-3.1 * _k, -1.6 * _k), Vector2(6.2 * _k, 5.6 * _k)), hair)
-		_canvas.draw_circle(head, 2.9 * _k, WorldPainter.SKIN[h % WorldPainter.SKIN.size()].lerp(shade, dim))
-		_canvas.draw_rect(Rect2(head + Vector2(-2.9 * _k, -3.0 * _k), Vector2(5.8 * _k, 2.0 * _k)), hair)
-		_carried_prop(prop, foot, facing, night)
-		if named:
-			_mark_named(person_id, head + Vector2(0, -3.6 * _k))
-		return
-	_local(foot)
-	WorldPainter.paint_person(_canvas, person_id, kind, Vector2.ZERO, pose, facing, phase, night, simple)
-	_world()
+	_figure(person_id, kind, foot, pose, facing, phase, night)
 	_carried_prop(prop, foot, facing, night)
 	if NamedPeople.is_named(person_id):
-		_mark_named(person_id, foot + Vector2(0, -(30.0 if pose != "sit" else 22.0) * _k))
+		_mark_named(person_id, foot + Vector2(0, -(27.0 if pose != "sit" else 20.0) * _k))
+
+
+## One figure style at every zoom (about five heads tall, matching the illustrated interiors): shoes, two legs
+## or a skirt, a torso with jacket/shirt details, swinging arms, a head with one of five hair styles, and a face
+## when zoomed in. Look comes from a stable hash of the person id (named people use their signature colours).
+## Presentation only.
+func _figure(person_id: int, kind: String, foot: Vector2, pose: String, facing: float, phase: float, night: float) -> void:
+	var h := WorldPainter._hash(person_id)
+	var dim := 0.35 * night
+	var shade := Color("#2a3346")
+	var k := _k
+	var detail := _zoom * _k >= 0.9
+	var named := NamedPeople.is_named(person_id)
+	var look: Array = NamedPeople.look_of(person_id) if named else []
+	var style := (h >> 12) % 10
+	var top: Color
+	var shirt := Color(0, 0, 0, 0)
+	if kind == "worker":
+		if style < 5:
+			top = WorldPainter.SUIT[(h >> 6) % WorldPainter.SUIT.size()]
+			shirt = Color("#eef2f5")
+		elif style < 8:
+			top = [Color("#f2f4f6"), Color("#cfe0f2"), Color("#e8e1d4")][(h >> 6) % 3]
+		else:
+			top = [Color("#b9a68a"), Color("#8a96a6"), Color("#6f6a7e")][(h >> 6) % 3]
+			shirt = Color("#f3f1ec")
+	else:
+		top = WorldPainter.CASUAL[(h >> 6) % WorldPainter.CASUAL.size()]
+	if named:
+		top = look[0]
+	top = top.lerp(shade, dim)
+	var skin: Color = WorldPainter.SKIN[h % WorldPainter.SKIN.size()].lerp(shade, dim)
+	var hair: Color = (look[2] if named else WorldPainter.HAIR[(h >> 3) % WorldPainter.HAIR.size()]).lerp(shade, dim)
+	var pants: Color = (look[1] if named else WorldPainter.PANTS[(h >> 9) % WorldPainter.PANTS.size()]).lerp(shade, dim)
+	var shoe := Color("#2a2622").lerp(shade, dim)
+	var tall := 0.92 + float((h >> 15) % 5) * 0.04
+	var skirt := (kind != "worker" and ((h >> 18) % 3) == 0) or (kind == "worker" and ((h >> 18) % 5) == 0)
+	var hair_style := (h >> 20) % 5
+	var sitting := pose == "sit"
+	var leg_len := 10.5 * k * tall
+	var torso_len := 8.5 * k * tall
+	var hip := foot + Vector2(0, -leg_len)
+	if sitting:
+		# Chair: seat, backrest behind the person, and a stem.
+		var chair := Color("#3b3f48").lerp(shade, dim)
+		hip = foot + Vector2(-1.5 * facing * k, -6.5 * k)
+		_canvas.draw_rect(Rect2(hip + Vector2(-4.0 * k, 0.4 * k), Vector2(8.0 * k, 1.6 * k)), chair)
+		_canvas.draw_rect(Rect2(hip + Vector2((-4.4 if facing > 0.0 else 3.0) * k, -8.0 * k), Vector2(1.4 * k, 8.4 * k)), chair)
+		_canvas.draw_rect(Rect2(Vector2(hip.x - 0.6 * k, hip.y + 2.0 * k), Vector2(1.2 * k, foot.y - hip.y - 2.0 * k)), chair.darkened(0.2))
+		# Thighs forward, shins down.
+		var knee := hip + Vector2(5.0 * facing * k, 0.4 * k)
+		_canvas.draw_line(hip, knee, pants, 2.6 * k)
+		_canvas.draw_line(knee, Vector2(knee.x, foot.y - 0.6 * k), pants, 2.2 * k)
+		_canvas.draw_rect(Rect2(Vector2(knee.x - 0.6 * k + 0.8 * facing * k, foot.y - 1.0 * k), Vector2(2.4 * k, 1.0 * k)), shoe)
+	elif skirt:
+		var swing := sin(phase) * 1.0 * k if pose == "walk" else 0.0
+		_canvas.draw_colored_polygon(PackedVector2Array([hip + Vector2(-2.6 * k, 0), hip + Vector2(2.6 * k, 0), hip + Vector2(3.4 * k, 5.0 * k), hip + Vector2(-3.4 * k, 5.0 * k)]), pants)
+		for side in [-1.0, 1.0]:
+			var leg_x: float = side * 1.2 * k + swing * side
+			_canvas.draw_line(Vector2(foot.x + leg_x, hip.y + 5.0 * k), Vector2(foot.x + leg_x, foot.y - 0.8 * k), skin, 1.3 * k)
+			_canvas.draw_rect(Rect2(Vector2(foot.x + leg_x - 0.8 * k, foot.y - 1.0 * k), Vector2(1.9 * k, 1.0 * k)), shoe)
+	else:
+		var stride := sin(phase) * 2.2 * k if pose == "walk" else 0.0
+		for side in [-1.0, 1.0]:
+			var foot_x: float = foot.x + side * 1.3 * k + stride * side
+			_canvas.draw_line(hip + Vector2(side * 1.2 * k, 0), Vector2(foot_x, foot.y - 0.8 * k), pants if side < 0.0 else pants.darkened(0.12), 2.2 * k)
+			_canvas.draw_rect(Rect2(Vector2(foot_x - 1.0 + 0.6 * facing * k, foot.y - 1.1 * k), Vector2(2.4 * k, 1.1 * k)), shoe)
+	# Torso (slightly tapered) with shirt / tie or a cardigan opening.
+	var shoulder := hip + Vector2(0, -torso_len)
+	var torso := PackedVector2Array([shoulder + Vector2(-3.2 * k, 0), shoulder + Vector2(3.2 * k, 0), hip + Vector2(2.7 * k, 0.6 * k), hip + Vector2(-2.7 * k, 0.6 * k)])
+	_canvas.draw_colored_polygon(torso, top)
+	if shirt.a > 0.0:
+		_canvas.draw_colored_polygon(PackedVector2Array([shoulder + Vector2(-1.3 * k, 0), shoulder + Vector2(1.3 * k, 0), shoulder + Vector2(0, 3.6 * k)]), shirt.lerp(shade, dim))
+		_canvas.draw_line(shoulder + Vector2(0, 0.6 * k), shoulder + Vector2(0, 3.8 * k), Color("#34405a").lerp(shade, dim), 0.8 * k)
+	elif kind == "worker":
+		_canvas.draw_line(shoulder + Vector2(0, 0.4 * k), shoulder + Vector2(0, 4.6 * k), Color("#34405a").lerp(shade, dim), 0.8 * k)
+	# Backpack for some visitors (tourists), drawn behind the shoulder on the side facing away.
+	if kind == "visitor" and (h >> 7) % 5 == 0 and not sitting:
+		_canvas.draw_rect(Rect2(shoulder + Vector2((-5.0 if facing > 0.0 else 2.6) * k, 0.8 * k), Vector2(2.4 * k, 5.0 * k)), Color("#3f6f9e").lerp(shade, dim))
+	# Arms: swing while walking, reach forward when seated.
+	var arm_swing := -sin(phase) * 2.0 * k if pose == "walk" else 0.0
+	var hand := shoulder + Vector2(1.6 * facing * k + arm_swing, 7.4 * k)
+	if sitting:
+		hand = shoulder + Vector2(5.2 * facing * k, 4.6 * k)
+	_canvas.draw_line(shoulder + Vector2(1.8 * facing * k, 0.6 * k), hand, top.darkened(0.12), 1.8 * k)
+	_canvas.draw_circle(hand, 0.9 * k, skin)
+	# Head and hair.
+	var head := shoulder + Vector2(0.3 * facing * k, -3.1 * k)
+	var r := 2.7 * k
+	if hair_style == 4:
+		_canvas.draw_rect(Rect2(head + Vector2(-2.9 * k, -1.2 * k), Vector2(5.8 * k, 5.6 * k)), hair)
+	elif hair_style == 2:
+		_canvas.draw_line(head + Vector2(-2.2 * facing * k, -0.6 * k), head + Vector2(-3.6 * facing * k, 3.4 * k), hair, 1.8 * k)
+	_canvas.draw_circle(head, r, skin)
+	_canvas.draw_colored_polygon(PackedVector2Array([
+		head + Vector2(-r, 0.4 * k), head + Vector2(-r * 0.92, -r * 0.7), head + Vector2(0, -r * 1.15),
+		head + Vector2(r * 0.92, -r * 0.7), head + Vector2(r, 0.4 * k), head + Vector2(-1.2 * facing * k, -r * 0.45),
+	]), hair)
+	if hair_style == 1:
+		for side in [-1.0, 1.0]:
+			_canvas.draw_rect(Rect2(head + Vector2(side * r - (1.0 * k if side > 0.0 else 0.0), -0.4 * k), Vector2(1.0 * k, 3.2 * k)), hair)
+	elif hair_style == 3:
+		_canvas.draw_circle(head + Vector2(-0.6 * facing * k, -r * 1.2), 1.3 * k, hair)
+	if detail:
+		var eye := head + Vector2(1.2 * facing * k, 0.2 * k)
+		_canvas.draw_circle(eye, 0.42 * k, Color("#1e1e1e"))
+		_canvas.draw_circle(eye + Vector2(-1.5 * facing * k, 0), 0.38 * k, Color("#1e1e1e"))
 
 
 ## Gold frame around the selected facility's whole storey, like the mockup's highlighted floor.
