@@ -269,6 +269,7 @@ func _commit_place_facility(p: Dictionary, v: Dictionary) -> Dictionary:
 	var definition: Dictionary = sim.definitions[str(p.definitionId)]
 	var id: int = sim.take_id("facility")
 	var duration := int(definition.buildDurationMs)
+	sim.touch_facilities()
 	sim.facilities[id] = {
 		"id": id,
 		"definitionId": str(p.definitionId),
@@ -321,10 +322,12 @@ func _commit_close_facility(p: Dictionary, v: Dictionary) -> Dictionary:
 			sim.add_ledger("termination", -int(v.terminationFee), id)
 		sim.economy.end_contract(contract_id, "terminated")
 	facility["state"] = "Closing"
+	sim.touch_facilities()
 	facility["closeOnEmpty"] = true
 	sim.agents.on_facility_closing(id)
 	if _facility_empty(id):
 		facility["state"] = "Closed"
+		sim.touch_facilities()
 		facility["closeOnEmpty"] = false
 		sim.notify("info", "FACILITY_CLOSED", "施設を閉鎖しました。", {"facilityId": id, "floor": int(facility.floor), "x": int(facility.x)})
 	return {"affectedIds": [id], "closed": str(facility.state) == "Closed"}
@@ -347,8 +350,10 @@ func _commit_open_facility(_p: Dictionary, v: Dictionary) -> Dictionary:
 	var facility: Dictionary = sim.facilities[id]
 	var definition: Dictionary = sim.definitions[str(facility.definitionId)]
 	facility["state"] = "Vacant" if str(definition.lifecycleKind) == "rental" else "Operating"
+	sim.touch_facilities()
 	var route: Dictionary = sim.transport.find_route(int(sim.entrance.floor), float(sim.entrance.x), facility_entrance_floor(facility), facility_entrance_x(facility))
 	facility["accessSec"] = float(route.get("cost", -1.0)) if bool(route.get("ok", false)) else -1.0
+	sim.touch_facilities()
 	sim.notify("info", "FACILITY_OPENED", "%sを再開しました。" % definition.get("name", "施設"), {"facilityId": id, "floor": int(facility.floor), "x": int(facility.x)})
 	return {"affectedIds": [id]}
 
@@ -382,6 +387,7 @@ func _commit_remove_facility(p: Dictionary, v: Dictionary) -> Dictionary:
 		_erase_facility(id)
 		return {"affectedIds": [id], "removed": true}
 	facility["state"] = "Closing"
+	sim.touch_facilities()
 	sim.agents.on_facility_closing(id)
 	if _facility_empty(id):
 		_erase_facility(id)
@@ -403,6 +409,7 @@ func _erase_facility(id: int) -> void:
 	var facility: Dictionary = sim.facilities[id]
 	var target := {"facilityId": id, "floor": int(facility.floor), "x": int(facility.x)}
 	sim.facilities.erase(id)
+	sim.touch_facilities()
 	sim.notify("info", "FACILITY_REMOVED", "施設を撤去しました。", target)
 
 
@@ -410,6 +417,7 @@ func _complete_facility(facility: Dictionary) -> void:
 	facility["remainingMs"] = 0
 	facility["completedAtMs"] = sim.time_ms
 	facility["state"] = "BlockedAccess"
+	sim.touch_facilities()
 	refresh_facility_access(facility)
 	var definition: Dictionary = sim.definitions[str(facility.definitionId)]
 	sim.notify("info", "CONSTRUCTION_DONE", "%s（%dF）の工事が完了しました。" % [definition.name, int(facility.floor)], {"facilityId": int(facility.id)})
@@ -438,19 +446,37 @@ func refresh_facility_access(facility: Dictionary) -> void:
 	if not reachable:
 		if state != "BlockedAccess":
 			facility["state"] = "BlockedAccess"
+			sim.touch_facilities()
 			sim.notify("warning", "ACCESS_LOST", "%s（%dF）へ到達できません。階段かEVで接続してください。" % [definition.name, int(facility.floor)], {"facilityId": int(facility.id)})
 		return
 	if state == "BlockedAccess":
 		if str(definition.lifecycleKind) == "rental":
 			facility["state"] = "Operating" if int(facility.contractId) != 0 else "Vacant"
+			sim.touch_facilities()
 		else:
 			facility["state"] = "Operating"
+			sim.touch_facilities()
+
+
+var _transition_epoch := -1
+var _transition_ids: Array = []
 
 
 func advance() -> void:
 	var finished: Array = []
-	for facility in sim.facilities.values():
-		# Hot path: most facilities are operating; skip them before any string conversion.
+	# Only Constructing / Closing facilities have work here. The id list is rebuilt (in facilities order)
+	# whenever sim.facility_epoch changes, i.e. after any add/remove/state change.
+	if _transition_epoch != sim.facility_epoch:
+		_transition_ids.clear()
+		for candidate in sim.facilities.values():
+			var candidate_state: Variant = candidate.state
+			if candidate_state == "Constructing" or candidate_state == "Closing":
+				_transition_ids.append(candidate.id)
+		_transition_epoch = sim.facility_epoch
+	for facility_id in _transition_ids.duplicate():
+		var facility: Dictionary = sim.facilities.get(facility_id, {})
+		if facility.is_empty():
+			continue
 		var raw_state: Variant = facility.state
 		if raw_state != "Constructing" and raw_state != "Closing":
 			continue
@@ -465,6 +491,7 @@ func advance() -> void:
 		var facility: Dictionary = sim.facilities[id]
 		if bool(facility.get("closeOnEmpty", false)):
 			facility["state"] = "Closed"
+			sim.touch_facilities()
 			facility["closeOnEmpty"] = false
 			sim.notify("info", "FACILITY_CLOSED", "施設を閉鎖しました。", {"facilityId": id, "floor": int(facility.floor), "x": int(facility.x)})
 		else:

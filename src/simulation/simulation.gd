@@ -83,6 +83,9 @@ var queues: Dictionary = {}
 var persons: Dictionary = {}
 var contracts: Dictionary = {}
 var ledger: Array = []
+## Runtime-only change counter (never saved): bumped whenever a facility is added/removed or its state,
+## accessSec or completedAtMs changes, so per-second loops can reuse cached candidate lists.
+var facility_epoch := 0
 var events = EventHeap.new()
 var rng_streams: Dictionary = {}
 var stats: Dictionary = {}
@@ -455,6 +458,7 @@ func setup(scenario_doc: Dictionary, defs_doc: Dictionary) -> String:
 	next_ids = {"floor": 1, "facility": 1, "transport": 1, "person": 1, "ledger": 1, "contract": 1, "trip": 1, "event": 1, "seq": 1}
 	floors.clear()
 	facilities.clear()
+	touch_facilities()
 	stairs.clear()
 	shafts.clear()
 	queues.clear()
@@ -1221,6 +1225,7 @@ func load_dict(doc_in: Dictionary, defs_doc: Dictionary) -> String:
 			return "SAVE_FLOOR_WIDTH_INVALID"
 		floors[int(key)] = row
 	facilities = _index_by_id(doc.facilities)
+	touch_facilities()
 	stairs = _index_by_id(doc.stairs)
 	shafts = _index_by_id(doc.shafts)
 	persons = _index_by_id(doc.persons)
@@ -1691,3 +1696,8 @@ static func _normalize(value: Variant) -> Variant:
 	if value is float and value == floor(value) and absf(value) < 9.0e15:
 		return int(value)
 	return value
+
+
+
+func touch_facilities() -> void:
+	facility_epoch += 1

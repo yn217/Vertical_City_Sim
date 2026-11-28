@@ -52,16 +52,26 @@ func on_wait(waited_ms: int) -> void:
 		sim.day_report["severeWaits"] = int(sim.day_report.get("severeWaits", 0)) + 1
 
 
+var _eligible_epoch := -1
+var _eligible: Array = []
+
+
 func accrue_operable_time(step_ms: int) -> void:
-	# Hot path (runs every simulated second over every facility): cheapest test first, no needless conversions.
-	for facility in sim.facilities.values():
-		var state: Variant = facility.get("state", "")
-		if state != "Operating" and state != "Vacant":
-			continue
-		if facility.get("completedAtMs", -1) < 0:
-			continue
-		if facility.get("accessSec", -1.0) < 0.0:
-			continue
+	# Hot path (every simulated second): the eligible list is rebuilt only when sim.facility_epoch changes
+	# (any add/remove or change of state / accessSec sign / completedAtMs), in facilities order.
+	if _eligible_epoch != sim.facility_epoch:
+		_eligible.clear()
+		for facility in sim.facilities.values():
+			var state: Variant = facility.get("state", "")
+			if state != "Operating" and state != "Vacant":
+				continue
+			if facility.get("completedAtMs", -1) < 0:
+				continue
+			if facility.get("accessSec", -1.0) < 0.0:
+				continue
+			_eligible.append(facility)
+		_eligible_epoch = sim.facility_epoch
+	for facility in _eligible:
 		facility["fixedCostEligibleMsToday"] = int(facility.get("fixedCostEligibleMsToday", 0)) + step_ms
 
 
@@ -195,6 +205,7 @@ func recruit() -> void:
 		if not bool(route.get("ok", false)):
 			continue
 		facility["accessSec"] = float(route.cost)
+		sim.touch_facilities()
 		var a := attraction(facility)
 		# Graded offices only sign tenants when the space is attractive enough (rating, access, rent).
 		if a < float(GRADE_MIN_ATTRACTION.get(str(definition.id), 0.0)):
@@ -234,6 +245,7 @@ func book_hotels() -> void:
 		if not bool(route.get("ok", false)):
 			continue
 		facility["accessSec"] = float(route.cost)
+		sim.touch_facilities()
 		var p := clampf(0.10 + 0.007 * attraction(facility), 0.0, 0.85)
 		if not sim.is_weekday():
 			p = minf(p * 1.15, 0.95)
@@ -261,6 +273,7 @@ func start_contract(facility: Dictionary) -> Dictionary:
 	sim.contracts[id] = contract
 	facility["contractId"] = id
 	facility["state"] = "Operating"
+	sim.touch_facilities()
 	sim.agents.spawn_contract_people(contract, facility)
 	if not bool(sim.flags.get("firstContract", false)):
 		sim.flags["firstContract"] = true
@@ -281,6 +294,7 @@ func end_contract(contract_id: int, reason: String) -> void:
 		facility["contractId"] = 0
 		if str(facility.state) == "Operating":
 			facility["state"] = "Vacant"
+			sim.touch_facilities()
 		if reason != "terminated":
 			var definition: Dictionary = sim.definitions[str(facility.definitionId)]
 			sim.notify("warning", "TENANT_LEFT", "%s（%dF）のテナントが退去しました。満足度・賃料・交通を確認してください。" % [definition.name, int(facility.floor)], {"facilityId": int(facility.id)})

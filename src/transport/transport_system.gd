@@ -556,6 +556,8 @@ func refresh_cost_estimates() -> void:
 	var destinations: Dictionary = {}
 	for facility in sim.facilities.values():
 		if str(facility.state) in ["Constructing", "BlockedAccess"]:
+			if float(facility.get("accessSec", -1.0)) != -1.0:
+				sim.touch_facilities()
 			facility["accessSec"] = -1.0
 			continue
 		destinations[int(facility.id)] = {
@@ -565,7 +567,11 @@ func refresh_cost_estimates() -> void:
 	var access_costs := find_route_costs(origin_floor, origin_x, destinations)
 	for facility in sim.facilities.values():
 		if destinations.has(int(facility.id)):
-			facility["accessSec"] = float(access_costs.get(int(facility.id), -1.0))
+			var access := float(access_costs.get(int(facility.id), -1.0))
+			# Only a change of reachability (sign) matters to cached eligibility lists.
+			if (access >= 0.0) != (float(facility.get("accessSec", -1.0)) >= 0.0):
+				sim.touch_facilities()
+			facility["accessSec"] = access
 
 
 ## Route-choice estimate only: observed average (default 30 s) or car ETA, plus
