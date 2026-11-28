@@ -370,6 +370,7 @@ func _start_new_game() -> void:
 
 func _build_new_game_window() -> void:
 	_new_game_window = Window.new()
+	_add_window_backdrop(_new_game_window)
 	_new_game_window.title = "新しいゲーム"
 	_new_game_window.size = Vector2i(560, 430)
 	_new_game_window.close_requested.connect(func() -> void: _new_game_window.hide())
@@ -492,6 +493,7 @@ func _load_demo_tower() -> void:
 func _confirm_exit() -> void:
 	if not is_instance_valid(_exit_dialog):
 		_exit_dialog = Window.new()
+		_add_window_backdrop(_exit_dialog)
 		_exit_dialog.title = "ゲームを終了"
 		_exit_dialog.size = Vector2i(460, 210)
 		_exit_dialog.close_requested.connect(func() -> void: _exit_dialog.hide())
@@ -602,6 +604,7 @@ func _open_settings() -> void:
 
 func _build_settings_window() -> void:
 	_settings_window = Window.new()
+	_add_window_backdrop(_settings_window)
 	_settings_window.title = Locale.translate_text("設定")
 	_settings_window.size = Vector2i(460, 680)
 	_settings_window.close_requested.connect(func() -> void: _settings_window.hide())
@@ -1135,6 +1138,7 @@ func _open_tutorial() -> void:
 
 func _build_tutorial_window() -> void:
 	_tutorial_window = Window.new()
+	_add_window_backdrop(_tutorial_window)
 	_tutorial_window.visible = false  # Window.new() is visible by default; open only via popup_centered
 	_tutorial_window.title = "フリープレイガイド"
 	_tutorial_window.size = Vector2i(560, 420)
@@ -1551,6 +1555,7 @@ func _facility_category_label(category: String) -> String:
 
 func _build_elevator_editor() -> void:
 	_elevator_window = Window.new()
+	_add_window_backdrop(_elevator_window)
 	_elevator_window.visible = false  # Window.new() is visible by default; open only via popup_centered
 	_elevator_window.title = "EV管理 / 停止階"
 	_elevator_window.size = Vector2i(480, 620)
@@ -1589,6 +1594,7 @@ func _build_elevator_editor() -> void:
 
 func _build_management_window() -> void:
 	_management_window = Window.new()
+	_add_window_backdrop(_management_window)
 	_management_window.visible = false  # Window.new() is visible by default; open only via popup_centered
 	_management_window.title = "経営・設備レポート"
 	_management_window.size = Vector2i(900, 680)
@@ -4587,3 +4593,14 @@ func _cycle_analysis_mode() -> void:
 	analysis_mode = ANALYSIS_MODES[(index + 1) % ANALYSIS_MODES.size()]
 	_status_label.text = Locale.translate_text(str(ANALYSIS_LABELS[analysis_mode]))
 	_world_view.queue_redraw()
+
+
+
+## Sub-windows draw no background of their own (they showed black behind ink text in the light theme):
+## give each one a white panel behind its content.
+func _add_window_backdrop(window: Window) -> void:
+	var backdrop := Panel.new()
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	backdrop.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL, Color(0, 0, 0, 0), 0, 0, 0))
+	window.add_child(backdrop)
