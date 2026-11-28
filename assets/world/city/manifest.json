@@ -42,19 +42,19 @@
     },
     "low_brick": {
       "file": "low_brick.png",
-      "pixelWidth": 351,
-      "pixelHeight": 628,
-      "seed": 85144,
-      "promptId": "8aa48193-0a13-4d48-a1ee-8fa2da743b06",
-      "subject": "five-storey red brick office building with white window frames",
+      "pixelWidth": 434,
+      "pixelHeight": 543,
+      "seed": 85172,
+      "promptId": "de722061-de5a-450c-a069-9dd020f0f045",
+      "subject": "flat front facade of a five-storey red brick apartment building like a cardboard cutout, rectangular outline, grid of white-framed windows, flat roof line",
       "approval": "generated_2026_11_28_owner_preapproved"
     },
     "low_office": {
       "file": "low_office.png",
-      "pixelWidth": 345,
-      "pixelHeight": 623,
-      "seed": 85154,
-      "promptId": "b775a343-4d44-4f71-8cf1-706655378052",
+      "pixelWidth": 470,
+      "pixelHeight": 630,
+      "seed": 85174,
+      "promptId": "8db5f32a-ae49-48f1-82db-ee00184fabec",
       "subject": "six-storey small white office building with rows of large glass windows on every floor",
       "approval": "generated_2026_11_28_owner_preapproved"
     }

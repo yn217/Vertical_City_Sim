@@ -38,7 +38,7 @@ BUILDINGS = {
     "tower_apartment": (512, 1024, "tall residential apartment tower with balconies, plants on balconies and beige concrete"),
     "tower_hotel": (512, 1024, "elegant tall hotel building with warm stone facade, arched top and rows of windows"),
     "low_shops": (768, 512, "three-storey shop building with shop fronts, awnings and offices above"),
-    "low_brick": (640, 640, "five-storey red brick office building with white window frames"),
+    "low_brick": (640, 640, "flat front facade of a five-storey red brick apartment building like a cardboard cutout, rectangular outline, grid of white-framed windows, flat roof line"),
     "low_office": (640, 640, "six-storey small white office building with rows of large glass windows on every floor"),
 }
 SEED_BASE = 85101

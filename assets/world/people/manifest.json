@@ -136,6 +136,90 @@
       "promptId": "5fc7523c-c059-4940-afe8-779fb806ba54",
       "prompt": "young woman in an oversized hoodie and pleated skirt with a tote bag, twin buns hair, standing",
       "approval": "generated_2026_11_28_owner_preapproved"
+    },
+    "office_man_stand_walk": {
+      "file": "office_man_stand_walk.png",
+      "seed": 86101,
+      "promptId": "4c961662-279d-46a6-817e-3bbcf9919c35",
+      "source": "office_man_stand.png (img2img denoise 0.55)",
+      "approval": "generated_2026_11_28_owner_preapproved"
+    },
+    "office_woman_stand_walk": {
+      "file": "office_woman_stand_walk.png",
+      "seed": 86111,
+      "promptId": "20671020-8055-4f20-8efd-6ba5758b67fa",
+      "source": "office_woman_stand.png (img2img denoise 0.55)",
+      "approval": "generated_2026_11_28_owner_preapproved"
+    },
+    "office_man2_stand_walk": {
+      "file": "office_man2_stand_walk.png",
+      "seed": 86121,
+      "promptId": "4e6adefc-7ee9-4484-a6f4-4eafea108fc9",
+      "source": "office_man2_stand.png (img2img denoise 0.55)",
+      "approval": "generated_2026_11_28_owner_preapproved"
+    },
+    "office_woman2_stand_walk": {
+      "file": "office_woman2_stand_walk.png",
+      "seed": 86131,
+      "promptId": "9c290949-f340-4070-9a29-009d3efd2578",
+      "source": "office_woman2_stand.png (img2img denoise 0.55)",
+      "approval": "generated_2026_11_28_owner_preapproved"
+    },
+    "casual_man_stand_walk": {
+      "file": "casual_man_stand_walk.png",
+      "seed": 86141,
+      "promptId": "af403965-6c91-42a9-a206-f943c9086bc4",
+      "source": "casual_man_stand.png (img2img denoise 0.55)",
+      "approval": "generated_2026_11_28_owner_preapproved"
+    },
+    "casual_woman_stand_walk": {
+      "file": "casual_woman_stand_walk.png",
+      "seed": 86151,
+      "promptId": "352a5d69-ba0f-4ea7-a3c8-fa8a4efae003",
+      "source": "casual_woman_stand.png (img2img denoise 0.55)",
+      "approval": "generated_2026_11_28_owner_preapproved"
+    },
+    "casual_man2_stand_walk": {
+      "file": "casual_man2_stand_walk.png",
+      "seed": 86161,
+      "promptId": "e6519705-ce82-4077-8c27-74768b82a4d9",
+      "source": "casual_man2_stand.png (img2img denoise 0.55)",
+      "approval": "generated_2026_11_28_owner_preapproved"
+    },
+    "casual_woman2_stand_walk": {
+      "file": "casual_woman2_stand_walk.png",
+      "seed": 86171,
+      "promptId": "438810b2-c47c-4a3f-be10-2b140daa4df1",
+      "source": "casual_woman2_stand.png (img2img denoise 0.55)",
+      "approval": "generated_2026_11_28_owner_preapproved"
+    },
+    "shopper_woman_walk": {
+      "file": "shopper_woman_walk.png",
+      "seed": 86181,
+      "promptId": "2e38f573-b914-49c7-8040-23332d02e7c9",
+      "source": "shopper_woman.png (img2img denoise 0.55)",
+      "approval": "generated_2026_11_28_owner_preapproved"
+    },
+    "tourist_backpack_walk": {
+      "file": "tourist_backpack_walk.png",
+      "seed": 86191,
+      "promptId": "2d05b129-9126-4787-bd59-9edffbbce304",
+      "source": "tourist_backpack.png (img2img denoise 0.55)",
+      "approval": "generated_2026_11_28_owner_preapproved"
+    },
+    "hotel_guest_walk": {
+      "file": "hotel_guest_walk.png",
+      "seed": 86201,
+      "promptId": "02c93e62-72b1-457f-b263-13a91b34be1b",
+      "source": "hotel_guest.png (img2img denoise 0.55)",
+      "approval": "generated_2026_11_28_owner_preapproved"
+    },
+    "elder_man_walk": {
+      "file": "elder_man_walk.png",
+      "seed": 86211,
+      "promptId": "f8a68b09-aba5-4c6c-a6ca-ffa4d15e699e",
+      "source": "elder_man.png (img2img denoise 0.55)",
+      "approval": "generated_2026_11_28_owner_preapproved"
     }
   }
 }

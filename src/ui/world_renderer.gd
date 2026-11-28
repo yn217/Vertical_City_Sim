@@ -604,7 +604,11 @@ func _person(person_id: int, kind: String, foot: Vector2, pose: String, facing: 
 		return
 	_world()  # the previous detailed figure leaves its local transform set
 	if _zoom * _k >= PEOPLE_SPRITE_SCALE:
-		var sprite := _person_sprite(_sprite_for(person_id, kind, pose, prop))
+		var sprite_id := _sprite_for(person_id, kind, pose, prop)
+		# 2-frame walk cycle: alternate with the img2img "_walk" frame (same size and foot point).
+		if pose == "walk" and int(phase / PI) % 2 == 1 and _person_sprite(sprite_id + "_walk") != null:
+			sprite_id += "_walk"
+		var sprite := _person_sprite(sprite_id)
 		if sprite != null:
 			_draw_person_sprite(sprite, foot, pose, facing, phase, night, person_id)
 			if NamedPeople.is_named(person_id):
