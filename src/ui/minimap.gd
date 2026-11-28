@@ -87,6 +87,6 @@ func _gui_input(event: InputEvent) -> void:
 	var world := _world_bounds()
 	var target: Vector2 = world.position + (event.position - _frame.position) / _scale
 	main._camera_offset = main._world_view.size / 2.0 - target * main._camera_zoom
-	main._world_view.queue_redraw()
+	main._redraw_world()
 	queue_redraw()
 	accept_event()

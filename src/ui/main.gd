@@ -152,6 +152,9 @@ var _status_box: PanelContainer
 var _tool_rail: VBoxContainer
 var _minimap: Control
 var _world_overlay: Control
+var _static_viewport: SubViewport
+var _static_canvas: Control
+var _static_view: TextureRect
 var _people_overlay: Control
 var _fx_overlay: Control
 var _people_frame := 0
@@ -230,6 +233,8 @@ func _ready() -> void:
 		_build_ui()
 		_bind_world()
 		_refresh()
+	if command_line_args.has("--vcs-bench"):
+		_run_frame_benchmark.call_deferred()
 
 
 func _process(delta: float) -> void:
@@ -983,7 +988,27 @@ func _build_ui() -> void:
 	advanced.add_child(controls_help)
 	_world_view = Control.new()
 	_world_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_world_view.draw.connect(_draw_world)
+	_world_view.draw.connect(func() -> void: pass)  # the world view itself draws nothing; see the static cache below
+	# Static layer cache: the building, interiors, background and labels are drawn into a SubViewport only when
+	# their signature changes; every frame the GPU then draws one texture instead of thousands of commands.
+	_static_viewport = SubViewport.new()
+	_static_viewport.disable_3d = true
+	_static_viewport.transparent_bg = false
+	_static_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_static_viewport.size = Vector2i(64, 64)
+	_static_canvas = Control.new()
+	_static_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_static_canvas.draw.connect(_draw_world)
+	_static_viewport.add_child(_static_canvas)
+	_world_view.add_child(_static_viewport)
+	_static_view = TextureRect.new()
+	_static_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_static_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_static_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_static_view.stretch_mode = TextureRect.STRETCH_SCALE
+	_static_view.texture = _static_viewport.get_texture()
+	_world_view.add_child(_static_view)
+	_world_view.resized.connect(_resize_static_cache)
 	# Dynamic layer on top of the static world drawing (people, EV cars, weather, effects, previews).
 	_world_overlay = Control.new()
 	_world_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -3202,7 +3227,7 @@ func _draw_world() -> void:
 	var sim = Game.sim
 	if sim == null:
 		return
-	_draw_target = _world_view
+	_draw_target = _static_canvas
 	if is_instance_valid(_minimap) and _minimap.visible:
 		_minimap.queue_redraw()
 	var area := _world_view.size
@@ -3213,7 +3238,7 @@ func _draw_world() -> void:
 	var art_mode := not _color_vision_assist and not _vc12_candidate_components_preview and _vc12_candidate_textures.is_empty()
 	if not (art_mode and _world_renderer.draw_backdrop(self, area, ground_y * _camera_zoom + _camera_offset.y)):
 		_draw_sky_and_city(area, daylight, ground_y * _camera_zoom + _camera_offset.y)
-	_world_view.draw_set_transform(_camera_offset, 0.0, Vector2(_camera_zoom, _camera_zoom))
+	_draw_target.draw_set_transform(_camera_offset, 0.0, Vector2(_camera_zoom, _camera_zoom))
 	_draw_site(center_x, ground_y, daylight)
 	if art_mode:
 		_world_renderer.render(self, center_x, area, daylight, night_amount)
@@ -3231,11 +3256,11 @@ func _draw_world() -> void:
 			color = color.lerp(Color("#1d2a3c"), night_amount * 0.72)
 			var floor_texture: Texture2D = _vc12_candidate_component_textures.get("floor")
 			if _vc12_candidate_components_preview and floor_texture != null:
-				_world_view.draw_texture_rect(floor_texture, Rect2(Vector2(x, line - 3.0), Vector2(24.0, 3.0)), false)
+				_draw_target.draw_texture_rect(floor_texture, Rect2(Vector2(x, line - 3.0), Vector2(24.0, 3.0)), false)
 			else:
-				_world_view.draw_rect(Rect2(Vector2(x, line - _world_floor_thickness()), Vector2(24.0, _world_floor_thickness())), color)
+				_draw_target.draw_rect(Rect2(Vector2(x, line - _world_floor_thickness()), Vector2(24.0, _world_floor_thickness())), color)
 			if _selected_floor_cell == cell and _selected_floor_index == int(floor_number):
-				_world_view.draw_rect(Rect2(Vector2(x - 2.0, line - 14.0), Vector2(28.0, 16.0)), Color("#d19b4a"), false, 3.0)
+				_draw_target.draw_rect(Rect2(Vector2(x - 2.0, line - 14.0), Vector2(28.0, 16.0)), Color("#d19b4a"), false, 3.0)
 	var facility_ids: Array = sim.facilities.keys()
 	facility_ids.sort()
 	for facility_id in facility_ids:
@@ -3261,17 +3286,17 @@ func _draw_world() -> void:
 				var uniform_scale := w / float(candidate_texture.get_width())
 				candidate_rect.size.y = float(candidate_texture.get_height()) * uniform_scale
 				candidate_rect.position.y = line - candidate_rect.size.y
-			_world_view.draw_texture_rect(candidate_texture, candidate_rect, false)
+			_draw_target.draw_texture_rect(candidate_texture, candidate_rect, false)
 		else:
-			_world_view.draw_rect(facility_rect, color)
-			_world_view.draw_rect(facility_rect, Color("#365163"), false, 2.0)
+			_draw_target.draw_rect(facility_rect, color)
+			_draw_target.draw_rect(facility_rect, Color("#365163"), false, 2.0)
 		if candidate_texture == null and night_amount > 0.12 and not _color_vision_assist:
 			var window_color := Color(1.0, 0.79, 0.43, 0.28 + night_amount * 0.58)
 			var window_y := line - h + 9.0
 			while window_y < line - 18.0:
 				var window_x := x + 7.0
 				while window_x + 6.0 < x + w - 5.0:
-					_world_view.draw_rect(Rect2(Vector2(window_x, window_y), Vector2(6.0, 7.0)), window_color)
+					_draw_target.draw_rect(Rect2(Vector2(window_x, window_y), Vector2(6.0, 7.0)), window_color)
 					window_x += 14.0
 				window_y += 18.0
 		if _color_vision_assist and candidate_texture == null:
@@ -3280,12 +3305,12 @@ func _draw_world() -> void:
 				state_mark = "OK"
 			elif str(facility.state) == "BlockedAccess":
 				state_mark = "!"
-			_world_view.draw_string(ThemeDB.fallback_font, Vector2(x + 5.0, line - h + 14.0), state_mark, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#122432"))
+			_draw_target.draw_string(ThemeDB.fallback_font, Vector2(x + 5.0, line - h + 14.0), state_mark, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#122432"))
 		if int(facility.id) == _selected_facility_id:
-			_world_view.draw_rect(Rect2(Vector2(x - 2.0, line - h - 2.0), Vector2(w + 4.0, h + 4.0)), Color("#d19b4a"), false, 3.0)
+			_draw_target.draw_rect(Rect2(Vector2(x - 2.0, line - h - 2.0), Vector2(w + 4.0, h + 4.0)), Color("#d19b4a"), false, 3.0)
 		var facility_label_color := Color("#122432").lerp(Color("#eff5fc"), night_amount * 0.9)
 		if candidate_texture == null:
-			_world_view.draw_string(ThemeDB.fallback_font, Vector2(x + 5.0, line - 20.0), str(definition.get("name", "施設")), HORIZONTAL_ALIGNMENT_LEFT, w - 8.0, 12, facility_label_color)
+			_draw_target.draw_string(ThemeDB.fallback_font, Vector2(x + 5.0, line - 20.0), str(definition.get("name", "施設")), HORIZONTAL_ALIGNMENT_LEFT, w - 8.0, 12, facility_label_color)
 	for stair in sim.stairs.values():
 		var x := center_x + (float(stair.x) - 32.0) * 24.0 + 12.0
 		var y1 := _floor_base_line(int(stair.lower)) - _world_floor_thickness()
@@ -3296,9 +3321,9 @@ func _draw_world() -> void:
 			var source_scale := 24.0 / 128.0
 			var lower_line := _floor_base_line(int(stair.lower))
 			var stair_left := center_x + (float(stair.x) - 32.0) * 24.0 + 6.0
-			_world_view.draw_texture_rect(stair_texture, Rect2(Vector2(stair_left, lower_line - 304.0 * source_scale), Vector2(128.0 * source_scale, 320.0 * source_scale)), false)
+			_draw_target.draw_texture_rect(stair_texture, Rect2(Vector2(stair_left, lower_line - 304.0 * source_scale), Vector2(128.0 * source_scale, 320.0 * source_scale)), false)
 		else:
-			_world_view.draw_line(Vector2(x, y1), Vector2(x, y2), stair_color, 6.0)
+			_draw_target.draw_line(Vector2(x, y1), Vector2(x, y2), stair_color, 6.0)
 	var render_ms := float(sim.time_ms) + Game.interpolation_ms()
 	for shaft in sim.shafts.values():
 		var x := center_x + (float(shaft.x) - 32.0) * 24.0
@@ -3314,24 +3339,24 @@ func _draw_world() -> void:
 			for floor_number in range(int(shaft.bottom), int(shaft.top) + 1):
 				var floor_line := _floor_base_line(floor_number)
 				var module_rect := Rect2(Vector2(x, floor_line - 144.0 * source_scale), Vector2(256.0 * source_scale, 160.0 * source_scale))
-				_world_view.draw_texture_rect(elevator_background, module_rect, false)
+				_draw_target.draw_texture_rect(elevator_background, module_rect, false)
 			var car_floor_line := area.y - _world_ground_height() - car_index * _world_floor_step()
 			var car_rect := Rect2(
 				Vector2(x + 128.0 * source_scale - 32.0 * source_scale, car_floor_line - 104.0 * source_scale),
 				Vector2(64.0 * source_scale, 104.0 * source_scale)
 			)
-			_world_view.draw_texture_rect(elevator_car, car_rect, false)
+			_draw_target.draw_texture_rect(elevator_car, car_rect, false)
 			for floor_number in range(int(shaft.bottom), int(shaft.top) + 1):
 				var floor_line := _floor_base_line(floor_number)
 				var module_rect := Rect2(Vector2(x, floor_line - 144.0 * source_scale), Vector2(256.0 * source_scale, 160.0 * source_scale))
 				var doors_open := str(shaft.state) in ["Opening", "Boarding"] and floor_number == int(shaft.floor)
-				_world_view.draw_texture_rect(elevator_doors_open if doors_open else elevator_doors_closed, module_rect, false)
+				_draw_target.draw_texture_rect(elevator_doors_open if doors_open else elevator_doors_closed, module_rect, false)
 		else:
-			_world_view.draw_rect(Rect2(Vector2(x, top), Vector2(48.0, bottom - top)), Color("#4f7d9a"), false, 3.0)
+			_draw_target.draw_rect(Rect2(Vector2(x, top), Vector2(48.0, bottom - top)), Color("#4f7d9a"), false, 3.0)
 			var car_height := 30.0
 			var car_y: float = area.y - _world_ground_height() - car_index * _world_floor_step() - (car_height + _world_floor_thickness())
 			var car_color := Color("#94bdc3") if str(shaft.lifecycle) == "Operating" else Color("#b7a67c")
-			_world_view.draw_rect(Rect2(Vector2(x + 4.0, car_y), Vector2(40.0, car_height)), car_color)
+			_draw_target.draw_rect(Rect2(Vector2(x + 4.0, car_y), Vector2(40.0, car_height)), car_color)
 	for person in sim.persons.values():
 		if str(person.state) in ["Outside", "Riding", "Boarding"]:
 			continue
@@ -3342,9 +3367,9 @@ func _draw_world() -> void:
 			var character_texture: Texture2D = _vc12_candidate_character_frames[frame_index]
 			var character_scale := 24.0 / 128.0
 			var person_floor_line := _floor_base_line(int(person.floor))
-			_world_view.draw_texture_rect(character_texture, Rect2(Vector2(px - 48.0 * character_scale, person_floor_line - 88.0 * character_scale), Vector2(96.0 * character_scale, 96.0 * character_scale)), false)
+			_draw_target.draw_texture_rect(character_texture, Rect2(Vector2(px - 48.0 * character_scale, person_floor_line - 88.0 * character_scale), Vector2(96.0 * character_scale, 96.0 * character_scale)), false)
 		else:
-			_world_view.draw_circle(Vector2(px, py), 4.0, Color("#bb5369") if str(person.kind) == "visitor" else Color("#365d96"))
+			_draw_target.draw_circle(Vector2(px, py), 4.0, Color("#bb5369") if str(person.kind) == "visitor" else Color("#365d96"))
 	if _vc12_candidate_components_preview and not _vc12_candidate_character_frames.is_empty():
 		var preview_floor := 1
 		var preview_x := center_x + (23.5 - 32.0) * 24.0 + 12.0
@@ -3352,19 +3377,19 @@ func _draw_world() -> void:
 		var preview_scale := 24.0 / 128.0
 		var preview_frame_index := posmod(floori(render_ms / 100.0), _vc12_candidate_character_frames.size())
 		var preview_frame := _vc12_candidate_character_frames[preview_frame_index]
-		_world_view.draw_texture_rect(preview_frame, Rect2(Vector2(preview_x - 48.0 * preview_scale, preview_floor_line - 88.0 * preview_scale), Vector2(96.0 * preview_scale, 96.0 * preview_scale)), false)
+		_draw_target.draw_texture_rect(preview_frame, Rect2(Vector2(preview_x - 48.0 * preview_scale, preview_floor_line - 88.0 * preview_scale), Vector2(96.0 * preview_scale, 96.0 * preview_scale)), false)
 	_draw_build_preview(center_x)
 	var caption_color := Color("#526a79").lerp(Color("#d7e5f3"), night_amount * 0.9)
-	_world_view.draw_string(ThemeDB.fallback_font, Vector2(20.0, 28.0), "正面断面 / 1セル=4m", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, caption_color)
+	_draw_target.draw_string(ThemeDB.fallback_font, Vector2(20.0, 28.0), "正面断面 / 1セル=4m", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, caption_color)
 	_draw_floor_labels()
 	_draw_guide_callout()
 	_draw_ev_overlay()
-	_world_view.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_target.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if not _vc12_candidate_textures.is_empty():
-		_world_view.draw_rect(Rect2(Vector2(10.0, 8.0), Vector2(520.0, 28.0)), Color("#fff0d8"))
+		_draw_target.draw_rect(Rect2(Vector2(10.0, 8.0), Vector2(520.0, 28.0)), Color("#fff0d8"))
 		var scale_mode := "uniform source ratio + floor scale" if _vc12_candidate_match_floor_scale else ("uniform source ratio" if _vc12_candidate_preserve_aspect else "fit current floor slot")
 		var component_suffix := " / floor-stair-elevator-character" if _vc12_candidate_components_preview else ""
-		_world_view.draw_string(ThemeDB.fallback_font, Vector2(18.0, 27.0), "VC-12 ART PREVIEW / candidate only / %s%s" % [scale_mode, component_suffix], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#8b2e36"))
+		_draw_target.draw_string(ThemeDB.fallback_font, Vector2(18.0, 27.0), "VC-12 ART PREVIEW / candidate only / %s%s" % [scale_mode, component_suffix], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#8b2e36"))
 
 
 func _daylight_factor(time_ms: int) -> float:
@@ -4064,7 +4089,7 @@ func _fit_initial_site() -> void:
 func _draw_sky_and_city(area: Vector2, daylight: float, horizon_y: float) -> void:
 	var top := Color("#0b1426").lerp(Color("#5d8fc9"), daylight)
 	var bottom := Color("#26304d").lerp(UiTheme.ACCENT_DARK, daylight)
-	_world_view.draw_polygon(
+	_draw_target.draw_polygon(
 		PackedVector2Array([Vector2.ZERO, Vector2(area.x, 0), Vector2(area.x, area.y), Vector2(0, area.y)]),
 		PackedColorArray([top, top, bottom, bottom]))
 	var far := Color("#1a2540").lerp(Color("#a9bfd6"), daylight).lerp(bottom, 0.45)
@@ -4079,14 +4104,14 @@ func _draw_sky_and_city(area: Vector2, daylight: float, horizon_y: float) -> voi
 			var w := 34.0 + float(seed % 5) * 12.0
 			var h := (36.0 + float(seed % 9) * 12.0) * (0.75 if layer == 0 else 1.0) * clampf(_camera_zoom, 0.5, 1.5)
 			var rect := Rect2(Vector2(x, horizon_y - h), Vector2(w, h))
-			_world_view.draw_rect(rect, color)
+			_draw_target.draw_rect(rect, color)
 			if lit.a > 0.05 and layer == 1:
 				var wy := rect.position.y + 8.0
 				while wy < horizon_y - 8.0:
 					var wx := rect.position.x + 5.0
 					while wx < rect.end.x - 6.0:
 						if (int(wx) + int(wy) + seed) % 3 != 0:
-							_world_view.draw_rect(Rect2(Vector2(wx, wy), Vector2(4, 5)), lit)
+							_draw_target.draw_rect(Rect2(Vector2(wx, wy), Vector2(4, 5)), lit)
 						wx += 10.0
 					wy += 12.0
 			x += w + 6.0 + float(seed % 4) * 8.0
@@ -4103,12 +4128,12 @@ func _draw_site(center_x: float, ground_y: float, daylight: float) -> void:
 	var road := Color("#1c222c").lerp(Color("#59616e"), daylight)
 	var earth := Color("#171b22").lerp(Color("#6f6656"), daylight)
 	var below := float(maxi(0, -sim.floor_index(sim.min_floor))) * _world_floor_step() + 240.0
-	_world_view.draw_rect(Rect2(Vector2(center_x - span, ground_y), Vector2(span * 2.0, below)), earth)
-	_world_view.draw_rect(Rect2(Vector2(center_x - span, ground_y), Vector2(span * 2.0, 12.0)), sidewalk)
-	_world_view.draw_rect(Rect2(Vector2(center_x - span, ground_y + 12.0), Vector2(span * 2.0, 36.0)), road)
+	_draw_target.draw_rect(Rect2(Vector2(center_x - span, ground_y), Vector2(span * 2.0, below)), earth)
+	_draw_target.draw_rect(Rect2(Vector2(center_x - span, ground_y), Vector2(span * 2.0, 12.0)), sidewalk)
+	_draw_target.draw_rect(Rect2(Vector2(center_x - span, ground_y + 12.0), Vector2(span * 2.0, 36.0)), road)
 	var dash := center_x - span
 	while dash < center_x + span:
-		_world_view.draw_rect(Rect2(Vector2(dash, ground_y + 29.0), Vector2(18.0, 2.0)), Color(1, 1, 1, 0.45))
+		_draw_target.draw_rect(Rect2(Vector2(dash, ground_y + 29.0), Vector2(18.0, 2.0)), Color(1, 1, 1, 0.45))
 		dash += 40.0
 	# Buildable lot: faint storey lines from the lowest to the highest allowed floor.
 	var top_line := _floor_base_line(sim.max_floor) - _world_floor_step()
@@ -4117,23 +4142,23 @@ func _draw_site(center_x: float, ground_y: float, daylight: float) -> void:
 	# The lot grid is a build aid: shown only while a build tool is active, so the sky stays clean otherwise.
 	var building_tool := _active_tool != "select"
 	if building_tool:
-		_world_view.draw_rect(Rect2(Vector2(lot_left, top_line), Vector2(lot_width, bottom_line - top_line)), Color(1, 1, 1, 0.03))
+		_draw_target.draw_rect(Rect2(Vector2(lot_left, top_line), Vector2(lot_width, bottom_line - top_line)), Color(1, 1, 1, 0.03))
 	for floor_number in range(sim.min_floor, sim.max_floor + 1):
 		if not building_tool:
 			break
 		if floor_number == 0:
 			continue
 		var line := _floor_base_line(floor_number)
-		_world_view.draw_line(Vector2(lot_left, line), Vector2(lot_left + lot_width, line), grid, 1.0)
+		_draw_target.draw_line(Vector2(lot_left, line), Vector2(lot_left + lot_width, line), grid, 1.0)
 	if building_tool:
-		_world_view.draw_rect(Rect2(Vector2(lot_left, top_line), Vector2(lot_width, bottom_line - top_line)), Color(1, 1, 1, 0.22), false, 1.0)
+		_draw_target.draw_rect(Rect2(Vector2(lot_left, top_line), Vector2(lot_width, bottom_line - top_line)), Color(1, 1, 1, 0.22), false, 1.0)
 	# While a build tool is active, highlight the storey under the cursor (where the click will build).
 	if _active_tool != "select" and is_instance_valid(_floor_selector):
 		var target := int(_floor_selector.value)
 		if target != 0 and target >= sim.min_floor and target <= sim.max_floor:
 			var target_line := _floor_base_line(target)
-			_world_view.draw_rect(Rect2(Vector2(lot_left, target_line - _world_floor_step()), Vector2(lot_width, _world_floor_step())), Color(0.26, 0.73, 0.91, 0.14))
-			_world_view.draw_rect(Rect2(Vector2(lot_left, target_line - _world_floor_step()), Vector2(lot_width, _world_floor_step())), Color(0.5, 0.85, 1.0, 0.55), false, 2.0)
+			_draw_target.draw_rect(Rect2(Vector2(lot_left, target_line - _world_floor_step()), Vector2(lot_width, _world_floor_step())), Color(0.26, 0.73, 0.91, 0.14))
+			_draw_target.draw_rect(Rect2(Vector2(lot_left, target_line - _world_floor_step()), Vector2(lot_width, _world_floor_step())), Color(0.5, 0.85, 1.0, 0.55), false, 2.0)
 
 
 ## Storey numbers pinned to the left edge of the view so they stay readable at any pan/zoom.
@@ -4148,7 +4173,7 @@ func _header_yen(value: int) -> String:
 
 func _draw_floor_labels() -> void:
 	var sim = Game.sim
-	_world_view.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_target.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var target := int(_floor_selector.value) if _active_tool != "select" and is_instance_valid(_floor_selector) else 0
 	# When storeys are shorter than a chip, label every 2nd/5th/10th storey counted from 1F (plus the build target).
 	var storey_px := _world_floor_step() * _camera_zoom
@@ -4168,8 +4193,8 @@ func _draw_floor_labels() -> void:
 		var label := "%dF" % floor_number if floor_number > 0 else "B%d" % -floor_number
 		var chip := Rect2(Vector2(6.0, y - 13.0), Vector2(44.0, 26.0))
 		var active := floor_number == target
-		_world_view.draw_rect(chip, Color("#42b9e8") if active else UiTheme.PANEL_GLASS)
-		_world_view.draw_string(ThemeDB.fallback_font, Vector2(6.0, y + 6.0), label, HORIZONTAL_ALIGNMENT_CENTER, 44.0, 16, Color.WHITE)
+		_draw_target.draw_rect(chip, Color("#42b9e8") if active else UiTheme.PANEL_GLASS)
+		_draw_target.draw_string(ThemeDB.fallback_font, Vector2(6.0, y + 6.0), label, HORIZONTAL_ALIGNMENT_CENTER, 44.0, 16, Color.WHITE)
 
 
 func _logo_block() -> Control:
@@ -4269,7 +4294,7 @@ func _draw_dashed_rect(rect: Rect2, color: Color, width: float) -> void:
 		var direction := (b - a) / maxf(length, 0.001)
 		var d := 0.0
 		while d < length:
-			_world_view.draw_line(a + direction * d, a + direction * minf(d + 8.0, length), color, width)
+			_draw_target.draw_line(a + direction * d, a + direction * minf(d + 8.0, length), color, width)
 			d += 14.0
 
 
@@ -4661,9 +4686,14 @@ func _redraw_world() -> void:
 			sim.event_system.weather(), str(_vc12_candidate_components_preview)]
 	var art_mode := not _color_vision_assist and not _vc12_candidate_components_preview and _vc12_candidate_textures.is_empty()
 	# Colour-assist / candidate previews draw everything in one pass, so they always redraw.
+	if is_instance_valid(_static_viewport) and not art_mode:
+		_static_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	if not art_mode or signature != _static_signature or signature.is_empty():
 		_static_signature = signature
-		_world_view.queue_redraw()
+		if is_instance_valid(_static_canvas):
+			_static_canvas.queue_redraw()
+			if art_mode:
+				_static_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_request_people_redraw(signature)
 
 
@@ -4677,7 +4707,7 @@ func _draw_world_overlay() -> void:
 	_draw_target = _world_overlay
 	var area := _world_view.size
 	_world_renderer.render_dynamic(self, area.x / 2.0, area, 1.0 - _daylight_factor(int(sim.time_ms)))
-	_draw_target = _world_view
+	_draw_target = _static_canvas
 
 
 
@@ -4707,4 +4737,70 @@ func _draw_fx_overlay() -> void:
 		return
 	_draw_target = _fx_overlay
 	_world_renderer.render_fx(self, _world_view.size.x / 2.0)
-	_draw_target = _world_view
+	_draw_target = _static_canvas
+
+
+
+## Frame-time benchmark for builds (exported or editor): `--vcs-bench` after `--`. Loads the bundled demo
+## and QA towers in memory (never writes a save), measures whole-tower paused / 1x / 8x and close-up 8x,
+## prints the results and writes them to user://vcs_bench.txt, then quits.
+func _run_frame_benchmark() -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	DisplayServer.window_set_size(Vector2i(1280, 720))
+	for i in 10:
+		await get_tree().process_frame
+	var lines: Array = ["build=%s debug=%s" % [Engine.get_version_info().string, str(OS.is_debug_build())]]
+	for path in [DEMO_SAVE_PATH, "res://data/demo/qa_tall_tower_save.json"]:
+		var document: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		if not document is Dictionary:
+			lines.append("%s: load failed" % path)
+			continue
+		_clear_game_ui()
+		_clear_title()
+		_build_ui()
+		Game.load_document(document)
+		for i in 10:
+			await get_tree().process_frame
+		_on_world_replaced()
+		_fit_building()
+		for i in 10:
+			await get_tree().process_frame
+		var label := str(path).get_file().get_basename()
+		for case in [["whole paused", 0, false], ["whole 1x", 1, false], ["whole 8x", 8, false], ["close 8x", 8, true]]:
+			Game.set_speed(int(case[1]))
+			if bool(case[2]):
+				_camera_zoom = 2.6
+				_redraw_world()
+			var samples: Array = []
+			var last := Time.get_ticks_usec()
+			for i in 240:
+				await get_tree().process_frame
+				var now := Time.get_ticks_usec()
+				samples.append(now - last)
+				last = now
+			samples.sort()
+			var total := 0
+			for value in samples:
+				total += int(value)
+			lines.append("%s %s avg=%.2fms p95=%.2fms" % [label, str(case[0]), float(total) / samples.size() / 1000.0, float(samples[int(samples.size() * 0.95)]) / 1000.0])
+		Game.set_speed(0)
+	var report := "
+".join(lines)
+	print(report)
+	var file := FileAccess.open("user://vcs_bench.txt", FileAccess.WRITE)
+	if file != null:
+		file.store_string(report + "
+")
+		file.close()
+	get_tree().quit()
+
+
+
+func _resize_static_cache() -> void:
+	if not is_instance_valid(_static_viewport):
+		return
+	var pixels := Vector2i(maxi(1, int(_world_view.size.x)), maxi(1, int(_world_view.size.y)))
+	_static_viewport.size = pixels
+	_static_canvas.size = _world_view.size
+	_static_signature = ""
+	_redraw_world()

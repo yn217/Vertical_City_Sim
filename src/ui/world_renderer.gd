@@ -29,7 +29,7 @@ var _name_tags: Array = []
 
 func render(main: Control, center_x: float, area: Vector2, daylight: float, night: float) -> void:
 	_main = main
-	_canvas = main._world_view
+	_canvas = main._static_canvas
 	_zoom = main._camera_zoom
 	_offset = main._camera_offset
 	var sim = Game.sim
@@ -890,7 +890,7 @@ func draw_backdrop(main: Control, area: Vector2, horizon_y: float) -> bool:
 				_skylines[variant] = load(path)
 	if _skylines.size() < 3:
 		return false
-	var canvas: Control = main._world_view
+	var canvas: Control = main._static_canvas
 	var hour := float(posmod(int(Game.sim.time_ms), Game.sim.DAY_MS)) / 3_600_000.0
 	var weights := _sky_weights(hour)
 	# The panoramas' waterline/city base sits at SKYLINE_BASE of the image height; put it on the ground line so
