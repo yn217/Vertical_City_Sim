@@ -133,6 +133,7 @@ func render_dynamic(main: Control, center_x: float, area: Vector2, night: float)
 		var car_index: float = sim.transport.car_position(shaft, render_ms)
 		var car_line: float = area.y - main._world_ground_height() - car_index * storey
 		WorldPainter.paint_shaft(_canvas, shaft, shaft_x, line_of, car_line, night, shaft.get("passengers", []).size(), _waiting_by_floor(sim, int(shaft.id)))
+	_paint_subway_train(sim, night)
 	if _detail and night > 0.2:
 		_paint_light_spill(sim, _rects, night)
 	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -345,6 +346,7 @@ func _paint_underground(sim, center_x: float, night: float) -> void:
 	_canvas.draw_rect(Rect2(Vector2(left, ground + 3.0), Vector2(width, 1.2)), Color("#d6d9dc").lerp(Color("#4a4f58"), night))
 	_canvas.draw_rect(Rect2(Vector2(left, ground + 4.2), Vector2(width, 4.5)), Color("#3c424c").lerp(Color("#191c22"), night))
 	_canvas.draw_rect(Rect2(Vector2(left, ground + 8.7), Vector2(width, 1.5)), Color("#6c6f74").lerp(Color("#24262a"), night))
+	_paint_subway_tunnel(sim, night)
 	# Retaining walls around built basement storeys.
 	var wall := Color("#6d7178").lerp(Color("#2a2d33"), night)
 	for floor_number in sim.floors:
@@ -364,6 +366,62 @@ func _paint_underground(sim, center_x: float, night: float) -> void:
 			var x1 := center_x + (float(cell) - 32.0) * 24.0
 			var pad := 6.0 * _k
 			_canvas.draw_rect(Rect2(Vector2(x0 - pad - 4.0 * _k, line - WorldPainter.STOREY), Vector2(x1 - x0 + 2.0 * pad + 8.0 * _k, WorldPainter.STOREY + pad)), wall)
+
+
+## City subway line under the street (scenery, not a facility): a long tunnel below the lowest storey the lot
+## allows, so it never overlaps any basement the player can build; trains run through it (dynamic layer).
+func _subway_tunnel_rect(sim) -> Rect2:
+	# Just below the lowest built storey (re-anchors deeper when the player digs deeper).
+	var lowest := 1
+	for floor_number in sim.floors:
+		lowest = mini(lowest, int(floor_number))
+	var bottom: float = _main._floor_base_line(lowest)
+	return Rect2(Vector2(_view.position.x - 40.0, bottom + 14.0), Vector2(_view.size.x + 80.0, 26.0))
+
+
+func _paint_subway_tunnel(sim, night: float) -> void:
+	var tunnel := _subway_tunnel_rect(sim)
+	var lining := Color("#8a8f96").lerp(Color("#2a2d33"), night * 0.8)
+	_canvas.draw_rect(tunnel.grow(4.0), lining.darkened(0.25))
+	_canvas.draw_rect(tunnel, Color("#2c3038").lerp(Color("#121419"), night * 0.6))
+	_canvas.draw_rect(Rect2(tunnel.position, Vector2(tunnel.size.x, 2.0)), lining)
+	_canvas.draw_rect(Rect2(Vector2(tunnel.position.x, tunnel.end.y - 4.0), Vector2(tunnel.size.x, 4.0)), lining.darkened(0.1))
+	# Rails and tunnel lights.
+	_canvas.draw_rect(Rect2(Vector2(tunnel.position.x, tunnel.end.y - 5.5), Vector2(tunnel.size.x, 1.0)), Color("#b9bec6").lerp(Color("#5a5f68"), night * 0.5))
+	var lx := floorf(tunnel.position.x / 60.0) * 60.0
+	while lx < tunnel.end.x:
+		_canvas.draw_rect(Rect2(Vector2(lx, tunnel.position.y + 3.0), Vector2(6.0, 1.5)), Color(1.0, 0.92, 0.7, 0.85))
+		_canvas.draw_circle(Vector2(lx + 3.0, tunnel.position.y + 6.0), 5.0, Color(1.0, 0.9, 0.65, 0.07))
+		lx += 60.0
+
+
+func _paint_subway_train(sim, night: float) -> void:
+	var tunnel := _subway_tunnel_rect(sim)
+	if not tunnel.intersects(_view):
+		return
+	_world()
+	var period := 16.0
+	var clock := Time.get_ticks_msec() / 1000.0
+	var cycle := int(floor(clock / period))
+	var t := fmod(clock, period) / period
+	var direction := 1.0 if cycle % 2 == 0 else -1.0
+	var train_w := 4.0 * 62.0
+	var span := tunnel.size.x + train_w * 2.0
+	var head := tunnel.position.x - train_w + span * t if direction > 0.0 else tunnel.end.x + train_w - span * t
+	var body := Color("#e9edf2").lerp(Color("#8a93a0"), night * 0.4)
+	var stripe := Color("#2fa36b")
+	var window := Color(1.0, 0.95, 0.8, 0.95) if night > 0.2 else Color("#9fc3dd")
+	for car in 4:
+		var x0: float = head - direction * float(car) * 62.0 - (60.0 if direction > 0.0 else 0.0)
+		var car_rect := Rect2(Vector2(x0, tunnel.position.y + 6.0), Vector2(60.0, 14.0))
+		_canvas.draw_rect(car_rect, body)
+		_canvas.draw_rect(Rect2(Vector2(x0, car_rect.end.y - 4.0), Vector2(60.0, 2.0)), stripe)
+		_canvas.draw_rect(car_rect, body.darkened(0.35), false, 1.0)
+		for w in 5:
+			_canvas.draw_rect(Rect2(Vector2(x0 + 5.0 + float(w) * 11.0, car_rect.position.y + 3.0), Vector2(7.0, 5.0)), window)
+	if night > 0.2:
+		var front := head if direction > 0.0 else head - train_w
+		_canvas.draw_circle(Vector2(front, tunnel.position.y + 14.0), 10.0, Color(1.0, 0.95, 0.75, 0.18))
 
 
 ## Hazy neighbouring buildings either side of the tower (decoration only, not part of the site or the sim),
