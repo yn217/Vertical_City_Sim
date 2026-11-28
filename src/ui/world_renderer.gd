@@ -84,6 +84,7 @@ func render(main: Control, center_x: float, area: Vector2, daylight: float, nigh
 			_world()
 		_canvas.draw_rect(rect.grow(0.5), Color(0.08, 0.12, 0.19, 0.55), false, maxf(1.0, 1.0 * _k))
 	_paint_structure(sim, center_x, rects, night)
+	_paint_storefront_signs(sim, rects, night)
 	_paint_analysis(sim, rects)
 	for stair in sim.stairs.values():
 		var stair_x := center_x + (float(stair.x) - 32.0) * 24.0 + 12.0
@@ -246,12 +247,18 @@ func _paint_underground(sim, center_x: float, night: float) -> void:
 		pts.append(Vector2(xw, ground + depth + 40.0))
 		pts.append(Vector2(x0, ground + depth + 40.0))
 		_canvas.draw_colored_polygon(pts, color)
-	var service_y := ground + 24.0
+	# Utility conduits run along the street, i.e. into the screen: show them as pipe cross-sections (water,
+	# gas, cable) in small clusters, so they do not read as road lanes.
+	var service_y := ground + 20.0
 	var pipe_colors := [Color("#4f86c6"), Color("#d9a441"), Color("#7d8a96")]
-	for i in pipe_colors.size():
-		var y := service_y + float(i) * 6.0
-		_canvas.draw_rect(Rect2(Vector2(left, y), Vector2(width, 3.0)), (pipe_colors[i] as Color).lerp(Color("#15120f"), night * 0.7))
-		_canvas.draw_rect(Rect2(Vector2(left, y), Vector2(width, 0.8)), Color(1, 1, 1, 0.25 * (1.0 - night)))
+	var px := floorf(left / 150.0) * 150.0
+	while px < _view.end.x:
+		for i in pipe_colors.size():
+			var c := Vector2(px + 40.0 + float(i) * 7.0, service_y + float(i % 2) * 5.0)
+			_canvas.draw_circle(c, 3.0, Color("#3a3128").lerp(Color("#0d0b09"), night * 0.7))
+			_canvas.draw_circle(c, 2.3, (pipe_colors[i] as Color).lerp(Color("#15120f"), night * 0.7))
+			_canvas.draw_circle(c + Vector2(-0.7, -0.7), 0.8, Color(1, 1, 1, 0.35 * (1.0 - night)))
+		px += 150.0
 	var soil_low: Color = (strata[2] as Color).lerp(Color("#15120f"), night * 0.8)
 	if _detail:
 		var pebble := soil_low.darkened(0.25)
@@ -262,19 +269,17 @@ func _paint_underground(sim, center_x: float, night: float) -> void:
 			_canvas.draw_circle(Vector2(x + float((h >> 7) % 17), y), 1.0 + float((h >> 3) % 3) * 0.6, pebble)
 			x += 23.0
 	# Sidewalk paving, kerb and a two-lane road in front of the tower (cross-section, decoration only).
+	# Thin surface layers (paving, kerb, asphalt, base course) so basement storeys read as underground,
+	# not as rooms standing beside a road.
 	var paving := Color("#b9b3a7").lerp(Color("#3b3d43"), night * 0.85)
-	_canvas.draw_rect(Rect2(Vector2(left, ground), Vector2(width, 5.0)), paving)
+	_canvas.draw_rect(Rect2(Vector2(left, ground), Vector2(width, 3.0)), paving)
 	var joint := floorf(left / 12.0) * 12.0
 	while joint < _view.end.x:
-		_canvas.draw_rect(Rect2(Vector2(joint, ground), Vector2(0.6, 5.0)), Color(0, 0, 0, 0.12))
+		_canvas.draw_rect(Rect2(Vector2(joint, ground), Vector2(0.6, 3.0)), Color(0, 0, 0, 0.12))
 		joint += 12.0
-	_canvas.draw_rect(Rect2(Vector2(left, ground + 5.0), Vector2(width, 2.0)), Color("#d6d9dc").lerp(Color("#4a4f58"), night))
-	_canvas.draw_rect(Rect2(Vector2(left, ground + 7.0), Vector2(width, 12.0)), Color("#3c424c").lerp(Color("#191c22"), night))
-	var dash := floorf(left / 40.0) * 40.0
-	while dash < _view.end.x:
-		_canvas.draw_rect(Rect2(Vector2(dash, ground + 12.5), Vector2(18.0, 1.0)), Color(1, 1, 1, 0.45 - 0.2 * night))
-		dash += 40.0
-	_canvas.draw_rect(Rect2(Vector2(left, ground + 19.0), Vector2(width, 2.0)), Color("#6c6f74").lerp(Color("#24262a"), night))
+	_canvas.draw_rect(Rect2(Vector2(left, ground + 3.0), Vector2(width, 1.2)), Color("#d6d9dc").lerp(Color("#4a4f58"), night))
+	_canvas.draw_rect(Rect2(Vector2(left, ground + 4.2), Vector2(width, 4.5)), Color("#3c424c").lerp(Color("#191c22"), night))
+	_canvas.draw_rect(Rect2(Vector2(left, ground + 8.7), Vector2(width, 1.5)), Color("#6c6f74").lerp(Color("#24262a"), night))
 	# Retaining walls around built basement storeys.
 	var wall := Color("#6d7178").lerp(Color("#2a2d33"), night)
 	for floor_number in sim.floors:
@@ -1626,6 +1631,60 @@ func _paint_roof_terrace(x0: float, x1: float, coping_y: float, night: float) ->
 			if night > 0.3:
 				_canvas.draw_circle(Vector2(cx, deck_y - 18.5 * g), 9.0 * g, Color(1.0, 0.85, 0.55, 0.14 * night))
 				_canvas.draw_circle(Vector2(cx, deck_y - 18.8 * g), 1.4 * g, Color(1.0, 0.94, 0.75, night))
+
+
+# Storefront signs (presentation only): shop / food / hotel-lobby rooms carry a sign plate at the top of the
+# room, a neon-style glow at night when the room is lit, like the mockup's CAFE / RESTAURANT / BOOKS signs.
+const STOREFRONT_SIGNS := {
+	"cafe": ["CAFE", "#ffb35c"], "izakaya": ["IZAKAYA", "#ff7a5c"], "ramen": ["RAMEN", "#ff6b6b"],
+	"restaurant": ["RESTAURANT", "#ffcf6b"], "sweets_shop": ["SWEETS", "#ff8fd0"],
+	"apparel": ["FASHION", "#e88cff"], "bakery": ["BAKERY", "#ffc46b"], "bookstore": ["BOOKS", "#8fd3ff"],
+	"convenience": ["MART 24", "#7dffb0"], "drugstore": ["DRUG", "#6bd6ff"], "florist": ["FLOWERS", "#ff9ec4"],
+	"retail": ["SHOP", "#ffa1d8"], "hotel_lobby": ["HOTEL", "#ffe08a"],
+}
+
+
+func _paint_storefront_signs(sim, rects: Dictionary, night: float) -> void:
+	var font := ThemeDB.fallback_font
+	for facility_id in rects:
+		var facility: Dictionary = sim.facilities.get(facility_id, {})
+		if facility.is_empty():
+			continue
+		var sign: Array = STOREFRONT_SIGNS.get(str(facility.definitionId), [])
+		if sign.is_empty():
+			continue
+		var rect: Rect2 = rects[facility_id]
+		if not rect.intersects(_view) or rect.size.y * _zoom < 18.0:
+			continue
+		var state := str(facility.get("state", ""))
+		if state not in ["Operating", "BlockedAccess", "Closed"]:
+			continue
+		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
+		var lit := state == "Operating" and _lights_on(facility, definition)
+		var neon := Color(str(sign[1]))
+		var screen := Rect2(_offset + rect.position * _zoom, rect.size * _zoom)
+		var size := clampi(int(screen.size.y * 0.16), 8, 22)
+		var text := str(sign[0])
+		var text_w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var plate_w := minf(screen.size.x * 0.8, text_w + float(size) * 1.2)
+		if plate_w < text_w * 0.75:
+			continue
+		var plate := Rect2(Vector2(screen.get_center().x - plate_w * 0.5, screen.position.y + screen.size.y * 0.06), Vector2(plate_w, float(size) * 1.35))
+		_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var glow := night if lit else 0.0
+		if glow > 0.05:
+			_canvas.draw_rect(plate.grow(float(size) * 0.45), Color(neon, 0.10 * glow))
+			_canvas.draw_rect(plate.grow(float(size) * 0.2), Color(neon, 0.16 * glow))
+		_canvas.draw_rect(plate, Color("#1d2433").lerp(Color("#0c0f18"), night))
+		_canvas.draw_rect(plate, Color(neon, 0.55 + 0.45 * glow) if lit else Color(neon.darkened(0.45), 0.8), false, maxf(1.0, float(size) * 0.09))
+		var text_color := neon.lightened(0.35 * glow) if lit else neon.darkened(0.35)
+		if not lit and night < 0.3:
+			text_color = neon.lightened(0.1)
+		var origin := Vector2(plate.position.x, plate.position.y + plate.size.y * 0.5 + float(size) * 0.36)
+		if glow > 0.05:
+			_canvas.draw_string(font, origin + Vector2(0, 0), text, HORIZONTAL_ALIGNMENT_CENTER, plate_w, size, Color(neon, 0.35 * glow))
+		_canvas.draw_string(font, origin, text, HORIZONTAL_ALIGNMENT_CENTER, plate_w, size, text_color)
+	_world()
 
 
 ## True while any timed effect is still animating (main keeps redrawing the effects layer, even when paused).
