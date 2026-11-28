@@ -32,51 +32,36 @@ func _init(title: String = "", icon_id: String = "play", is_primary: bool = fals
 
 
 func _draw() -> void:
+	# Console-light pill (v1.0 theme): white with a soft shadow, the primary action in warm yellow, ink text,
+	# a sky-blue icon and a chevron. Hover tints blue, pressed sinks slightly.
 	var w := size.x
 	var h := size.y
-	var tip := h * 0.42
-	var outline := PackedVector2Array([
-		Vector2(tip, 0), Vector2(w - tip, 0), Vector2(w, h / 2.0), Vector2(w - tip, h), Vector2(tip, h), Vector2(0, h / 2.0),
-	])
 	var hovered := is_hovered() and not disabled
 	var down := is_pressed()
-	var edge := Color("#F2D28A") if primary else accent
-	if disabled:
-		edge = Color(0.6, 0.66, 0.72, 0.35)
-	var top := Color(0.16, 0.24, 0.42, 0.92) if not primary else Color(0.33, 0.26, 0.12, 0.95)
-	var bottom := Color(0.05, 0.09, 0.2, 0.92) if not primary else Color(0.12, 0.09, 0.05, 0.95)
+	var style := StyleBoxFlat.new()
+	style.set_corner_radius_all(int(h * 0.5))
+	style.bg_color = Color("#FFD24A") if primary else Color(1, 1, 1, 0.95)
 	if hovered:
-		top = top.lightened(0.15)
-		bottom = bottom.lightened(0.1)
-	if down:
-		top = top.darkened(0.2)
-	draw_polygon(outline, PackedColorArray([top, top, bottom, bottom, bottom, top]))
-	if primary or hovered:
-		var glow := outline.duplicate()
-		for i in glow.size():
-			glow[i] = (glow[i] - size / 2.0) * 1.03 + size / 2.0
-		glow.append(glow[0])
-		draw_polyline(glow, Color(edge, 0.35), 4.0, true)
-	var closed := outline.duplicate()
-	closed.append(outline[0])
-	draw_polyline(closed, edge, 2.0 if not primary else 2.5, true)
-	var inner := PackedVector2Array()
-	for point in outline:
-		inner.append((point - size / 2.0) * Vector2((w - 10.0) / w, (h - 8.0) / h) + size / 2.0)
-	inner.append(inner[0])
-	draw_polyline(inner, Color(edge, 0.25), 1.0, true)
-	var text_color := Color("#FFF4DA") if primary else Color("#F3F6FA")
+		style.bg_color = Color("#FFDF73") if primary else Color("#E3F3FC")
 	if disabled:
-		text_color = Color(0.7, 0.75, 0.8, 0.5)
+		style.bg_color = Color(0.93, 0.95, 0.96, 0.85)
+	style.shadow_color = Color(0.05, 0.12, 0.25, 0.28)
+	style.shadow_size = 2 if down else 8
+	style.shadow_offset = Vector2(0, 1 if down else 3)
+	draw_style_box(style, Rect2(Vector2(0, 1.0 if down else 0.0), size))
+	var text_color := Color("#22344A")
+	if disabled:
+		text_color = Color(0.45, 0.5, 0.56, 0.7)
 	var icon_size := h * 0.42
-	var icon_x := tip + 18.0
-	Icons.paint(self, icon_name, Rect2(Vector2(icon_x, (h - icon_size) / 2.0), Vector2(icon_size, icon_size)), edge if primary else text_color, 2.0)
-	var sep_x := icon_x + icon_size + 16.0
-	draw_line(Vector2(sep_x, h * 0.28), Vector2(sep_x, h * 0.72), Color(text_color, 0.45), 1.5)
+	var icon_x := h * 0.45
+	var icon_color := Color("#8A5A00") if primary else Color("#1C6FA3")
+	Icons.paint(self, icon_name, Rect2(Vector2(icon_x, (h - icon_size) / 2.0), Vector2(icon_size, icon_size)), icon_color if not disabled else text_color, 2.0)
+	var sep_x := icon_x + icon_size + 14.0
+	draw_line(Vector2(sep_x, h * 0.3), Vector2(sep_x, h * 0.7), Color(text_color, 0.25), 1.5)
 	var font := get_theme_font("font")
 	var font_size := font_px
 	var baseline := (h + font.get_ascent(font_size) - font.get_descent(font_size)) / 2.0
-	draw_string(font, Vector2(sep_x + 22.0, baseline), label_text, HORIZONTAL_ALIGNMENT_LEFT, w - sep_x - tip - 50.0, font_size, text_color)
+	draw_string(font, Vector2(sep_x + 20.0, baseline), label_text, HORIZONTAL_ALIGNMENT_LEFT, w - sep_x - h * 0.9 - 30.0, font_size, text_color)
 	if chevron:
-		var cx := w - tip - 14.0
-		draw_polyline(PackedVector2Array([Vector2(cx - 5, h * 0.36), Vector2(cx + 3, h / 2.0), Vector2(cx - 5, h * 0.64)]), text_color, 2.0, true)
+		var cx := w - h * 0.5
+		draw_polyline(PackedVector2Array([Vector2(cx - 5, h * 0.36), Vector2(cx + 3, h / 2.0), Vector2(cx - 5, h * 0.64)]), Color(text_color, 0.7), 2.0, true)
