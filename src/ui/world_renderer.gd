@@ -1773,6 +1773,8 @@ func _paint_roof_decor(x0: float, x1: float, roof_y: float, night: float, highes
 		x += 56.0
 		i += 1
 	if highest and x1 - x0 >= 160.0:
+		_paint_roof_canopy(x0, x1, coping_y, night)
+	if highest and x1 - x0 >= 160.0:
 		# Tower name sign on the highest roof.
 		var w := 120.0
 		var sign := Rect2(Vector2((x0 + x1) * 0.5 - w * 0.5, coping_y - 26.0 * _k), Vector2(w, 12.0 * _k))
@@ -1865,3 +1867,41 @@ func _draw_person_sprite(sprite: Texture2D, foot: Vector2, pose: String, facing:
 		_world()
 	else:
 		_canvas.draw_texture_rect(sprite, Rect2(top_left, Vector2(width, height)), false, tint)
+
+
+
+## Curved glass canopy over the highest roof (mockup's rounded crown): a shallow arc of glazing with steel
+## ribs, a steel edge and an LED line that lights at night. Presentation only; nothing is built there.
+func _paint_roof_canopy(x0: float, x1: float, base_y: float, night: float) -> void:
+	var inset := 10.0 * _k
+	var rise := clampf((x1 - x0) * 0.11, 30.0 * _k, 90.0)
+	var left := x0 + inset
+	var right := x1 - inset
+	var steps := 24
+	var arc := PackedVector2Array()
+	for i in steps + 1:
+		var t := float(i) / float(steps)
+		arc.append(Vector2(lerpf(left, right, t), base_y - 6.0 * _k - sin(PI * t) * rise))
+	var fill := PackedVector2Array(arc)
+	fill.append(Vector2(right, base_y - 6.0 * _k))
+	fill.append(Vector2(left, base_y - 6.0 * _k))
+	var glass := Color("#bfe3f7").lerp(Color("#22345a"), night)
+	_canvas.draw_colored_polygon(fill, Color(glass, 0.42 + 0.2 * night))
+	# Sky reflection band near the top of the arc by day.
+	if night < 0.5:
+		var band := PackedVector2Array()
+		for i in steps + 1:
+			var t := float(i) / float(steps)
+			band.append(Vector2(lerpf(left, right, t), base_y - 6.0 * _k - sin(PI * t) * rise * 0.82))
+		_canvas.draw_polyline(band, Color(1, 1, 1, 0.35 * (1.0 - night * 2.0)), maxf(1.0 / _zoom, 1.4 * _k))
+	var steel := Color("#c9d2da").lerp(Color("#4a5260"), night * 0.8)
+	var rib := left + 28.0
+	while rib < right - 4.0:
+		var t := (rib - left) / (right - left)
+		_canvas.draw_line(Vector2(rib, base_y - 6.0 * _k), Vector2(rib, base_y - 6.0 * _k - sin(PI * t) * rise), Color(steel, 0.8), maxf(1.0 / _zoom, 0.8 * _k))
+		rib += 28.0
+	_canvas.draw_polyline(arc, steel, maxf(1.0 / _zoom, 2.0 * _k))
+	_canvas.draw_line(Vector2(left, base_y - 6.0 * _k), Vector2(right, base_y - 6.0 * _k), steel, maxf(1.0 / _zoom, 1.4 * _k))
+	if night > 0.3:
+		_canvas.draw_polyline(arc, Color(0.62, 0.9, 1.0, 0.85 * night), maxf(1.0 / _zoom, 1.0 * _k))
+		_canvas.draw_colored_polygon(fill, Color(1.0, 0.85, 0.55, 0.08 * night))
