@@ -114,7 +114,7 @@ func refresh() -> void:
 		ratio = float(present) / float(members) if members > 0 else 0.0
 		_row("people", "在館人数", "%d / %d人  (%d%%)" % [present, members, roundi(ratio * 100.0)])
 	elif str(definition.get("lifecycleKind", "")) == "hotel":
-		# Hotel room: guests currently in the room / party size (stays are booked daily, see economy.book_hotels).
+		# Hotel room: guests currently in the room / party size (bookings: hotel_system.gd).
 		var guests := int(facility.get("present", 0))
 		var party := int(definition.get("visitorCapacity", 0))
 		ratio = float(guests) / float(party) if party > 0 else 0.0

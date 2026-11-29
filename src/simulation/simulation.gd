@@ -10,8 +10,10 @@ const TransportSystemScript = preload("res://src/transport/transport_system.gd")
 const AgentSystem = preload("res://src/agents/agent_system.gd")
 const EconomySystem = preload("res://src/economy/economy_system.gd")
 const EventSystemScript = preload("res://src/events/event_system.gd")
+const HotelSystemScript = preload("res://src/hotel/hotel_system.gd")
 
 const SCHEMA_VERSION: int = 1
+const HOTEL_TICK_MS: int = 10_000
 const GAME_VERSION: String = "0.4.0"
 const EVENT_DEFINITIONS_PATH: String = "res://data/events/definitions.json"
 const FACILITIES_DIR: String = "res://data/facilities"
@@ -95,6 +97,8 @@ var flags: Dictionary = {}
 var reports: Array = []
 var day_report: Dictionary = {}
 var utility: Dictionary = {}
+## VC-16 hotel state (bookings, lobby queues, cleaning jobs, linen, KPIs). Empty while no hotel exists.
+var hotel: Dictionary = {}
 var rank_streak: int = 0
 ## UI-only notification history. Excluded from the state hash.
 var notifications: Array = []
@@ -104,6 +108,7 @@ var transport
 var agents
 var economy
 var event_system
+var hotel_system
 
 
 func _init() -> void:
@@ -112,6 +117,7 @@ func _init() -> void:
 	agents = AgentSystem.new(self)
 	economy = EconomySystem.new(self)
 	event_system = EventSystemScript.new(self)
+	hotel_system = HotelSystemScript.new(self)
 
 
 # ---------------------------------------------------------------- setup
@@ -514,6 +520,7 @@ func setup(scenario_doc: Dictionary, defs_doc: Dictionary) -> String:
 	queues.clear()
 	persons.clear()
 	contracts.clear()
+	hotel = {}
 	ledger.clear()
 	events = EventHeap.new()
 	reports.clear()
@@ -1099,13 +1106,13 @@ func step_second() -> void:
 		event_system.on_day_started(day_number())
 	if time_ms % DAY_MS == 8 * 3_600_000:
 		economy.recruit()
-	if time_ms % DAY_MS == 14 * 3_600_000:
-		economy.book_hotels()
 	if time_ms % FIVE_MIN_MS == 0:
 		if str(scenario.get("id", "")) != "traffic_challenge":
 			transport.refresh_cost_estimates()
 			economy.spawn_demand()
 			economy.check_congestion()
+	if time_ms % HOTEL_TICK_MS == 0:
+		hotel_system.tick()
 	_process_events()
 	agents.advance_walkers(STEP_MS, step_start_time_ms)
 	agents.advance_waiters()
@@ -1200,7 +1207,7 @@ func to_dict() -> Dictionary:
 	var rng_doc := {}
 	for stream_name in rng_streams:
 		rng_doc[stream_name] = str(rng_streams[stream_name].state)
-	return {
+	var doc := {
 		"schemaVersion": SCHEMA_VERSION,
 		"gameVersion": GAME_VERSION,
 		"definitionVersion": definition_version,
@@ -1241,6 +1248,9 @@ func to_dict() -> Dictionary:
 		"notifications": notifications.duplicate(true),
 		"eventHistory": event_history.duplicate(true),
 	}
+	if not hotel.is_empty():
+		doc["hotel"] = hotel.duplicate(true)
+	return doc
 
 
 func _sorted_values(source: Dictionary) -> Array:
@@ -1330,6 +1340,7 @@ func load_dict(doc_in: Dictionary, defs_doc: Dictionary) -> String:
 	reports = doc.get("reports", [])
 	day_report = doc.get("dayReport", economy.empty_day_report(day_number()))
 	utility = doc.get("utility", {})
+	hotel = doc.get("hotel", {})
 	notifications = doc.get("notifications", [])
 	event_history = doc.get("eventHistory", [])
 	touch_events()
@@ -1459,9 +1470,11 @@ func _validate_save_shape(doc: Dictionary) -> String:
 		for key in ["definitionId", "state"]:
 			if not facility[key] is String:
 				return "SAVE_FACILITY_FIELD_INVALID:%s" % key
-		for key in ["rentSetting", "accessSec", "lowDays", "parked", "nextCarId"]:
+		for key in ["rentSetting", "accessSec", "lowDays", "parked", "nextCarId", "priceRate"]:
 			if facility.has(key) and not _is_save_number(facility[key]):
 				return "SAVE_FACILITY_FIELD_INVALID:%s" % key
+		if facility.has("roomState") and str(facility.roomState) not in ["Ready", "Occupied", "Dirty", "Cleaning", "Offline"]:
+			return "SAVE_FACILITY_FIELD_INVALID:roomState"
 	if not _validate_save_record_array(doc.stairs, ["id", "x", "lower", "upper"], true):
 		return "SAVE_STAIRS_INVALID"
 	for stair in doc.stairs:
@@ -1489,7 +1502,7 @@ func _validate_save_shape(doc: Dictionary) -> String:
 		for key in ["kind", "state"]:
 			if not person[key] is String:
 				return "SAVE_PERSON_FIELD_INVALID:%s" % key
-		for key in ["contractId", "legRef", "legTimerMs", "targetFacility", "destFloor", "destX", "stress", "restSinceMs", "tripWaitMs", "tripStairs", "tripCrowdMs", "tripNoiseMs", "tripExposureMs", "queueWaitCarryMs", "queueEnterMs", "lastAlternativeCheckMs", "legStartMs", "gen", "lunchMs", "leaveMs", "returnMs", "price", "parkingId", "parkingCar", "arrivalFacilityId"]:
+		for key in ["contractId", "legRef", "legTimerMs", "targetFacility", "destFloor", "destX", "stress", "restSinceMs", "tripWaitMs", "tripStairs", "tripCrowdMs", "tripNoiseMs", "tripExposureMs", "queueWaitCarryMs", "queueEnterMs", "lastAlternativeCheckMs", "legStartMs", "gen", "lunchMs", "leaveMs", "returnMs", "price", "parkingId", "parkingCar", "arrivalFacilityId", "bookingId"]:
 			if person.has(key) and not _is_save_number(person[key]):
 				return "SAVE_PERSON_FIELD_INVALID:%s" % key
 		if person.has("arrivalVia") and not person.arrivalVia is String:
@@ -1629,7 +1642,7 @@ func _validate_save_shape(doc: Dictionary) -> String:
 
 ## Breaks the simulation <-> system reference cycles so a replaced world is freed.
 func dispose() -> void:
-	for system in [building, transport, agents, economy, event_system]:
+	for system in [building, transport, agents, economy, event_system, hotel_system]:
 		if system != null:
 			system.sim = null
 	building = null
@@ -1637,6 +1650,7 @@ func dispose() -> void:
 	agents = null
 	economy = null
 	event_system = null
+	hotel_system = null
 
 
 func _index_by_id(list: Array) -> Dictionary:
@@ -1732,7 +1746,7 @@ func validate_invariants() -> String:
 			var ref_id := int(person.get(ref, 0))
 			if ref_id != 0 and not facilities.has(ref_id):
 				return "INVARIANT_PERSON_FACILITY_REF"
-	return ""
+	return hotel_system.validate()
 
 
 func state_hash() -> String:

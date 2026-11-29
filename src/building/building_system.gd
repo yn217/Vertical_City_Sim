@@ -342,6 +342,7 @@ func _commit_close_facility(p: Dictionary, v: Dictionary) -> Dictionary:
 		if int(v.terminationFee) > 0:
 			sim.add_ledger("termination", -int(v.terminationFee), id)
 		sim.economy.end_contract(contract_id, "terminated")
+	sim.hotel_system.on_room_closing(id)
 	facility["state"] = "Closing"
 	sim.touch_facilities()
 	facility["closeOnEmpty"] = true
@@ -371,6 +372,8 @@ func _commit_open_facility(_p: Dictionary, v: Dictionary) -> Dictionary:
 	var facility: Dictionary = sim.facilities[id]
 	var definition: Dictionary = sim.definitions[str(facility.definitionId)]
 	facility["state"] = "Vacant" if str(definition.lifecycleKind) == "rental" else "Operating"
+	if str(facility.get("roomState", "")) == "Offline":
+		facility.erase("roomState")
 	sim.touch_facilities()
 	var route: Dictionary = sim.transport.find_route(int(sim.entrance.floor), float(sim.entrance.x), facility_entrance_floor(facility), facility_entrance_x(facility))
 	facility["accessSec"] = float(route.get("cost", -1.0)) if bool(route.get("ok", false)) else -1.0
@@ -407,6 +410,7 @@ func _commit_remove_facility(p: Dictionary, v: Dictionary) -> Dictionary:
 	if str(facility.state) == "Constructing":
 		_erase_facility(id)
 		return {"affectedIds": [id], "removed": true}
+	sim.hotel_system.on_room_closing(id)
 	facility["state"] = "Closing"
 	sim.touch_facilities()
 	sim.agents.on_facility_closing(id)
@@ -427,6 +431,7 @@ func _facility_empty(id: int) -> bool:
 
 
 func _erase_facility(id: int) -> void:
+	sim.hotel_system.on_facility_erased(id)
 	var facility: Dictionary = sim.facilities[id]
 	var target := {"facilityId": id, "floor": int(facility.floor), "x": int(facility.x)}
 	sim.facilities.erase(id)

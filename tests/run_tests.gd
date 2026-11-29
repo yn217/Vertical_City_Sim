@@ -37,6 +37,8 @@ func _init() -> void:
 		"eco_03", "eco_04", "eco_05", "agt_01", "eco_01",
 		"sav_01", "sav_02", "det_01", "utl_02", "perf_01", "game_simulation_dispose", "arr_01_parking_subway",
 		"vc15_expansion_candidates",
+		"hot_01_overlap", "hot_02_cleaning_shortage", "hot_03_three_nights", "hot_04_exit_protection",
+		"hot_05_save_restore", "hot_06_lobby_capacity", "hot_07_shared_cleaning", "hot_7day_operation",
 	]
 	# Optional filter: Godot ... -s res://tests/run_tests.gd -- utl_02 trn_05
 	var only := OS.get_cmdline_user_args()
@@ -1271,3 +1273,277 @@ func test_vc15_expansion_candidates() -> void:
 	check("VC15-REMOVE", not placed.is_empty() and left.is_empty() and sim.validate_invariants().is_empty(), "left=%s invariants=%s" % [str(left), sim.validate_invariants()])
 	# Blocked candidates still validate and load, but stay out of the operation test until their rule exists.
 	check("VC15-BLOCKED", blocked.size() == 2 and str(stages.observatory.stage) == "blocked" and str(stages.pedestrian_deck.stage) == "blocked", str(blocked.map(func(d): return d.id)))
+
+
+# ---------------------------------------------------------------- VC-16 hotel operation
+
+## Sandbox hotel: 1F lobbies / cleaners / utilities, rooms on 2F-3F, one lift at x=0. `rooms` = [[def, floor, x]].
+## Returns {sim, rooms: [ids], lobbies: [ids]} once everything is built, or {error}.
+func _hotel_world(lobby_xs: Array, cleaners: Array, rooms: Array, extra_defs: Array = [], auto: bool = false) -> Dictionary:
+	var sim = _candidate_sim(extra_defs, true)
+	if sim is String:
+		return {"error": sim}
+	sim.hotel_system.auto_booking = auto
+	for f in [1, 2, 3]:
+		_fill_floor(sim, f)
+	ok(sim, "BuildElevator", {"x": 0, "minFloor": 1, "maxFloor": 3, "stops": [1, 2, 3]})
+	ok(sim, "PlaceFacility", {"definitionId": "power", "x": 56, "floor": 1})
+	ok(sim, "PlaceFacility", {"definitionId": "water", "x": 60, "floor": 1})
+	ok(sim, "PlaceFacility", {"definitionId": "power", "x": 56, "floor": 3})
+	ok(sim, "PlaceFacility", {"definitionId": "water", "x": 60, "floor": 3})
+	var lobbies: Array = []
+	for x in lobby_xs:
+		lobbies.append(int(ok(sim, "PlaceFacility", {"definitionId": "hotel_lobby", "x": int(x), "floor": 1}).affectedIds[0]))
+	for cleaner in cleaners:
+		ok(sim, "PlaceFacility", {"definitionId": str(cleaner[0]), "x": int(cleaner[1]), "floor": 1})
+	var room_ids: Array = []
+	for room in rooms:
+		room_ids.append(int(ok(sim, "PlaceFacility", {"definitionId": str(room[0]), "x": int(room[2]), "floor": int(room[1])}).affectedIds[0]))
+	var built := run_until(sim, func():
+		for facility in sim.facilities.values():
+			if str(facility.state) == "Constructing":
+				return false
+		return true, 8 * 3600)
+	if not built:
+		return {"error": "hotel world did not finish construction"}
+	return {"sim": sim, "rooms": room_ids, "lobbies": lobbies}
+
+
+func _run_to(sim, at_ms: int) -> void:
+	while int(sim.time_ms) < at_ms:
+		sim.step_second()
+
+
+func _room_sales(sim, room_id: int) -> int:
+	var total := 0
+	for entry in sim.ledger:
+		if int(entry.facilityId) == room_id and str(entry.category) == "sales":
+			total += int(entry.amountYen)
+	return total
+
+
+func _ledger_sum(sim, category: String) -> int:
+	var total := 0
+	for entry in sim.ledger:
+		if str(entry.category) == category:
+			total += int(entry.amountYen)
+	return total
+
+
+func test_hot_01_overlap() -> void:
+	var world := _hotel_world([10], [["cleaning", 20]], [["hotel_room", 2, 10]])
+	if world.has("error"):
+		check("HOT-01", false, str(world.error))
+		return
+	var sim = world.sim
+	var hotel = sim.hotel_system
+	var room: int = world.rooms[0]
+	var d: int = sim.day_number() + 1
+	var first: Dictionary = hotel.create_booking(room, d, 2, hotel.day_start_ms(d) + 16 * 3_600_000, hotel.day_start_ms(d + 2) + 9 * 3_600_000)
+	var overlap: Dictionary = hotel.create_booking(room, d + 1, 1, hotel.day_start_ms(d + 1) + 16 * 3_600_000, hotel.day_start_ms(d + 2) + 9 * 3_600_000)
+	var before: Dictionary = hotel.create_booking(room, d - 1, 2, hotel.day_start_ms(d - 1) + 16 * 3_600_000, hotel.day_start_ms(d + 1) + 9 * 3_600_000)
+	var after: Dictionary = hotel.create_booking(room, d + 2, 1, hotel.day_start_ms(d + 2) + 16 * 3_600_000, hotel.day_start_ms(d + 3) + 9 * 3_600_000)
+	check("HOT-01", not first.is_empty() and overlap.is_empty() and before.is_empty() and not after.is_empty() and hotel.validate().is_empty(), "back-to-back allowed, overlapping nights refused")
+
+
+## Room checks out on day d+1 at 09:00, the next party arrives 15:00. Without a cleaner the room stays Dirty: the
+## party waits in the lobby and is cancelled after 60 min with 20 % compensation. With a cleaner it checks in.
+func _turnover(with_cleaner: bool) -> Dictionary:
+	var world := _hotel_world([10], [["cleaning", 20]] if with_cleaner else [], [["hotel_room", 2, 10]])
+	if world.has("error"):
+		return world
+	var sim = world.sim
+	var hotel = sim.hotel_system
+	var room: int = world.rooms[0]
+	var d: int = sim.day_number() + 1
+	var first: Dictionary = hotel.create_booking(room, d, 1, hotel.day_start_ms(d) + 16 * 3_600_000, hotel.day_start_ms(d + 1) + 9 * 3_600_000)
+	var second: Dictionary = hotel.create_booking(room, d + 1, 1, hotel.day_start_ms(d + 1) + 15 * 3_600_000, hotel.day_start_ms(d + 2) + 9 * 3_600_000)
+	_run_to(sim, hotel.day_start_ms(d + 1) + 18 * 3_600_000)
+	return {"sim": sim, "first": hotel._booking(int(first.id)), "second": hotel._booking(int(second.id)), "room": room}
+
+
+func test_hot_02_cleaning_shortage() -> void:
+	var short := _turnover(false)
+	var staffed := _turnover(true)
+	if short.has("error") or staffed.has("error"):
+		check("HOT-02", false, str(short.get("error", staffed.get("error", ""))))
+		return
+	var compensation: int = _ledger_sum(short.sim, "hotel_compensation")
+	var dirty := str(short.sim.facilities[short.room].get("roomState", "Ready")) == "Dirty"
+	check("HOT-02", str(short.first.status) == "CheckedOut" and str(short.second.status) == "Cancelled" and str(short.second.get("cancelReason", "")) == "room_not_ready" and compensation == -10000 and dirty and str(staffed.second.status) == "CheckedIn" and _ledger_sum(staffed.sim, "hotel_compensation") == 0, "no cleaner: %s %s comp=%d dirty=%s / cleaner: %s" % [short.second.status, short.second.get("cancelReason", ""), compensation, dirty, staffed.second.status])
+
+
+func test_hot_03_three_nights() -> void:
+	var world := _hotel_world([10], [["cleaning", 20]], [["hotel_twin", 2, 10]])
+	if world.has("error"):
+		check("HOT-03", false, str(world.error))
+		return
+	var sim = world.sim
+	var hotel = sim.hotel_system
+	var room: int = world.rooms[0]
+	var d: int = sim.day_number() + 1
+	var booking: Dictionary = hotel.create_booking(room, d, 3, hotel.day_start_ms(d) + 17 * 3_600_000, hotel.day_start_ms(d + 3) + 8 * 3_600_000)
+	var nightly: Array = []
+	for k in range(1, 4):
+		_run_to(sim, hotel.day_start_ms(d + k) + 60_000)
+		nightly.append(_room_sales(sim, room))
+	_run_to(sim, hotel.day_start_ms(d + 4) + 3_600_000)
+	var stored: Dictionary = hotel._booking(int(booking.id))
+	check("HOT-03", nightly == [65000, 130000, 195000] and _room_sales(sim, room) == 195000 and str(stored.status) == "CheckedOut" and (stored.paidNights as Array).size() == 3 and sim.validate_invariants().is_empty(), "sales after each midnight %s, total %d, status %s" % [str(nightly), _room_sales(sim, room), stored.status])
+
+
+func test_hot_04_exit_protection() -> void:
+	var world := _hotel_world([10], [["cleaning", 20]], [["hotel_room", 2, 10], ["hotel_room", 2, 14]])
+	if world.has("error"):
+		check("HOT-04", false, str(world.error))
+		return
+	var sim = world.sim
+	var hotel = sim.hotel_system
+	var d: int = sim.day_number() + 1
+	var booking: Dictionary = hotel.create_booking(world.rooms[0], d, 2, hotel.day_start_ms(d) + 16 * 3_600_000, hotel.day_start_ms(d + 2) + 9 * 3_600_000)
+	_run_to(sim, hotel.day_start_ms(d) + 23 * 3_600_000)
+	var checked_in := str(hotel._booking(int(booking.id)).status) == "CheckedIn"
+	var closed: Dictionary = sim.submit("CloseFacility", {"facilityId": int(world.lobbies[0])})
+	var before: int = hotel.bookings_sorted().size()
+	hotel.auto_booking = true
+	_run_to(sim, hotel.day_start_ms(d + 2) + 12 * 3_600_000)
+	var stored: Dictionary = hotel._booking(int(booking.id))
+	var guests_left := 0
+	for person in sim.persons.values():
+		if int(person.get("bookingId", 0)) == int(booking.id):
+			guests_left += 1
+	check("HOT-04", checked_in and bool(closed.success) and str(stored.status) == "CheckedOut" and guests_left == 0 and _room_sales(sim, world.rooms[0]) == 100000 and hotel.bookings_sorted().size() == before and sim.validate_invariants().is_empty(), "lobby closed mid-stay: status=%s guests=%d sales=%d new bookings=%d" % [stored.status, guests_left, _room_sales(sim, world.rooms[0]), hotel.bookings_sorted().size() - before])
+
+
+func test_hot_05_save_restore() -> void:
+	var world := _hotel_world([10], [["cleaning", 20]], [["hotel_room", 2, 10], ["hotel_suite", 2, 14], ["hotel_twin", 3, 10]])
+	if world.has("error"):
+		check("HOT-05", false, str(world.error))
+		return
+	var sim = world.sim
+	var hotel = sim.hotel_system
+	var d: int = sim.day_number() + 1
+	hotel.create_booking(world.rooms[0], d, 1, hotel.day_start_ms(d) + 15 * 3_600_000, hotel.day_start_ms(d + 1) + 8 * 3_600_000)
+	hotel.create_booking(world.rooms[1], d, 1, hotel.day_start_ms(d) + 16 * 3_600_000, hotel.day_start_ms(d + 1) + 8 * 3_600_000 + 600_000)
+	hotel.create_booking(world.rooms[2], d, 2, hotel.day_start_ms(d) + 17 * 3_600_000, hotel.day_start_ms(d + 2) + 9 * 3_600_000)
+	var mid := run_until(sim, func(): return not sim.hotel.get("jobs", {}).is_empty() and not sim.hotel.get("dirty", []).is_empty(), 3 * 86400)
+	var stay_active := false
+	for booking in hotel.bookings_sorted():
+		stay_active = stay_active or str(booking.status) == "CheckedIn"
+	var doc: Dictionary = JSON.parse_string(JSON.stringify(sim.to_dict(), "", true, true))
+	var defs: Dictionary = runtime_definitions.duplicate(true)
+	var copy = _track_simulation(Simulation.new())
+	var load_error: String = copy.load_dict(doc, defs)
+	copy.hotel_system.auto_booking = false
+	var same_at_save: bool = load_error.is_empty() and copy.state_hash() == sim.state_hash()
+	for i in 6 * 3600:
+		sim.step_second()
+		copy.step_second()
+	check("HOT-05", mid and stay_active and same_at_save and copy.state_hash() == sim.state_hash() and copy.validate_invariants().is_empty(), "saved mid-clean with a stay in progress=%s, load=%s hash@save=%s hash@+6h=%s" % [stay_active, load_error, same_at_save, copy.state_hash() == sim.state_hash()])
+
+
+func test_hot_06_lobby_capacity() -> void:
+	var rooms: Array = []
+	for i in 10:
+		rooms.append(["hotel_room", 2 + i / 5, 3 + 3 * (i % 5)])
+	var world := _hotel_world([30], [["cleaning", 20]], rooms)
+	if world.has("error"):
+		check("HOT-06", false, str(world.error))
+		return
+	var sim = world.sim
+	var hotel = sim.hotel_system
+	var d: int = sim.day_number() + 1
+	var ids: Array = []
+	for room in world.rooms:
+		ids.append(int(hotel.create_booking(room, d, 1, hotel.day_start_ms(d) + 16 * 3_600_000, hotel.day_start_ms(d + 1) + 9 * 3_600_000).id))
+	var max_serving := 0
+	var max_queue := 0
+	_run_to(sim, hotel.day_start_ms(d) + 16 * 3_600_000)
+	for i in 3600:
+		sim.step_second()
+		for key in sim.hotel.get("serving", {}):
+			max_serving = maxi(max_serving, sim.hotel.serving[key].size())
+		for key in sim.hotel.get("queues", {}):
+			max_queue = maxi(max_queue, sim.hotel.queues[key].size())
+	var checked_in := 0
+	for booking_id in ids:
+		if str(hotel._booking(booking_id).status) == "CheckedIn":
+			checked_in += 1
+	var max_wait := int(hotel._kpi_day(d).maxCheckinWaitMs)
+	check("HOT-06", max_serving == 4 and max_queue >= 1 and checked_in == 10 and max_wait >= 90_000, "max at desk=%d max queued=%d checked in=%d longest wait=%ds" % [max_serving, max_queue, checked_in, max_wait / 1000])
+
+
+## Two lobbies (two front desks) share one MVP cleaning room: 1 room at a time, each room once. A hotel_laundry
+## (VC-15 candidate definition, loaded only here) cleans 4 at a time.
+func _shared_cleaning(cleaner: String, extra: Array) -> Dictionary:
+	var rooms: Array = []
+	for i in 6:
+		rooms.append(["hotel_room", 2, 3 + 3 * i])
+	var world := _hotel_world([10, 30], [[cleaner, 20]], rooms, extra)
+	if world.has("error"):
+		return world
+	var sim = world.sim
+	var hotel = sim.hotel_system
+	var d: int = sim.day_number() + 1
+	for room in world.rooms:
+		hotel.create_booking(room, d, 1, hotel.day_start_ms(d) + 16 * 3_600_000, hotel.day_start_ms(d + 1) + 8 * 3_600_000)
+	_run_to(sim, hotel.day_start_ms(d + 1) + 8 * 3_600_000)
+	var max_jobs := 0
+	var starts := {}
+	for i in 6 * 3600:
+		sim.step_second()
+		var jobs: Dictionary = sim.hotel.get("jobs", {})
+		max_jobs = maxi(max_jobs, jobs.size())
+		for key in jobs:
+			starts["%s@%d" % [key, int(jobs[key].startMs)]] = true
+	var ready := 0
+	for room in world.rooms:
+		if str(sim.facilities[room].get("roomState", "Ready")) == "Ready":
+			ready += 1
+	return {"maxJobs": max_jobs, "jobs": starts.size(), "ready": ready, "lobbies": world.lobbies.size(), "valid": sim.validate_invariants()}
+
+
+func test_hot_07_shared_cleaning() -> void:
+	var mvp := _shared_cleaning("cleaning", [])
+	var laundry_defs: Array = []
+	var loaded: Dictionary = Simulation.load_definition_candidates(EXPANSION_CANDIDATES)
+	for definition in loaded.get("facilities", []):
+		if str(definition.id) == "hotel_laundry":
+			laundry_defs.append(definition)
+	var laundry := _shared_cleaning("hotel_laundry", laundry_defs)
+	if mvp.has("error") or laundry.has("error"):
+		check("HOT-07", false, str(mvp.get("error", laundry.get("error", ""))))
+		return
+	check("HOT-07", mvp.maxJobs == 1 and mvp.jobs == 6 and mvp.ready == 6 and mvp.lobbies == 2 and str(mvp.valid).is_empty() and laundry.maxJobs == 4 and laundry.jobs == 6 and laundry.ready == 6, "cleaning room: max %d at once, %d jobs, %d ready / laundry: max %d, %d jobs, %d ready" % [mvp.maxJobs, mvp.jobs, mvp.ready, laundry.maxJobs, laundry.jobs, laundry.ready])
+
+
+func test_hot_7day_operation() -> void:
+	var rooms: Array = []
+	for i in 8:
+		rooms.append(["hotel_room" if i < 5 else "hotel_twin", 2, 3 + 4 * i])
+	for i in 3:
+		rooms.append(["hotel_suite", 3, 3 + 9 * i])
+	var world := _hotel_world([10], [["cleaning", 20], ["cleaning", 24]], rooms, [], true)
+	if world.has("error"):
+		check("HOT-7DAY", false, str(world.error))
+		return
+	var sim = world.sim
+	var hotel = sim.hotel_system
+	var start_day: int = sim.day_number()
+	var invariant_error := ""
+	for day in 7:
+		_run_to(sim, hotel.day_start_ms(start_day + day + 1) + 60_000)
+		if invariant_error.is_empty():
+			invariant_error = sim.validate_invariants()
+	var paid_nights := 0
+	var expected_sales := 0
+	var statuses := {}
+	for booking in hotel.bookings_sorted():
+		statuses[str(booking.status)] = int(statuses.get(str(booking.status), 0)) + 1
+		paid_nights += (booking.paidNights as Array).size()
+		expected_sales += (booking.paidNights as Array).size() * int(booking.ratePerNight)
+	var room_sales := 0
+	for room in world.rooms:
+		room_sales += _room_sales(sim, room)
+	var kpi: Dictionary = hotel.kpis(start_day + 5)
+	check("HOT-7DAY", invariant_error.is_empty() and int(statuses.get("CheckedOut", 0)) > 0 and paid_nights > 0 and room_sales == expected_sales and kpi.adr != null and kpi.occupancy != null and float(kpi.occupancy) <= 1.0, "bookings %s, paid nights %d, room sales %d/%d, day %d ADR %s occ %s RevPAR %s inv=%s" % [str(statuses), paid_nights, room_sales, expected_sales, start_day + 5, str(kpi.adr), str(kpi.occupancy), str(kpi.revpar), invariant_error])

@@ -151,7 +151,9 @@ func on_wake(person_id: int, generation: int, _at_ms: int) -> void:
 			_go_to_facility(person, int(person.homeId), "home")
 		"checkout":
 			var room: Dictionary = sim.facilities.get(int(person.homeId), {})
-			if bool(person.get("payer", false)) and not room.is_empty() and not bool(person.get("evicted", false)):
+			if int(person.get("bookingId", 0)) != 0:
+				sim.hotel_system.on_guest_checkout(person)
+			elif bool(person.get("payer", false)) and not room.is_empty() and not bool(person.get("evicted", false)):
 				sim.economy.settle_hotel_stay(room, int(person.get("stayNights", 1)))
 			_leave_rest(person)
 			go_exit(person)
@@ -331,6 +333,11 @@ func _go_to_facility(person: Dictionary, facility_id: int, purpose: String) -> v
 	var facility: Dictionary = sim.facilities[facility_id]
 	person["targetFacility"] = facility_id
 	go(person, sim.building.facility_entrance_floor(facility), sim.building.facility_entrance_x(facility), purpose)
+
+
+## Public entry for other systems (hotel): walk to a facility's entrance with the given purpose.
+func send_to_facility(person: Dictionary, facility_id: int, purpose: String) -> void:
+	_go_to_facility(person, facility_id, purpose)
 
 
 func go_exit(person: Dictionary, excluded_shaft_id: int = 0) -> void:
@@ -941,6 +948,8 @@ func _arrive(person: Dictionary) -> void:
 				wake(person, maxi(int(person.get("checkoutMs", sim.time_ms)), sim.time_ms + 60_000), "checkout")
 		"visit":
 			_start_use(person)
+		"checkin":
+			sim.hotel_system.on_guest_at_lobby(person)
 		"exit":
 			_arrive_exit(person)
 		_:
