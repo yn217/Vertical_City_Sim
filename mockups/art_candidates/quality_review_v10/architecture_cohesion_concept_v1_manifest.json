@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "purpose": "visual direction concept for improving six-floor building cohesion; not a runtime asset or normative facility layout",
+  "status": "candidate_review_only_not_approved",
+  "generationTool": "ChatGPT ImageGen built-in",
+  "facilityLoRA": "none",
+  "prompt": "Use case: stylized-concept\nAsset type: non-runtime art-direction mockup for a 2D tower-management game\nInput images: Image 1 is a composition reference only. Preserve its six-floor front-view tower scale and the broad vertical arrangement of representative rooms, elevator and stairs; do not copy its UI. Image 2 is a style reference only: use the simpler flat 2D candidate column's restrained shapes and palette.\nPrimary request: make the tower read as one coherent constructed building rather than separate room pictures. Add a continuous, shared architectural frame around the six visible floors: aligned vertical columns at floor boundaries, connected floor slabs with a visible but modest fascia, consistent ceiling beams, coherent exterior side walls and window rhythm, a roof cap, a street-level entry/base, and an integrated elevator shaft enclosure. The shell must visibly connect all six floors. Keep the interior room content secondary and subdued; the building structure is the main subject.\nScene: an original straight-on 2D cutaway of a six-floor urban tower, no perspective. Keep exactly six occupied floor levels and keep the elevator/stair connections within those levels. A few tiny people with different silhouettes can appear in offices, lobby, shop and residence; avoid crowds.\nStyle/medium: coherent flat 2D game illustration, clean silhouettes, consistent muted outline, solid simple fills with restrained soft shading, one shared upper-left light direction, small contact shadows at feet and furniture. The architecture, facilities, vehicles and people must share the same drawing language and scale.\nBackground: quiet low-contrast pale sky, two distant simplified city layers, and a restrained street/base plane; keep the player tower clearly dominant.\nComposition: horizontal 16:9 game-world view, building centered and filling about two-thirds of the available height; no interface, no labels.\nConstraints: this is a visual design mockup only, not a final asset sheet and not an authority for facility count, pricing, simulation population, building rules, or runtime behavior. Keep all six floor bands aligned and the central tower silhouette continuous.\nAvoid: copying any commercial game screenshot or distinctive character, isometric view, curved perspective, extra floors, invented facilities, photorealism, UI panels, numbers, text, logos, watermark, giant foreground decorations, multiple rival towers.",
+  "inputs": [
+    {
+      "path": "mockups/screenshots/vc12_main_view_candidate_art_six_floor_1280x720.png",
+      "role": "composition reference only; candidate preview, not gameplay authority",
+      "sha256": "64d19195e0404e6fd2870d857c82716daac3bf843265c0572cdccf99cfad2ab3"
+    },
+    {
+      "path": "mockups/art_candidates/vc12_method_a_v1/flat_facility_candidates/flat_facility_candidates_contact_sheet.png",
+      "role": "style reference only; use the simple Flat 2D candidate column",
+      "sha256": "263d025fb4f54b367fd3f36398e36b4b55480f58ba85a8300dd38c35bbc778a6"
+    }
+  ],
+  "output": {
+    "path": "architecture_cohesion_concept_v1.png",
+    "sizePx": [1672, 941],
+    "sha256": "7c63fb22e425b5ca55836534ee4b09a4f31df4b459e5c8720b3dc1f21b71bbac",
+    "transparentBackground": false
+  },
+  "reviewFindings": [
+    "Shows how aligned columns, continuous slabs, roof/base, elevator enclosure, and a quiet city background can make a cutaway read as one building.",
+    "Generated scene has not been validated against runtime definitions; visible placements, population, dimensions, and structural details are illustrative only.",
+    "The image has more painterly shading and detail than the selected flat facility candidates; use it to discuss structure/composition, not as the final style target."
+  ],
+  "acceptance": "pending owner review; do not register in runtime or treat as approved art",
+  "rightsStatus": "not approved for distribution"
+}
