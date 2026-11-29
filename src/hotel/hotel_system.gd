@@ -34,6 +34,8 @@ const COMPENSATION_RATE := 0.2
 const TICK_MS := 10_000
 
 var sim
+## Tests switch the 09:00 demand roll off to drive bookings by hand. Not saved; the game always books.
+var auto_booking := true
 var _rooms_epoch := -1
 var _rooms: Array = []
 var _lobbies: Array = []
@@ -146,7 +148,7 @@ func tick() -> void:
 	var minute_ms: int = int(sim.time_ms) % int(sim.DAY_MS)
 	if minute_ms < TICK_MS:
 		_start_of_day()
-	if minute_ms >= BOOKING_HOUR_MS and minute_ms < BOOKING_HOUR_MS + TICK_MS:
+	if auto_booking and minute_ms >= BOOKING_HOUR_MS and minute_ms < BOOKING_HOUR_MS + TICK_MS:
 		generate_bookings()
 	if minute_ms >= NOSHOW_HOUR_MS and minute_ms < NOSHOW_HOUR_MS + TICK_MS:
 		_mark_no_shows()
