@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "sweets_shop",
+  "category": "food",
+  "lifecycleKind": "direct",
+  "widthCells": 5,
+  "heightFloors": 1,
+  "entrances": [
+    {
+      "xOffsetCells": 0.5,
+      "floorOffset": 0
+    }
+  ],
+  "buildCostYen": 6500000,
+  "buildDurationMs": 9000000,
+  "fixedCostYenPerDay": 40000,
+  "contractCapacity": 0,
+  "visitorCapacity": 18,
+  "openingIntervals": [
+    {
+      "startMinute": 600,
+      "endMinute": 1260,
+      "weekdays": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    }
+  ],
+  "baseRentYenPerDay": 0,
+  "ticketPriceYen": 1300,
+  "serviceDurationMs": 1200000,
+  "variableCostRate": 0.25,
+  "powerKw": 20,
+  "waterUnitsPerDay": 4,
+  "noiseEmission": 30,
+  "noiseTolerance": 55,
+  "unlockRank": 2,
+  "assetId": "sweets_shop",
+  "demandProfile": "day"
+}

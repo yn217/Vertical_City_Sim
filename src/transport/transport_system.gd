@@ -11,6 +11,7 @@ const TRANSFER_SEC: float = 15.0
 const DEFAULT_WAIT_SEC: float = 30.0
 const FLOOR_METERS: float = 4.0
 const WINDOW_MS: int = 1_800_000
+const WINDOW_SCAN_MARGIN_MS: int = 600_000
 const SAMPLE_RETENTION_MS: int = 86_400_000
 const ROUTE_WALK: int = 0
 const ROUTE_STAIR: int = 1
@@ -318,8 +319,19 @@ func find_route(from_floor: int, from_x: float, to_floor: int, to_x: float, excl
 		if int(shaft.get("id", 0)) == excluded_shaft_id or str(shaft.get("lifecycle", "Operating")) != "Operating" or bool(shaft.get("powerRestricted", false)):
 			continue
 		max_elevator_speed = maxf(max_elevator_speed, float(shaft.get("maxSpeed", 0.0)))
-	for i in n:
-		route_heuristic[i] = _route_floor_heuristic(point_floors[i], to_floor, max_elevator_speed)
+	var heuristic_key := "%d|%d|%d|%s" % [sim.topology_version, n, to_floor, str(max_elevator_speed)]
+	if _heuristic_cache.has(heuristic_key):
+		var cached: PackedFloat64Array = _heuristic_cache[heuristic_key]
+		for i in n:
+			route_heuristic[i] = cached[i]
+	else:
+		for i in n:
+			route_heuristic[i] = _route_floor_heuristic(point_floors[i], to_floor, max_elevator_speed)
+		if _heuristic_cache.size() >= 512:
+			_heuristic_cache.clear()
+		_heuristic_cache[heuristic_key] = route_heuristic.duplicate()
+	var heap_keys := PackedFloat64Array()
+	var heap_ids := PackedInt32Array()
 	for index in seg_points.get(origin_seg, []):
 		var cost := walk_seconds(from_x, point_xs[index])
 		if cost < float(dist[index]):
@@ -327,14 +339,16 @@ func find_route(from_floor: int, from_x: float, to_floor: int, to_x: float, excl
 			prev_from[index] = -1
 			prev_kind[index] = ROUTE_WALK
 			prev_ref[index] = 0
+			_heap_push(heap_keys, heap_ids, float(dist[index]) + float(route_heuristic[index]), index)
 	while true:
 		var u := -1
-		var best := INF
-		for i in n + 1:
-			var score := float(dist[i]) + float(route_heuristic[i])
-			if not visited[i] and score < best:
-				best = score
-				u = i
+		while not heap_ids.is_empty():
+			var top_key := heap_keys[0]
+			var candidate := _heap_pop(heap_keys, heap_ids)
+			if visited[candidate] or top_key != float(dist[candidate]) + float(route_heuristic[candidate]) or top_key == INF:
+				continue
+			u = candidate
+			break
 		if u < 0 or u == dest:
 			break
 		visited[u] = 1
@@ -345,29 +359,45 @@ func find_route(from_floor: int, from_x: float, to_floor: int, to_x: float, excl
 		var point_ref := int(point_refs[u])
 		for v in seg_points.get(point_seg, []):
 			if v != u:
-				_relax(dist, prev_from, prev_kind, prev_ref, last_transport, u, v, walk_seconds(point_x, point_xs[v]), ROUTE_WALK, 0, last_transport[u])
+				if _relax(dist, prev_from, prev_kind, prev_ref, last_transport, u, v, walk_seconds(point_x, point_xs[v]), ROUTE_WALK, 0, last_transport[u]):
+					_heap_push(heap_keys, heap_ids, float(dist[v]) + float(route_heuristic[v]), v)
 		if point_seg == dest_seg:
-			_relax(dist, prev_from, prev_kind, prev_ref, last_transport, u, dest, walk_seconds(point_x, to_x), ROUTE_WALK, 0, last_transport[u])
+			if _relax(dist, prev_from, prev_kind, prev_ref, last_transport, u, dest, walk_seconds(point_x, to_x), ROUTE_WALK, 0, last_transport[u]):
+				_heap_push(heap_keys, heap_ids, float(dist[dest]) + float(route_heuristic[dest]), dest)
 		var transfer := 0.0
 		if int(last_transport[u]) >= 0 and int(last_transport[u]) != point_ref:
 			transfer = TRANSFER_SEC
 		if point_kind == "stair" and stair_partner.has(u):
-			_relax(dist, prev_from, prev_kind, prev_ref, last_transport, u, int(stair_partner[u]), stair_travel_sec() + transfer, ROUTE_STAIR, point_ref, point_ref)
+			if _relax(dist, prev_from, prev_kind, prev_ref, last_transport, u, int(stair_partner[u]), stair_travel_sec() + transfer, ROUTE_STAIR, point_ref, point_ref):
+				_heap_push(heap_keys, heap_ids, float(dist[int(stair_partner[u])]) + float(route_heuristic[int(stair_partner[u])]), int(stair_partner[u]))
 		elif point_kind == "landing":
 			var shaft: Dictionary = sim.shafts.get(point_ref, {})
 			if shaft.is_empty() or point_ref == excluded_shaft_id or bool(shaft.get("powerRestricted", false)):
 				continue
 			var landing: Dictionary = shaft_points.get(point_ref, {})
-			var wait_up := predicted_wait(shaft, point_floor, 1)
-			var wait_down := predicted_wait(shaft, point_floor, -1)
+			var wait_up := _predicted_wait_fast(shaft, point_floor, 1)
+			var wait_down := _predicted_wait_fast(shaft, point_floor, -1)
+			# Same arithmetic as travel_ms_by_index + _relax, with the travel times looked up from a per-shaft
+			# table and the relaxation inlined (this inner loop dominates route planning).
+			var travel_table := _travel_table(shaft)
+			var u_index := int(point_floor_indices[u])
+			var u_dist := float(dist[u])
 			for stop in landing:
 				var v: int = landing[stop]
 				if v == u:
 					continue
-				var direction := signi(point_floor_indices[v] - point_floor_indices[u])
+				var v_index := int(point_floor_indices[v])
+				var direction := signi(v_index - u_index)
 				var wait := wait_up if direction > 0 else wait_down
-				var cost := wait + travel_ms_by_index(shaft, point_floor_indices[u], point_floor_indices[v]) / 1000.0 + (DOOR_OPEN_MS + DOOR_CLOSE_MS + PER_PERSON_MS * 2) / 1000.0 + transfer
-				_relax(dist, prev_from, prev_kind, prev_ref, last_transport, u, v, cost, ROUTE_ELEVATOR, point_ref, point_ref)
+				var cost := wait + travel_table[absi(v_index - u_index)] / 1000.0 + DOOR_LEG_SEC + transfer
+				var total := u_dist + cost
+				if total < float(dist[v]) - 0.000001:
+					dist[v] = total
+					prev_from[v] = u
+					prev_kind[v] = ROUTE_ELEVATOR
+					prev_ref[v] = point_ref
+					last_transport[v] = point_ref
+					_heap_push(heap_keys, heap_ids, float(dist[v]) + float(route_heuristic[v]), v)
 	if float(dist[dest]) == INF:
 		var no_route := {"ok": false, "reason": "NO_ROUTE", "legs": [], "cost": INF}
 		_cache_route(cache_key, no_route)
@@ -397,6 +427,24 @@ func find_route(from_floor: int, from_x: float, to_floor: int, to_x: float, excl
 	var result := {"ok": true, "reason": "", "legs": legs, "cost": float(dist[dest])}
 	_cache_route(cache_key, result)
 	return result
+
+
+const DOOR_LEG_SEC: float = (DOOR_OPEN_MS + DOOR_CLOSE_MS + PER_PERSON_MS * 2) / 1000.0
+var _heuristic_cache := {}
+var _travel_tables := {}
+
+
+## travel_ms_by_index(shaft, a, b) depends only on |a - b|, maxSpeed and acceleration: table it per shaft kinematics.
+func _travel_table(shaft: Dictionary) -> PackedInt32Array:
+	var key := "%s|%s" % [str(shaft.maxSpeed), str(shaft.acceleration)]
+	var table: PackedInt32Array = _travel_tables.get(key, PackedInt32Array())
+	var needed: int = sim.floor_index(int(shaft.top)) - sim.floor_index(int(shaft.bottom)) + 1
+	if table.size() < needed:
+		table = PackedInt32Array()
+		for delta in needed:
+			table.append(travel_ms_by_index(shaft, 0, delta))
+		_travel_tables[key] = table
+	return table
 
 
 func _route_floor_heuristic(from_floor: int, to_floor: int, max_elevator_speed: float) -> float:
@@ -527,7 +575,7 @@ func find_route_costs(from_floor: int, from_x: float, destinations: Dictionary) 
 	return costs
 
 
-func _relax(dist: PackedFloat64Array, prev_from: PackedInt32Array, prev_kind: PackedByteArray, prev_ref: PackedInt32Array, last_transport: PackedInt32Array, u: int, v: int, cost: float, kind: int, ref: int, transport_tag: int) -> void:
+func _relax(dist: PackedFloat64Array, prev_from: PackedInt32Array, prev_kind: PackedByteArray, prev_ref: PackedInt32Array, last_transport: PackedInt32Array, u: int, v: int, cost: float, kind: int, ref: int, transport_tag: int) -> bool:
 	var total := float(dist[u]) + cost
 	if total < float(dist[v]) - 0.000001:
 		dist[v] = total
@@ -535,6 +583,50 @@ func _relax(dist: PackedFloat64Array, prev_from: PackedInt32Array, prev_kind: Pa
 		prev_kind[v] = kind
 		prev_ref[v] = ref
 		last_transport[v] = transport_tag
+		return true
+	return false
+
+
+# Binary min-heap on (score, node index) for find_route. Ordering by score then index reproduces the old linear
+# scan exactly (strictly smaller score wins, ties go to the lowest index); stale entries are skipped on pop.
+func _heap_push(keys: PackedFloat64Array, ids: PackedInt32Array, key: float, id: int) -> void:
+	keys.append(key)
+	ids.append(id)
+	var i := keys.size() - 1
+	while i > 0:
+		var parent := (i - 1) >> 1
+		if keys[parent] < key or (keys[parent] == key and ids[parent] < id):
+			break
+		keys[i] = keys[parent]
+		ids[i] = ids[parent]
+		i = parent
+	keys[i] = key
+	ids[i] = id
+
+
+func _heap_pop(keys: PackedFloat64Array, ids: PackedInt32Array) -> int:
+	var top := ids[0]
+	var last := keys.size() - 1
+	var key := keys[last]
+	var id := ids[last]
+	keys.resize(last)
+	ids.resize(last)
+	if last > 0:
+		var i := 0
+		while true:
+			var child := 2 * i + 1
+			if child >= last:
+				break
+			if child + 1 < last and (keys[child + 1] < keys[child] or (keys[child + 1] == keys[child] and ids[child + 1] < ids[child])):
+				child += 1
+			if key < keys[child] or (key == keys[child] and id < ids[child]):
+				break
+			keys[i] = keys[child]
+			ids[i] = ids[child]
+			i = child
+		keys[i] = key
+		ids[i] = id
+	return top
 
 
 func refresh_cost_estimates() -> void:
@@ -556,6 +648,8 @@ func refresh_cost_estimates() -> void:
 	var destinations: Dictionary = {}
 	for facility in sim.facilities.values():
 		if str(facility.state) in ["Constructing", "BlockedAccess"]:
+			if float(facility.get("accessSec", -1.0)) != -1.0:
+				sim.touch_facilities()
 			facility["accessSec"] = -1.0
 			continue
 		destinations[int(facility.id)] = {
@@ -565,18 +659,30 @@ func refresh_cost_estimates() -> void:
 	var access_costs := find_route_costs(origin_floor, origin_x, destinations)
 	for facility in sim.facilities.values():
 		if destinations.has(int(facility.id)):
-			facility["accessSec"] = float(access_costs.get(int(facility.id), -1.0))
+			var access := float(access_costs.get(int(facility.id), -1.0))
+			# Only a change of reachability (sign) matters to cached eligibility lists.
+			if (access >= 0.0) != (float(facility.get("accessSec", -1.0)) >= 0.0):
+				sim.touch_facilities()
+			facility["accessSec"] = access
 
 
 ## Route-choice estimate only: observed average (default 30 s) or car ETA, plus
 ## the share of round trips needed for people already queued or reserved.
 func predicted_wait(shaft: Dictionary, floor_number: int, direction: int) -> float:
-	var observed := float(wait_estimates.get("%d:%d" % [int(shaft.id), direction], DEFAULT_WAIT_SEC))
-	var eta: float = travel_ms(shaft, int(shaft.floor), floor_number) / 1000.0 + DOOR_OPEN_MS / 1000.0
-	var queued: int = sim.queues.get(queue_key(int(shaft.id), floor_number, direction), []).size()
-	var reserved := int(shaft.get("reserved", {}).get("%d:%d" % [floor_number, direction], 0))
-	var round_trip: float = 2.0 * travel_ms(shaft, int(shaft.bottom), int(shaft.top)) / 1000.0 + shaft.stops.size() * 6.0
-	var estimate: float = maxf(observed, eta) + float(queued + reserved) / float(shaft.capacity) * round_trip
+	return _predicted_wait_fast(shaft, floor_number, direction)
+
+
+## predicted_wait with the same arithmetic but fewer string builds and lookups (route planning hot path).
+func _predicted_wait_fast(shaft: Dictionary, floor_number: int, direction: int) -> float:
+	var shaft_id := int(shaft.id)
+	var observed := float(wait_estimates.get("%d:%d" % [shaft_id, direction], DEFAULT_WAIT_SEC))
+	var floor_idx: int = sim.floor_index(floor_number)
+	var eta: float = travel_ms_by_index(shaft, sim.floor_index(int(shaft.floor)), floor_idx) / 1000.0 + DOOR_OPEN_MS / 1000.0
+	var queue: Array = sim.queues.get("%d:%d:%d" % [shaft_id, floor_number, direction], [])
+	var reserved_map: Dictionary = shaft.get("reserved", {})
+	var reserved := 0 if reserved_map.is_empty() else int(reserved_map.get("%d:%d" % [floor_number, direction], 0))
+	var round_trip: float = 2.0 * travel_ms_by_index(shaft, sim.floor_index(int(shaft.bottom)), sim.floor_index(int(shaft.top))) / 1000.0 + shaft.stops.size() * 6.0
+	var estimate: float = maxf(observed, eta) + float(queue.size() + reserved) / float(shaft.capacity) * round_trip
 	return clampf(estimate, 5.0, 600.0)
 
 
@@ -1017,10 +1123,21 @@ func apply_stops(shaft: Dictionary, stops: Array) -> void:
 # ---------------------------------------------------------------- analysis
 
 func shaft_stats(shaft_id: int) -> Dictionary:
+	# waitSamples are appended in time order (record_wait also trims from the front on that basis), so read
+	# backwards only as far as the window plus a safety margin, then restore the original order so averages
+	# are summed exactly as before.
 	var waits: Array = []
-	for sample in sim.stats.get("waitSamples", []):
-		if int(sample[1]) == shaft_id and sim.time_ms - int(sample[0]) <= WINDOW_MS:
+	var samples: Array = sim.stats.get("waitSamples", [])
+	var index := samples.size() - 1
+	while index >= 0:
+		var sample: Array = samples[index]
+		var age: int = sim.time_ms - int(sample[0])
+		if age > WINDOW_MS + WINDOW_SCAN_MARGIN_MS:
+			break
+		if int(sample[1]) == shaft_id and age <= WINDOW_MS:
 			waits.append(int(sample[4]))
+		index -= 1
+	waits.reverse()
 	var current_max := 0
 	var waiting := 0
 	var per_floor := {}
@@ -1037,6 +1154,32 @@ func shaft_stats(shaft_id: int) -> Dictionary:
 			waiting += 1
 			current_max = maxi(current_max, sim.time_ms - int(sim.persons[int(person_id)].get("queueEnterMs", sim.time_ms)))
 	return {"samples": waits.size(), "averageSec": average_sec(waits), "p95Sec": p95_sec(waits), "waiting": waiting, "currentMaxSec": current_max / 1000.0, "perFloor": per_floor}
+
+
+## Cheap subset of shaft_stats for the per-step congestion-recovery check: the same averageSec and
+## currentMaxSec values (integer sums, so identical results) without the p95 sort, per-floor table or key splits.
+func shaft_recovery_stats(shaft_id: int) -> Dictionary:
+	var total := 0
+	var count := 0
+	var samples: Array = sim.stats.get("waitSamples", [])
+	var index := samples.size() - 1
+	while index >= 0:
+		var sample: Array = samples[index]
+		var age: int = sim.time_ms - int(sample[0])
+		if age > WINDOW_MS + WINDOW_SCAN_MARGIN_MS:
+			break
+		if int(sample[1]) == shaft_id and age <= WINDOW_MS:
+			total += int(sample[4])
+			count += 1
+		index -= 1
+	var current_max := 0
+	var prefix := "%d:" % shaft_id
+	for key in sim.queues:
+		if not str(key).begins_with(prefix):
+			continue
+		for person_id in sim.queues[key]:
+			current_max = maxi(current_max, sim.time_ms - int(sim.persons[int(person_id)].get("queueEnterMs", sim.time_ms)))
+	return {"averageSec": -1.0 if count == 0 else float(total) / count / 1000.0, "currentMaxSec": current_max / 1000.0}
 
 
 static func average_sec(waits: Array) -> float:

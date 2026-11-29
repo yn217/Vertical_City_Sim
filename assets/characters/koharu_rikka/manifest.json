@@ -33,7 +33,9 @@
         "license": null,
         "checkedOn": "2026-11-27",
         "headerBytes": 119064,
-        "headerFields": ["format"]
+        "headerFields": [
+          "format"
+        ]
       },
       "license": "unidentified; local safetensors metadata has no model card, author, or license field; web search did not verify the exact file against a source listing",
       "commercialPermission": "not_verified",
@@ -47,7 +49,12 @@
         "originalSourceReference": "https://civitai.com/models/153564/koharu-rikka-lora"
       }
     },
-    "distribution": "The official character guideline permits non-commercial individual/doujin derivative publication and distribution without prior application; commercial/corporate use requires separate prior permission. This project's distribution classification is unresolved and commercial permission has not been obtained. The exact Koharu LoRA terms are also unresolved. reaction_b.png is currently referenced by the prototype UI; this review does not establish release clearance. Resolve the applicable character permission and exact LoRA terms before treating these files as cleared for public or commercial distribution."
+    "distribution": "The official character guideline permits non-commercial individual/doujin derivative publication and distribution without prior application; commercial/corporate use requires separate prior permission. This project's distribution classification is unresolved and commercial permission has not been obtained. The exact Koharu LoRA terms are also unresolved. reaction_b.png is currently referenced by the prototype UI; this review does not establish release clearance. Resolve the applicable character permission and exact LoRA terms before treating these files as cleared for public or commercial distribution.",
+    "ownerDecision": {
+      "date": "2026-11-28",
+      "decision": "The owner will not use this project commercially (「商用しない」). Character use stays within TOKYO6's non-commercial individual/doujin guideline.",
+      "consequence": "No commercial licence is pursued. Non-commercial distribution must follow the TOKYO6 guideline (credit, no corporate/commercial use) and the model/LoRA terms above; any future commercial plan reopens this review."
+    }
   },
   "source": "Generated locally with ComfyUI (tools/generate_koharu_assets.py). Character settings follow the reference image metadata; outfit changed to a city-operations uniform.",
   "referenceImage": "F:/Stable Diffusion/ComfyUI-Windows/ComfyUI_windows_portable/ComfyUI/output/town_game_specs/char_student_reaction_b_v002_00001_.png",
@@ -127,6 +134,202 @@
       "pixelWidth": 1024,
       "pixelHeight": 1536,
       "anchor": "feet_bottom_center"
+    },
+    {
+      "file": "standing_normal.png",
+      "expression": "通常",
+      "pose": "slight_three_quarter",
+      "useFor": "default, tutorial, routine advice",
+      "seed": 75201,
+      "variantPass": null,
+      "pixelWidth": 1024,
+      "pixelHeight": 1536,
+      "anchor": "feet_bottom_center",
+      "version": "v003",
+      "generator": "tools/generate_koharu_standing_cg.py"
+    },
+    {
+      "file": "standing_smile.png",
+      "expression": "笑顔",
+      "pose": "slight_three_quarter",
+      "useFor": "positive info, first tenant",
+      "seed": 75201,
+      "variantPass": {
+        "fromLatent": "standing_normal",
+        "denoise": 0.62,
+        "seed": 75202
+      },
+      "pixelWidth": 1024,
+      "pixelHeight": 1536,
+      "anchor": "feet_bottom_center",
+      "version": "v003",
+      "generator": "tools/generate_koharu_standing_cg.py"
+    },
+    {
+      "file": "standing_joy.png",
+      "expression": "喜び",
+      "pose": "slight_three_quarter",
+      "useFor": "first profit, event success",
+      "seed": 75201,
+      "variantPass": {
+        "fromLatent": "standing_normal",
+        "denoise": 0.62,
+        "seed": 75202
+      },
+      "pixelWidth": 1024,
+      "pixelHeight": 1536,
+      "anchor": "feet_bottom_center",
+      "version": "v003",
+      "generator": "tools/generate_koharu_standing_cg.py"
+    },
+    {
+      "file": "standing_confused.png",
+      "expression": "困惑",
+      "pose": "slight_three_quarter",
+      "useFor": "congestion, stockout, access problems",
+      "seed": 75201,
+      "variantPass": {
+        "fromLatent": "standing_normal",
+        "denoise": 0.62,
+        "seed": 75202
+      },
+      "pixelWidth": 1024,
+      "pixelHeight": 1536,
+      "anchor": "feet_bottom_center",
+      "version": "v003",
+      "generator": "tools/generate_koharu_standing_cg.py"
+    },
+    {
+      "file": "standing_warning.png",
+      "expression": "警告",
+      "pose": "slight_three_quarter",
+      "useFor": "utility shortage, faults, critical alerts",
+      "seed": 75201,
+      "variantPass": {
+        "fromLatent": "standing_normal",
+        "denoise": 0.62,
+        "seed": 75202
+      },
+      "pixelWidth": 1024,
+      "pixelHeight": 1536,
+      "anchor": "feet_bottom_center",
+      "version": "v003",
+      "generator": "tools/generate_koharu_standing_cg.py"
+    },
+    {
+      "file": "standing_achievement.png",
+      "expression": "達成",
+      "pose": "slight_three_quarter",
+      "useFor": "rank up, milestones, master_complete",
+      "seed": 75201,
+      "variantPass": {
+        "fromLatent": "standing_normal",
+        "denoise": 0.62,
+        "seed": 75202
+      },
+      "pixelWidth": 1024,
+      "pixelHeight": 1536,
+      "anchor": "feet_bottom_center",
+      "version": "v003",
+      "generator": "tools/generate_koharu_standing_cg.py"
+    },
+    {
+      "file": "standing_front_normal.png",
+      "expression": "通常",
+      "pose": "front",
+      "useFor": "default, tutorial, routine advice",
+      "seed": 75221,
+      "variantPass": null,
+      "pixelWidth": 1024,
+      "pixelHeight": 1536,
+      "anchor": "feet_bottom_center",
+      "version": "v003",
+      "generator": "tools/generate_koharu_standing_cg.py"
+    },
+    {
+      "file": "standing_front_smile.png",
+      "expression": "笑顔",
+      "pose": "front",
+      "useFor": "positive info, first tenant",
+      "seed": 75221,
+      "variantPass": {
+        "fromLatent": "standing_front_normal",
+        "denoise": 0.62,
+        "seed": 75222
+      },
+      "pixelWidth": 1024,
+      "pixelHeight": 1536,
+      "anchor": "feet_bottom_center",
+      "version": "v003",
+      "generator": "tools/generate_koharu_standing_cg.py"
+    },
+    {
+      "file": "standing_front_joy.png",
+      "expression": "喜び",
+      "pose": "front",
+      "useFor": "first profit, event success",
+      "seed": 75221,
+      "variantPass": {
+        "fromLatent": "standing_front_normal",
+        "denoise": 0.62,
+        "seed": 75222
+      },
+      "pixelWidth": 1024,
+      "pixelHeight": 1536,
+      "anchor": "feet_bottom_center",
+      "version": "v003",
+      "generator": "tools/generate_koharu_standing_cg.py"
+    },
+    {
+      "file": "standing_front_confused.png",
+      "expression": "困惑",
+      "pose": "front",
+      "useFor": "congestion, stockout, access problems",
+      "seed": 75221,
+      "variantPass": {
+        "fromLatent": "standing_front_normal",
+        "denoise": 0.62,
+        "seed": 75222
+      },
+      "pixelWidth": 1024,
+      "pixelHeight": 1536,
+      "anchor": "feet_bottom_center",
+      "version": "v003",
+      "generator": "tools/generate_koharu_standing_cg.py"
+    },
+    {
+      "file": "standing_front_warning.png",
+      "expression": "警告",
+      "pose": "front",
+      "useFor": "utility shortage, faults, critical alerts",
+      "seed": 75221,
+      "variantPass": {
+        "fromLatent": "standing_front_normal",
+        "denoise": 0.62,
+        "seed": 75222
+      },
+      "pixelWidth": 1024,
+      "pixelHeight": 1536,
+      "anchor": "feet_bottom_center",
+      "version": "v003",
+      "generator": "tools/generate_koharu_standing_cg.py"
+    },
+    {
+      "file": "standing_front_achievement.png",
+      "expression": "達成",
+      "pose": "front",
+      "useFor": "rank up, milestones, master_complete",
+      "seed": 75221,
+      "variantPass": {
+        "fromLatent": "standing_front_normal",
+        "denoise": 0.62,
+        "seed": 75222
+      },
+      "pixelWidth": 1024,
+      "pixelHeight": 1536,
+      "anchor": "feet_bottom_center",
+      "version": "v003",
+      "generator": "tools/generate_koharu_standing_cg.py"
     }
   ],
   "generation": {
@@ -160,7 +363,7 @@
       "full_front": "koharu_rikka, anima_style, masterpiece, best quality, 1girl, solo, original fictional young city building coordinator, silver gray medium hair with straight bangs, two small hair buns high on head, pink heart hairpin on viewer right, pink eyes, wearing a tailored deep navy city-operations blazer with subtle teal piping, ivory high-neck blouse, small plain gold circular building insignia pin, narrow muted teal neck ribbon, professional friendly urban management assistant outfit, clearly not a school uniform, no cardigan, full body standing, centered figure occupying about eighty-eight percent of the canvas height, entire hairstyle and both hair buns fully inside the frame, at least ten percent clear space above the hair, entire shoes and soles visible, feet aligned to a fixed bottom-center baseline touching the bottom edge, no cropping at head or shoes, facing viewer, standing straight, holding a slim tablet at waist, navy knee-length pencil skirt, dark tights, simple black low heel shoes, friendly composed smile, plain white background, clean lineart, soft cel shading, character standing sprite"
     }
   },
-  "notes": "Crowd sprites (A3: office workers/residents/visitors with 6-8 frame walk cycles, 64-80px, fixed foot anchor) are not part of this LoRA portrait set and are not produced yet.",
+  "notes": "v003 standing sets (CHARACTER_ANIMATION_SPEC 管理アシスタント 正面/軽い斜め): standing_* (slight three-quarter, holds tablet) and standing_front_* (front, hands at sides), six expressions each from one base latent per set; alpha bbox top=154..155, bottom=1536. The heart hairpin renders as a bead clip in some variants. Prototype candidates pending design/outfit/style approval.",
   "latestGeneratedOutputs": {
     "full_front": {
       "promptId": "cdea3c6b-a1b0-4b79-84ab-3b3f101d89e8",

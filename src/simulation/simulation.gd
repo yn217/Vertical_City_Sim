@@ -18,7 +18,7 @@ const FACILITIES_DIR: String = "res://data/facilities"
 const TRANSPORT_DIR: String = "res://data/transport"
 const FACILITY_ASSETS_DIR: String = "res://assets/facilities"
 const SCHEMA_DIR: String = "res://data/schemas"
-const FACILITY_RUNTIME_IDS := ["apartment", "cafe", "cleaning", "convenience", "lobby", "office", "power", "restaurant", "restroom", "retail", "security", "water"]
+const FACILITY_RUNTIME_IDS := ["apartment", "cafe", "cleaning", "convenience", "lobby", "office", "power", "restaurant", "restroom", "retail", "security", "water", "ramen", "izakaya", "bakery", "sweets_shop", "bookstore", "apparel", "drugstore", "florist", "office_b", "office_a", "office_s", "hotel_lobby", "hotel_room", "hotel_twin", "hotel_suite", "solar", "roof_garden", "parking", "subway_gate"]
 const TRANSPORT_RUNTIME_IDS := ["elevator_standard", "stairs"]
 const COMMAND_PAYLOAD_FIELDS := {
 	"BuildFloor": {"required": ["floor", "xStart", "xEnd"], "optional": []},
@@ -35,12 +35,18 @@ const COMMAND_PAYLOAD_FIELDS := {
 	"SetRent": {"required": ["facilityId", "rentYenPerDay"], "optional": []},
 	"ResolveEventChoice": {"required": ["eventInstanceId", "choiceId"], "optional": []},
 }
-const FACILITY_NAMES := {"apartment": "一般住宅", "cafe": "カフェ", "cleaning": "清掃室", "convenience": "コンビニ", "lobby": "ロビー", "office": "一般オフィス", "power": "電力設備", "restaurant": "レストラン", "restroom": "トイレ", "retail": "一般店舗", "security": "警備室", "water": "給水設備"}
+const FACILITY_NAMES := {"apartment": "一般住宅", "cafe": "カフェ", "cleaning": "清掃室", "convenience": "コンビニ", "lobby": "ロビー", "office": "一般オフィス", "power": "電力設備", "restaurant": "レストラン", "restroom": "トイレ", "retail": "一般店舗", "security": "警備室", "water": "給水設備", "ramen": "ラーメン店", "izakaya": "居酒屋", "bakery": "ベーカリー", "sweets_shop": "スイーツ店", "bookstore": "書店", "apparel": "アパレル", "drugstore": "ドラッグストア", "florist": "花屋", "office_b": "上級オフィスB", "office_a": "高級オフィスA", "office_s": "本社フロアS", "hotel_lobby": "ホテルロビー", "hotel_room": "ビジネスホテル客室", "hotel_twin": "シティホテル ツイン", "hotel_suite": "高級スイート", "solar": "太陽光設備", "roof_garden": "屋上庭園", "parking": "駐車場", "subway_gate": "地下鉄接続"}
 const DAY_MS: int = 86_400_000
+const STRANDED_RETRY_MS: int = 60_000
 const STEP_MS: int = 1_000
 const FIVE_MIN_MS: int = 300_000
 const TEN_MIN_MS: int = 600_000
-const RANK_FLOOR_LIMITS := {1: 10, 2: 25}
+## Ranks 1-6 per RESEARCH_PROGRESSION_SPEC / SIMULATION_METRICS_AND_PROGRESS_SPEC (owner asked for very tall towers,
+## 2026-11-27): floor caps 10/25/50/100/150/200, promotion population 50/300/1500/5000/12000.
+const RANK_FLOOR_LIMITS := {1: 10, 2: 25, 3: 50, 4: 100, 5: 150, 6: 200}
+const RANK_POPULATION := {2: 50, 3: 300, 4: 1500, 5: 5000, 6: 12000}
+const MAX_RANK := 6
+const ABSOLUTE_MAX_FLOOR := 200
 
 # Event priorities inside one millisecond: elevators alight/board before people act.
 const PRIORITY_CAR: int = 10
@@ -77,6 +83,11 @@ var queues: Dictionary = {}
 var persons: Dictionary = {}
 var contracts: Dictionary = {}
 var ledger: Array = []
+## Runtime-only change counter (never saved): bumped whenever a facility is added/removed or its state,
+## accessSec or completedAtMs changes, so per-second loops can reuse cached candidate lists.
+var facility_epoch := 0
+## Runtime-only counter for event_history changes (append/clear/load/state change).
+var event_epoch := 0
 var events = EventHeap.new()
 var rng_streams: Dictionary = {}
 var stats: Dictionary = {}
@@ -148,14 +159,14 @@ func setup_from_files(scenario_path: String = "res://data/scenarios/freeplay_nor
 	if not schema_error.is_empty():
 		return schema_error
 	for key in overrides:
-		if str(key) not in ["seed", "initialCashYen", "constructionCostMultiplier", "demandMultiplier", "sandbox", "difficultyId"]:
+		if str(key) not in ["seed", "initialCashYen", "constructionCostMultiplier", "demandMultiplier", "sandbox", "difficultyId", "disasters"]:
 			return "SCENARIO_OVERRIDE_UNKNOWN:%s" % str(key)
 		var value: Variant = overrides[key]
 		if key in ["seed", "initialCashYen"] and (not _is_integer_value(value) or int(value) < 0):
 			return "SCENARIO_OVERRIDE_INVALID:%s" % str(key)
 		if key in ["constructionCostMultiplier", "demandMultiplier"] and (not _is_number_value(value) or float(value) < 0.0):
 			return "SCENARIO_OVERRIDE_INVALID:%s" % str(key)
-		if key == "sandbox" and not value is bool:
+		if key in ["sandbox", "disasters"] and not value is bool:
 			return "SCENARIO_OVERRIDE_INVALID:%s" % str(key)
 		if key == "difficultyId" and str(value) not in ["easy", "normal", "hard"]:
 			return "SCENARIO_OVERRIDE_INVALID:%s" % str(key)
@@ -352,9 +363,17 @@ static func _validate_schema_value(value: Variant, schema: Dictionary, path: Str
 
 static func _validate_runtime_definition(doc: Dictionary, kind: String, path: String) -> String:
 	var fields: Array = ["schemaVersion", "id", "kind", "widthCells", "capacity", "speedMps", "accelerationMps2", "baseCostYen", "perFloorCostYen", "baseBuildDurationMs", "perFloorBuildDurationMs", "fixedCostYenPerDay", "maxStops", "powerKw", "unlockRank"] if kind == "transport" else ["schemaVersion", "id", "category", "lifecycleKind", "widthCells", "heightFloors", "entrances", "buildCostYen", "buildDurationMs", "fixedCostYenPerDay", "contractCapacity", "visitorCapacity", "openingIntervals", "baseRentYenPerDay", "ticketPriceYen", "serviceDurationMs", "variableCostRate", "powerKw", "waterUnitsPerDay", "noiseEmission", "noiseTolerance", "unlockRank", "assetId", "demandProfile"]
+	# Optional facility fields (absent = default): roofOnly / undergroundOnly / lotEdge (bool, default false),
+	# arrivalPoint ("parking" | "subway": the facility is an alternative arrival/exit point, 2026-11-28 draft).
+	var optional: Array = [] if kind == "transport" else ["roofOnly", "undergroundOnly", "lotEdge", "arrivalPoint"]
 	for field in doc:
-		if not fields.has(str(field)):
+		if not fields.has(str(field)) and not optional.has(str(field)):
 			return "DEFINITION_FIELD_UNKNOWN:%s:%s" % [path, field]
+	for flag in ["roofOnly", "undergroundOnly", "lotEdge"]:
+		if doc.has(flag) and not doc[flag] is bool:
+			return "DEFINITION_FIELD_INVALID:%s:%s" % [path, flag]
+	if doc.has("arrivalPoint") and str(doc.arrivalPoint) not in ["parking", "subway"]:
+		return "DEFINITION_FIELD_INVALID:%s:arrivalPoint" % path
 	for field in fields:
 		if not doc.has(field):
 			return "DEFINITION_FIELD_MISSING:%s:%s" % [path, field]
@@ -377,7 +396,7 @@ static func _validate_runtime_definition(doc: Dictionary, kind: String, path: St
 		if str(doc.kind) == "stairs" and float(doc.speedMps) <= 0.0:
 			return "TRANSPORT_VALUE_INVALID:%s:speedMps" % path
 		return ""
-	if str(doc.lifecycleKind) not in ["lease", "direct", "public", "utility"]:
+	if str(doc.lifecycleKind) not in ["lease", "direct", "public", "utility", "hotel"]:
 		return "FACILITY_LIFECYCLE_INVALID:%s" % path
 	if not doc.category is String or str(doc.category).is_empty() or not _is_integer_value(doc.widthCells) or int(doc.widthCells) < 1 or int(doc.widthCells) > 256 or not _is_integer_value(doc.heightFloors) or int(doc.heightFloors) < 1 or int(doc.heightFloors) > 20 or not doc.entrances is Array or doc.entrances.is_empty() or not doc.openingIntervals is Array:
 		return "FACILITY_SHAPE_INVALID:%s" % path
@@ -440,7 +459,7 @@ func setup(scenario_doc: Dictionary, defs_doc: Dictionary) -> String:
 	var limits: Dictionary = scenario.get("floorLimits", {})
 	min_floor = int(limits.get("minimum", -3))
 	rank = int(scenario.get("initialRank", 1))
-	var scenario_max_floor := mini(int(limits.get("maximum", 25)), 25)
+	var scenario_max_floor := mini(int(limits.get("maximum", 25)), ABSOLUTE_MAX_FLOOR)
 	max_floor = scenario_max_floor if sandbox else mini(int(RANK_FLOOR_LIMITS.get(rank, 10)), scenario_max_floor)
 	demand_coefficient = float(scenario.get("demandCoefficient", 0.08)) * float(scenario.get("demandMultiplier", 1.0))
 	region_demand = int(scenario.get("regionDemand", 80))
@@ -449,6 +468,7 @@ func setup(scenario_doc: Dictionary, defs_doc: Dictionary) -> String:
 	next_ids = {"floor": 1, "facility": 1, "transport": 1, "person": 1, "ledger": 1, "contract": 1, "trip": 1, "event": 1, "seq": 1}
 	floors.clear()
 	facilities.clear()
+	touch_facilities()
 	stairs.clear()
 	shafts.clear()
 	queues.clear()
@@ -459,6 +479,7 @@ func setup(scenario_doc: Dictionary, defs_doc: Dictionary) -> String:
 	reports.clear()
 	notifications.clear()
 	event_history.clear()
+	touch_events()
 	var event_definitions_doc: Variant = load_json(EVENT_DEFINITIONS_PATH)
 	if not event_definitions_doc is Dictionary:
 		return "EVENT_DEFINITIONS_MISSING"
@@ -472,6 +493,11 @@ func setup(scenario_doc: Dictionary, defs_doc: Dictionary) -> String:
 		"utilityWarning": false,
 		"tutorial": {"enabled": false, "completed": [], "skipped": []},
 	}
+	# World option (new game): disasters off is stored only when chosen, so default worlds and older saves
+	# are unchanged (missing key = disasters on).
+	if scenario.has("disasters") and not bool(scenario.disasters):
+		flags["disastersEnabled"] = false
+	scenario.erase("disasters")  # lives in flags; the scenario document keeps its schema
 	stats = {"waitSamples": [], "censoredWaits": [], "dayWaits": [], "tripSamples": [], "transportEvents": [], "rideLoadSegments": [], "transported": 0, "visitorsSpawned": 0, "visitorsLost": 0, "routeFailures": 0, "demandOverflow": 0, "demandLambdaOverflow": 0.0, "cashDeficitDays": 0, "cashDeficitAdviceActive": false}
 	var initial_utilities: Dictionary = scenario.get("initialUtilities", {})
 	utility = {"powerSupply": float(initial_utilities.get("powerSupplyKw", 50)), "powerDemand": 0, "waterSupply": float(initial_utilities.get("waterSupplyUnitsPerDay", 20)), "waterDemand": 0, "ratio": 1.0}
@@ -512,13 +538,13 @@ static func _normalize_scenario(doc: Dictionary) -> Dictionary:
 	var normalized := {
 		"id": str(doc.get("id", "freeplay_normal")), "name": str(doc.get("name", "フリープレイ")), "mode": str(doc.get("mode", "freeplay")), "seed": int(doc.get("seed", 580217)),
 		"startTimeMs": int(doc.get("startMinute", 360)) * 60_000, "initialCashYen": int(doc.get("initialCashYen", 100_000_000)),
-		"widthCells": int(doc.get("width", 64)), "floorLimits": {"minimum": -basement, "maximum": mini(above, 25)},
+		"widthCells": int(doc.get("width", 64)), "floorLimits": {"minimum": -basement, "maximum": mini(above, ABSOLUTE_MAX_FLOOR)},
 		"initialRank": int(doc.get("initialRank", 1)), "initialUtilities": {"powerSupplyKw": float(doc.get("basePowerKw", 50)), "waterSupplyUnitsPerDay": float(doc.get("baseWaterUnitsPerDay", 20))},
 		"initialFloors": initial_floors, "entranceFloor": int(doc.get("entry", {}).get("floor", 1)), "entranceCell": int(doc.get("entry", {}).get("xCell", 32)),
 		"sandbox": bool(doc.get("sandbox", str(doc.get("mode", "freeplay")) == "sandbox")), "flags": flags_doc.duplicate(true),
 		"demandCoefficient": float(doc.get("demandCoefficient", 0.08)), "regionDemand": int(doc.get("regionDemand", 80)),
 	}
-	for key in ["difficultyId", "constructionCostMultiplier", "demandMultiplier"]:
+	for key in ["difficultyId", "constructionCostMultiplier", "demandMultiplier", "disasters"]:
 		if doc.has(key):
 			normalized[key] = doc[key]
 	return normalized
@@ -637,8 +663,12 @@ func load_event_definitions(doc: Dictionary) -> String:
 			notification_codes[end_code] = true
 		if int(definition.cooldownMs) < 0 or int(definition.get("durationMs", 0)) < 0:
 			return "EVENT_DEFINITION_COOLDOWN_INVALID"
-		if not trigger.is_empty() and trigger != "daily_weighted":
+		if not trigger.is_empty() and trigger not in ["daily_weighted", "daily_independent"]:
 			return "EVENT_DEFINITION_TRIGGER_INVALID"
+		if trigger == "daily_independent":
+			var months: Variant = definition.get("eligibility", {}).get("months", []) if definition.get("eligibility", {}) is Dictionary else []
+			if float(definition.get("activationProbability", 0.0)) < 0.0 or float(definition.get("activationProbability", 0.0)) > 1.0 or not months is Array:
+				return "EVENT_DEFINITION_WEIGHT_INVALID"
 		if trigger == "daily_weighted":
 			if float(definition.get("weight", 0.0)) <= 0.0 or float(definition.get("activationProbability", 0.0)) < 0.0 or float(definition.get("activationProbability", 0.0)) > 1.0:
 				return "EVENT_DEFINITION_WEIGHT_INVALID"
@@ -711,6 +741,20 @@ func day_start_ms() -> int:
 
 func minute_of_day() -> int:
 	return int((time_ms % DAY_MS) / 60_000)
+
+
+## Calendar (draft, SPEC_REVIEW_V05 2026-11-28): derived from the day number only, never saved.
+## 1 month = 7 days (one week), 12 months a year, Day 1 = year 1, April (spring).
+const DAYS_PER_MONTH := 7
+const FIRST_MONTH := 4
+
+
+func calendar(day: int = -1) -> Dictionary:
+	var value := day if day > 0 else day_number()
+	var month_index := int((value - 1) / DAYS_PER_MONTH) + FIRST_MONTH - 1
+	var month := month_index % 12 + 1
+	var season := "春" if month in [3, 4, 5] else ("夏" if month in [6, 7, 8] else ("秋" if month in [9, 10, 11] else "冬"))
+	return {"year": int(month_index / 12) + 1, "month": month, "dayOfMonth": (value - 1) % DAYS_PER_MONTH + 1, "season": season}
 
 
 func is_weekday(day: int = -1) -> bool:
@@ -807,6 +851,7 @@ func _record_event(notification_code: String, summary: String, target: Dictionar
 			if str(active_instance.definitionId) != str(end_definition.id) or str(active_instance.get("targetKey", "")) != target_key or str(active_instance.get("state", "")) != "active":
 				continue
 			active_instance["state"] = "completed"
+			touch_events()
 			active_instance["endTimeMs"] = time_ms
 			active_instance["lastMs"] = time_ms
 			active_instance["endSummary"] = summary
@@ -832,6 +877,7 @@ func _record_event(notification_code: String, summary: String, target: Dictionar
 		previous["summary"] = summary
 		return
 	var instance_id := take_id("event")
+	touch_events()
 	event_history.append({
 		"id": instance_id,
 		"definitionId": definition_id,
@@ -1013,6 +1059,8 @@ func step_second() -> void:
 		event_system.on_day_started(day_number())
 	if time_ms % DAY_MS == 8 * 3_600_000:
 		economy.recruit()
+	if time_ms % DAY_MS == 14 * 3_600_000:
+		economy.book_hotels()
 	if time_ms % FIVE_MIN_MS == 0:
 		if str(scenario.get("id", "")) != "traffic_challenge":
 			transport.refresh_cost_estimates()
@@ -1021,12 +1069,17 @@ func step_second() -> void:
 	_process_events()
 	agents.advance_walkers(STEP_MS, step_start_time_ms)
 	agents.advance_waiters()
+	if time_ms % STRANDED_RETRY_MS == 0:
+		agents.retry_stranded()
 	_update_notification_resolution()
 
 
 func _update_notification_resolution() -> void:
+	# shaft_stats scans every wait sample and queue; several CONGESTION notices usually point at the same shaft,
+	# so compute each shaft's stats once per step (same inputs, same result).
+	var stats_by_shaft := {}
 	for notification in notifications:
-		if str(notification.get("code", "")) != "CONGESTION":
+		if notification.get("code", "") != "CONGESTION":
 			continue
 		var resolved_since := int(notification.get("resolvedSinceMs", -1))
 		if resolved_since >= 0 and time_ms - resolved_since >= 300_000:
@@ -1035,7 +1088,9 @@ func _update_notification_resolution() -> void:
 		var shaft_id := int(target.get("shaftId", 0))
 		if not shafts.has(shaft_id):
 			continue
-		var stats: Dictionary = transport.shaft_stats(shaft_id)
+		if not stats_by_shaft.has(shaft_id):
+			stats_by_shaft[shaft_id] = transport.shaft_recovery_stats(shaft_id)
+		var stats: Dictionary = stats_by_shaft[shaft_id]
 		var recovered := float(stats.averageSec) >= 0.0 and float(stats.averageSec) < 45.0 and float(stats.currentMaxSec) < 60.0
 		if not recovered:
 			notification["resolvedSinceMs"] = -1
@@ -1206,6 +1261,7 @@ func load_dict(doc_in: Dictionary, defs_doc: Dictionary) -> String:
 			return "SAVE_FLOOR_WIDTH_INVALID"
 		floors[int(key)] = row
 	facilities = _index_by_id(doc.facilities)
+	touch_facilities()
 	stairs = _index_by_id(doc.stairs)
 	shafts = _index_by_id(doc.shafts)
 	persons = _index_by_id(doc.persons)
@@ -1236,6 +1292,7 @@ func load_dict(doc_in: Dictionary, defs_doc: Dictionary) -> String:
 	utility = doc.get("utility", {})
 	notifications = doc.get("notifications", [])
 	event_history = doc.get("eventHistory", [])
+	touch_events()
 	var next_event_id := int(next_ids.get("event", 1))
 	var loaded_event_ids := {}
 	for event_instance in event_history:
@@ -1362,7 +1419,7 @@ func _validate_save_shape(doc: Dictionary) -> String:
 		for key in ["definitionId", "state"]:
 			if not facility[key] is String:
 				return "SAVE_FACILITY_FIELD_INVALID:%s" % key
-		for key in ["rentSetting", "accessSec", "lowDays"]:
+		for key in ["rentSetting", "accessSec", "lowDays", "parked", "nextCarId"]:
 			if facility.has(key) and not _is_save_number(facility[key]):
 				return "SAVE_FACILITY_FIELD_INVALID:%s" % key
 	if not _validate_save_record_array(doc.stairs, ["id", "x", "lower", "upper"], true):
@@ -1392,9 +1449,11 @@ func _validate_save_shape(doc: Dictionary) -> String:
 		for key in ["kind", "state"]:
 			if not person[key] is String:
 				return "SAVE_PERSON_FIELD_INVALID:%s" % key
-		for key in ["contractId", "legRef", "legTimerMs", "targetFacility", "destFloor", "destX", "stress", "restSinceMs", "tripWaitMs", "tripStairs", "tripCrowdMs", "tripNoiseMs", "tripExposureMs", "queueWaitCarryMs", "queueEnterMs", "lastAlternativeCheckMs", "legStartMs", "gen", "lunchMs", "leaveMs", "returnMs", "price"]:
+		for key in ["contractId", "legRef", "legTimerMs", "targetFacility", "destFloor", "destX", "stress", "restSinceMs", "tripWaitMs", "tripStairs", "tripCrowdMs", "tripNoiseMs", "tripExposureMs", "queueWaitCarryMs", "queueEnterMs", "lastAlternativeCheckMs", "legStartMs", "gen", "lunchMs", "leaveMs", "returnMs", "price", "parkingId", "parkingCar", "arrivalFacilityId"]:
 			if person.has(key) and not _is_save_number(person[key]):
 				return "SAVE_PERSON_FIELD_INVALID:%s" % key
+		if person.has("arrivalVia") and not person.arrivalVia is String:
+			return "SAVE_PERSON_FIELD_INVALID:arrivalVia"
 	if not _validate_save_record_array(doc.contracts, ["id", "facilityId", "rent", "startMs", "daysLeft", "lowDays", "leaving", "people"], true):
 		return "SAVE_CONTRACTS_INVALID"
 	for contract in doc.contracts:
@@ -1676,3 +1735,12 @@ static func _normalize(value: Variant) -> Variant:
 	if value is float and value == floor(value) and absf(value) < 9.0e15:
 		return int(value)
 	return value
+
+
+
+func touch_facilities() -> void:
+	facility_epoch += 1
+
+
+func touch_events() -> void:
+	event_epoch += 1

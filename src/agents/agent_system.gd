@@ -87,6 +87,7 @@ func spawn(kind: String, extra: Dictionary = {}) -> Dictionary:
 
 
 func delete_person(person: Dictionary) -> void:
+	_settle_parking(person, false)
 	var id := int(person.id)
 	_finish_trip_record(person, "cancelled")
 	_set_active(id, false)
@@ -146,6 +147,14 @@ func on_wake(person_id: int, generation: int, _at_ms: int) -> void:
 				_go_to_facility(person, shop, "visit")
 			else:
 				_go_to_facility(person, int(person.homeId), "home")
+		"check_in":
+			_go_to_facility(person, int(person.homeId), "home")
+		"checkout":
+			var room: Dictionary = sim.facilities.get(int(person.homeId), {})
+			if bool(person.get("payer", false)) and not room.is_empty() and not bool(person.get("evicted", false)):
+				sim.economy.settle_hotel_stay(room, int(person.get("stayNights", 1)))
+			_leave_rest(person)
+			go_exit(person)
 		"use_done":
 			_finish_use(person)
 		"give_up":
@@ -212,6 +221,21 @@ func spawn_contract_people(contract: Dictionary, facility: Dictionary) -> void:
 	contract["people"] = count
 
 
+## Hotel guest party: arrives 15:00-22:00 today, stays in the room ("home") and checks out 07:00-11:00 after
+## `nights` nights. Guests are not population (no contract). The first member settles the bill at checkout.
+func spawn_guests(room: Dictionary, nights: int) -> void:
+	var definition: Dictionary = sim.definitions[str(room.definitionId)]
+	var start: int = sim.day_start_ms()
+	var arrive: int = maxi(sim.time_ms + 60_000, start + _minute_ms(_rand_minute(900, 1320)))
+	var checkout: int = start + nights * sim.DAY_MS + _minute_ms(_rand_minute(420, 660))
+	for i in maxi(1, int(definition.visitorCapacity)):
+		var guest := spawn("guest", {"homeId": int(room.id)})
+		guest["checkoutMs"] = checkout + i * 60_000
+		guest["stayNights"] = nights
+		guest["payer"] = i == 0
+		wake(guest, arrive + i * 30_000, "check_in")
+
+
 func spawn_visitor() -> bool:
 	var first := choose_facility(["food", "retail"], false)
 	if first == 0:
@@ -231,23 +255,46 @@ func spawn_visitor() -> bool:
 
 
 ## Weighted choice by attraction x access x vacancy. Returns 0 when nothing qualifies.
-func choose_facility(categories: Array, direct_only: bool) -> int:
-	var minute: int = sim.minute_of_day()
+var _choice_cache_epoch := -1
+var _choice_cache := {}
+
+
+## Facility ids (sorted) whose definition passes the static category / lifecycle filter of choose_facility;
+## rebuilt only when the facility set changes (runtime-only facility_epoch). Same order and members as before.
+func _choice_ids(categories: Array, direct_only: bool) -> Array:
+	if _choice_cache_epoch != int(sim.facility_epoch):
+		_choice_cache_epoch = int(sim.facility_epoch)
+		_choice_cache.clear()
+	var key := "%s|%s" % [",".join(PackedStringArray(categories)), str(direct_only)]
+	if _choice_cache.has(key):
+		return _choice_cache[key]
 	var ids: Array = sim.facilities.keys()
 	ids.sort()
-	var candidates: Array = []
-	var weights: Array = []
-	var total := 0.0
+	var kept: Array = []
 	for id in ids:
-		var facility: Dictionary = sim.facilities[id]
-		if str(facility.state) != "Operating":
-			continue
-		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
+		var definition: Dictionary = sim.definitions[str(sim.facilities[id].definitionId)]
 		if not categories.has(str(definition.category)):
 			continue
 		var kind := str(definition.lifecycleKind)
 		if kind != "directly_operated" and not (kind == "rental" and not direct_only and int(definition.visitorCapacity) > 0 and int(definition.contractCapacity) == 0):
 			continue
+		kept.append(id)
+	_choice_cache[key] = kept
+	return kept
+
+
+func choose_facility(categories: Array, direct_only: bool) -> int:
+	var minute: int = sim.minute_of_day()
+	var candidates: Array = []
+	var weights: Array = []
+	var total := 0.0
+	for id in _choice_ids(categories, direct_only):
+		if not sim.facilities.has(id):
+			continue
+		var facility: Dictionary = sim.facilities[id]
+		if str(facility.state) != "Operating":
+			continue
+		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
 		if not sim.economy.is_open(definition, minute):
 			continue
 		var access := float(facility.get("accessSec", -1.0))
@@ -291,14 +338,159 @@ func go_exit(person: Dictionary, excluded_shaft_id: int = 0) -> void:
 	if str(person.state) == "Outside":
 		_arrive_exit(person)
 		return
-	go(person, int(sim.entrance.floor), float(sim.entrance.x), "exit", excluded_shaft_id)
+	var exit_point := _exit_point(person)
+	go(person, int(exit_point[0]), float(exit_point[1]), "exit", excluded_shaft_id)
+
+
+# ---------------------------------------------------------------- arrival points (parking / subway gate)
+# 2026-11-28 owner-approved draft (data/spec/parking_subway_runtime_draft_v10.json): visitors may arrive by car
+# through an operating parking facility with a free space (20% of visitors), and anyone may arrive through an
+# operating subway gate (weight 1F 1.0 : gate 0.6). The choice is a deterministic hash (no RNG draw), and with
+# no such facility nothing changes, so existing worlds replay identically. The same person is reused, never
+# duplicated.
+
+static func _mix(a: int, b: int) -> int:
+	var h := (a * 73856093) ^ (b * 19349663)
+	h = (h ^ (h >> 13)) * 1274126177
+	h = h ^ (h >> 16)
+	return h & 0x3FFFFFFFFFFFFFFF
+
+
+var _arrival_cache_epoch := -1
+var _arrival_cache := {}
+
+
+func _arrival_facilities(point: String) -> Array:
+	# Candidate ids per arrival point, rebuilt only when facilities change (facility_epoch, runtime-only).
+	if _arrival_cache_epoch != int(sim.facility_epoch):
+		_arrival_cache_epoch = int(sim.facility_epoch)
+		_arrival_cache = {"parking": [], "subway": []}
+		var all_ids: Array = sim.facilities.keys()
+		all_ids.sort()
+		for id in all_ids:
+			var kind := str(sim.definitions[str(sim.facilities[id].definitionId)].get("arrivalPoint", ""))
+			if _arrival_cache.has(kind):
+				_arrival_cache[kind].append(id)
+	var found: Array = []
+	var ids: Array = _arrival_cache.get(point, [])
+	if ids.is_empty():
+		return found
+	var minute: int = sim.minute_of_day()
+	for id in ids:
+		if not sim.facilities.has(id):
+			continue
+		var facility: Dictionary = sim.facilities[id]
+		if str(facility.state) != "Operating":
+			continue
+		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
+		if str(definition.get("arrivalPoint", "")) != point or not sim.economy.is_open(definition, minute):
+			continue
+		if not sim.transport.is_reachable(sim.building.facility_entrance_floor(facility), sim.building.facility_entrance_x(facility)):
+			continue
+		found.append(facility)
+	return found
+
+
+## Where a person who is Outside enters the building: [floor, x, via, facility id].
+func _arrival_point(person: Dictionary) -> Array:
+	var entrance := [int(sim.entrance.floor), float(sim.entrance.x), "entrance", 0]
+	if str(person.kind) == "challenge":
+		return entrance
+	var roll := _mix(int(person.id), int(sim.time_ms / 1000))
+	if str(person.kind) == "visitor" and roll % 1000 < 200:
+		for facility in _arrival_facilities("parking"):
+			var car_id := _board_car(facility, roll)
+			if car_id > 0:
+				person["parkingId"] = int(facility.id)
+				person["parkingCar"] = car_id
+				return [sim.building.facility_entrance_floor(facility), sim.building.facility_entrance_x(facility), "parking", int(facility.id)]
+	var gates := _arrival_facilities("subway")
+	if not gates.is_empty() and (roll / 1000) % 1600 < 600:
+		var gate: Dictionary = gates[(roll / 1600000) % gates.size()]
+		return [sim.building.facility_entrance_floor(gate), sim.building.facility_entrance_x(gate), "subway", int(gate.id)]
+	return entrance
+
+
+## HIGH_RISE_TRANSPORT_SPEC: one car carries 1-3 people and uses one space. Car visitors arriving at the same
+## parking in the same game minute share the open car until its seats are taken; otherwise a new car takes a
+## free space. Returns the car id (0 = parking full). Fee is charged once per car, when its last rider leaves.
+func _board_car(facility: Dictionary, roll: int) -> int:
+	var minute := int(sim.time_ms / 60_000)
+	var riders: Dictionary = facility.get("carRiders", {})
+	var open_car: Dictionary = facility.get("openCar", {})
+	if not open_car.is_empty() and int(open_car.get("minute", -1)) == minute and int(open_car.get("seatsLeft", 0)) > 0 and riders.has(str(int(open_car.carId))):
+		open_car["seatsLeft"] = int(open_car.seatsLeft) - 1
+		riders[str(int(open_car.carId))] = int(riders[str(int(open_car.carId))]) + 1
+		return int(open_car.carId)
+	var definition: Dictionary = sim.definitions[str(facility.definitionId)]
+	if int(facility.get("parked", 0)) >= int(definition.visitorCapacity):
+		return 0
+	var car_id := int(facility.get("nextCarId", 0)) + 1
+	facility["nextCarId"] = car_id
+	facility["parked"] = int(facility.get("parked", 0)) + 1
+	riders[str(car_id)] = 1
+	facility["carRiders"] = riders
+	facility["openCar"] = {"minute": minute, "seatsLeft": (roll / 7) % 3, "carId": car_id}
+	return car_id
+
+
+## Where a person leaves: the parking they came by, else the gate they came through (if still usable), else 1F.
+func _exit_point(person: Dictionary) -> Array:
+	for key in ["parkingId", "arrivalFacilityId"]:
+		var facility_id := int(person.get(key, 0))
+		if facility_id == 0 or not sim.facilities.has(facility_id):
+			continue
+		if key == "arrivalFacilityId" and str(person.get("arrivalVia", "")) != "subway":
+			continue
+		var facility: Dictionary = sim.facilities[facility_id]
+		if str(facility.state) != "Operating":
+			continue
+		var floor_number: int = sim.building.facility_entrance_floor(facility)
+		var x: float = sim.building.facility_entrance_x(facility)
+		if sim.transport.is_reachable(floor_number, x):
+			return [floor_number, x]
+	return [int(sim.entrance.floor), float(sim.entrance.x)]
+
+
+## Frees the parking space; charges the parking fee when the visitor actually leaves by car.
+func _settle_parking(person: Dictionary, charge: bool) -> void:
+	var facility_id := int(person.get("parkingId", 0))
+	if facility_id == 0:
+		return
+	person["parkingId"] = 0
+	var car_key := str(int(person.get("parkingCar", 0)))
+	person["parkingCar"] = 0
+	var facility: Dictionary = sim.facilities.get(facility_id, {})
+	if facility.is_empty():
+		return
+	var riders: Dictionary = facility.get("carRiders", {})
+	if riders.has(car_key) and int(riders[car_key]) > 1:
+		# Other riders of this car are still in the building: the car stays parked.
+		riders[car_key] = int(riders[car_key]) - 1
+		return
+	riders.erase(car_key)
+	facility["parked"] = maxi(0, int(facility.get("parked", 0)) - 1)
+	if not charge:
+		return
+	var at_parking: bool = int(person.floor) == sim.building.facility_entrance_floor(facility) and absf(float(person.x) - sim.building.facility_entrance_x(facility)) < 0.01
+	if not at_parking:
+		return
+	var definition: Dictionary = sim.definitions[str(facility.definitionId)]
+	var price := int(definition.ticketPriceYen)
+	sim.add_ledger("sales", price, facility_id)
+	sim.add_ledger("variable_cost", -int(round(float(price) * float(definition.variableCostRate))), facility_id)
+	facility["customersToday"] = int(facility.get("customersToday", 0)) + 1
 
 
 func go(person: Dictionary, floor_number: int, x: float, purpose: String, excluded_shaft_id: int = 0) -> void:
 	_leave_stair_queue(person)
 	if str(person.state) == "Outside":
-		person["floor"] = int(sim.entrance.floor)
-		person["x"] = float(sim.entrance.x)
+		var arrival := _arrival_point(person) if purpose != "exit" else [int(sim.entrance.floor), float(sim.entrance.x), "entrance", 0]
+		person["floor"] = int(arrival[0])
+		person["x"] = float(arrival[1])
+		if str(arrival[2]) != "entrance" or person.has("arrivalVia"):
+			person["arrivalVia"] = str(arrival[2])
+			person["arrivalFacilityId"] = int(arrival[3])
 		_leave_rest(person)
 	_finish_trip_record(person, "cancelled")
 	person["purpose"] = purpose
@@ -329,10 +521,9 @@ func go(person: Dictionary, floor_number: int, x: float, purpose: String, exclud
 	for leg in route.legs:
 		if str(leg.type) == "ev" and not shaft_ids.has(int(leg.ref)):
 			shaft_ids.append(int(leg.ref))
-	for existing_trip in trips:
-		if int(existing_trip.id) == trip_id:
-			existing_trip["shafts"] = shaft_ids
-			break
+	var trip_index := _trip_index(trips, trip_id)
+	if trip_index >= 0:
+		trips[trip_index]["shafts"] = shaft_ids
 	person["legs"] = route.legs
 	person["legIndex"] = -1
 	person["state"] = "Walking"
@@ -345,22 +536,41 @@ func _finish_trip_record(person: Dictionary, status: String) -> void:
 	if trip_id <= 0:
 		return
 	var trips: Array = sim.stats.get("tripSamples", [])
-	for index in range(trips.size() - 1, -1, -1):
-		var trip: Dictionary = trips[index]
-		if int(trip.id) != trip_id:
-			continue
-		if str(trip.status) == "pending":
-			trip["status"] = status
-			trip["endMs"] = sim.time_ms
-		break
+	var index := _trip_index(trips, trip_id)
+	if index < 0:
+		return
+	var trip: Dictionary = trips[index]
+	if str(trip.status) == "pending":
+		trip["status"] = status
+		trip["endMs"] = sim.time_ms
 
 
+## tripSamples is only appended in go() with startMs = the current time and ids from take_id, so the list is
+## ordered by both startMs and id. Entries older than the cutoff are therefore a prefix: scan just that prefix
+## (same removals as a full scan) and find trips by binary search on id instead of a linear scan.
 func _prune_trip_samples(trips: Array) -> void:
 	var cutoff: int = sim.time_ms - sim.DAY_MS
-	for index in range(trips.size() - 1, -1, -1):
-		var trip: Dictionary = trips[index]
-		if int(trip.startMs) < cutoff and str(trip.status) != "pending":
+	var end := 0
+	while end < trips.size() and int(trips[end].startMs) < cutoff:
+		end += 1
+	for index in range(end - 1, -1, -1):
+		if str(trips[index].status) != "pending":
 			trips.remove_at(index)
+
+
+func _trip_index(trips: Array, trip_id: int) -> int:
+	var lo := 0
+	var hi := trips.size() - 1
+	while lo <= hi:
+		var mid := (lo + hi) >> 1
+		var mid_id := int(trips[mid].id)
+		if mid_id == trip_id:
+			return mid
+		if mid_id < trip_id:
+			lo = mid + 1
+		else:
+			hi = mid - 1
+	return -1
 
 
 func replan(person: Dictionary, excluded_shaft_id: int = 0, censored_reason: String = "replan") -> void:
@@ -463,21 +673,58 @@ func replan_users_of_transport(transport_id: int, include_waiting: bool = true) 
 
 
 func _route_failed(person: Dictionary, reason: String) -> void:
+	# AGENT_TRANSPORT_SPEC: no route -> record reason -> leave if possible -> otherwise Stranded + notify + rescue.
 	_finish_trip_record(person, "failed")
 	sim.stats["routeFailures"] = int(sim.stats.get("routeFailures", 0)) + 1
+	var reasons: Dictionary = sim.stats.get("routeFailureReasons", {})
+	reasons[reason] = int(reasons.get(reason, 0)) + 1
+	sim.stats["routeFailureReasons"] = reasons
+	person["lastRouteFailure"] = reason
 	_set_active(int(person.id), false)
 	if str(person.kind) == "challenge":
 		_set_challenge_participant_state(person, "failed")
 	var at_entrance_floor := int(person.floor) == int(sim.entrance.floor) and absf(float(person.x) - float(sim.entrance.x)) < 0.01
-	if str(person.purpose) == "exit" or at_entrance_floor:
-		if str(person.kind) in ["visitor", "challenge"] or bool(person.evicted):
+	if at_entrance_floor:
+		if str(person.kind) in ["visitor", "challenge", "guest"] or bool(person.evicted):
 			delete_person(person)
 		else:
 			person["state"] = "Outside"
 			person["restSinceMs"] = sim.time_ms
 		return
+	if str(person.purpose) != "exit" and _exit_route_available(person):
+		go_exit(person)
+		return
 	person["state"] = "Stranded"
+	person["strandedSinceMs"] = sim.time_ms
 	sim.notify("serious", "PERSON_STRANDED", "利用者が退出経路を失いました（%s）。接続を復旧してください。" % reason, {"floor": int(person.floor)})
+
+
+func _exit_route_available(person: Dictionary) -> bool:
+	var route: Dictionary = sim.transport.find_route(int(person.floor), float(person.x), int(sim.entrance.floor), float(sim.entrance.x))
+	return bool(route.get("ok", false))
+
+
+## Rescue pass: stranded people leave as soon as an exit route exists again. Checks the route
+## first so an unchanged disconnection does not re-notify or record extra failed trips.
+func retry_stranded() -> int:
+	var ids: Array = []
+	for person in sim.persons.values():
+		if str(person.state) == "Stranded":
+			ids.append(int(person.id))
+	if ids.is_empty():
+		return 0
+	ids.sort()
+	var rescued := 0
+	for id in ids:
+		var person: Dictionary = sim.persons[id]
+		if not _exit_route_available(person):
+			continue
+		person.erase("strandedSinceMs")
+		go_exit(person)
+		rescued += 1
+	if rescued > 0:
+		sim.stats["strandedRescued"] = int(sim.stats.get("strandedRescued", 0)) + rescued
+	return rescued
 
 
 func _next_leg(person: Dictionary) -> void:
@@ -653,7 +900,9 @@ func _rest_at(person: Dictionary, facility_id: int) -> void:
 func _leave_rest(person: Dictionary) -> void:
 	var minutes := float(sim.time_ms - int(person.get("restSinceMs", sim.time_ms))) / 60_000.0
 	var recovery_rate := STRESS_RECOVERY_PER_MIN
-	var resting_facility_id := int(person.get("targetFacility", 0))
+	# Utility shortages only stop recovery while resting inside the short facility. An Outside person's
+	# targetFacility is already the next destination (set before go()), which must not gate the night off-site.
+	var resting_facility_id := 0 if str(person.state) == "Outside" else int(person.get("targetFacility", 0))
 	if sim.facilities.has(resting_facility_id) and float(sim.facilities[resting_facility_id].get("utilityRate", 1.0)) < 0.999:
 		recovery_rate = 0.0
 	person["stress"] = clampf(float(person.stress) - recovery_rate * minutes, 0.0, 100.0)
@@ -688,6 +937,8 @@ func _arrive(person: Dictionary) -> void:
 			person["state"] = "Home"
 			_rest_at(person, int(person.homeId))
 			sim.economy.add_sample(home, 100.0 - float(person.stress))
+			if str(person.kind) == "guest":
+				wake(person, maxi(int(person.get("checkoutMs", sim.time_ms)), sim.time_ms + 60_000), "checkout")
 		"visit":
 			_start_use(person)
 		"exit":
@@ -698,6 +949,7 @@ func _arrive(person: Dictionary) -> void:
 
 
 func _arrive_exit(person: Dictionary) -> void:
+	_settle_parking(person, true)
 	person["state"] = "Outside"
 	person["targetFacility"] = 0
 	person["restSinceMs"] = sim.time_ms
@@ -705,7 +957,7 @@ func _arrive_exit(person: Dictionary) -> void:
 		_set_challenge_participant_state(person, "completed")
 		delete_person(person)
 		return
-	if str(person.kind) == "visitor" or bool(person.evicted):
+	if str(person.kind) in ["visitor", "guest"] or bool(person.evicted):
 		delete_person(person)
 		return
 	if str(person.kind) == "resident" and int(person.returnMs) > sim.time_ms:

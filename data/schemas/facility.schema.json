@@ -157,6 +157,22 @@
     "demandProfile": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "roofOnly": {
+      "type": "boolean",
+      "description": "Rooftop-only facility (placed only where no storey is above; FACILITY_EXPANSION_SPEC). Optional, default false."
+    },
+    "arrivalPoint": {
+      "enum": [
+        "parking",
+        "subway"
+      ]
+    },
+    "undergroundOnly": {
+      "type": "boolean"
+    },
+    "lotEdge": {
+      "type": "boolean"
     }
   },
   "required": [

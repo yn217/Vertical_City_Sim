@@ -1,0 +1,200 @@
+{
+  "id": "build_card_thumbnails_v001",
+  "status": "prototype_candidate_pending_art_style_approval",
+  "pixelWidth": 384,
+  "pixelHeight": 256,
+  "use": "build bar card illustrations only; not facility sprites (ART-01)",
+  "source": "ComfyUI, Anima Base v1.0 + anima-style LoRA 0.8, character LoRA strength 0 (tools/generate_card_thumbnails.py)",
+  "license": "Prototype use only; model/LoRA terms per assets/characters/koharu_rikka/manifest.json rightsReview",
+  "cards": {
+    "floor": {
+      "seed": 75500,
+      "promptId": "0830be8f-718b-48c0-87f4-4ac3460b40dd",
+      "prompt": "empty clean modern building floor slab under construction, polished light gray floor tiles, steel beams, bright daylight, wide view"
+    },
+    "elevator_standard": {
+      "seed": 75501,
+      "promptId": "d4841721-4a6a-4f48-9969-f672e4dc2da5",
+      "prompt": "modern elevator hall with closed stainless steel elevator doors, indicator lights, polished floor"
+    },
+    "stairs": {
+      "seed": 75502,
+      "promptId": "144140f0-13e9-42d6-9d4d-ccb2bdda7327",
+      "prompt": "modern indoor staircase with glass railing in a bright office building, steps going up"
+    },
+    "office": {
+      "seed": 75503,
+      "promptId": "7b497466-76e9-404e-b0fe-d72ba9632b62",
+      "prompt": "interior of a modern office floor, rows of desks with monitors, office chairs, potted plants, large windows with city view"
+    },
+    "cafe": {
+      "seed": 75504,
+      "promptId": "9722ac67-c869-45b0-920d-47b77811ac73",
+      "prompt": "interior of a cozy cafe, wooden tables and chairs, counter with coffee machine, warm pendant lights"
+    },
+    "restaurant": {
+      "seed": 75505,
+      "promptId": "bfaab9ed-4524-4a2f-b878-ae843be40356",
+      "prompt": "interior of a stylish restaurant dining room, tables with white cloths, warm lighting, bar counter"
+    },
+    "apartment": {
+      "seed": 75506,
+      "promptId": "28b0856b-e3e6-45c7-b462-5d8558036120",
+      "prompt": "interior of a modern apartment living room, sofa, floor lamp, kitchen counter, window with evening city view"
+    },
+    "convenience": {
+      "seed": 75507,
+      "promptId": "00aa80fe-29a1-4f4f-9be6-ec5adcbc858e",
+      "prompt": "interior of a bright convenience store, shelves of snacks and drinks, refrigerators, checkout counter"
+    },
+    "retail": {
+      "seed": 75508,
+      "promptId": "9946fcea-2df1-4662-8db7-fc57f994b60c",
+      "prompt": "interior of a fashionable clothing shop, racks of clothes, display mannequins without faces, bright lighting"
+    },
+    "lobby": {
+      "seed": 75509,
+      "promptId": "353d6010-67ef-403d-a952-767a2a10d47f",
+      "prompt": "grand modern building entrance lobby, reception desk, glass doors, marble floor, plants"
+    },
+    "restroom": {
+      "seed": 75510,
+      "promptId": "33f2f42a-5aa7-4ca8-b0a4-042e78a3fd1a",
+      "prompt": "clean modern public restroom corridor with sinks and mirrors, tiled walls"
+    },
+    "cleaning": {
+      "seed": 75511,
+      "promptId": "6955b36b-75a1-4324-a2b6-c6d54150f5e3",
+      "prompt": "building maintenance storage room with cleaning carts, mops, buckets, shelves"
+    },
+    "security": {
+      "seed": 75512,
+      "promptId": "f83f37e6-b08b-4612-9ba6-4f6162e147d3",
+      "prompt": "building security office with monitors showing camera feeds, desk, control panel"
+    },
+    "power": {
+      "seed": 75513,
+      "promptId": "e3634304-82bd-4dfd-aff5-148d49fdd6af",
+      "prompt": "building electrical room with switchgear cabinets, transformers, cable trays, indicator lights"
+    },
+    "water": {
+      "seed": 75514,
+      "promptId": "0f25c8d9-fa25-4a08-a9eb-315a40c673d0",
+      "prompt": "building water pump room with blue pipes, pumps and storage tanks"
+    },
+    "ramen": {
+      "seed": 75515,
+      "promptId": "1bf8d22d-e54f-4a8f-bf86-313224acecb2",
+      "prompt": "interior of a small japanese ramen shop, wooden counter with stools, steaming bowls of ramen, red paper lanterns",
+      "approval": "owner_approved_2026_11_28"
+    },
+    "izakaya": {
+      "seed": 75516,
+      "promptId": "3c1a33e2-5ba8-47f0-b709-368a7d6a43a6",
+      "prompt": "interior of a lively japanese izakaya, wooden counter, red lanterns, sake bottles, warm evening light",
+      "approval": "owner_approved_2026_11_28"
+    },
+    "bakery": {
+      "seed": 75517,
+      "promptId": "08789c29-0580-48d5-8fe6-ddc46aeb2bea",
+      "prompt": "interior of a bakery, glass cases full of fresh bread and croissants, wooden shelves, warm light",
+      "approval": "owner_approved_2026_11_28"
+    },
+    "sweets_shop": {
+      "seed": 75518,
+      "promptId": "af642cdf-d7d6-4ba1-b892-e518db57ce4c",
+      "prompt": "interior of a pastel sweets shop, cake display case with strawberry shortcakes, macarons, pink decor",
+      "approval": "owner_approved_2026_11_28"
+    },
+    "bookstore": {
+      "seed": 75519,
+      "promptId": "0de30fef-1fc0-462d-9b7e-e7a9355f5f3a",
+      "prompt": "interior of a cozy bookstore, tall wooden bookshelves, stacked books on display tables, reading lamp",
+      "approval": "owner_approved_2026_11_28"
+    },
+    "apparel": {
+      "seed": 75520,
+      "promptId": "2b64cbee-6329-4c83-a221-05501cc86315",
+      "prompt": "interior of a modern apparel store, clothing racks with coats and shirts, folded sweaters, bright spotlights",
+      "approval": "owner_approved_2026_11_28"
+    },
+    "drugstore": {
+      "seed": 75521,
+      "promptId": "9fe3b8d7-e10d-4759-a472-5ebac4a14a7d",
+      "prompt": "interior of a bright drugstore, white shelves of medicine and cosmetics, pharmacy counter",
+      "approval": "owner_approved_2026_11_28"
+    },
+    "florist": {
+      "seed": 75522,
+      "promptId": "49caab57-d1db-4443-940e-bf11ea2d4adb",
+      "prompt": "interior of a flower shop, buckets of colorful fresh flowers, potted plants, wooden counter",
+      "approval": "owner_approved_2026_11_28"
+    },
+    "office_b": {
+      "seed": 75523,
+      "promptId": "7b9932c6-3880-467a-ba93-acd4d0d43704",
+      "prompt": "interior of an upscale modern office, wooden desks, ergonomic chairs, glass meeting room, plants, skyline windows",
+      "approval": "owner_approved_2026_11_28"
+    },
+    "office_a": {
+      "seed": 75524,
+      "promptId": "cf694983-7bf4-418c-931a-7ade5d5efb80",
+      "prompt": "interior of a premium high-grade office, sleek white desks, designer chairs, glass conference room, marble accents, floor-to-ceiling skyline windows",
+      "approval": "owner_approved_2026_11_28"
+    },
+    "office_s": {
+      "seed": 75525,
+      "promptId": "a0c5a4a7-0fb7-4c10-be3d-6a058063e2fb",
+      "prompt": "luxurious corporate headquarters boardroom, long table with leather chairs, dark wood and gold accents, panoramic skyline windows",
+      "approval": "owner_approved_2026_11_28"
+    },
+    "hotel_lobby": {
+      "seed": 75526,
+      "promptId": "fe11a71a-2bc0-4b4b-9061-74fe8d89c2a2",
+      "prompt": "elegant hotel lobby with front desk, chandelier, lounge sofas, marble floor, flower arrangement",
+      "approval": "owner_approved_2026_11_28"
+    },
+    "hotel_room": {
+      "seed": 75527,
+      "promptId": "d0dec53f-7ad7-4eda-b71e-3ba553db4a2f",
+      "prompt": "compact business hotel single room, single bed, small desk with lamp, window with curtains",
+      "approval": "owner_approved_2026_11_28"
+    },
+    "hotel_twin": {
+      "seed": 75528,
+      "promptId": "ce883e72-8f41-46f1-a4f2-cac436f37b0d",
+      "prompt": "stylish city hotel twin room, two beds with white duvets, armchair, warm lamps, night view window",
+      "approval": "owner_approved_2026_11_28"
+    },
+    "hotel_suite": {
+      "seed": 75529,
+      "promptId": "011c73c6-da8d-4ae0-86e2-2dfa8efcb3e4",
+      "prompt": "luxury hotel suite living room and king bed, chandelier, gold accents, panoramic city night view",
+      "approval": "owner_approved_2026_11_28"
+    },
+    "solar": {
+      "seed": 75530,
+      "promptId": "d2630f13-52d6-490c-aaca-dccfc1a59151",
+      "prompt": "rows of blue solar panels on a sunny building rooftop, clear blue sky, city skyline in the distance",
+      "approval": "owner_approved_2026_11_28"
+    },
+    "roof_garden": {
+      "seed": 75531,
+      "promptId": "43dca4c2-5e1a-4e9c-8b89-1909be9713a5",
+      "prompt": "green rooftop garden on a skyscraper with lawn, flower beds, benches and a pergola, blue sky, city skyline",
+      "approval": "owner_approved_2026_11_28"
+    },
+    "parking": {
+      "seed": 75532,
+      "promptId": "7859f80f-3065-4df3-853c-aae816f5fcce",
+      "prompt": "clean underground parking garage with parked colorful cars, painted space lines, concrete pillars, bright lights",
+      "approval": "owner_approved_2026_11_29"
+    },
+    "subway_gate": {
+      "seed": 75533,
+      "promptId": "fc5d8572-3e3c-46b7-a2bb-dc6f9092bcf7",
+      "prompt": "underground subway station concourse with automatic ticket gates, tiled walls, bright lights, stairs to the platform",
+      "approval": "owner_approved_2026_11_29"
+    }
+  }
+}

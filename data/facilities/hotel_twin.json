@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "hotel_twin",
+  "category": "hotel",
+  "lifecycleKind": "hotel",
+  "widthCells": 4,
+  "heightFloors": 1,
+  "entrances": [
+    {
+      "xOffsetCells": 0.5,
+      "floorOffset": 0
+    }
+  ],
+  "buildCostYen": 3800000,
+  "buildDurationMs": 7200000,
+  "fixedCostYenPerDay": 30000,
+  "contractCapacity": 0,
+  "visitorCapacity": 2,
+  "openingIntervals": [],
+  "baseRentYenPerDay": 0,
+  "ticketPriceYen": 65000,
+  "serviceDurationMs": 0,
+  "variableCostRate": 0.18,
+  "powerKw": 7,
+  "waterUnitsPerDay": 5,
+  "noiseEmission": 10,
+  "noiseTolerance": 30,
+  "unlockRank": 3,
+  "assetId": "hotel_twin",
+  "demandProfile": "hotel"
+}

@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "apparel",
+  "category": "retail",
+  "lifecycleKind": "direct",
+  "widthCells": 6,
+  "heightFloors": 1,
+  "entrances": [
+    {
+      "xOffsetCells": 0.5,
+      "floorOffset": 0
+    }
+  ],
+  "buildCostYen": 8000000,
+  "buildDurationMs": 10800000,
+  "fixedCostYenPerDay": 40000,
+  "contractCapacity": 0,
+  "visitorCapacity": 24,
+  "openingIntervals": [
+    {
+      "startMinute": 600,
+      "endMinute": 1260,
+      "weekdays": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    }
+  ],
+  "baseRentYenPerDay": 0,
+  "ticketPriceYen": 4500,
+  "serviceDurationMs": 1500000,
+  "variableCostRate": 0.6,
+  "powerKw": 20,
+  "waterUnitsPerDay": 3,
+  "noiseEmission": 25,
+  "noiseTolerance": 55,
+  "unlockRank": 2,
+  "assetId": "apparel",
+  "demandProfile": "shop"
+}

@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "id": "roof_garden",
+  "category": "public",
+  "lifecycleKind": "public",
+  "widthCells": 12,
+  "heightFloors": 1,
+  "entrances": [
+    {
+      "xOffsetCells": 0.5,
+      "floorOffset": 0
+    }
+  ],
+  "buildCostYen": 10000000,
+  "buildDurationMs": 14400000,
+  "fixedCostYenPerDay": 40000,
+  "contractCapacity": 0,
+  "visitorCapacity": 80,
+  "openingIntervals": [
+    {
+      "startMinute": 480,
+      "endMinute": 1200,
+      "weekdays": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    }
+  ],
+  "baseRentYenPerDay": 0,
+  "ticketPriceYen": 0,
+  "serviceDurationMs": 1800000,
+  "variableCostRate": 0,
+  "powerKw": 5,
+  "waterUnitsPerDay": 8,
+  "noiseEmission": 5,
+  "noiseTolerance": 50,
+  "unlockRank": 3,
+  "assetId": "roof_garden",
+  "demandProfile": "day",
+  "roofOnly": true
+}

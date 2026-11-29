@@ -1,4 +1,7 @@
 extends RefCounted
+
+## Minimum attraction (0-100, see attraction()) before a graded office signs a tenant. Design defaults, spec review.
+const GRADE_MIN_ATTRACTION := {"office_b": 50.0, "office_a": 58.0, "office_s": 66.0}
 ## Ledger reporting, recruitment/contracts, demand, utilities, satisfaction and rank.
 
 const CONTRACT_DAYS: int = 7
@@ -49,20 +52,35 @@ func on_wait(waited_ms: int) -> void:
 		sim.day_report["severeWaits"] = int(sim.day_report.get("severeWaits", 0)) + 1
 
 
+var _eligible_epoch := -1
+var _eligible: Array = []
+
+
 func accrue_operable_time(step_ms: int) -> void:
-	for facility in sim.facilities.values():
-		if int(facility.get("completedAtMs", -1)) < 0:
-			continue
-		if str(facility.get("state", "")) not in ["Vacant", "Operating"]:
-			continue
-		if float(facility.get("accessSec", -1.0)) < 0.0:
-			continue
+	# Hot path (every simulated second): the eligible list is rebuilt only when sim.facility_epoch changes
+	# (any add/remove or change of state / accessSec sign / completedAtMs), in facilities order.
+	if _eligible_epoch != sim.facility_epoch:
+		_eligible.clear()
+		for facility in sim.facilities.values():
+			var state: Variant = facility.get("state", "")
+			if state != "Operating" and state != "Vacant":
+				continue
+			if facility.get("completedAtMs", -1) < 0:
+				continue
+			if facility.get("accessSec", -1.0) < 0.0:
+				continue
+			_eligible.append(facility)
+		_eligible_epoch = sim.facility_epoch
+	for facility in _eligible:
 		facility["fixedCostEligibleMsToday"] = int(facility.get("fixedCostEligibleMsToday", 0)) + step_ms
 
 
 # ---------------------------------------------------------------- facilities
 
 func is_open(definition: Dictionary, minute: int) -> bool:
+	# Typhoon closes rooftop facilities (INFRASTRUCTURE_RESILIENCE_SPEC).
+	if bool(definition.get("roofOnly", false)) and sim.event_system.weather() == "typhoon":
+		return false
 	for interval in definition.openingIntervals:
 		var days := str(interval.get("days", "all"))
 		var weekdays: Array = interval.get("weekdays", [])
@@ -190,10 +208,63 @@ func recruit() -> void:
 		if not bool(route.get("ok", false)):
 			continue
 		facility["accessSec"] = float(route.cost)
+		sim.touch_facilities()
 		var a := attraction(facility)
+		# Graded offices only sign tenants when the space is attractive enough (rating, access, rent).
+		if a < float(GRADE_MIN_ATTRACTION.get(str(definition.id), 0.0)):
+			continue
 		var probability := clampf(0.15 + 0.007 * a, 0.0, 0.9)
 		if sim.rng("contracts").randf() < probability:
 			start_contract(facility)
+
+
+## Hotel stays (simplified HOTEL_OPERATION_SPEC, owner request 2026-11-27): once a day each free, reachable room
+## with an operating hotel lobby in the building may get a booking, p = clamp(0.10 + 0.007 x attraction, 0, 0.85)
+## (x1.15 on weekends, max 0.95). Not yet modelled: check-in queue, cleaning/linen, 7-day calendar, ADR/RevPAR.
+func book_hotels() -> void:
+	var lobby_open := false
+	for facility in sim.facilities.values():
+		if str(facility.definitionId) == "hotel_lobby" and str(facility.state) == "Operating":
+			lobby_open = true
+			break
+	if not lobby_open:
+		return
+	var occupied := {}
+	for person in sim.persons.values():
+		if str(person.kind) == "guest":
+			occupied[int(person.homeId)] = true
+	var ids: Array = sim.facilities.keys()
+	ids.sort()
+	for id in ids:
+		var facility: Dictionary = sim.facilities[id]
+		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
+		if str(definition.lifecycleKind) != "hotel" or str(facility.state) != "Operating" or occupied.has(int(id)):
+			continue
+		if float(facility.get("utilityRate", sim.utility.get("ratio", 1.0))) < 0.9:
+			continue
+		var entrance_floor: int = sim.building.facility_entrance_floor(facility)
+		var entrance_x: float = sim.building.facility_entrance_x(facility)
+		var route: Dictionary = sim.transport.find_route(int(sim.entrance.floor), float(sim.entrance.x), entrance_floor, entrance_x)
+		if not bool(route.get("ok", false)):
+			continue
+		facility["accessSec"] = float(route.cost)
+		sim.touch_facilities()
+		var p := clampf(0.10 + 0.007 * attraction(facility), 0.0, 0.85)
+		if not sim.is_weekday():
+			p = minf(p * 1.15, 0.95)
+		if sim.rng("contracts").randf() < p:
+			var roll: float = sim.rng("contracts").randf()
+			var nights := 1 if roll < 0.6 else (2 if roll < 0.9 else 3)
+			sim.agents.spawn_guests(facility, nights)
+
+
+## Called by a guest party's first member at checkout: room price x nights as sales, 18 % variable cost.
+func settle_hotel_stay(facility: Dictionary, nights: int) -> void:
+	var definition: Dictionary = sim.definitions[str(facility.definitionId)]
+	var amount := int(definition.ticketPriceYen) * maxi(1, nights)
+	sim.add_ledger("sales", amount, int(facility.id))
+	sim.add_ledger("variable_cost", -int(round(float(amount) * float(definition.variableCostRate))), int(facility.id))
+	facility["customersToday"] = int(facility.get("customersToday", 0)) + 1
 
 
 func start_contract(facility: Dictionary) -> Dictionary:
@@ -205,6 +276,7 @@ func start_contract(facility: Dictionary) -> Dictionary:
 	sim.contracts[id] = contract
 	facility["contractId"] = id
 	facility["state"] = "Operating"
+	sim.touch_facilities()
 	sim.agents.spawn_contract_people(contract, facility)
 	if not bool(sim.flags.get("firstContract", false)):
 		sim.flags["firstContract"] = true
@@ -225,6 +297,7 @@ func end_contract(contract_id: int, reason: String) -> void:
 		facility["contractId"] = 0
 		if str(facility.state) == "Operating":
 			facility["state"] = "Vacant"
+			sim.touch_facilities()
 		if reason != "terminated":
 			var definition: Dictionary = sim.definitions[str(facility.definitionId)]
 			sim.notify("warning", "TENANT_LEFT", "%s（%dF）のテナントが退去しました。満足度・賃料・交通を確認してください。" % [definition.name, int(facility.floor)], {"facilityId": int(facility.id)})
@@ -359,29 +432,53 @@ func revenue_categories() -> int:
 		if str(facility.state) != "Operating":
 			continue
 		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
-		if str(definition.lifecycleKind) in ["rental", "directly_operated"]:
+		if str(definition.lifecycleKind) in ["rental", "directly_operated", "hotel"]:
 			categories[str(definition.category)] = true
 	return categories.size()
 
 
 func _evaluate_rank(report: Dictionary) -> void:
-	if sim.rank >= 2 or sim.sandbox:
+	# Evaluates only the next rank, at most one step per day, three consecutive qualifying days (spec).
+	if sim.rank >= sim.MAX_RANK or sim.sandbox:
 		return
+	var next_rank: int = int(sim.rank) + 1
 	var waits := int(report.get("waits", 0))
 	var severe_ratio := 0.0 if waits == 0 else float(report.get("severeWaits", 0)) / waits
-	var ok: bool = sim.population() >= 50 and float(report.satisfaction) >= 70.0 and int(report.operatingProfit) >= 0 and severe_ratio <= 0.15 and float(report.utilityRatio) >= 0.9 and int(report.revenueCategories) >= 2
+	var categories_needed := 2 if next_rank <= 3 else 3
+	var ok: bool = sim.population() >= int(sim.RANK_POPULATION[next_rank]) and float(report.satisfaction) >= 70.0 and int(report.operatingProfit) >= 0 and severe_ratio <= 0.15 and float(report.utilityRatio) >= 0.9 and int(report.revenueCategories) >= categories_needed
 	sim.rank_streak = sim.rank_streak + 1 if ok else 0
 	if sim.rank_streak >= 3:
-		sim.rank = 2
+		sim.rank = next_rank
 		sim.rank_streak = 0
-		sim.max_floor = mini(25, int(sim.scenario.get("floorLimits", {}).get("maximum", 25)))
-		sim.notify("celebrate", "RANK_UP", "ランク2に昇格しました！ 25Fまで建設でき、レストランと一般店舗が解放されました。")
+		var cap: int = mini(int(sim.RANK_FLOOR_LIMITS[next_rank]), int(sim.scenario.get("floorLimits", {}).get("maximum", 25)))
+		sim.max_floor = cap
+		sim.notify("celebrate", "RANK_UP", "ランク%dに昇格しました！ %dFまで建設でき、新しい施設が解放されました。" % [next_rank, cap])
 
 
 # ---------------------------------------------------------------- utilities
 
+## INFRASTRUCTURE_RESILIENCE_SPEC: solar = max 150 kW x sin(pi x (hour - 6) / 12) between 06:00 and 18:00,
+## times a weather factor (clear 1, cloudy 0.5, rain 0.2). Typhoon uses 0.2 (spec: solar 20 %); snow is not
+## in the spec and is treated as cloudy (0.5).
+const SOLAR_MAX_KW := 150.0
+
+
+func solar_output_kw() -> float:
+	var hour := float(sim.minute_of_day()) / 60.0
+	if hour < 6.0 or hour >= 18.0:
+		return 0.0
+	var factor := 1.0
+	match sim.event_system.weather():
+		"typhoon", "rain":
+			factor = 0.2
+		"snow":
+			factor = 0.5
+	return SOLAR_MAX_KW * sin(PI * (hour - 6.0) / 12.0) * factor
+
+
 func evaluate_utilities() -> void:
 	var power_plants := 0
+	var solar_plants := 0
 	var water_plants := 0
 	var power_demand := 0
 	var water_demand := 0
@@ -396,6 +493,8 @@ func evaluate_utilities() -> void:
 			continue
 		if str(definition.id) == "power":
 			power_plants += 1
+		elif str(definition.id) == "solar":
+			solar_plants += 1
 		elif str(definition.id) == "water":
 			water_plants += 1
 		var power_use := int(definition.powerKw)
@@ -413,7 +512,7 @@ func evaluate_utilities() -> void:
 	var initial_utilities: Dictionary = sim.scenario.get("initialUtilities", {})
 	var base_power := float(initial_utilities.get("powerSupplyKw", BASE_POWER_KW))
 	var base_water := float(initial_utilities.get("waterSupplyUnitsPerDay", BASE_WATER))
-	var power_supply := base_power + float(POWER_PER_PLANT_KW * power_plants)
+	var power_supply := base_power + float(POWER_PER_PLANT_KW * power_plants) + solar_output_kw() * float(solar_plants)
 	var power_rates := _allocate_utility(power_items, float(power_supply))
 	var power_ratio := 1.0
 	# Water production uses the allocated power rate of water plants, avoiding a circular solve (UTL-02).
@@ -593,7 +692,7 @@ func check_congestion() -> void:
 	for shaft in sim.shafts.values():
 		var info: Dictionary = sim.transport.shaft_stats(int(shaft.id))
 		if (int(info.samples) >= 5 and float(info.averageSec) >= 60.0) or float(info.currentMaxSec) > 120.0:
-			sim.notify("warning", "CONGESTION", "EV #%d が混雑しています（平均待ち %s秒 / 最大 %d秒）。停止階の見直しかEVの増設を検討してください。" % [int(shaft.id), "—" if float(info.averageSec) < 0.0 else str(int(info.averageSec)), int(info.currentMaxSec)], {"shaftId": int(shaft.id)})
+			sim.notify("warning", "CONGESTION", "EV #%d が混雑しています（直近の平均待ち %s秒 / いま待っている人の最長 %d秒）。停止階の見直しかEVの増設を検討してください。" % [int(shaft.id), "—" if float(info.averageSec) < 0.0 else str(int(info.averageSec)), int(info.currentMaxSec)], {"shaftId": int(shaft.id)})
 
 
 static func _yen(value: int) -> String:

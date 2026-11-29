@@ -35,7 +35,7 @@ func _init() -> void:
 		"bld_01", "bld_02", "bld_03", "bld_05", "bld_06", "bld_07", "bld_04",
 		"trn_01", "trn_06", "trn_02_07", "trn_04", "trn_05", "trn_10",
 		"eco_03", "eco_04", "eco_05", "agt_01", "eco_01",
-		"sav_01", "sav_02", "det_01", "utl_02", "perf_01", "game_simulation_dispose",
+		"sav_01", "sav_02", "det_01", "utl_02", "perf_01", "game_simulation_dispose", "arr_01_parking_subway",
 	]
 	# Optional filter: Godot ... -s res://tests/run_tests.gd -- utl_02 trn_05
 	var only := OS.get_cmdline_user_args()
@@ -88,8 +88,8 @@ func test_vc01_runtime_data() -> void:
 			facility_ids.append(str(definition.get("id", "")))
 	facility_ids.sort()
 	transport_ids.sort()
-	check("VC01-COUNTS", facility_ids.size() == 12 and transport_ids.size() == 2, "%d facilities / %d transports" % [facility_ids.size(), transport_ids.size()])
-	check("VC01-RUNTIME-IDS", facility_ids == ["apartment", "cafe", "cleaning", "convenience", "lobby", "office", "power", "restaurant", "restroom", "retail", "security", "water"] and transport_ids == ["elevator_standard", "stairs"], "runtime IDs match the MVP catalog")
+	check("VC01-COUNTS", facility_ids.size() == 31 and transport_ids.size() == 2, "%d facilities / %d transports" % [facility_ids.size(), transport_ids.size()])
+	check("VC01-RUNTIME-IDS", facility_ids == ["apartment", "apparel", "bakery", "bookstore", "cafe", "cleaning", "convenience", "drugstore", "florist", "hotel_lobby", "hotel_room", "hotel_suite", "hotel_twin", "izakaya", "lobby", "office", "office_a", "office_b", "office_s", "parking", "power", "ramen", "restaurant", "restroom", "retail", "roof_garden", "security", "solar", "subway_gate", "sweets_shop", "water"] and transport_ids == ["elevator_standard", "stairs"], "runtime IDs match the MVP catalog + owner-requested food/retail, office grades and hotel (2026-11-27) + roof garden / solar, parking / subway gate (2026-11-28)")
 
 	var facility_parse: Dictionary = Simulation.load_json_checked("res://data/facilities/office.json")
 	var facility_schema_parse: Dictionary = Simulation.load_json_checked("res://data/schemas/facility.schema.json")
@@ -836,7 +836,8 @@ func test_eco_04() -> void:
 
 
 func test_eco_05() -> void:
-	var sim = new_sim({"initialRank": 2})
+	var sim = new_sim()
+	sim.rank = 2  # retail unlocks at rank 2; the scenario no longer accepts an initialRank override
 	var retail: Dictionary = sim.facilities[int(ok(sim, "PlaceFacility", {"definitionId": "retail", "x": 24, "floor": 1}).affectedIds[0])]
 	finish_construction(sim)
 	sim.economy.start_contract(retail)
@@ -1055,3 +1056,60 @@ func test_perf_01() -> void:
 	var valid_world: bool = sim.persons.size() >= 1000 and inside >= 1000 and sim.validate_invariants().is_empty()
 	check("PERF-01-STATE", valid_world, "people=%d inside=%d" % [sim.persons.size(), inside])
 	check("PERF-01-8X", usec <= 2083.0, "avg step=%.0fus (8x target <=2083us); EV1 p95=%.0fs; static memory=%.1fMiB; FPS=headless" % [usec, info.p95Sec, static_memory_mib])
+
+
+## ARR-01 (2026-11-28 owner-approved draft): parking / subway gate placement rules, alternative arrival
+## points, parking fee on exit, and determinism (same seed and commands -> same state hash).
+func _arrival_world() -> Array:
+	var game = GameScript.new()
+	game.new_game({"sandbox": true, "seed": 77})
+	game.skip_tutorial()
+	for x in range(0, 47):
+		game.submit_command("BuildFloor", {"floor": 1, "xStart": x, "xEnd": x})
+	for f in range(2, 6):
+		game.submit_command("BuildFloor", {"floor": f, "xStart": 10, "xEnd": 46})
+	game.submit_command("BuildFloor", {"floor": -1, "xStart": 0, "xEnd": 46})
+	var rules := [
+		str(game.submit_command("PlaceFacility", {"definitionId": "parking", "x": 30, "floor": 2}).reasonCode),
+		str(game.submit_command("PlaceFacility", {"definitionId": "subway_gate", "x": 14, "floor": -1}).reasonCode),
+	]
+	var gate: Dictionary = game.submit_command("PlaceFacility", {"definitionId": "subway_gate", "x": 0, "floor": -1})
+	var parking: Dictionary = game.submit_command("PlaceFacility", {"definitionId": "parking", "x": 13, "floor": -1})
+	game.submit_command("BuildElevator", {"x": 40, "minFloor": -1, "maxFloor": 5, "stops": [-1, 1, 2, 3, 4, 5]})
+	game.submit_command("BuildStairs", {"x": 26, "lowerFloor": -1})
+	game.submit_command("PlaceFacility", {"definitionId": "lobby", "x": 10, "floor": 1})
+	for spec in [["cafe", 16, 1], ["convenience", 22, 1], ["restaurant", 10, 2], ["retail", 18, 2], ["office", 10, 3], ["office", 18, 3], ["apartment", 10, 4], ["apartment", 16, 4], ["power", 10, 5], ["water", 16, 5]]:
+		game.submit_command("PlaceFacility", {"definitionId": spec[0], "x": spec[1], "floor": spec[2]})
+	return [game, rules, gate, parking]
+
+
+func test_arr_01_parking_subway() -> void:
+	var world := _arrival_world()
+	var game = world[0]
+	var sim = game.sim
+	check("ARR-01-RULES", world[1] == ["UNDERGROUND_ONLY", "LOT_EDGE_ONLY"] and bool(world[2].success) and bool(world[3].success), str(world[1]))
+	var parking_id := int(world[3].affectedIds[0])
+	var via := {}
+	var over_capacity := false
+	for i in 2 * 86400:
+		sim.step_second()
+		if i % 600 == 0:
+			for person in sim.persons.values():
+				if person.has("arrivalVia"):
+					via[str(person.arrivalVia)] = true
+			over_capacity = over_capacity or int(sim.facilities[parking_id].get("parked", 0)) > 20
+	var fees := 0
+	for entry in sim.ledger:
+		if int(entry.facilityId) == parking_id and str(entry.category) == "sales":
+			fees += int(entry.amountYen)
+	check("ARR-01-ARRIVALS", via.has("subway") and via.has("parking") and not over_capacity, "via=%s" % str(via.keys()))
+	check("ARR-01-PARKING-FEE", fees > 0 and fees % 1200 == 0, "fees=%d" % fees)
+	var first_hash: String = sim.state_hash()
+	sim.dispose()
+	game.free()
+	var replay := _arrival_world()
+	for i in 2 * 86400:
+		replay[0].sim.step_second()
+	check("ARR-01-DETERMINISM", replay[0].sim.state_hash() == first_hash, "replay hash matches")
+	replay[0].sim.dispose()
+	replay[0].free()

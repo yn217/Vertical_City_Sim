@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "drugstore",
+  "category": "retail",
+  "lifecycleKind": "direct",
+  "widthCells": 6,
+  "heightFloors": 1,
+  "entrances": [
+    {
+      "xOffsetCells": 0.5,
+      "floorOffset": 0
+    }
+  ],
+  "buildCostYen": 7000000,
+  "buildDurationMs": 10800000,
+  "fixedCostYenPerDay": 40000,
+  "contractCapacity": 0,
+  "visitorCapacity": 25,
+  "openingIntervals": [
+    {
+      "startMinute": 540,
+      "endMinute": 1320,
+      "weekdays": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    }
+  ],
+  "baseRentYenPerDay": 0,
+  "ticketPriceYen": 1600,
+  "serviceDurationMs": 600000,
+  "variableCostRate": 0.6,
+  "powerKw": 20,
+  "waterUnitsPerDay": 3,
+  "noiseEmission": 20,
+  "noiseTolerance": 55,
+  "unlockRank": 2,
+  "assetId": "drugstore",
+  "demandProfile": "shop"
+}

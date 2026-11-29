@@ -9,6 +9,7 @@ func _init(simulation) -> void:
 
 
 func on_day_started(day: int) -> void:
+	_roll_independent(day)
 	var candidates: Array[Dictionary] = []
 	var total_weight := 0.0
 	var ids: Array = sim.event_definitions.keys()
@@ -40,8 +41,19 @@ func on_day_started(day: int) -> void:
 	_start(str(last.id), {}, str(last.get("message", last.get("title", "イベントが発生しました。"))), day)
 
 
+var _active_epoch := -1
+var _active: Array = []
+
+
 func advance() -> void:
-	for event in sim.event_history:
+	# Only active events can expire; the list (in history order) is rebuilt when sim.event_epoch changes.
+	if _active_epoch != sim.event_epoch:
+		_active.clear()
+		for candidate in sim.event_history:
+			if str(candidate.get("state", "")) == "active":
+				_active.append(candidate)
+		_active_epoch = sim.event_epoch
+	for event in _active.duplicate():
 		if str(event.get("state", "")) != "active":
 			continue
 		var definition: Dictionary = sim.event_definitions.get(str(event.get("definitionId", "")), {})
@@ -51,9 +63,11 @@ func advance() -> void:
 		if end_time <= 0 or sim.time_ms < end_time:
 			continue
 		event["state"] = "completed"
+		sim.touch_events()
 		event["lastMs"] = sim.time_ms
 		event["summary"] = str(event.get("summary", "")) + "（期間終了）"
-		sim.notify("info", "EVENT_ENDED", "%sが終了しました。" % str(sim.event_definitions.get(str(event.definitionId), {}).get("title", "期間イベント")), {"eventId": int(event.id)})
+		if not bool(definition.get("quiet", false)):
+			sim.notify("info", "EVENT_ENDED", "%sが終了しました。" % str(sim.event_definitions.get(str(event.definitionId), {}).get("title", "期間イベント")), {"eventId": int(event.id)})
 
 
 func demand_multiplier(category: String) -> float:
@@ -95,6 +109,7 @@ func resolve_choice(event_instance_id: int, choice_id: String) -> Dictionary:
 			event["appliedEffectIds"] = [str(choice.get("effectId", choice_id))] if effect is Dictionary else []
 			event["choice"] = choice_id
 			event["state"] = "active" if int(definition.get("durationMs", 0)) > 0 else "completed"
+			sim.touch_events()
 			event["endTimeMs"] = sim.time_ms + int(definition.get("durationMs", 0))
 			event["lastMs"] = sim.time_ms
 			event["summary"] = "%s（%s）" % [str(event.get("summary", "")), str(choice.get("label", choice_id))]
@@ -144,6 +159,7 @@ func _start(definition_id: String, target: Dictionary, summary: String, day: int
 	if choices.is_empty() and effect is Dictionary and not str(effect.get("type", "")).is_empty():
 		applied_effects.append(str(effect.type))
 	var event_state := "choice_pending" if not choices.is_empty() else ("active" if duration_ms > 0 else "completed")
+	sim.touch_events()
 	sim.event_history.append({
 		"id": event_id,
 		"definitionId": definition_id,
@@ -160,4 +176,55 @@ func _start(definition_id: String, target: Dictionary, summary: String, day: int
 		"day": day,
 	})
 	sim.prune_event_history()
-	sim.notify("info", "EVENT_STARTED", summary, {"eventId": event_id})
+	# "quiet" events (everyday weather) change only the scenery, so they add no notice.
+	if not bool(definition.get("quiet", false)):
+		sim.notify("info", "EVENT_STARTED", summary, {"eventId": event_id})
+
+
+
+## "daily_independent" events (weather): rolled separately from the weighted daily pick so they do not change
+## how often the existing events occur, and without an RNG stream (a hash of world seed, day and event id),
+## so existing streams and the save format stay unchanged. eligibility.months limits them to calendar months;
+## eligibility.noSandbox keeps them out of sandbox worlds.
+func _roll_independent(day: int) -> void:
+	var ids: Array = sim.event_definitions.keys()
+	ids.sort()
+	for event_id in ids:
+		var definition: Dictionary = sim.event_definitions[event_id]
+		if str(definition.get("trigger", "")) != "daily_independent" or not _eligible(definition):
+			continue
+		var eligibility: Dictionary = definition.get("eligibility", {})
+		if bool(eligibility.get("noSandbox", false)) and bool(sim.sandbox):
+			continue
+		if str(definition.get("category", "")) == "disaster" and not bool(sim.flags.get("disastersEnabled", true)):
+			continue
+		var months: Array = eligibility.get("months", [])
+		if not months.is_empty() and not months.has(int(sim.calendar(day).month)):
+			continue
+		if not _cooldown_ready(str(event_id), "{}", int(definition.get("cooldownMs", 0))):
+			continue
+		if independent_roll(sim.seed, day, str(event_id)) >= float(definition.get("activationProbability", 0.0)):
+			continue
+		_start(str(event_id), {}, str(definition.get("message", definition.get("title", "イベントが発生しました。"))), day)
+
+
+static func independent_roll(world_seed: int, day: int, event_id: String) -> float:
+	var h := (world_seed * 73856093) ^ (day * 19349663) ^ (event_id.hash() * 83492791)
+	h = (h ^ (h >> 13)) * 1274126177
+	h = h ^ (h >> 16)
+	return float(posmod(h, 1_000_000)) / 1_000_000.0
+
+
+
+## Current weather from active weather/disaster events: "typhoon", "snow", "rain" or "" (clear).
+func weather() -> String:
+	var found := ""
+	for event in sim.event_history:
+		if str(event.get("state", "")) != "active":
+			continue
+		var id := str(event.get("definitionId", ""))
+		if id == "typhoon":
+			return "typhoon"
+		if id == "snow" or (id == "rain" and found.is_empty()):
+			found = id
+	return found

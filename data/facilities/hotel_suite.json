@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "hotel_suite",
+  "category": "hotel",
+  "lifecycleKind": "hotel",
+  "widthCells": 8,
+  "heightFloors": 1,
+  "entrances": [
+    {
+      "xOffsetCells": 0.5,
+      "floorOffset": 0
+    }
+  ],
+  "buildCostYen": 15000000,
+  "buildDurationMs": 21600000,
+  "fixedCostYenPerDay": 70000,
+  "contractCapacity": 0,
+  "visitorCapacity": 4,
+  "openingIntervals": [],
+  "baseRentYenPerDay": 0,
+  "ticketPriceYen": 180000,
+  "serviceDurationMs": 0,
+  "variableCostRate": 0.18,
+  "powerKw": 18,
+  "waterUnitsPerDay": 10,
+  "noiseEmission": 10,
+  "noiseTolerance": 20,
+  "unlockRank": 5,
+  "assetId": "hotel_suite",
+  "demandProfile": "hotel"
+}

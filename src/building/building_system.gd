@@ -168,6 +168,9 @@ func _validate_build_floor(p: Dictionary) -> Dictionary:
 			return _fail("OCCUPIED")
 		if support != 0 and not sim.has_floor(support, cell):
 			return _fail("NO_SUPPORT")
+		# Rooftop-only facilities (solar, roof garden) must keep open sky above them.
+		if floor_number > 1 and _roof_facility_at(floor_number - 1, cell):
+			return _fail("ROOF_FACILITY_BELOW")
 	var unit := BASEMENT_FLOOR_COST_YEN if floor_number < 0 else FLOOR_COST_YEN
 	var cost: int = _scaled_cost(unit * cells.size())
 	if not _can_afford(cost):
@@ -255,6 +258,24 @@ func _validate_place_facility(p: Dictionary) -> Dictionary:
 			var occupant := structure_at(f, cell)
 			if occupant != 0:
 				return _fail("OCCUPIED", [occupant])
+	if bool(definition.get("roofOnly", false)):
+		# FACILITY_EXPANSION_SPEC: roof garden / solar only on the roof (above ground, no storey above the span).
+		var top_floor: int = sim.floor_from_index(base + int(definition.heightFloors) - 1)
+		if floor_number < 1:
+			return _fail("ROOF_ONLY")
+		for cell in range(x, x + w):
+			if sim.has_floor(top_floor + 1, cell):
+				return _fail("ROOF_ONLY")
+	if bool(definition.get("undergroundOnly", false)):
+		# FACILITY_EXPANSION_SPEC: parking and subway connection are underground (B1..B5).
+		var lowest: int = sim.floor_from_index(base)
+		var highest: int = sim.floor_from_index(base + int(definition.heightFloors) - 1)
+		if highest >= 1 or lowest < -5:
+			return _fail("UNDERGROUND_ONLY")
+	if bool(definition.get("lotEdge", false)):
+		# Subway connection sits on the lot's external boundary (left or right edge cell).
+		if x != 0 and x + w != int(sim.width):
+			return _fail("LOT_EDGE_ONLY")
 	var cost := _scaled_cost(int(definition.buildCostYen))
 	if not _can_afford(cost):
 		return _fail("INSUFFICIENT_FUNDS")
@@ -269,6 +290,7 @@ func _commit_place_facility(p: Dictionary, v: Dictionary) -> Dictionary:
 	var definition: Dictionary = sim.definitions[str(p.definitionId)]
 	var id: int = sim.take_id("facility")
 	var duration := int(definition.buildDurationMs)
+	sim.touch_facilities()
 	sim.facilities[id] = {
 		"id": id,
 		"definitionId": str(p.definitionId),
@@ -321,10 +343,12 @@ func _commit_close_facility(p: Dictionary, v: Dictionary) -> Dictionary:
 			sim.add_ledger("termination", -int(v.terminationFee), id)
 		sim.economy.end_contract(contract_id, "terminated")
 	facility["state"] = "Closing"
+	sim.touch_facilities()
 	facility["closeOnEmpty"] = true
 	sim.agents.on_facility_closing(id)
 	if _facility_empty(id):
 		facility["state"] = "Closed"
+		sim.touch_facilities()
 		facility["closeOnEmpty"] = false
 		sim.notify("info", "FACILITY_CLOSED", "施設を閉鎖しました。", {"facilityId": id, "floor": int(facility.floor), "x": int(facility.x)})
 	return {"affectedIds": [id], "closed": str(facility.state) == "Closed"}
@@ -347,8 +371,10 @@ func _commit_open_facility(_p: Dictionary, v: Dictionary) -> Dictionary:
 	var facility: Dictionary = sim.facilities[id]
 	var definition: Dictionary = sim.definitions[str(facility.definitionId)]
 	facility["state"] = "Vacant" if str(definition.lifecycleKind) == "rental" else "Operating"
+	sim.touch_facilities()
 	var route: Dictionary = sim.transport.find_route(int(sim.entrance.floor), float(sim.entrance.x), facility_entrance_floor(facility), facility_entrance_x(facility))
 	facility["accessSec"] = float(route.get("cost", -1.0)) if bool(route.get("ok", false)) else -1.0
+	sim.touch_facilities()
 	sim.notify("info", "FACILITY_OPENED", "%sを再開しました。" % definition.get("name", "施設"), {"facilityId": id, "floor": int(facility.floor), "x": int(facility.x)})
 	return {"affectedIds": [id]}
 
@@ -382,6 +408,7 @@ func _commit_remove_facility(p: Dictionary, v: Dictionary) -> Dictionary:
 		_erase_facility(id)
 		return {"affectedIds": [id], "removed": true}
 	facility["state"] = "Closing"
+	sim.touch_facilities()
 	sim.agents.on_facility_closing(id)
 	if _facility_empty(id):
 		_erase_facility(id)
@@ -403,6 +430,7 @@ func _erase_facility(id: int) -> void:
 	var facility: Dictionary = sim.facilities[id]
 	var target := {"facilityId": id, "floor": int(facility.floor), "x": int(facility.x)}
 	sim.facilities.erase(id)
+	sim.touch_facilities()
 	sim.notify("info", "FACILITY_REMOVED", "施設を撤去しました。", target)
 
 
@@ -410,6 +438,7 @@ func _complete_facility(facility: Dictionary) -> void:
 	facility["remainingMs"] = 0
 	facility["completedAtMs"] = sim.time_ms
 	facility["state"] = "BlockedAccess"
+	sim.touch_facilities()
 	refresh_facility_access(facility)
 	var definition: Dictionary = sim.definitions[str(facility.definitionId)]
 	sim.notify("info", "CONSTRUCTION_DONE", "%s（%dF）の工事が完了しました。" % [definition.name, int(facility.floor)], {"facilityId": int(facility.id)})
@@ -438,19 +467,41 @@ func refresh_facility_access(facility: Dictionary) -> void:
 	if not reachable:
 		if state != "BlockedAccess":
 			facility["state"] = "BlockedAccess"
+			sim.touch_facilities()
 			sim.notify("warning", "ACCESS_LOST", "%s（%dF）へ到達できません。階段かEVで接続してください。" % [definition.name, int(facility.floor)], {"facilityId": int(facility.id)})
 		return
 	if state == "BlockedAccess":
 		if str(definition.lifecycleKind) == "rental":
 			facility["state"] = "Operating" if int(facility.contractId) != 0 else "Vacant"
+			sim.touch_facilities()
 		else:
 			facility["state"] = "Operating"
+			sim.touch_facilities()
+
+
+var _transition_epoch := -1
+var _transition_ids: Array = []
 
 
 func advance() -> void:
 	var finished: Array = []
-	for facility in sim.facilities.values():
-		var state := str(facility.state)
+	# Only Constructing / Closing facilities have work here. The id list is rebuilt (in facilities order)
+	# whenever sim.facility_epoch changes, i.e. after any add/remove/state change.
+	if _transition_epoch != sim.facility_epoch:
+		_transition_ids.clear()
+		for candidate in sim.facilities.values():
+			var candidate_state: Variant = candidate.state
+			if candidate_state == "Constructing" or candidate_state == "Closing":
+				_transition_ids.append(candidate.id)
+		_transition_epoch = sim.facility_epoch
+	for facility_id in _transition_ids.duplicate():
+		var facility: Dictionary = sim.facilities.get(facility_id, {})
+		if facility.is_empty():
+			continue
+		var raw_state: Variant = facility.state
+		if raw_state != "Constructing" and raw_state != "Closing":
+			continue
+		var state := str(raw_state)
 		if state == "Constructing":
 			facility["remainingMs"] = maxi(0, int(facility.remainingMs) - sim.STEP_MS)
 			if int(facility.remainingMs) == 0:
@@ -461,6 +512,7 @@ func advance() -> void:
 		var facility: Dictionary = sim.facilities[id]
 		if bool(facility.get("closeOnEmpty", false)):
 			facility["state"] = "Closed"
+			sim.touch_facilities()
 			facility["closeOnEmpty"] = false
 			sim.notify("info", "FACILITY_CLOSED", "施設を閉鎖しました。", {"facilityId": id, "floor": int(facility.floor), "x": int(facility.x)})
 		else:
@@ -730,3 +782,14 @@ func _validate_set_rent(p: Dictionary) -> Dictionary:
 	if base == 0 or rent < base / 2 or rent > base * 3 / 2:
 		return _fail("RENT_OUT_OF_RANGE", [id])
 	return _ok(0)
+
+
+
+func _roof_facility_at(floor_number: int, cell: int) -> bool:
+	for facility in sim.facilities.values():
+		if int(facility.floor) != floor_number:
+			continue
+		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
+		if bool(definition.get("roofOnly", false)) and cell >= int(facility.x) and cell < int(facility.x) + int(definition.widthCells):
+			return true
+	return false

@@ -1,0 +1,276 @@
+{
+  "id": "stopgap_interiors_v001",
+  "status": "owner_approved_interior_art_2026_11_27",
+  "method": "ComfyUI Anima Base v1.0 + anima-style LoRA 0.8 (character LoRA strength 0); differs from the owner-approved facility art method (ChatGPT image generation, no facility LoRA).",
+  "approval": "Generated with ComfyUI at the owner's request on 2026-11-27 and approved by the owner for in-game interior use on 2026-11-27. Not produced with the ChatGPT facility-art method; layout (floor line, entrances, furniture zones) is not validated against FACILITY_ASSET_LAYOUT_SPEC.",
+  "layout": "FACILITY_ASSET_LAYOUT_SPEC canvas 128 px/cell x 160 px; image stretched to it (floor line, entrances and furniture zones are NOT validated).",
+  "files": [
+    {
+      "id": "apartment",
+      "file": "apartment.png",
+      "pixelWidth": 640,
+      "pixelHeight": 160,
+      "seed": 82334,
+      "subject": "modern apartment, sofa, dining table, small kitchenette, bed, wardrobe, floor lamp, window with evening view"
+    },
+    {
+      "id": "apparel",
+      "file": "apparel.png",
+      "pixelWidth": 768,
+      "pixelHeight": 160,
+      "seed": 82471,
+      "subject": "modern apparel store, clothing racks with shirts and coats, folded clothes on shelves, mannequins, full-length mirror, bright spotlights",
+      "approval": "owner_approved_2026_11_28"
+    },
+    {
+      "id": "bakery",
+      "file": "bakery.png",
+      "pixelWidth": 640,
+      "pixelHeight": 160,
+      "seed": 82441,
+      "subject": "bright bakery shop, glass display cases full of bread and croissants, wooden bread shelves on the back wall, checkout counter, warm lights",
+      "approval": "owner_approved_2026_11_28"
+    },
+    {
+      "id": "bookstore",
+      "file": "bookstore.png",
+      "pixelWidth": 896,
+      "pixelHeight": 160,
+      "seed": 82461,
+      "subject": "cozy bookstore, tall wooden bookshelves full of books along the back wall, display tables with stacked books, reading chair, checkout counter",
+      "approval": "owner_approved_2026_11_28"
+    },
+    {
+      "id": "cafe",
+      "file": "cafe.png",
+      "pixelWidth": 640,
+      "pixelHeight": 160,
+      "seed": 82311,
+      "subject": "cozy cafe, espresso counter with coffee machine, pastry display case, small two-person wooden tables and chairs, pendant lamps, chalkboard menu"
+    },
+    {
+      "id": "cleaning",
+      "file": "cleaning.png",
+      "pixelWidth": 256,
+      "pixelHeight": 160,
+      "seed": 82388,
+      "subject": "building cleaning storage room, mop rack, cleaning cart, utility sink, shelves with supplies"
+    },
+    {
+      "id": "convenience",
+      "file": "convenience.png",
+      "pixelWidth": 512,
+      "pixelHeight": 160,
+      "seed": 82352,
+      "subject": "inside one bright generic convenience store with plain light blue and white color scheme, no brand stripes, refrigerated drink display along the back wall, snack shelving, checkout counter with register on the right"
+    },
+    {
+      "id": "drugstore",
+      "file": "drugstore.png",
+      "pixelWidth": 768,
+      "pixelHeight": 160,
+      "seed": 82481,
+      "subject": "bright drugstore pharmacy, white shelves of medicine and cosmetics, pharmacy counter at the back, shopping baskets, clean white lighting",
+      "approval": "owner_approved_2026_11_28"
+    },
+    {
+      "id": "florist",
+      "file": "florist.png",
+      "pixelWidth": 384,
+      "pixelHeight": 160,
+      "seed": 82494,
+      "subject": "small flower shop, buckets of colorful fresh flowers on tiered stands, potted plants, wrapping counter, green and wood decor",
+      "approval": "owner_approved_2026_11_28"
+    },
+    {
+      "id": "hotel_lobby",
+      "file": "hotel_lobby.png",
+      "pixelWidth": 1024,
+      "pixelHeight": 160,
+      "seed": 82531,
+      "subject": "elegant hotel lobby, front desk reception counter, chandelier, lounge sofas, marble floor, large flower arrangement, luggage cart",
+      "approval": "owner_approved_2026_11_28"
+    },
+    {
+      "id": "hotel_room",
+      "file": "hotel_room.png",
+      "pixelWidth": 384,
+      "pixelHeight": 160,
+      "seed": 82545,
+      "subject": "compact business hotel single room, single bed with white sheets, small desk with lamp, tv on the wall, window with curtains",
+      "approval": "owner_approved_2026_11_28"
+    },
+    {
+      "id": "hotel_suite",
+      "file": "hotel_suite.png",
+      "pixelWidth": 1024,
+      "pixelHeight": 160,
+      "seed": 82561,
+      "subject": "luxury hotel suite, king size bed, living room with sofas and coffee table, dining table, chandelier, gold accents, panoramic window with city night view",
+      "approval": "owner_approved_2026_11_28"
+    },
+    {
+      "id": "hotel_twin",
+      "file": "hotel_twin.png",
+      "pixelWidth": 512,
+      "pixelHeight": 160,
+      "seed": 82551,
+      "subject": "stylish city hotel twin room, two beds with white duvets, armchair and small table, warm bedside lamps, large window with night view",
+      "approval": "owner_approved_2026_11_28"
+    },
+    {
+      "id": "izakaya",
+      "file": "izakaya.png",
+      "pixelWidth": 1024,
+      "pixelHeight": 160,
+      "seed": 82434,
+      "subject": "japanese izakaya pub, wooden counter with stools, low tables with cushions, hanging red lanterns, sake bottles on shelves, warm dim lighting",
+      "approval": "owner_approved_2026_11_28"
+    },
+    {
+      "id": "lobby",
+      "file": "lobby.png",
+      "pixelWidth": 512,
+      "pixelHeight": 160,
+      "seed": 82361,
+      "subject": "grand building lobby, reception desk, bench seating, indoor planters, marble floor, glass entrance doors"
+    },
+    {
+      "id": "office",
+      "file": "office.png",
+      "pixelWidth": 768,
+      "pixelHeight": 160,
+      "seed": 82301,
+      "subject": "modern office, computer desks with monitors, task chairs, filing cabinets, a meeting table, potted plants, windows with city view on the back wall"
+    },
+    {
+      "id": "office_a",
+      "file": "office_a.png",
+      "pixelWidth": 1024,
+      "pixelHeight": 160,
+      "seed": 82515,
+      "subject": "premium high-grade office, sleek white desks, designer chairs, glass-walled conference room, lounge sofa corner, marble accents, floor-to-ceiling windows with city skyline",
+      "approval": "owner_approved_2026_11_28"
+    },
+    {
+      "id": "office_b",
+      "file": "office_b.png",
+      "pixelWidth": 768,
+      "pixelHeight": 160,
+      "seed": 82501,
+      "subject": "upscale modern office, wooden desks with dual monitors, ergonomic chairs, glass meeting room, indoor plants, large windows with skyline view, warm lighting",
+      "approval": "owner_approved_2026_11_28"
+    },
+    {
+      "id": "office_s",
+      "file": "office_s.png",
+      "pixelWidth": 1536,
+      "pixelHeight": 160,
+      "seed": 82521,
+      "subject": "luxurious corporate headquarters floor, executive reception desk with company wall panel without text, long boardroom table with leather chairs, executive lounge, gold and dark wood accents, panoramic windows with skyline",
+      "approval": "owner_approved_2026_11_28"
+    },
+    {
+      "id": "parking",
+      "file": "parking.png",
+      "pixelWidth": 1536,
+      "pixelHeight": 160,
+      "seed": 82591,
+      "subject": "underground parking garage, several parked colorful cars side by side, painted parking space lines on concrete floor, concrete pillars, fluorescent ceiling lights, exit sign arrow without text, ventilation ducts",
+      "approval": "owner_approved_2026_11_29"
+    },
+    {
+      "id": "power",
+      "file": "power.png",
+      "pixelWidth": 512,
+      "pixelHeight": 160,
+      "seed": 82404,
+      "subject": "industrial electrical machine room, gray metal switchgear cabinets with glowing indicator lights and meters, large transformer, yellow warning stripes, cable trays on the ceiling, concrete walls"
+    },
+    {
+      "id": "ramen",
+      "file": "ramen.png",
+      "pixelWidth": 640,
+      "pixelHeight": 160,
+      "seed": 82424,
+      "subject": "small japanese ramen shop, long wooden counter with stools, open kitchen with steaming pots behind the counter, red paper lanterns, wooden walls",
+      "approval": "owner_approved_2026_11_28"
+    },
+    {
+      "id": "restaurant",
+      "file": "restaurant.png",
+      "pixelWidth": 1024,
+      "pixelHeight": 160,
+      "seed": 82321,
+      "subject": "stylish restaurant dining room, booth seating, dining tables with white tablecloths, service counter, kitchen pass window, warm lights"
+    },
+    {
+      "id": "restroom",
+      "file": "restroom.png",
+      "pixelWidth": 256,
+      "pixelHeight": 160,
+      "seed": 82374,
+      "subject": "clean public restroom, row of washbasins with mirrors, opaque cubicle doors, tiled walls"
+    },
+    {
+      "id": "retail",
+      "file": "retail.png",
+      "pixelWidth": 768,
+      "pixelHeight": 160,
+      "seed": 82351,
+      "subject": "fashion boutique, clothing racks, display shelves, product island table, checkout counter, bright spotlights"
+    },
+    {
+      "id": "roof_garden",
+      "file": "roof_garden.png",
+      "pixelWidth": 1536,
+      "pixelHeight": 160,
+      "seed": 82581,
+      "subject": "rooftop garden with lawn, flower beds, small trees in planters, wooden benches, pergola, stone paths",
+      "approval": "owner_approved_2026_11_28"
+    },
+    {
+      "id": "security",
+      "file": "security.png",
+      "pixelWidth": 384,
+      "pixelHeight": 160,
+      "seed": 82394,
+      "subject": "building security office, wall of CCTV monitors, duty desk with chair, lockers"
+    },
+    {
+      "id": "solar",
+      "file": "solar.png",
+      "pixelWidth": 1024,
+      "pixelHeight": 160,
+      "seed": 82571,
+      "subject": "rows of tilted blue solar panels on metal frames, grey inverter cabinets with small status lights, cable trays, maintenance walkway",
+      "approval": "owner_approved_2026_11_28"
+    },
+    {
+      "id": "subway_gate",
+      "file": "subway_gate.png",
+      "pixelWidth": 1536,
+      "pixelHeight": 160,
+      "seed": 82604,
+      "subject": "underground subway station concourse, a long row of grey automatic ticket gate machines with small green lights standing in the middle, commuters absent, tiled walls, bright ceiling lights, station map board without text, stairs going down to the platform, clean floor",
+      "approval": "owner_approved_2026_11_29"
+    },
+    {
+      "id": "sweets_shop",
+      "file": "sweets_shop.png",
+      "pixelWidth": 640,
+      "pixelHeight": 160,
+      "seed": 82451,
+      "subject": "pastel sweets shop, refrigerated cake display case, shelves of colorful macarons and gift boxes, small cafe table, pink and white decor",
+      "approval": "owner_approved_2026_11_28"
+    },
+    {
+      "id": "water",
+      "file": "water.png",
+      "pixelWidth": 384,
+      "pixelHeight": 160,
+      "seed": 82414,
+      "subject": "industrial pump room, large blue cylindrical water tank, pumps, thick pipes and red valves, concrete walls and floor"
+    }
+  ]
+}
