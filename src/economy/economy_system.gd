@@ -218,47 +218,10 @@ func recruit() -> void:
 			start_contract(facility)
 
 
-## Hotel stays (simplified HOTEL_OPERATION_SPEC, owner request 2026-11-27): once a day each free, reachable room
-## with an operating hotel lobby in the building may get a booking, p = clamp(0.10 + 0.007 x attraction, 0, 0.85)
-## (x1.15 on weekends, max 0.95). Not yet modelled: check-in queue, cleaning/linen, 7-day calendar, ADR/RevPAR.
-func book_hotels() -> void:
-	var lobby_open := false
-	for facility in sim.facilities.values():
-		if str(facility.definitionId) == "hotel_lobby" and str(facility.state) == "Operating":
-			lobby_open = true
-			break
-	if not lobby_open:
-		return
-	var occupied := {}
-	for person in sim.persons.values():
-		if str(person.kind) == "guest":
-			occupied[int(person.homeId)] = true
-	var ids: Array = sim.facilities.keys()
-	ids.sort()
-	for id in ids:
-		var facility: Dictionary = sim.facilities[id]
-		var definition: Dictionary = sim.definitions[str(facility.definitionId)]
-		if str(definition.lifecycleKind) != "hotel" or str(facility.state) != "Operating" or occupied.has(int(id)):
-			continue
-		if float(facility.get("utilityRate", sim.utility.get("ratio", 1.0))) < 0.9:
-			continue
-		var entrance_floor: int = sim.building.facility_entrance_floor(facility)
-		var entrance_x: float = sim.building.facility_entrance_x(facility)
-		var route: Dictionary = sim.transport.find_route(int(sim.entrance.floor), float(sim.entrance.x), entrance_floor, entrance_x)
-		if not bool(route.get("ok", false)):
-			continue
-		facility["accessSec"] = float(route.cost)
-		sim.touch_facilities()
-		var p := clampf(0.10 + 0.007 * attraction(facility), 0.0, 0.85)
-		if not sim.is_weekday():
-			p = minf(p * 1.15, 0.95)
-		if sim.rng("contracts").randf() < p:
-			var roll: float = sim.rng("contracts").randf()
-			var nights := 1 if roll < 0.6 else (2 if roll < 0.9 else 3)
-			sim.agents.spawn_guests(facility, nights)
+## Hotel bookings, check-in, nightly billing and cleaning: src/hotel/hotel_system.gd (VC-16).
 
 
-## Called by a guest party's first member at checkout: room price x nights as sales, 18 % variable cost.
+## Legacy (saves made before VC-16): guests without a bookingId settle the whole stay at check-out.
 func settle_hotel_stay(facility: Dictionary, nights: int) -> void:
 	var definition: Dictionary = sim.definitions[str(facility.definitionId)]
 	var amount := int(definition.ticketPriceYen) * maxi(1, nights)
