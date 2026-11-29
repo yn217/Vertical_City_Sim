@@ -222,11 +222,7 @@ static func load_runtime_definitions() -> Dictionary:
 			loaded_ids[str(document.id)] = true
 			var normalized: Dictionary = document.duplicate(true)
 			if kind == "facility":
-				normalized["name"] = str(normalized.get("name", FACILITY_NAMES.get(str(normalized.id), normalized.id)))
-				normalized["lifecycleKind"] = {"lease": "rental", "direct": "directly_operated"}.get(str(normalized.lifecycleKind), str(normalized.lifecycleKind))
-				for interval in normalized.openingIntervals:
-					var days: Array = interval.weekdays
-					interval["days"] = "all" if days.size() == 7 else ("weekday" if days == [0, 1, 2, 3, 4] else ("weekend" if days == [5, 6] else "listed"))
+				normalized = normalize_facility_definition(document)
 			else:
 				normalized["category"] = "transport"
 				normalized["lifecycleKind"] = "transport"
@@ -359,6 +355,50 @@ static func _validate_schema_value(value: Variant, schema: Dictionary, path: Str
 			elif schema.get("additionalProperties", true) == false:
 				return "SCHEMA_ADDITIONAL_PROPERTY:%s:%s" % [path, key]
 	return ""
+
+
+## Runtime shape of one validated facility file (name, internal lifecycle names, opening-day labels).
+static func normalize_facility_definition(document: Dictionary) -> Dictionary:
+	var normalized: Dictionary = document.duplicate(true)
+	normalized["name"] = str(normalized.get("name", FACILITY_NAMES.get(str(normalized.id), normalized.id)))
+	normalized["lifecycleKind"] = {"lease": "rental", "direct": "directly_operated"}.get(str(normalized.lifecycleKind), str(normalized.lifecycleKind))
+	for interval in normalized.openingIntervals:
+		var days: Array = interval.weekdays
+		interval["days"] = "all" if days.size() == 7 else ("weekday" if days == [0, 1, 2, 3, 4] else ("weekend" if days == [5, 6] else "listed"))
+	return normalized
+
+
+## VC-15: validates design-stage candidate definitions (data/spec/expansion_runtime_candidates_v15.json) with the
+## same schema and rules as data/facilities, and returns them normalized. Tests only: the game never loads them.
+static func load_definition_candidates(path: String) -> Dictionary:
+	var parsed := load_json_checked(path)
+	if not str(parsed.error).is_empty():
+		return {"error": parsed.error}
+	var doc: Variant = parsed.value
+	if not doc is Dictionary or not doc.get("facilities") is Array or not doc.get("stages") is Dictionary:
+		return {"error": "CANDIDATES_ROOT_INVALID:%s" % path}
+	var schema_parse := load_json_checked("%s/facility.schema.json" % SCHEMA_DIR)
+	if not str(schema_parse.error).is_empty():
+		return {"error": schema_parse.error}
+	var facilities: Array = []
+	var seen := {}
+	for entry in doc.facilities:
+		if not entry is Dictionary:
+			return {"error": "CANDIDATE_NOT_OBJECT:%s" % path}
+		var label := "%s#%s" % [path, str(entry.get("id", "?"))]
+		var schema_error := _validate_schema_value(entry, schema_parse.value, label)
+		if not schema_error.is_empty():
+			return {"error": schema_error}
+		var error := _validate_runtime_definition(entry, "facility", label)
+		if not error.is_empty():
+			return {"error": error}
+		if seen.has(str(entry.id)) or FACILITY_RUNTIME_IDS.has(str(entry.id)):
+			return {"error": "CANDIDATE_ID_DUPLICATE:%s" % label}
+		if str(entry.assetId) != str(entry.id):
+			return {"error": "CANDIDATE_ASSET_ID_MISMATCH:%s" % label}
+		seen[str(entry.id)] = true
+		facilities.append(normalize_facility_definition(entry))
+	return {"facilities": facilities, "stages": doc.stages, "error": ""}
 
 
 static func _validate_runtime_definition(doc: Dictionary, kind: String, path: String) -> String:

@@ -36,6 +36,7 @@ func _init() -> void:
 		"trn_01", "trn_06", "trn_02_07", "trn_04", "trn_05", "trn_10",
 		"eco_03", "eco_04", "eco_05", "agt_01", "eco_01",
 		"sav_01", "sav_02", "det_01", "utl_02", "perf_01", "game_simulation_dispose", "arr_01_parking_subway",
+		"vc15_expansion_candidates",
 	]
 	# Optional filter: Godot ... -s res://tests/run_tests.gd -- utl_02 trn_05
 	var only := OS.get_cmdline_user_args()
@@ -1113,3 +1114,160 @@ func test_arr_01_parking_subway() -> void:
 	check("ARR-01-DETERMINISM", replay[0].sim.state_hash() == first_hash, "replay hash matches")
 	replay[0].sim.dispose()
 	replay[0].free()
+
+
+# ---------------------------------------------------------------- VC-15 expansion candidates
+
+const EXPANSION_CANDIDATES := "res://data/spec/expansion_runtime_candidates_v15.json"
+
+
+func _candidate_sim(candidates: Array, sandbox: bool):
+	var defs: Dictionary = runtime_definitions.duplicate(true)
+	defs.facilities.append_array(candidates.duplicate(true))
+	var scenario: Dictionary = Simulation.load_json("res://data/scenarios/freeplay_normal.json")
+	scenario["sandbox"] = sandbox
+	scenario["initialCashYen"] = 9_000_000_000
+	var sim = _track_simulation(Simulation.new())
+	var error: String = sim.setup(scenario, defs)
+	return sim if error.is_empty() else error
+
+
+## Shelf packing of the candidates from x=3 (elevator at x=0): returns [{id, x, floor}], tallest first.
+func _fill_floor(sim, floor_number: int) -> void:
+	for cell in int(sim.width):
+		if not sim.has_floor(floor_number, cell):
+			ok(sim, "BuildFloor", {"floor": floor_number, "xStart": cell, "xEnd": cell})
+
+
+func _candidate_layout(candidates: Array, width: int) -> Array:
+	var sorted := candidates.duplicate()
+	sorted.sort_custom(func(a, b): return [int(b.heightFloors), int(b.widthCells), str(a.id)] < [int(a.heightFloors), int(a.widthCells), str(b.id)] if int(a.heightFloors) != int(b.heightFloors) or int(a.widthCells) != int(b.widthCells) else str(a.id) < str(b.id))
+	var layout: Array = []
+	var floor_number := 1
+	var x := 3
+	var shelf_height := 0
+	for definition in sorted:
+		var w := int(definition.widthCells)
+		if x + w > width:
+			floor_number += shelf_height
+			x = 3
+			shelf_height = 0
+		layout.append({"id": str(definition.id), "x": x, "floor": floor_number})
+		x += w
+		shelf_height = maxi(shelf_height, int(definition.heightFloors))
+	return layout
+
+
+func test_vc15_expansion_candidates() -> void:
+	var loaded: Dictionary = Simulation.load_definition_candidates(EXPANSION_CANDIDATES)
+	if not str(loaded.get("error", "")).is_empty():
+		check("VC15-LOAD", false, str(loaded.error))
+		return
+	var stages: Dictionary = loaded.stages
+	var counts := {}
+	for fid in stages:
+		counts[str(stages[fid].stage)] = int(counts.get(str(stages[fid].stage), 0)) + 1
+	var runtime_ids := {}
+	for definition in runtime_definitions.facilities:
+		runtime_ids[str(definition.id)] = true
+	var runtime_ok := true
+	for fid in stages:
+		if str(stages[fid].stage) == "runtime" and not runtime_ids.has(str(fid)):
+			runtime_ok = false
+	var candidates: Array = []
+	var blocked: Array = []
+	for definition in loaded.facilities:
+		var stage := str(stages.get(str(definition.id), {}).get("stage", ""))
+		if stage == "candidate":
+			candidates.append(definition)
+		elif stage == "blocked":
+			blocked.append(definition)
+		else:
+			runtime_ok = false
+	check("VC15-LOAD", stages.size() == 70 and runtime_ok and candidates.size() + blocked.size() == loaded.facilities.size(), "stages=%s candidates=%d blocked=%d" % [str(counts), candidates.size(), blocked.size()])
+
+	# Unlock: each candidate is RANK_LOCKED below its unlockRank and placeable at it (preview only).
+	var ranked = _candidate_sim(candidates + blocked, false)
+	if ranked is String:
+		check("VC15-UNLOCK", false, ranked)
+		return
+	for f in [1, 2, 3]:
+		_fill_floor(ranked, f)
+	var unlock_failures: Array = []
+	for definition in candidates:
+		var payload := {"definitionId": str(definition.id), "x": 0, "floor": 1}
+		ranked.rank = int(definition.unlockRank) - 1
+		var locked: Dictionary = ranked.preview("PlaceFacility", payload)
+		ranked.rank = int(definition.unlockRank)
+		var open: Dictionary = ranked.preview("PlaceFacility", payload)
+		if bool(locked.ok) or str(locked.reason) != "RANK_LOCKED" or not bool(open.ok) or int(open.cost) != int(definition.buildCostYen):
+			unlock_failures.append("%s:%s/%s" % [definition.id, locked.reason, open.reason])
+	check("VC15-UNLOCK", not candidates.is_empty() and unlock_failures.is_empty(), "%d candidates, failures=%s" % [candidates.size(), str(unlock_failures)])
+
+	# Place / construct / operate / remove every candidate in one sandbox tower.
+	var sim = _candidate_sim(candidates, true)
+	if sim is String:
+		check("VC15-PLACE", false, sim)
+		return
+	var layout := _candidate_layout(candidates, int(sim.width))
+	var by_id := {}
+	for definition in candidates:
+		by_id[str(definition.id)] = definition
+	var top := 1
+	for item in layout:
+		top = maxi(top, int(item.floor) + int(by_id[item.id].heightFloors) - 1)
+	for f in [1, -1, -2] + range(2, top + 1):
+		_fill_floor(sim, f)
+	var stops: Array = [-2, -1] + range(1, top + 1)
+	ok(sim, "BuildElevator", {"x": 0, "minFloor": -2, "maxFloor": top, "stops": stops})
+	# Utilities for the candidates' demand (~2400 kW, ~510 water/day): power plants on B1, water plants on B2.
+	var power_kw := 0.0
+	var water_units := 0.0
+	for definition in candidates:
+		power_kw += float(definition.powerKw)
+		water_units += float(definition.waterUnitsPerDay)
+	for i in ceili((power_kw + 200.0) / 200.0):
+		ok(sim, "PlaceFacility", {"definitionId": "power", "x": 3 + 4 * i, "floor": -1})
+	for i in ceili((water_units + 50.0) / 100.0):
+		ok(sim, "PlaceFacility", {"definitionId": "water", "x": 3 + 3 * i, "floor": -2})
+	var placed := {}
+	var place_failures: Array = []
+	var max_build_ms := 0
+	for item in layout:
+		var result: Dictionary = sim.submit("PlaceFacility", {"definitionId": item.id, "x": item.x, "floor": item.floor})
+		if bool(result.success) and int(result.costYen) == int(by_id[item.id].buildCostYen):
+			placed[int(result.affectedIds[0])] = item.id
+			max_build_ms = maxi(max_build_ms, int(by_id[item.id].buildDurationMs))
+		else:
+			place_failures.append("%s@%dF:%s" % [item.id, item.floor, result.reasonCode])
+	check("VC15-PLACE", place_failures.is_empty() and placed.size() == candidates.size(), "%d placed on %d floors, failures=%s" % [placed.size(), top, str(place_failures)])
+	var constructing_at_start := 0
+	for id in placed:
+		if str(sim.facilities[id].state) == "Constructing":
+			constructing_at_start += 1
+	run_until(sim, func():
+		for id in placed:
+			if str(sim.facilities[id].state) == "Constructing":
+				return false
+		return true, max_build_ms / 1000 + 5)
+	var wrong_state: Array = []
+	for id in placed:
+		var definition: Dictionary = by_id[placed[id]]
+		var expected: Array = ["Vacant", "Operating"] if str(definition.lifecycleKind) == "rental" else ["Operating"]
+		if str(sim.facilities[id].state) not in expected:
+			wrong_state.append("%s:%s" % [placed[id], sim.facilities[id].state])
+	check("VC15-OPERATE", not placed.is_empty() and constructing_at_start == placed.size() and wrong_state.is_empty() and sim.validate_invariants().is_empty(), "built after %d min, wrong=%s invariants=%s" % [max_build_ms / 60000, str(wrong_state), sim.validate_invariants()])
+	for id in placed.keys():
+		sim.submit("RemoveFacility", {"facilityId": int(id), "confirmTermination": true})
+	run_until(sim, func():
+		for id in placed:
+			if sim.facilities.has(id):
+				return false
+		return true, 3600)
+	var left: Array = []
+	for id in placed:
+		if sim.facilities.has(id):
+			left.append(placed[id])
+	check("VC15-REMOVE", not placed.is_empty() and left.is_empty() and sim.validate_invariants().is_empty(), "left=%s invariants=%s" % [str(left), sim.validate_invariants()])
+	# Blocked candidates still validate and load, but stay out of the operation test until their rule exists.
+	check("VC15-BLOCKED", blocked.size() == 2 and str(stages.observatory.stage) == "blocked" and str(stages.pedestrian_deck.stage) == "blocked", str(blocked.map(func(d): return d.id)))
